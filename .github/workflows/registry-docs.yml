@@ -1,0 +1,31 @@
+name: Registry docs
+
+on:
+  pull_request:
+    paths:
+      - ".github/workflows/registry-docs.yml"
+      - "apps/registry-docs/**"
+      - "packages/crawler/**"
+      - "packages/model/**"
+      - "packages/server/**"
+      - "packages/ui/**"
+      - "package.json"
+      - "pnpm-lock.yaml"
+      - "pnpm-workspace.yaml"
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - run: npx --yes pnpm@11.25.0 install --frozen-lockfile
+      - run: npx --yes pnpm@11.25.0 --filter @grain/ui typecheck
+      - run: npx --yes pnpm@11.25.0 --filter @grain/ui build:preview
+      - run: npx --yes pnpm@11.25.0 --filter @grain/registry-docs typecheck
+      - run: node --test apps/registry-docs/lib/*.test.mjs packages/crawler/test/*.test.mjs

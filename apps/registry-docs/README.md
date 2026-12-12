@@ -11,6 +11,10 @@ pnpm --filter @grain/registry-docs dev --hostname 127.0.0.1 --port 3100
 
 Open [the local explorer](http://127.0.0.1:3100). Press **Cmd/Ctrl K** for package search or **/** to find a symbol. Submit a symbol query to search member paths in the current entry point. Hover or focus a dotted type link to preview a declaration. Follow the link to see overloads, parameters, return types, and related symbols. Bookmarks, history, theme, and list or grid preferences stay in this browser.
 
+## Design system
+
+The explorer uses [Grain UI](../../packages/ui/README.md) for theme tokens, search, filters, badges and other shared controls. Run `pnpm --filter @grain/ui dev` from the workspace root to open its standalone component preview.
+
 ## Data and hosting
 
 Search queries go through `/api/search`. npm and crates.io supply live search results. PyPI search matches normalized project name prefixes in a sorted copy of the [Simple Index](https://docs.pypi.org/api/index-api/). The first query fetches the name list, which each server process caches for one hour. The featured Python and Rust lists are curated in `lib/featured.ts`. Refresh the popular npm snapshot and its download trends with `node scripts/catalog.ts` from this directory. Package marks in `public/marks` are from SVGL and Simple Icons.
@@ -27,7 +31,7 @@ Run `pnpm typecheck`, `pnpm test`, and `pnpm build` in this directory to validat
 
 ## Vercel
 
-Deploy from the workspace root so the build can read the Rust crates, lockfiles, and local JavaScript packages. The `grain-docs` project uses the Next.js preset with these settings.
+The Vercel Git integration builds previews for branches and deploys `main` to [Grain](https://grain-docs-nine.vercel.app) automatically. The [registry docs workflow](../../.github/workflows/registry-docs.yml) checks pull requests without deploying a second copy. Keep source files outside the root directory enabled so the build can read the Rust crates, lockfiles, and local JavaScript packages. The `grain-docs` project uses the Next.js preset with these settings.
 
 | Setting | Value |
 | --- | --- |
@@ -38,4 +42,4 @@ Deploy from the workspace root so the build can read the Rust crates, lockfiles,
 
 The Linux build stages the release CLI, TypeScript compiler, npm, curl, and Python 3.13 under `.grain-runtime`. Next.js includes those tools in the package and preview functions. The extractor runs with a limited environment and a separate temporary working directory per generation. Models use instance-local temporary storage and may need regeneration after a cold start.
 
-When testing a release, check that a symbol page contains a signature and a hover preview works. A package can return HTTP 200 with only registry metadata if generation failed. Test a package from each ecosystem before promoting the staged production deployment.
+When testing a release, check that a symbol page contains a signature and a hover preview works. A package can return HTTP 200 with only registry metadata if generation failed. Test a package from each ecosystem on the preview and repeat on the production domain after merging.

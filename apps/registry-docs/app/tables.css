@@ -20,7 +20,7 @@
   padding-left: 0;
 }
 .api-table thead {
-  color: var(--muted);
+  color: var(--muted-foreground);
   font-size: 0.8rem;
 }
 .api-table th {
@@ -38,7 +38,7 @@
 .field-note-text {
   font-size: 0.78rem;
   font-weight: 450;
-  color: var(--muted);
+  color: var(--muted-foreground);
 }
 .api-table code {
   font-size: 0.82rem;

@@ -1,13 +1,8 @@
 import "@fontsource-variable/jetbrains-mono/wght.css";
 import "@fontsource-variable/inter/wght.css";
 import { LibraryProvider, SiteHeader } from "../components/library";
-import "./styles.css";
-import "./home.css";
-import "./reference.css";
-import "./package-search.css";
-import "./code.css";
-import "./tables.css";
-import "./skeleton.css";
+import { TooltipProvider } from "@grain/ui/components/tooltip";
+import "./global.css";
 
 export const metadata = {
   title: { default: "Grain · Package API explorer", template: "%s · Grain" },
@@ -31,10 +26,12 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
         <a href="#main" className="skip-link">
           Skip to content
         </a>
-        <LibraryProvider>
-          <SiteHeader />
-          {children}
-        </LibraryProvider>
+        <TooltipProvider delay={350}>
+          <LibraryProvider>
+            <SiteHeader />
+            {children}
+          </LibraryProvider>
+        </TooltipProvider>
       </body>
     </html>
   );

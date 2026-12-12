@@ -5,6 +5,7 @@ import { DocsLink } from "./docs-link";
 import { Dialog } from "@base-ui/react/dialog";
 import { ArrowRight, Clock3, Search, X } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
+import { SearchShortcut } from "./search-shortcut";
 import { RegistryPicker } from "./registry-picker";
 import { packageHref, registries, type Registry } from "../lib/address.ts";
 import { specifier, requestSearch } from "../lib/search.ts";
@@ -16,13 +17,10 @@ export function PackageSearch({ recent, registry }: { recent: PackageItem[]; reg
   const field = useRef<HTMLInputElement>(null);
   return (
     <Dialog.Root open={open} onOpenChange={setOpen}>
-      <Dialog.Trigger
-        className="quick-search"
-        aria-keyshortcuts="Meta+K Control+K"
-      >
+      <Dialog.Trigger className="quick-search" aria-keyshortcuts="Meta+K Control+K">
         <Search aria-hidden="true" />
         <span>Search {registries[registry]} packages…</span>
-        <kbd aria-hidden="true">⌘ K</kbd>
+        <SearchShortcut />
       </Dialog.Trigger>
       <Dialog.Portal>
         <Dialog.Backdrop className="drawer-backdrop" />
@@ -123,6 +121,7 @@ function SearchResults({
         </Dialog.Close>
       </form>
       <RegistryPicker
+        compact
         value={registry}
         onChange={(next) => {
           if (next !== registry) {

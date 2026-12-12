@@ -1,5 +1,6 @@
 "use client";
 
+import { Badge } from "@grain/ui/components/badge";
 import { useId, useState } from "react";
 import { ChevronDown } from "lucide-react";
 
@@ -33,7 +34,7 @@ export function DocSection({
         onClick={() => setOpen((value) => !value)}
       >
         {title}
-        {count !== undefined && <span className="count">{count}</span>}
+        {count !== undefined && <Badge variant="count">{count}</Badge>}
         <ChevronDown size={14} aria-hidden="true" />
       </button>
     </h3>
