@@ -18,6 +18,10 @@
       "types": "./src/next.d.ts",
       "default": "./src/next.mjs"
     },
+    "./tanstack-start": {
+      "types": "./src/tanstack-start.d.ts",
+      "default": "./src/tanstack-start.mjs"
+    },
     "./hono": {
       "types": "./src/hono.d.ts",
       "default": "./src/hono.mjs"
