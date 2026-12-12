@@ -46,11 +46,11 @@ export function signatureDocs(documentation: Documentation, signature: Signature
         ? parameters.get(name)
         : role === "typeParam"
           ? generics.get(name)
-          : role === "returns" && (signature.result_type || signature.result)
+          : role === "returns"
             ? returns
             : undefined);
-    if (matching && node.children?.length) {
-      matching.push(...node.children);
+    if (matching) {
+      matching.push(...(node.children ?? []));
     } else if (
       node.kind === "section" &&
       ["see", "remarks", "param", "typeParam"].includes(role)
