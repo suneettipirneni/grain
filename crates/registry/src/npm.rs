@@ -113,27 +113,45 @@ pub(super) fn extract(options: &NpmOptions) -> Result<Extraction> {
         entry_points: Vec::new(),
     };
     let specifier = export_name(package_name, subpath);
-    let run_extractor = |specifier: &str, types_manifest: Option<&Path>| {
-        let mut compiler_options = compiler_options.clone();
-        if options.subpath.is_none() && matches!(options.mode, ResolutionMode::Auto) {
-            let declaration_manifest = types_manifest.unwrap_or(&compiler_options.manifest);
-            compiler_options.entry_points = TypeScriptManifest::read(declaration_manifest)?
-                .named_entries(declaration_manifest)?
-                .into_iter()
-                .filter(|point| point.file.is_file())
-                .collect();
-        }
-        extract_hosted(
-            &compiler_options,
-            &HostedEntry {
-                workspace: &workspace,
-                specifier,
-                subpath,
-                mode: options.mode,
-                types_manifest,
-            },
-        )
-    };
+    let run_extractor =
+        |specifier: &str, types_manifest: Option<&Path>, installed: bool| -> Result<Extraction> {
+            let mut compiler_options = compiler_options.clone();
+            if options.subpath.is_none() && matches!(options.mode, ResolutionMode::Auto) {
+                let declaration_manifest = types_manifest.unwrap_or(&compiler_options.manifest);
+                compiler_options.entry_points = TypeScriptManifest::read(declaration_manifest)?
+                    .named_entries(declaration_manifest)?
+                    .into_iter()
+                    .filter(|point| point.file.is_file())
+                    .collect();
+            }
+            let extract = || {
+                extract_hosted(
+                    &compiler_options,
+                    &HostedEntry {
+                        workspace: &workspace,
+                        specifier,
+                        subpath,
+                        mode: options.mode,
+                        types_manifest,
+                    },
+                )
+            };
+            if !installed {
+                return extract();
+            }
+            // Both readers see the same installed tree. Join before a possible
+            // companion install changes that tree and preserve extraction errors.
+            std::thread::scope(|scope| {
+                let resolve = || installed_graph(workspace.clone(), options.offline);
+                let graph = std::thread::Builder::new().spawn_scoped(scope, resolve);
+                let mut extraction = extract()?;
+                extraction.dependencies = match graph {
+                    Ok(worker) => worker.join().unwrap()?,
+                    Err(_) => resolve()?,
+                };
+                Ok(extraction)
+            })
+        };
     let mut declarations = None;
     let mut extraction = match &options.types_package {
         Some(companion) => {
@@ -148,9 +166,9 @@ pub(super) fn extract(options: &NpmOptions) -> Result<Extraction> {
             .context("install the requested declaration package")?;
             let types_manifest = installed_manifest(&workspace, package);
             declarations = Some(read_identity(&types_manifest)?);
-            run_extractor(&export_name(package, subpath), Some(&types_manifest))?
+            run_extractor(&export_name(package, subpath), Some(&types_manifest), true)?
         }
-        None => match run_extractor(&specifier, None) {
+        None => match run_extractor(&specifier, None, direct.is_none()) {
             Ok(extraction) => extraction,
             Err(error)
                 if error.is::<MissingHostedDeclarations>()
@@ -176,15 +194,15 @@ pub(super) fn extract(options: &NpmOptions) -> Result<Extraction> {
                 })?;
                 let types_manifest = installed_manifest(&workspace, name(&candidates[0])?);
                 declarations = Some(read_identity(&types_manifest)?);
-                run_extractor(&specifier, Some(&types_manifest))?
+                run_extractor(&specifier, Some(&types_manifest), true)?
             }
             Err(error) => return Err(error),
         },
     };
-    extraction.dependencies = match direct {
-        Some(graph) => graph,
-        None => installed_graph(workspace, options.offline)?,
-    };
+
+    if let Some(graph) = direct {
+        extraction.dependencies = graph;
+    }
 
     let mut provenance = json!({ "manager": "npm", "entry": subpath });
     if let Some(declarations) = declarations {
