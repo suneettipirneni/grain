@@ -1,5 +1,5 @@
 import { publicDocs, codePath, fallbackNodes } from "./documentation.ts";
-import type { Documentation, DocNode } from "@grain/model";
+import type { Documentation, DocNode } from "@graindocs/model";
 import type { HrefFor, PreviewInline } from "./types.ts";
 
 export function previewDocs(docs: Documentation, hrefFor: HrefFor): PreviewInline[] {

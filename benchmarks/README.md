@@ -1,7 +1,7 @@
 # Engine benchmark
 
 ```sh
-cargo build --release --locked -p grain
+cargo build --release --locked -p grain-cli
 python3 benchmarks/engine.py --runs 7
 ```
 
@@ -137,7 +137,7 @@ Add `"stdout": true` to a workload to redirect the CLI's stdout to a file rather
 Count logical formatter writes independently of filesystem buffering:
 
 ```sh
-cargo run --release --locked -p grain --example serialization -- /path/to/model.json
+cargo run --release --locked -p grain-cli --example serialization -- /path/to/model.json
 ```
 
 The counting sink reports logical writes and bytes, not system calls or elapsed time. It compares serde_json's default indentation with the block-indentation formatter. See [the serialization report](../docs/json-serialization.md), [raw timings](results/json-serialization.json), and [write counts](results/serialization-writes.json).
@@ -147,7 +147,7 @@ The counting sink reports logical writes and bytes, not system calls or elapsed 
 Build a release binary, then run the dependency-free Python harness:
 
 ```sh
-cargo build --release -p grain
+cargo build --release -p grain-cli
 python3 benchmarks/generator.py --pages 1000 10000 --runs 3
 ```
 
@@ -160,7 +160,7 @@ The script uses `/usr/bin/time -l` on macOS and `-v` on Linux. Run it without co
 ## M3 incremental publication
 
 ```sh
-cargo build --release --locked -p grain
+cargo build --release --locked -p grain-cli
 python3 benchmarks/generator-incremental.py --pages 1000 10000 --runs 3
 ```
 

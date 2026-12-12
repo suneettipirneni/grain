@@ -4,12 +4,12 @@ import {
   type ComponentType,
   type HTMLAttributes,
 } from "react";
-import type { Crawler, ExportEntry } from "@grain/crawler";
+import type { Crawler, ExportEntry } from "@graindocs/crawler";
 import {
   packageCoordinate,
   resolveExcerptReferences,
   type EntryPoint,
-} from "@grain/model";
+} from "@graindocs/model";
 import { Prose } from "./content.js";
 import type { GrainRenderOptions } from "./index.js";
 import { linkCode } from "./code.js";

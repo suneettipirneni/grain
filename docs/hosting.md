@@ -13,8 +13,8 @@ The public routes are `manifest.json`, its package indexes, their declaration ch
 Put this in `app/api/grain/[...artifact]/route.ts`. The filesystem source uses the Node.js runtime. [Next.js route handlers](https://nextjs.org/docs/app/getting-started/route-handlers)
 
 ```ts
-import { createNextHandlers } from "@grain/server/next";
-import { createDirectorySource } from "@grain/server/node";
+import { createNextHandlers } from "@graindocs/server/next";
+import { createDirectorySource } from "@graindocs/server/node";
 
 export const runtime = "nodejs";
 export const { GET, HEAD } = createNextHandlers({
@@ -29,8 +29,8 @@ Mount the handler under a matching path prefix. [Hono routing](https://hono.dev/
 
 ```ts
 import { Hono } from "hono";
-import { createHonoHandler } from "@grain/server/hono";
-import { createDirectorySource } from "@grain/server/node";
+import { createHonoHandler } from "@graindocs/server/hono";
+import { createDirectorySource } from "@graindocs/server/node";
 
 const app = new Hono();
 app.all("/grain/*", createHonoHandler({
@@ -40,7 +40,7 @@ app.all("/grain/*", createHonoHandler({
 export default app;
 ```
 
-The default `@grain/server` entry point is a Web Fetch handler that also works with a custom storage source. Use it directly in a Fetch-compatible runtime, or pass the same source to either framework adapter. A source supplies a body factory, optional byte size, and an optional ETag for mutable files. For a separate browser origin, set `allowOrigin` or configure CORS on your host. Use `allowOrigin: "*"` for public, credential-free requests.
+The default `@graindocs/server` entry point is a Web Fetch handler that also works with a custom storage source. Use it directly in a Fetch-compatible runtime, or pass the same source to either framework adapter. A source supplies a body factory, optional byte size, and an optional ETag for mutable files. For a separate browser origin, set `allowOrigin` or configure CORS on your host. Use `allowOrigin: "*"` for public, credential-free requests.
 
 ## Rust with Axum
 
@@ -64,7 +64,7 @@ cargo run -p grain-server --features example-server --example serve -- dist/api
 Upload the generated files to an R2 bucket, retaining the relative paths. For a new release, upload the package indexes and chunks first, then replace the manifest. [Cloudflare R2 bindings](https://developers.cloudflare.com/r2/api/workers/workers-api-reference/)
 
 ```js
-import { createCloudflareWorker } from "@grain/server/cloudflare";
+import { createCloudflareWorker } from "@graindocs/server/cloudflare";
 
 export default createCloudflareWorker();
 ```
@@ -89,21 +89,21 @@ For public documentation, set `cacheImmutable: true` to serve package indexes an
 Enable publishing explicitly in your Worker and add a secret with the same name in Wrangler.
 
 ```js
-import { createCloudflareWorker } from "@grain/server/cloudflare";
+import { createCloudflareWorker } from "@graindocs/server/cloudflare";
 
 export default createCloudflareWorker({ publishTokenBinding: "GRAIN_PUBLISH_TOKEN" });
 ```
 
-Generate a fresh fragment directory, then run `grain-push dist/api https://docs.example.com/` with `GRAIN_PUBLISH_TOKEN` in the publisher’s environment. The command is included in `@grain/client`. An application can call `publishApiChanges` from `@grain/client/publish` with its own local artifact reader.
+Generate a fresh fragment directory, then run `grain-push dist/api https://docs.example.com/` with `GRAIN_PUBLISH_TOKEN` in the publisher’s environment. The command is included in `@graindocs/client`. An application can call `publishApiChanges` from `@graindocs/client/publish` with its own local artifact reader.
 
 The publisher compares the new manifest with the current server revision. It sends changed package indexes and chunks. A Worker that advertises index patch support can rebuild an index from its previous revision and an updated chunk table, saving the full index upload. The server checks the resulting digests and references, writes the new immutable files, and switches the manifest with an ETag precondition. A conflicting publish returns HTTP 409. Rerun the upload to reconcile against the new revision. Removing packages from the new manifest removes them from discovery. Previously published chunks remain available to readers with an older manifest.
 
 ## Connect a client
 
-`@grain/client` discovers a fragment manifest and fetches package metadata as you navigate. It reads `model.json` if the manifest returns 404. It uses the same package and symbol methods for either format.
+`@graindocs/client` discovers a fragment manifest and fetches package metadata as you navigate. It reads `model.json` if the manifest returns 404. It uses the same package and symbol methods for either format.
 
 ```ts
-import { createGrainClient } from "@grain/client";
+import { createGrainClient } from "@graindocs/client";
 
 const grain = createGrainClient("https://docs.example.com/grain");
 const [id] = await grain.packages();
@@ -114,8 +114,8 @@ if (id) {
 }
 ```
 
-In React 19, import `createGrainClient` and the API hooks from `@grain/react`. Use the hooks inside Suspense boundaries and create the client once so React can reuse its promises for shared requests. [React promise caching](https://react.dev/reference/react/use#caching-promises-for-client-components)
+In React 19, import `createGrainClient` and the API hooks from `@graindocs/react`. Use the hooks inside Suspense boundaries and create the client once so React can reuse its promises for shared requests. [React promise caching](https://react.dev/reference/react/use#caching-promises-for-client-components)
 
 Use an absolute URL for server rendering. Browser-only callers can use a relative URL such as `/api/grain`.
 
-For server rendering, `@grain/client/server` can call the local handler in process or read from a remote server. It can pass loaded artifacts to the browser so the React hooks reuse them on the initial view. [Server rendering setup](../packages/client/README.md#server-rendering)
+For server rendering, `@graindocs/client/server` can call the local handler in process or read from a remote server. It can pass loaded artifacts to the browser so the React hooks reuse them on the initial view. [Server rendering setup](../packages/client/README.md#server-rendering)

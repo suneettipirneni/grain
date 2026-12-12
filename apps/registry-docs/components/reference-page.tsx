@@ -1,6 +1,6 @@
 import { DocSection } from "./doc-section";
 import { DocsLink } from "./docs-link";
-import type { FragmentExport } from "@grain/crawler";
+import type { FragmentExport } from "@graindocs/crawler";
 import type {
   Release,
   Selection,

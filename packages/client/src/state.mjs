@@ -1,4 +1,4 @@
-import { isFragmentPath } from "@grain/model";
+import { isFragmentPath } from "@graindocs/model";
 
 export function readState(state) {
   if (state === undefined) return new Map();

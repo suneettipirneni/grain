@@ -1,6 +1,13 @@
 {
-  "name": "@grain/react",
+  "name": "@graindocs/react",
   "version": "0.1.0",
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/suneettipirneni/grain.git",
+    "directory": "packages/react"
+  },
+  "publishConfig": { "access": "public" },
   "type": "module",
   "exports": {
     ".": {
@@ -17,9 +24,9 @@
     }
   },
   "dependencies": {
-    "@grain/crawler": "workspace:^",
-    "@grain/model": "workspace:^",
-    "@grain/client": "workspace:^"
+    "@graindocs/crawler": "workspace:^",
+    "@graindocs/model": "workspace:^",
+    "@graindocs/client": "workspace:^"
   },
   "peerDependencies": {
     "react": "^18.0.0 || ^19.0.0"

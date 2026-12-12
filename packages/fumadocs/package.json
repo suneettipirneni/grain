@@ -1,7 +1,14 @@
 {
-  "name": "@grain/fumadocs",
+  "name": "@graindocs/fumadocs",
   "description": "Use Grain API documentation as a Fumadocs content source",
   "version": "0.1.0",
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/suneettipirneni/grain.git",
+    "directory": "packages/fumadocs"
+  },
+  "publishConfig": { "access": "public" },
   "type": "module",
   "files": [
     "dist",
@@ -24,8 +31,8 @@
     "prepack": "pnpm run build"
   },
   "dependencies": {
-    "@grain/crawler": "workspace:^",
-    "@grain/model": "workspace:^",
+    "@graindocs/crawler": "workspace:^",
+    "@graindocs/model": "workspace:^",
     "react-markdown": "^10.1.0",
     "@base-ui/react": "^1.9.0"
   },

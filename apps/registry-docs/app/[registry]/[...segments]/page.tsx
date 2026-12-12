@@ -1,5 +1,5 @@
 import { DocsLink } from "../../../components/docs-link";
-import type { PackageId } from "@grain/model";
+import type { PackageId } from "@graindocs/model";
 import type { Query, Selection } from "../../../lib/types.ts";
 import { Suspense } from "react";
 import { notFound, redirect } from "next/navigation";

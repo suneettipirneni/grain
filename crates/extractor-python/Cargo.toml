@@ -1,7 +1,10 @@
 [package]
 name = "grain-extractor-python"
-version.workspace = true
+version = "0.1.0"
+license.workspace = true
+repository.workspace = true
 edition.workspace = true
+description = "Extract Python APIs into the Grain documentation model"
 
 [dependencies]
 anyhow.workspace = true

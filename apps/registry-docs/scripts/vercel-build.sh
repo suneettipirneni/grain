@@ -52,7 +52,7 @@ tar -C "$prefix/lib" --exclude='*/site-packages' --exclude='*/__pycache__' --exc
 "$runtime/python/bin/python3.13" -I -S -c 'import ast, hashlib, zipfile, resource'
 "$runtime/bin/npm" --version
 node "$runtime/typescript/bin/tsc" --version
-cargo build -p grain --locked --release
+cargo build -p grain-cli --locked --release
 install -m 755 ../../target/release/grain "$runtime/bin/grain"
 strip "$runtime/bin/grain"
 

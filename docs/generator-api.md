@@ -5,7 +5,7 @@ Grain publishes Markdown guides, TypeScript declarations, and Rust APIs in one s
 ## Try the mixed-language example
 
 ```sh
-cargo build --release --locked -p grain
+cargo build --release --locked -p grain-cli
 # Import the checked-in model: no Node or source-language compiler is invoked.
 target/release/grain build --config fixtures/generator-api/imported.json
 # Preview guides and API pages together.

@@ -1,4 +1,4 @@
-import { safeSymbolLink } from "@grain/model";
+import { safeSymbolLink } from "@graindocs/model";
 
 export function linkTo(reference, symbol, hrefFor) {
   const href = safeHref(hrefFor?.(reference, symbol)) ?? safeSymbolLink(reference.link_url) ?? safeHref(reference.url);

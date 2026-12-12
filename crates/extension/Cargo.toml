@@ -1,7 +1,10 @@
 [package]
 name = "grain-extension"
-version.workspace = true
+version = "0.1.0"
+license.workspace = true
+repository.workspace = true
 edition.workspace = true
+description = "Language extension protocol for Grain API extractors"
 
 [dependencies]
 anyhow.workspace = true

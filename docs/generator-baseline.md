@@ -7,7 +7,7 @@ Recorded December 10, 2026 (America/New_York). The standalone Markdown developer
 The checkout had no Git metadata, so the baseline is identified by a [SHA-256 source manifest](../benchmarks/results/pre-generator-source-hashes.json) covering 281 files and a preserved pre-change binary in `.grain/generator-baseline/grain`.
 
 - `cargo test --workspace`: passed, seven actual Rust tests plus zero-test/doc-test targets.
-- `cargo build -p grain`: passed.
+- `cargo build -p grain-cli`: passed.
 - `GRAIN_BIN="$PWD/.grain/generator-baseline/grain" node packages/conformance/suite.mjs --json`: **95/95 verified**, zero failed or unverified. [Full results](../benchmarks/results/pre-generator-conformance.json).
 - Baseline binary SHA-256: `934975ad9d314cd85b8a03f599990adeb5ab3f2d334d16ef29c4de77071a5166`.
 

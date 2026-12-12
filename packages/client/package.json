@@ -1,6 +1,13 @@
 {
-  "name": "@grain/client",
+  "name": "@graindocs/client",
   "version": "0.1.0",
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/suneettipirneni/grain.git",
+    "directory": "packages/client"
+  },
+  "publishConfig": { "access": "public" },
   "type": "module",
   "exports": {
     ".": {
@@ -26,7 +33,7 @@
     "test": "node --test"
   },
   "dependencies": {
-    "@grain/crawler": "workspace:^",
-    "@grain/model": "workspace:^"
+    "@graindocs/crawler": "workspace:^",
+    "@graindocs/model": "workspace:^"
   }
 }

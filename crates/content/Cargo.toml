@@ -1,7 +1,10 @@
 [package]
 name = "grain-content"
-version.workspace = true
+version = "0.1.0"
+license.workspace = true
+repository.workspace = true
 edition.workspace = true
+description = "Markdown content and metadata for Grain documentation"
 
 [dependencies]
 anyhow.workspace = true

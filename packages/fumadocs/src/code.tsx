@@ -5,7 +5,7 @@ import {
   isValidElement,
   type ReactNode,
 } from "react";
-import type { ResolvedType } from "@grain/crawler";
+import type { ResolvedType } from "@graindocs/crawler";
 import { type RenderContext, tokenLink } from "./render.js";
 
 type WithChildren = { children?: ReactNode };

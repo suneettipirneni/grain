@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { createGrainClient } from "@grain/client";
-import { createGrainServerClient } from "@grain/client/server";
+import { createGrainClient } from "@graindocs/client";
+import { createGrainServerClient } from "@graindocs/client/server";
 
 const id = { ecosystem: "npm", name: "docs", version: "1.0.0" };
 const metaPath = "packages/aaaaaaaaaaaaaaaa-19.json";

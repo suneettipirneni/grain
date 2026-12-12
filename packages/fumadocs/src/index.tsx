@@ -3,7 +3,7 @@ import { linkedParts, type RenderContext } from "./render.js";
 export type { ApiSymbolProps, GrainMDXOptions } from "./authoring.js";
 import { createHash } from "node:crypto";
 import { Fragment, type ReactNode } from "react";
-import { createCrawler, type Crawler, type ExportEntry } from "@grain/crawler";
+import { createCrawler, type Crawler, type ExportEntry } from "@graindocs/crawler";
 import {
   packageCoordinate,
   safeSymbolLink,
@@ -11,7 +11,7 @@ import {
   type Reference,
   type Release,
   type Symbol,
-} from "@grain/model";
+} from "@graindocs/model";
 import type { MetaData, StaticSource } from "fumadocs-core/source";
 import type { StructuredData } from "fumadocs-core/mdx-plugins";
 import {

@@ -1,5 +1,5 @@
 import { publicDocs } from "./documentation.ts";
-import type { Documentation, Signature, DocNode } from "@grain/model";
+import type { Documentation, Signature, DocNode } from "@graindocs/model";
 export function signatureDocs(documentation: Documentation, signature: Signature) {
   documentation = publicDocs(documentation);
   if (!documentation.content?.length)

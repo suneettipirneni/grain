@@ -1,10 +1,10 @@
-import type { GrainClient, PackageCoordinate } from "@grain/client";
-import type { CrawlOptions } from "@grain/crawler";
-import type { PackageId, Reference, Symbol, SymbolId } from "@grain/model";
+import type { GrainClient, PackageCoordinate } from "@graindocs/client";
+import type { CrawlOptions } from "@graindocs/crawler";
+import type { PackageId, Reference, Symbol, SymbolId } from "@graindocs/model";
 import type { ApiNavigation, ApiSymbolView, HrefFor } from "./views.js";
 
-export { createGrainClient } from "@grain/client";
-export type { GrainClient } from "@grain/client";
+export { createGrainClient } from "@graindocs/client";
+export type { GrainClient } from "@graindocs/client";
 export type {
   ApiDocNode, ApiDocumentationView, ApiLink, ApiNavigation, ApiParameterView,
   ApiSignatureView, ApiSymbolView, ApiTypeLink, ApiTypeView, HrefFor,

@@ -1,0 +1,205 @@
+name: Package releases
+
+on:
+  pull_request:
+    branches: [main]
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: packages-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    outputs:
+      revision: ${{ steps.plan.outputs.revision }}
+      pending: ${{ steps.plan.outputs.pending }}
+      changes: ${{ steps.plan.outputs.changes }}
+      native: ${{ steps.plan.outputs.native }}
+      patch: ${{ steps.plan.outputs.patch }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.event_name == 'pull_request' && github.sha || github.ref }}
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+      - run: pnpm install --frozen-lockfile
+      - run: node --test scripts/release/*.test.mjs
+      - name: Remind contributors about release notes
+        if: github.event_name == 'pull_request'
+        env:
+          BASE: ${{ github.event.pull_request.base.sha }}
+        run: |
+          if ! git diff --quiet "$BASE" HEAD -- 'crates/*/src/**' 'packages/*/src/**' 'packages/cli/bin/**' &&
+            git diff --quiet "$BASE" HEAD -- '.changeset/*.md' ':!.changeset/README.md'; then
+            echo "::warning::For user-facing changes, run pnpm release:note <commit> or add a .changeset/*.md file."
+          fi
+      - name: Preview versions and changelogs
+        id: plan
+        run: |
+          echo "revision=$(git rev-parse HEAD)" >> "$GITHUB_OUTPUT"
+          previous=$(node scripts/release/publish.mjs pending)
+          echo "pending=$previous" >> "$GITHUB_OUTPUT"
+          cargo tree --locked --workspace --depth 0
+          pnpm release:version
+          if [[ -n "$previous" ]] || [[ -n "$(git status --porcelain -- crates)" ]]; then
+            echo "native=true" >> "$GITHUB_OUTPUT"
+            # Build the same manifest versions on each native host before publishing.
+            patch=$(git diff -- Cargo.toml Cargo.lock 'crates/*/Cargo.toml' packages/cli/package.json | base64 -w0)
+            echo "patch=$patch" >> "$GITHUB_OUTPUT"
+          fi
+          if ! git diff --quiet -- .changeset; then
+            echo "changes=true" >> "$GITHUB_OUTPUT"
+          fi
+      - name: Test packages and verify the release archives
+        if: steps.plan.outputs.changes == 'true' || github.event_name == 'pull_request'
+        run: |
+          pnpm --filter '@graindocs/*' build
+          pnpm --filter '@graindocs/*' test
+          cargo test --locked --workspace
+          node scripts/release/publish.mjs pack
+          cargo package --workspace --locked --allow-dirty
+
+  binaries:
+    needs: check
+    if: needs.check.outputs.native == 'true'
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - {os: ubuntu-24.04, target: x86_64-unknown-linux-musl, arch: x64}
+          - {os: ubuntu-24.04-arm, target: aarch64-unknown-linux-musl, arch: arm64}
+          - {os: macos-15-intel, target: x86_64-apple-darwin, arch: x64}
+          - {os: macos-15, target: aarch64-apple-darwin, arch: arm64}
+          - {os: windows-2025, target: x86_64-pc-windows-msvc, arch: x64}
+          - {os: windows-11-arm, target: aarch64-pc-windows-msvc, arch: arm64}
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ needs.check.outputs.revision }}
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24
+          architecture: ${{ matrix.arch }}
+      - name: Compile workspace and run the native CLI through Node
+        shell: bash
+        env:
+          TARGET: ${{ matrix.target }}
+          PREVIOUS: ${{ needs.check.outputs.pending }}
+          VERSION_PATCH: ${{ needs.check.outputs.patch }}
+        run: |
+          if [[ "$RUNNER_OS" == Linux ]]; then
+            sudo apt-get update -qq
+            sudo apt-get install -y musl-tools
+          fi
+          rustup target add "$TARGET"
+          build_workspace() {
+            # Windows checkouts may materialize the symlink as a text file.
+            if [[ ! -L crates/core/src/typescript.mjs ]]; then
+              cp packages/model/src/typescript.mjs crates/core/src/typescript.mjs
+            fi
+            cargo build --release --locked --workspace --target "$TARGET"
+            node scripts/release/native.mjs "$TARGET"
+          }
+          if [[ -n "$PREVIOUS" ]] && ! git diff --quiet "$PREVIOUS^" "$PREVIOUS" -- crates/cli/CHANGELOG.md; then
+            current=$(git rev-parse HEAD)
+            git switch --detach "$PREVIOUS"
+            build_workspace
+            git restore crates/core/src/typescript.mjs
+            git switch --detach "$current"
+          fi
+          if [[ -n "$VERSION_PATCH" ]]; then
+            echo "$VERSION_PATCH" | base64 -d | git apply -
+          fi
+          build_workspace
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: grain-${{ matrix.target }}
+          path: dist/releases/
+          if-no-files-found: error
+          retention-days: 7
+          overwrite: true
+
+  release:
+    if: >-
+      !cancelled() && needs.check.result == 'success' &&
+      (needs.binaries.result == 'success' || needs.binaries.result == 'skipped') &&
+      github.event_name != 'pull_request' && github.ref == 'refs/heads/main' &&
+      (needs.check.outputs.changes == 'true' || needs.check.outputs.pending != '')
+    needs: [check, binaries]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+      id-token: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ needs.check.outputs.revision }}
+          fetch-depth: 0
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24
+          registry-url: https://registry.npmjs.org
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        if: needs.check.outputs.native == 'true'
+        with:
+          pattern: grain-*
+          path: dist/releases/
+          merge-multiple: true
+      - name: Resume interrupted uploads at their original commit
+        if: needs.check.outputs.pending != ''
+        env:
+          PREVIOUS: ${{ needs.check.outputs.pending }}
+          GH_TOKEN: ${{ github.token }}
+          NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
+          CARGO_REGISTRY_TOKEN: ${{ secrets.CARGO_REGISTRY_TOKEN }}
+        run: |
+          current=$(git rev-parse HEAD)
+          git switch --detach "$PREVIOUS"
+          pnpm install --frozen-lockfile --ignore-scripts
+          node scripts/release/publish.mjs publish
+          git switch --detach "$current"
+      - name: Commit versions and changelogs
+        if: needs.check.outputs.changes == 'true'
+        env:
+          HAS_CARGO_TOKEN: ${{ secrets.CARGO_REGISTRY_TOKEN != '' }}
+          HAS_NPM_AUTH: ${{ secrets.NPM_TOKEN != '' || vars.NPM_TRUSTED_PUBLISHING == 'true' }}
+        run: |
+          pnpm install --frozen-lockfile --ignore-scripts
+          cargo tree --locked --workspace --depth 0
+          pnpm release:version
+          shopt -s nullglob
+          git add -- .changeset Cargo.toml Cargo.lock crates/*/Cargo.toml packages/*/package.json crates/*/CHANGELOG.md packages/*/CHANGELOG.md
+          if ! git diff --cached --quiet -- crates && [[ "$HAS_CARGO_TOKEN" != true ]]; then
+            echo "::error::Configure CARGO_REGISTRY_TOKEN before releasing crates."
+            exit 1
+          fi
+          if ! git diff --cached --quiet -- packages && [[ "$HAS_NPM_AUTH" != true ]]; then
+            echo "::error::Configure NPM_TOKEN or enable npm trusted publishing for the release workflow."
+            exit 1
+          fi
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git commit -m 'chore(release): version packages'
+          git push origin HEAD:main
+      - name: Publish packages and create GitHub Releases
+        if: needs.check.outputs.changes == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
+          CARGO_REGISTRY_TOKEN: ${{ secrets.CARGO_REGISTRY_TOKEN }}
+        run: node scripts/release/publish.mjs publish

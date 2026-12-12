@@ -2,16 +2,16 @@ import assert from "node:assert/strict";
 import { Writable } from "node:stream";
 import { createElement, Suspense } from "react";
 import { renderToPipeableStream, renderToStaticMarkup } from "react-dom/server";
-import { createGrainServerClient } from "@grain/client/server";
-import { createGrainClient, useApiNavigation, useApiOverview, useApiPackages, useApiReference, useApiRoute, useApiSymbol } from "@grain/react";
-import { defineApiView, useApiView, usePreloadedApiQuery } from "@grain/react";
-import { loadApiQuery } from "@grain/react/preload";
+import { createGrainServerClient } from "@graindocs/client/server";
+import { createGrainClient, useApiNavigation, useApiOverview, useApiPackages, useApiReference, useApiRoute, useApiSymbol } from "@graindocs/react";
+import { defineApiView, useApiView, usePreloadedApiQuery } from "@graindocs/react";
+import { loadApiQuery } from "@graindocs/react/preload";
 import {
   useApiDocumentation, useApiNavigation as useModelNavigation, useApiSignature,
   useApiSymbol as useModelSymbol, useApiType, useGrain,
-} from "@grain/react/model";
-import { createDirectorySource } from "@grain/server/node";
-import { createNextHandlers } from "@grain/server/next";
+} from "@graindocs/react/model";
+import { createDirectorySource } from "@graindocs/server/node";
+import { createNextHandlers } from "@graindocs/server/next";
 import { extractedSurface } from "./api-surface.mjs";
 
 export const checks = {

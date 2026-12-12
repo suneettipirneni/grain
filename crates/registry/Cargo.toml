@@ -1,7 +1,10 @@
 [package]
 name = "grain-registry"
-version.workspace = true
+version = "0.1.0"
+license.workspace = true
+repository.workspace = true
 edition.workspace = true
+description = "Fetch and extract published packages for Grain documentation"
 
 [dependencies]
 anyhow.workspace = true

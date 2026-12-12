@@ -1,0 +1,1 @@
+../../../packages/model/src/typescript.mjs

@@ -1,7 +1,7 @@
 import { open, realpath } from "node:fs/promises";
 import { isAbsolute, relative, resolve, sep } from "node:path";
 import { Readable } from "node:stream";
-import { isFragmentPath } from "@grain/model";
+import { isFragmentPath } from "@graindocs/model";
 
 export function createDirectorySource(directory) {
   const rootPath = resolve(directory);

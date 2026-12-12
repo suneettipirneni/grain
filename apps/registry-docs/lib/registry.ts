@@ -1,4 +1,4 @@
-import type { EntryPoint, PackageId } from "@grain/model";
+import type { EntryPoint, PackageId } from "@graindocs/model";
 import type { Release, Details } from "./types.ts";
 import { createHash } from "node:crypto";
 import { execFile } from "node:child_process";
@@ -15,7 +15,7 @@ import {
 import { dirname, join, resolve } from "node:path";
 import { tmpdir } from "node:os";
 import { promisify } from "node:util";
-import { createFragmentCrawler } from "@grain/crawler";
+import { createFragmentCrawler } from "@graindocs/crawler";
 import { registryHeaders } from "./registry-search.ts";
 import { address, exactVersion, validEntry } from "./address.ts";
 

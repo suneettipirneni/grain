@@ -1,7 +1,10 @@
 [package]
 name = "grain-model"
-version.workspace = true
+version = "0.1.0"
+license.workspace = true
+repository.workspace = true
 edition.workspace = true
+description = "Portable API documentation model for Grain"
 
 [dependencies]
 serde.workspace = true

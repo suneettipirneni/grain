@@ -1,7 +1,7 @@
-import type { Reference, SymbolSummary, PackageId, EntryPoint } from "@grain/model";
+import type { Reference, SymbolSummary, PackageId, EntryPoint } from "@graindocs/model";
 import type { Release, PackageKey } from "./types.ts";
 import { lookupPath } from "./declarations.ts";
-import { safeSymbolLink } from "@grain/model";
+import { safeSymbolLink } from "@graindocs/model";
 
 import { address, exactVersion, packageHref } from "./address.ts";
 

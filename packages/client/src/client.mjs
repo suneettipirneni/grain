@@ -1,5 +1,5 @@
-import { createFragmentCrawler } from "@grain/crawler";
-import { packageCoordinate } from "@grain/model";
+import { createFragmentCrawler } from "@graindocs/crawler";
+import { packageCoordinate } from "@graindocs/model";
 import { modelReader, packageView } from "./package.mjs";
 import { createReferenceResolver } from "./references.mjs";
 import { readState } from "./state.mjs";

@@ -1,7 +1,10 @@
 [package]
 name = "grain-resolver"
-version.workspace = true
+version = "0.1.0"
+license.workspace = true
+repository.workspace = true
 edition.workspace = true
+description = "Resolve package dependency graphs for Grain API documentation"
 
 [dependencies]
 anyhow.workspace = true

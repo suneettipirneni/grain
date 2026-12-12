@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
-import { createFragmentCrawler } from "@grain/crawler";
-import { parsePackageMeta } from "@grain/model";
+import { createFragmentCrawler } from "@graindocs/crawler";
+import { parsePackageMeta } from "@graindocs/model";
 import { validateOverviewIndex } from "../../server/src/publish-validation.mjs";
 
 export async function checkOverviewIndexes(env) {

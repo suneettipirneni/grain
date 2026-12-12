@@ -1,4 +1,4 @@
-import { packageCoordinate, parseFragmentManifest, parsePackageMeta } from "@grain/model";
+import { packageCoordinate, parseFragmentManifest, parsePackageMeta } from "@graindocs/model";
 import { artifactBase } from "./url.mjs";
 
 export async function publishApiChanges(baseUrl, read, { token, fetch: fetchArtifact = globalThis.fetch, signal } = {}) {

@@ -1,5 +1,5 @@
 import { DocsLink } from "./docs-link";
-import type { EntryPoint } from "@grain/model";
+import type { EntryPoint } from "@graindocs/model";
 import type { PackageKey, Details } from "../lib/types.ts";
 import {
   ArrowUpRight,

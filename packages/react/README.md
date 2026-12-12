@@ -1,15 +1,15 @@
-# @grain/react
+# @graindocs/react
 
 ## Connect to a Grain server
 
-With React 19, import from `@grain/react` and pass the URL where the server serves its artifacts. The hooks discover fragments and suspend while fetching the data required by the current view.
+With React 19, import from `@graindocs/react` and pass the URL where the server serves its artifacts. The hooks discover fragments and suspend while fetching the data required by the current view.
 
 ```tsx
 "use client";
 
 import { Suspense } from "react";
-import { createGrainClient, useApiNavigation, useApiSymbol } from "@grain/react";
-import type { PackageId } from "@grain/model";
+import { createGrainClient, useApiNavigation, useApiSymbol } from "@graindocs/react";
+import type { PackageId } from "@graindocs/model";
 
 const client = createGrainClient("https://docs.example.com/grain");
 
@@ -55,10 +55,10 @@ Start loading before the component renders. Pass the opaque symbol reference to 
 ```tsx
 "use client";
 
-import { defineApiView, useApiView, usePreloadedApiQuery } from "@grain/react";
-import type { ApiSymbolReference, PreloadedApiQuery } from "@grain/react";
-import { loadApiQuery } from "@grain/react/preload";
-import type { GrainClient } from "@grain/client";
+import { defineApiView, useApiView, usePreloadedApiQuery } from "@graindocs/react";
+import type { ApiSymbolReference, PreloadedApiQuery } from "@graindocs/react";
+import { loadApiQuery } from "@graindocs/react/preload";
+import type { GrainClient } from "@graindocs/client";
 
 export function prepareRoute(client: GrainClient, packageId: string, symbolId: string) {
   return loadApiQuery(client, { package: packageId, symbol: symbolId });
@@ -80,15 +80,15 @@ Call `prepareRoute` from a route loader or navigation event and render `ApiPage`
 
 ## Server rendering
 
-In the server component, use `createGrainServerClient` from `@grain/client/server`. Await `grain.symbol(id, target)` to preload the declaration and its navigation data, then pass `grain.dehydrate()` as the `initialState` prop. The browser can render the same view from that data and load more declarations as the reader navigates. [Server client setup](../client/README.md#server-rendering)
+In the server component, use `createGrainServerClient` from `@graindocs/client/server`. Await `grain.symbol(id, target)` to preload the declaration and its navigation data, then pass `grain.dehydrate()` as the `initialState` prop. The browser can render the same view from that data and load more declarations as the reader navigates. [Server client setup](../client/README.md#server-rendering)
 
 ```tsx
 "use client";
 
 import { Suspense, useMemo } from "react";
-import { createGrainClient, useApiSymbol, type GrainClient } from "@grain/react";
-import type { GrainClientState } from "@grain/client";
-import type { PackageId } from "@grain/model";
+import { createGrainClient, useApiSymbol, type GrainClient } from "@graindocs/react";
+import type { GrainClientState } from "@graindocs/client";
+import type { PackageId } from "@graindocs/model";
 
 interface ReferenceProps {
   baseUrl: string;
@@ -114,14 +114,14 @@ function Signature({ client, id, target }: Pick<ReferenceProps, "id" | "target">
 
 ## Models already in memory
 
-Import from `@grain/react/model` when you already have a Grain model in memory. These hooks support React 18 and 19 and work with models from any Grain extractor.
+Import from `@graindocs/react/model` when you already have a Grain model in memory. These hooks support React 18 and 19 and work with models from any Grain extractor.
 
 ```tsx
 "use client";
 
-import { useApiNavigation, useApiSymbol, useGrain } from "@grain/react/model";
-import type { HrefFor } from "@grain/react/model";
-import type { ApiModel } from "@grain/model";
+import { useApiNavigation, useApiSymbol, useGrain } from "@graindocs/react/model";
+import type { HrefFor } from "@graindocs/react/model";
+import type { ApiModel } from "@graindocs/model";
 
 const hrefFor: HrefFor = (_, symbol) => symbol && `/api/${encodeURIComponent(symbol.id)}`;
 
@@ -147,4 +147,4 @@ export function SignaturePage({ model, packageId }: { model: ApiModel; packageId
 - `useApiSymbol` includes the declaration, aliases, signature, documentation tree, inherited members, typed events, and relations. The `useApiSignature`, `useApiType`, and `useApiDocumentation` hooks can be used independently.
 - For documentation, render the `content` tree with your own node components. Use `documentation.markdown` if a producer only supplies Markdown. Treat raw HTML nodes as text unless your renderer sanitizes them.
 - For a reference with a URL, the hooks use that URL when your route callback supplies no usable destination. Unresolved and ambiguous references remain in the result, so a renderer can show plain text or offer a choice of targets.
-- Use `@grain/crawler` directly for route generation and model traversal outside React, including in React Server Components.
+- Use `@graindocs/crawler` directly for route generation and model traversal outside React, including in React Server Components.

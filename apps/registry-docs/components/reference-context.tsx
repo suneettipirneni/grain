@@ -1,9 +1,9 @@
 import { DocsLink } from "./docs-link";
-import type { Symbol } from "@grain/model";
+import type { Symbol } from "@graindocs/model";
 import type { PendingSymbol, Dependency, HrefFor } from "../lib/types.ts";
 import { KindIcon } from "./docs-controls";
 import { TypeLink } from "./type-link";
-import type { FragmentPackage } from "@grain/crawler";
+import type { FragmentPackage } from "@graindocs/crawler";
 import { Suspense } from "react";
 import { ArrowUpRight } from "lucide-react";
 import { packageHref } from "../lib/address.ts";

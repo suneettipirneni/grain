@@ -1,5 +1,5 @@
-import type { FragmentTypeView } from "@grain/crawler";
-import type { DocNode } from "@grain/model";
+import type { FragmentTypeView } from "@graindocs/crawler";
+import type { DocNode } from "@graindocs/model";
 import type { Token } from "./types.ts";
 import { createHighlighterCore } from "shiki/core";
 import { createJavaScriptRegexEngine } from "shiki/engine/javascript";

@@ -1,6 +1,13 @@
 {
-  "name": "@grain/crawler",
+  "name": "@graindocs/crawler",
   "version": "0.1.0",
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/suneettipirneni/grain.git",
+    "directory": "packages/crawler"
+  },
+  "publishConfig": { "access": "public" },
   "type": "module",
   "exports": {
     ".": {
@@ -9,7 +16,7 @@
     }
   },
   "scripts": { "test": "node --test test/*.test.mjs" },
-  "dependencies": { "@grain/model": "workspace:^" },
+  "dependencies": { "@graindocs/model": "workspace:^" },
   "files": ["src"],
   "sideEffects": false
 }

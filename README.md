@@ -22,14 +22,14 @@ Extract Rust with the feature set your users build against. The default is the p
 Rust extraction reuses compiler artifacts in Cargo's target directory under `grain-rustdoc`. Cargo tracks compiler input changes; use `--fresh` for an isolated compiler build.
 
 ```sh
-cargo run -p grain -- extract --manifest-path path/to/Cargo.toml \
+cargo run -p grain-cli -- extract --manifest-path path/to/Cargo.toml \
   --features feature_name --graph .grain/cargo.json -o .grain/rust.api.json
 ```
 
 Extract TypeScript from the declaration entry point selected by the package’s `types` or `typings` field. Grain prefers a TypeScript installation with the Go compiler API. This workspace pins TypeScript 7.1 RC under the `grain-typescript` npm alias. Use `--typescript` to select a compiler installation. Projects with an older local compiler can continue to use its JavaScript API.
 
 ```sh
-cargo run -p grain -- extract-typescript --manifest path/to/package.json \
+cargo run -p grain-cli -- extract-typescript --manifest path/to/package.json \
   -o .grain/typescript.api.json
 ```
 
@@ -40,15 +40,15 @@ reusing an unchanged result and retains the compiler process between requests.
 Extract Python from a file, package directory, or wheel with Python 3.9 or newer. Set `GRAIN_PYTHON` to an interpreter that supports the project's syntax. Grain reads annotations, type stubs, and docstrings without importing the package.
 
 ```sh
-cargo run -p grain -- extract-python ./src --name my-package --version 1.0 \
+cargo run -p grain-cli -- extract-python ./src --name my-package --version 1.0 \
   -o .grain/python.api.json
 ```
 
 Use a resolver to read the actual dependency tree, then link the package models. The `--scope` flag tells Grain which companion project supplies a foreign ecosystem’s dependencies.
 
 ```sh
-cargo run -p grain -- resolve npm path/to/project -o .grain/npm.json
-cargo run -p grain -- link .grain/rust.api.json .grain/typescript.api.json \
+cargo run -p grain-cli -- resolve npm path/to/project -o .grain/npm.json
+cargo run -p grain-cli -- link .grain/rust.api.json .grain/typescript.api.json \
   --graph .grain/npm.json \
   --scope 'cargo:my-crate@1.2.0=npm:frontend@1.0.0' \
   -o .grain/site.api.json
@@ -74,10 +74,10 @@ Set `input.language` to `typescript-workspace` to discover packages through npm 
 
 The [format guide](docs/format.md) describes the JSON contract. Consumers can import the [JSON Schema](packages/model/schema-v1.json) or use the JavaScript packages for typed access and navigation.
 
-- [@grain/model](packages/model/README.md) parses JSON or a decoded object and validates the format version and document shape.
-- [@grain/crawler](packages/crawler/README.md) walks exports, finds children and aliases, resolves cross-package links, and filters by release tier.
-- [@grain/fumadocs](packages/fumadocs/README.md) adds searchable API pages to a Fumadocs site and provides links, signatures, and summaries for hand-written MDX guides.
-- [@grain/react](packages/react/README.md) connects your documentation components to a Grain server and supplies Suspense-ready hooks for navigation, linked signatures, and structured documentation.
+- [@graindocs/model](packages/model/README.md) parses JSON or a decoded object and validates the format version and document shape.
+- [@graindocs/crawler](packages/crawler/README.md) walks exports, finds children and aliases, resolves cross-package links, and filters by release tier.
+- [@graindocs/fumadocs](packages/fumadocs/README.md) adds searchable API pages to a Fumadocs site and provides links, signatures, and summaries for hand-written MDX guides.
+- [@graindocs/react](packages/react/README.md) connects your documentation components to a Grain server and supplies Suspense-ready hooks for navigation, linked signatures, and structured documentation.
 - `grain trim` produces a release-filtered model for distribution. `--include-referenced` includes otherwise unexported dependencies of retained signatures.
 - [Fragmented output](docs/fragments.md) provides a package index for navigation and declaration chunks for on-demand loading.
 - [Hosted output](docs/hosting.md) includes adapters for Next.js, Hono, and Axum, plus clients that discover fragments automatically.
@@ -91,6 +91,10 @@ The [format guide](docs/format.md) describes the JSON contract. Consumers can im
 ## Experimental site consumer
 
 The optional [Markdown generator](docs/generator.md) consumes the same engine. It supports [mixed-language API pages](docs/generator-api.md) and [incremental publication](docs/generator-incremental.md). Its existing implementation is retained as an experiment; further static-site features are outside the current engine focus.
+
+## Package releases
+
+Include a [changeset](.changeset/README.md) with user-facing changes. After a merge to `main`, GitHub Actions versions the affected packages, publishes to crates.io and npm, and creates a GitHub Release for each version. Install the `grain` executable with `cargo install grain-cli --locked` or run `npx @graindocs/cli --help`. The npm launcher selects a native build for Linux, macOS or Windows on x64 or ARM64.
 
 ## Conformance
 

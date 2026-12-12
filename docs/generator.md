@@ -7,7 +7,7 @@ Grain's Markdown developer preview publishes a complete static site with a nativ
 From this checkout:
 
 ```sh
-cargo build --release -p grain
+cargo build --release -p grain-cli
 target/release/grain build fixtures/generator/docs -o .grain/example --title Grain
 target/release/grain dev fixtures/generator/docs --title Grain
 ```
@@ -100,11 +100,11 @@ The generator currently has one publication, locale, theme, and content root. AP
 
 ```sh
 cargo test --locked --workspace
-cargo build --locked -p grain
+cargo build --locked -p grain-cli
 node packages/conformance/suite.mjs --profile generator
 pnpm --filter @grain/conformance exec playwright install chromium
 pnpm --filter @grain/conformance test:browser
-cargo build --locked --release -p grain
+cargo build --locked --release -p grain-cli
 python3 benchmarks/generator.py --pages 1000 10000 --runs 3
 ```
 
