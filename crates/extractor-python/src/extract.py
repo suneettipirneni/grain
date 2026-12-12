@@ -6,6 +6,7 @@ import io
 import json
 import re
 import sys
+import textwrap
 import tokenize
 import zipfile
 from pathlib import Path, PurePosixPath
@@ -164,11 +165,107 @@ def signature(node, kind, module):
     return sig
 
 
-def doc_lines(doc, params, overload):
+def numpy_sections(lines):
+    """Find top-level underlined headings, leaving literal examples alone."""
+    start = 0
+    title = None
+    fence = None
+    for i, line in enumerate(lines[:-1]):
+        if fence:
+            if line.strip().startswith(fence) and not line.strip().strip(fence[0]):
+                fence = None
+            continue
+        marker = re.match(r"^ *(`{3,}|~{3,})", line)
+        if marker:
+            fence = marker[1]
+        elif re.fullmatch(r"[A-Za-z][\w -]*", line) and re.fullmatch(r"-{3,}", lines[i + 1]):
+            yield title, lines[start:i]
+            title, start = line, i + 2
+    yield title, lines[start:]
+
+
+def numpy_entries(lines):
+    """Each unindented declaration owns its indented paragraphs."""
+    i = 0
+    while i < len(lines):
+        header = lines[i].strip()
+        i += 1
+        if not header:
+            continue
+        start = i
+        while i < len(lines) and (not lines[i].strip() or lines[i][0].isspace()):
+            i += 1
+        yield header, textwrap.dedent("\n".join(lines[start:i])).strip("\n")
+
+
+def numpy_doc_lines(doc, sig, params, overload):
+    lines = doc.splitlines()
+    if not re.search(r"(?m)^(Parameters|Returns|See Also)\n-{3,}$", doc):
+        yield from lines
+        return
+    for title, body in numpy_sections(lines):
+        if title == "Parameters" and "parameters" in sig:
+            for header, description in numpy_entries(body):
+                names, _, typ = header.partition(":")
+                typ = typ.strip()
+                for key in names.split(","):
+                    key = key.strip()
+                    param = params.get(key.lstrip("*"))
+                    if overload and not param:
+                        continue
+                    if param and typ and not param["type_text"]:
+                        type_name = typ.removesuffix(", optional")
+                        param.update(type_text=type_name, type={"text": type_name})
+                    prose = description
+                    if not param and typ:
+                        prose = f"`{typ}`\n\n{prose}"
+                    if prose:
+                        name = param["name"] if param else key
+                        # Keep block syntax at the start of its own line.
+                        first, *rest = prose.splitlines()
+                        if first.startswith((".. ", "```", "~~~", ">>>", "- ", "* ")):
+                            yield f"@param {name} -"
+                            yield first
+                        else:
+                            yield f"@param {name} - {first}"
+                        yield from rest
+        elif title == "Returns" and "parameters" in sig:
+            entries = list(numpy_entries(body))
+            yield "@returns"
+            for header, description in entries:
+                named = re.fullmatch(r"(\w+)\s*:\s*(.+)", header)
+                label, typ = named.groups() if named else ("", header)
+                if len(entries) == 1:
+                    sig.setdefault("result_type", {"text": typ})
+                if len(entries) > 1 or sig["result_type"]["text"] != typ:
+                    label = f"`{label}` (`{typ}`)" if label else f"`{typ}`"
+                elif label:
+                    label = f"`{label}`"
+                if label:
+                    yield label
+                    yield ""
+                yield from description.splitlines()
+                yield ""
+        elif title == "See Also":
+            yield "@see"
+            for header, description in numpy_entries(body):
+                names, _, note = header.partition(" : ")
+                references = [key.strip().strip("`") for key in names.split(",")]
+                yield "- " + ", ".join(f"`{key}`" for key in references)
+                for line in [note, *description.splitlines()]:
+                    if line:
+                        yield "  " + line
+        else:
+            if title:
+                yield "# " + title
+            yield from body
+
+
+def doc_lines(lines, params, overload):
     """Normalize indented Google-style sections before handling Sphinx fields."""
     section = None
     skip = False
-    for line in doc.splitlines():
+    for line in lines:
         if line in ("Args:", "Arguments:", "Parameters:", "Returns:") and params is not None:
             section = line
             skip = False
@@ -215,7 +312,8 @@ def docstring(node, sig, overload=None):
     )
     params = {p["name"].lstrip("*"): p for p in sig.get("parameters", [])}
     output = []
-    for line in doc_lines(doc, params if "parameters" in sig else None, overload):
+    lines = numpy_doc_lines(doc, sig, params, overload)
+    for line in doc_lines(lines, params if "parameters" in sig else None, overload):
         field = re.fullmatch(r":(param|type|returns?|rtype)(?: +([^:]+))?: *(.*)", line)
         if not field:
             output.append(line)

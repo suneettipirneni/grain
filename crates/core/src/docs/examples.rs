@@ -123,6 +123,30 @@ fn python_markdown(doc: &str) -> Cow<'_, str> {
             append_lines(&mut output, &lines[start..i], indent(line));
             continue;
         }
+        if let Some((kind, version)) = line.strip_prefix(".. ").and_then(|s| s.split_once("::"))
+            && let Some(label) = match kind {
+                "versionadded" => Some("Added in version"),
+                "versionchanged" => Some("Changed in version"),
+                "deprecated" => Some("Deprecated since version"),
+                "versionremoved" => Some("Removed in version"),
+                _ => None,
+            }
+        {
+            output.push_str(&format!("\n**{label} {}**\n\n", version.trim()));
+            let start = i;
+            while i < lines.len() && (lines[i].trim().is_empty() || indent(lines[i]) > 0) {
+                i += 1;
+            }
+            let margin = lines[start..i]
+                .iter()
+                .filter(|s| !s.trim().is_empty())
+                .map(|s| indent(s))
+                .min()
+                .unwrap_or(0);
+            append_lines(&mut output, &lines[start..i], margin);
+            output.push('\n');
+            continue;
+        }
         if matches!(line, "Examples" | "Example")
             && lines
                 .get(i)

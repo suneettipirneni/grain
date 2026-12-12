@@ -63,6 +63,114 @@ mod tests {
     use std::fs;
 
     #[test]
+    fn numpy_fields_feed_signature_docs_and_keep_examples_literal() {
+        let root = tempfile::tempdir().unwrap();
+        let file = root.path().join("sample.py");
+        fs::write(
+            &file,
+            r#"def argmax(a, axis: int = 0, keepdims=False):
+    """Find the largest value's index.
+
+    Parameters
+    ----------
+    a : array_like
+        Input array.
+    axis : integer, optional
+        Axis to inspect.
+    keepdims : bool, optional
+        Keep the reduced axis.
+
+        .. versionadded:: 1.22.0
+            Supports broadcasting.
+
+    Returns
+    -------
+    index_array : ndarray of ints
+        Indices into `a`.
+
+    See Also
+    --------
+    argmin, ndarray.argmax
+    amax : Maximum value.
+
+    Examples
+    --------
+    >>> argmax([2, 1])
+    0
+
+    ```text
+    Returns
+    -------
+    .. versionadded:: literal
+    ```
+    """
+"#,
+        )
+        .unwrap();
+        let package = PythonExtractor
+            .extract(&PythonOptions {
+                source: file,
+                name: "sample".into(),
+                version: "1".into(),
+                sha256: None,
+            })
+            .unwrap()
+            .package;
+        let symbol = package.symbols.iter().find(|s| s.name == "argmax").unwrap();
+        let sig = &symbol.signature;
+        assert_eq!(
+            sig.parameters
+                .iter()
+                .map(|p| p.type_text.as_str())
+                .collect::<Vec<_>>(),
+            ["array_like", "int", "bool"]
+        );
+        assert_eq!(sig.result_type.as_ref().unwrap().text, "ndarray of ints");
+        let docs = &symbol.documentation;
+        assert_eq!(docs.summary, "Find the largest value's index.");
+        assert_eq!(
+            docs.sections
+                .iter()
+                .map(|s| (s.kind.as_str(), s.name.as_deref()))
+                .collect::<Vec<_>>(),
+            [
+                ("param", Some("a")),
+                ("param", Some("axis")),
+                ("param", Some("keepdims")),
+                ("returns", None),
+                ("see", None),
+                ("examples", Some("Examples"))
+            ]
+        );
+        assert_eq!(docs.sections[0].markdown, "Input array.");
+        assert_eq!(docs.sections[1].markdown, "Axis to inspect.");
+        let keepdims = &docs.content[3].children;
+        assert_eq!(keepdims.len(), 3);
+        assert_eq!(keepdims[1].children[0].kind, "strong");
+        assert_eq!(
+            keepdims[1].children[0].children[0].text.as_deref(),
+            Some("Added in version 1.22.0")
+        );
+        assert_eq!(
+            keepdims[2].children[0].text.as_deref(),
+            Some("Supports broadcasting.")
+        );
+        assert_eq!(
+            docs.sections[3].markdown,
+            "`index_array`\n\nIndices into `a`."
+        );
+        assert_eq!(docs.content[5].children[0].kind, "list");
+        assert_eq!(docs.content[5].children[0].children.len(), 2);
+        let examples = docs.examples();
+        assert_eq!(examples.len(), 2);
+        assert_eq!(examples[0].code, ">>> argmax([2, 1])\n0\n");
+        assert_eq!(
+            examples[1].code,
+            "Returns\n-------\n.. versionadded:: literal\n"
+        );
+    }
+
+    #[test]
     fn overloads_use_stub_types_and_implementation_docs_through_wildcard_exports() {
         let root = tempfile::tempdir().unwrap();
         let dir = root.path().join("sample");

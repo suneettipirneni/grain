@@ -41,3 +41,20 @@ test("groups named and tagged examples without duplicating labels or changing bl
   assert.deepEqual(view.documentation.content, [prose]);
   assert.deepEqual(view.details, [{ kind: "section", attributes: { role: "examples" }, children: blocks }]);
 });
+
+test("places documented results without an annotation in the Returns panel", () => {
+  const values = [
+    { kind: "paragraph", children: [{ kind: "code", text: "indices" }] },
+    { kind: "paragraph", text: "Indices of the largest values." },
+    { kind: "paragraph", children: [{ kind: "code", text: "counts" }] },
+    { kind: "paragraph", text: "Number of occurrences." },
+  ];
+  const docs = {
+    markdown: "Original docstring",
+    content: [{ kind: "section", attributes: { role: "returns" }, children: values }],
+  };
+  const view = signatureDocs(docs, { parameters: [] });
+  assert.deepEqual(view.returns, values);
+  assert.deepEqual(view.documentation.content, []);
+  assert.equal(view.documentation.markdown, "");
+});

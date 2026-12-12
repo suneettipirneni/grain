@@ -139,9 +139,9 @@ async function loadRelease(id: PackageId, subpath?: string) {
     /*turbopackIgnore: true*/ process.env.GRAIN_CACHE_DIR ??
       (runtime ? temporaryCache : "../../.grain/registry-docs-v1"),
   );
-  // Invalidate each registry independently when its extracted signatures change.
+  // Invalidate each registry independently when its extracted model changes.
   const coordinate = [
-    id.ecosystem === "npm" ? 6 : id.ecosystem === "cargo" ? 7 : 8,
+    id.ecosystem === "npm" ? 6 : id.ecosystem === "cargo" ? 7 : 9,
     id.ecosystem,
     id.name,
     id.version,
