@@ -1,5 +1,6 @@
 import type { EntryPoint, PackageId } from "@graindocs/model";
 import type { Release, Details } from "./types.ts";
+import { bundledReleases } from "./bundled.ts";
 import { cache } from "react";
 import { createHash } from "node:crypto";
 import { execFile } from "node:child_process";
@@ -81,7 +82,7 @@ export function hostedEnv(dir: string, stage: string, id: PackageId): NodeJS.Pro
 
 function bundledReference(id: PackageId) {
   if (!runtime || process.env.GRAIN_CACHE_DIR || id.ecosystem !== "npm") return;
-  if ((id.name === "next" || id.name === "react") && exactVersion(id.version))
+  if (bundledReleases.some(({ name, version }) => id.name === name && id.version === version))
     return join(/*turbopackIgnore: true*/ runtime, "references", `${id.name}@${id.version}`);
 }
 
@@ -340,7 +341,7 @@ async function metadata(id: PackageId) {
       : "https://pypi.org/pypi/" + id.name + suffix + "/json";
   const response = await fetch(url, {
     headers: registryHeaders,
-    next: { revalidate: 300 },
+    next: { revalidate: suffix ? 2_592_000 : 300 },
     signal: AbortSignal.timeout(10000),
   });
   if (!response.ok) throw new RegistryError("Registry metadata unavailable");
@@ -358,7 +359,7 @@ const npmRelease = cache(async (name: string, version: string) => {
   const response = await fetch(
     `https://registry.npmjs.org/${encodeURIComponent(name)}/${encodeURIComponent(version)}`,
     {
-      next: { revalidate: 86400 },
+      next: { revalidate: 2_592_000 },
       signal: AbortSignal.timeout(3500),
     },
   );

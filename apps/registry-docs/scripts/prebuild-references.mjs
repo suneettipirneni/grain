@@ -1,17 +1,16 @@
-// Bundle the two expensive catalog releases with the server. Keep the manifest
+// Bundle expensive catalog releases with the server. Keep the manifest
 // and metadata small and readable, and decompress each declaration on demand.
 import assert from "node:assert/strict";
 import { mkdir, mkdtemp, readFile, readdir, rename, rm, writeFile } from "node:fs/promises";
 import { join, resolve } from "node:path";
 import { gzipSync } from "node:zlib";
-import catalog from "../lib/catalog.json" with { type: "json" };
+import { bundledReleases } from "../lib/bundled.ts";
 import { openRelease, releaseDetails } from "../lib/registry.ts";
 
 const root = resolve(".grain-runtime/references");
 await mkdir(root, { recursive: true });
 
-for (const [name, path] of [["next", ["NextConfig"]], ["react", ["export=", "useState"]]]) {
-  const { version } = catalog.find(item => item.name === name);
+for (const { name, version, path } of bundledReleases) {
   const id = { ecosystem: "npm", name, version };
   const target = join(root, `${name}@${version}`);
   const scratch = await mkdtemp(join(root, ".build-"));

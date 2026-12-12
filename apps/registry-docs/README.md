@@ -1,6 +1,6 @@
 # Grain package API explorer
 
-The explorer is a React and TypeScript app using Next.js. Choose npm, Cargo, or pip to search packages and open API docs. Try `react@latest`, `serde@1.0.230`, or `httpx==0.29.0`. Grain resolves the release, redirects to a versioned URL, and generates documentation on demand. When a package has no usable API artifact, its registry metadata can still be displayed.
+The explorer is a React and TypeScript app using Next.js. Choose npm, Cargo, or pip to search packages and open API docs. Try `react@19.3.1`, `serde@1.0.230`, or `httpx==0.29.0`. Grain resolves the release, redirects to a versioned URL, and generates documentation on demand. When a package has no usable API artifact, its registry metadata can still be displayed.
 
 Use Node 24, pnpm, Cargo and the Grain CLI. The server needs npm for JavaScript packages, curl for eligible public npm archives and Rust and Python downloads, and Python 3.9+ to parse Python declarations. Use Python 3.13 or newer for modern generic syntax and type parameter defaults. Run these commands from the workspace root.
 
@@ -23,11 +23,11 @@ Search queries go through `/api/search`. npm and crates.io supply live search re
 
 The Node server calls [Grain's registry adapters](../../docs/registries.md) and stores [fragmented models](../../docs/fragments.md) under `.grain/registry-docs-v1`. It uses npm declarations, compatible hosted rustdoc JSON from docs.rs, or Python source and stubs from verified PyPI wheels. The site never enables Cargo source builds or imports Python packages. Python dependency links open the latest releases of declared packages. They do not describe a locked environment.
 
-A cold request can take several seconds. Concurrent requests for the same release share generation. The cache and concurrency limit are local to a single host, which needs network access and writable storage.
+A cold request can take several seconds. Concurrent requests for the same release share generation. The on-disk model cache and concurrency limit are local to a single host, which needs network access and writable storage.
 
 Build the CLI and the site from the same revision. The site uses `--format registry-cache`, which writes one compact package index and shares repeated entry points. A separate cache key keeps older hosts from reading the new format. Offline mode can still read models in the previous layout.
 
-For nearby page and preview requests, a Node process keeps the most recent parsed package and navigation index. Each request checks the on-disk manifest and reads the dependency graph again. Switching packages, replacing or removing the manifest, or leaving the crawler idle for 60 seconds drops the cached snapshot. The server also drops it if the manifest, index and loaded declaration chunks exceed 16 MiB of encoded data. Parsed objects can take more heap space. Separate server processes each maintain their own cache.
+For nearby page and preview requests, a Node process keeps the most recent parsed package and navigation index. Each crawler open checks the on-disk manifest and reads the dependency graph again. Switching packages, replacing or removing the manifest, or leaving the crawler idle for 60 seconds drops the cached snapshot. The server also drops it if the manifest, index and loaded declaration chunks exceed 16 MiB of encoded data. Parsed objects can take more heap space. Separate server processes each maintain their own cache.
 
 The registry uses [Grain’s React streaming helpers](../../packages/react/README.md#stream-a-custom-declaration-page) to prepare TypeScript syntax highlighting during cold declaration generation. The loading skeleton fades into the reference once per reveal. Reduced motion disables the fade.
 
@@ -61,10 +61,14 @@ The Vercel Git integration builds previews for branches and deploys `main` to [G
 | Install | `npx --yes pnpm@11.25.0 install --frozen-lockfile` |
 | Build | `bash scripts/vercel-build.sh` |
 
-The Linux build stages the release CLI, TypeScript compiler, npm, curl, and Python 3.13 under `.grain-runtime`. Next.js includes those tools in the package and preview functions. The extractor runs with a limited environment and a separate temporary working directory per generation. The build also generates the catalog versions of Next.js and React. It checks the `NextConfig` and `useState` signatures and bundles compressed indexes and declaration chunks with both functions. Those exact releases can open on a cold instance without npm or extraction. Setting `GRAIN_CACHE_DIR` bypasses the bundled references.
+The Linux build stages the release CLI, TypeScript compiler, npm, curl, and Python 3.13 under `.grain-runtime`. Next.js includes those tools in the package and preview functions. The extractor runs with a limited environment and a separate temporary working directory per generation. The build also generates the catalog versions of Next.js, React, discord.js and date-fns. It checks the `NextConfig`, `useState`, `Client` and `format` signatures and bundles compressed indexes and declaration chunks with both functions. Those exact releases can open on a cold instance without npm or extraction. Setting `GRAIN_CACHE_DIR` bypasses the bundled references.
 
 Other releases use instance-local temporary storage and may need regeneration after a cold start. Hosted extraction of `next` omits optional native packages such as SWC and Sharp to keep npm within the temporary storage budget. The CLI and other packages keep their normal installation settings.
 
 When testing a release, check that a symbol page contains a signature and a hover preview works. A package can return HTTP 200 with only registry metadata if generation failed. Test a package from each ecosystem on the preview and repeat on the production domain after merging.
 
 Run `node packages/conformance/browser-registry-actions.mjs` against the running explorer with React 19.3.1 available. It holds search responses and a signature request to verify that newer queries win, failed pagination can retry, and the original signature remains readable during expansion. Set `GRAIN_REGISTRY_URL` to override the local origin.
+
+### Versioned page caching
+
+Unversioned lookups and tags go through `/open` and redirect to an explicit release. Registry lookups revalidate after five minutes. Next prerenders the bundled release shells and builds other shells on demand. It caches the rendered API for each exact release and normalized selection using the `max` cache lifetime (30 days before background revalidation, one year before expiry). Search queries and failed generation bypass this long-lived cache. Successful declaration previews can also be shared by the CDN for 30 days. The remote cache uses the hosting platform’s cache handler. Local Next servers use an in-memory cache by default.

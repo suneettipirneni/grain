@@ -3,9 +3,11 @@ import type { PackageId } from "@graindocs/model";
 import type { Query, Selection } from "../../../lib/types.ts";
 import { ApiBoundary } from "@graindocs/react/stream";
 import "@graindocs/react/stream.css";
+import { bundledReleases } from "../../../lib/bundled.ts";
+import { cacheLife } from "next/cache";
 import { notFound, redirect } from "next/navigation";
 import { ArrowRight, ArrowUpRight, FileQuestion } from "lucide-react";
-import { registryOf, fromSegments, packageHref, selection } from "../../../lib/address.ts";
+import { exactVersion, registryOf, fromSegments, packageHref, selection } from "../../../lib/address.ts";
 import { openRelease, RegistryError, releaseDetails, releaseFor } from "../../../lib/registry.ts";
 import { prepareTypeScript } from "../../../lib/highlighting.ts";
 import { ReferencePage } from "../../../components/reference-page";
@@ -14,7 +16,12 @@ import { PackageHeading } from "../../../components/package-tools";
 import { Install } from "../../../components/docs-controls";
 
 type Props = { params: Promise<{ registry: string; segments: string[] }>; searchParams: Promise<Query> };
-export const runtime = "nodejs";
+
+// Next builds other version shells on demand.
+export function generateStaticParams() {
+  return bundledReleases.map(({ name, version }) => ({ registry: "npm", segments: [name, version] }));
+}
+
 export async function generateMetadata({ params, searchParams }: Props) {
   const { registry, segments } = await params;
   const id = fromSegments(segments, registryOf(registry) ?? "");
@@ -24,22 +31,37 @@ export async function generateMetadata({ params, searchParams }: Props) {
 }
 
 export default async function PackagePage({ params, searchParams }: Props) {
-  const [{ registry, segments }, query] = await Promise.all([params, searchParams]);
+  const { registry, segments } = await params;
   const requested = fromSegments(segments, registryOf(registry) ?? "");
   if (!requested) notFound();
-  const selected = selection(query);
+  const pinned = exactVersion(requested.version, requested.ecosystem);
   return (
     <ApiBoundary
       transition
       key={packageHref(requested)}
-      fallback={<ReferenceSkeleton id={requested} selected={selected} />}
+      fallback={<ReferenceSkeleton id={pinned ? requested : undefined} />}
     >
-      <PackageRelease requested={requested} selected={selected} />
+      <SelectedRelease requested={requested} searchParams={searchParams} />
     </ApiBoundary>
   );
 }
 
-async function PackageRelease({ requested, selected }: { requested: PackageId; selected: Selection }) {
+async function SelectedRelease({ requested, searchParams }: { requested: PackageId; searchParams: Promise<Query> }) {
+  const selected = selection(await searchParams);
+  if (!exactVersion(requested.version, requested.ecosystem) || selected.search)
+    return renderRelease(requested, selected, false);
+  return cachedRelease(requested, selected);
+}
+
+// Cache the rendered server component, never the crawler or a request object.
+// The normalized selection includes entry conditions, overload, symbol ID and page.
+async function cachedRelease(requested: PackageId, selected: Selection) {
+  "use cache: remote";
+  cacheLife("max");
+  return renderRelease(requested, selected, true);
+}
+
+async function renderRelease(requested: PackageId, selected: Selection, cached: boolean) {
   let info;
   try {
     const id = await releaseFor(requested);
@@ -51,6 +73,7 @@ async function PackageRelease({ requested, selected }: { requested: PackageId; s
     return <ReferencePage release={release} selected={selected} details={details} />;
   } catch (error) {
     if (!(error instanceof RegistryError)) throw error;
+    if (cached) cacheLife({ stale: 0, revalidate: 0, expire: 0 });
     const details = await info;
     if (details?.dependencies)
       return (

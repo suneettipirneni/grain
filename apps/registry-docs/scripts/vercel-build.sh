@@ -62,7 +62,8 @@ node_modules/.bin/next build
 
 # Native subprocesses are invisible to automatic JavaScript dependency tracing.
 for trace in '.next/server/app/[registry]/[...segments]/page.js.nft.json' .next/server/app/api/preview/route.js.nft.json; do
-  grep -q '.grain-runtime/references/next@' "$trace" || { echo "Missing Next reference in $trace"; exit 1; }
-  grep -q '.grain-runtime/references/react@' "$trace" || { echo "Missing React reference in $trace"; exit 1; }
+  for package in next react discord.js date-fns; do
+    grep -Fq ".grain-runtime/references/$package@" "$trace" || { echo "Missing $package reference in $trace"; exit 1; }
+  done
   grep -q '.grain-runtime/bin/grain' "$trace" || { echo "Missing Grain runtime in $trace"; exit 1; }
 done
