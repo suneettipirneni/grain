@@ -46,12 +46,21 @@ pub fn clean_title(title: &str) -> &str {
 
 ### Start with the default build
 
-Create the lockfile so Cargo knows which dependencies to use. Then ask Grain to save the API in `default.json`. The last command turns that data into a short document you can read.
+Save this beside `Cargo.toml`. Grain asks Cargo for the default features and writes both the model and a public report.
+
+```json title="grain.json"
+{
+  "input": { "language": "rust", "manifest": "Cargo.toml" },
+  "outputs": {
+    "model": { "path": "default.json" },
+    "reports": [{ "path": "default.md", "minimum": "public" }]
+  }
+}
+```
 
 ```bash
 cargo generate-lockfile
-grain extract --manifest-path Cargo.toml -o default.json
-grain report default.json --minimum public -o default.md
+grain
 ```
 
 Open `default.md` and look for `title_length`. If this is the installation your users have, you can [publish this version](/hosting) using `default.json` as your model.
@@ -62,11 +71,23 @@ No. Cargo leaves that function out when `preview` is off. Grain reads what rustd
 
 ### Turn on one feature
 
-Leave the source files alone. Repeat the extraction with `--features preview` and use different filenames so you can compare the results.
+Inherit the original manifest and enable one feature. Give the second build its own filenames. The child replaces the whole reports array, so repeat the release tier.
+
+```json title="preview.config.json"
+{
+  "extends": "./grain.json",
+  "input": { "features": ["preview"] },
+  "outputs": {
+    "model": { "path": "preview.json" },
+    "reports": [{ "path": "preview.md", "minimum": "public" }]
+  }
+}
+```
+
+Refresh both views in one command.
 
 ```bash
-grain extract --manifest-path Cargo.toml --features preview -o preview.json
-grain report preview.json --minimum public -o preview.md
+grain -c grain.json -c preview.config.json
 ```
 
 Open `preview.md`. Now compare it with the first report. Lines starting with `+` are additions.
@@ -80,13 +101,13 @@ Expect `diff` to report a difference and exit with status 1. Look for `clean_tit
 ## Pick a publishing policy
 
 - **Default installation.** Keep the default features. Give optional functionality its own guide with the feature name and install instructions.
-- **One supported combination.** Supply `--no-default-features` with the selected `--features` when the crate supports that combination. Use `--target` for platform-specific APIs.
+- **One supported combination.** Set `no_default_features` to true with the selected `features` when the crate supports that combination. Use `target` for platform-specific APIs.
 - **Several variants of the same release.** Build separate datasets and include the variant in the route. The example above has the same package coordinate in both models. Merging those models would collide.
 
 A Cargo feature named `preview` is independent of Grain’s [release tiers](/review). A tier can only filter declarations that were compiled into the input.
 
 ## Diagnose a different result in CI
 
-Run `rustup run nightly-2026-08-21 rustdoc --version` on both machines. Compare the selected library package, target, lockfile and features. With a workspace manifest add `--package shelf-core`. A clean `--fresh` extraction helps isolate reused Cargo artifacts. Use `--offline` only after dependencies are available.
+Run `rustup run nightly-2026-08-21 rustdoc --version` on both machines. Compare the selected library package, target, lockfile and features. With a workspace manifest add `"package": "shelf-core"`. Set `fresh` to true to isolate compiler artifacts. Enable `offline` only after dependencies are available.
 
 For a published crate, try [hosted rustdoc JSON](/registries#cratesio) first. Building an unfamiliar crate locally can run build scripts and proc macros. For an example of a Rust comment linking to an npm interface, [follow the bookshop](/polyglot#follow-the-links).

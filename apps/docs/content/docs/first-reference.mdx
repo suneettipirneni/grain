@@ -23,9 +23,29 @@ Consider the input `"  The  Moon  "`. The result should be `"The  Moon"` with bo
 
 ## Extract the package
 
-```bash
-grain extract-python catalog.py --name catalog-tools --version 1.0.0 -o catalog.json
+Save this project file beside `catalog.py`. Grain will refresh the model and Markdown together each time you run it.
+
+```json title="grain.json"
+{
+  "input": {
+    "language": "python",
+    "source": "catalog.py",
+    "name": "catalog-tools",
+    "version": "1.0.0"
+  },
+  "outputs": {
+    "model": { "path": "catalog.json", "minimum": "public" },
+    "markdown": { "path": "reference", "minimum": "public" }
+  }
+}
 ```
+
+```bash
+grain --list
+grain
+```
+
+Check that the list shows `grain.json` and the run creates both `catalog.json` and `reference/index.md`.
 
 The package name and version are yours to choose for a local file. Grain reads the syntax without calling the function. Open `catalog.json` and search for `normalize_title`. You’ll see two different uses of the name.
 
@@ -77,38 +97,18 @@ Remove surrounding whitespace from a book title.
 
 ## Render a page
 
-```bash
-grain markdown catalog.json -o reference
-cat reference/index.md
-```
-
 Open `reference/index.md` in a Markdown preview and follow `pypi:catalog-tools@1.0.0`. The package page includes the function name, signature, source location and **both** paragraphs. Follow the link from the index each time. Grain generates the filename for you.
 
-<Checkpoint question="What happens if you edit the Python file and run only the Markdown command?">
-The page still has the old comment. The Markdown command reads `catalog.json`. Run extraction again to update what’s in that file.
+<Checkpoint question="If you run grain from the reference directory, where will it put the new pages?">
+Grain finds the project one level up. Its paths are relative to that file, so the updated pages land in the same directory.
 </Checkpoint>
 
 ## See what changes
 
-Replace the second paragraph with “Preserves repeated spaces inside the title.” Try the Markdown command again and compare the page with your prediction. Generate both outputs together to avoid missing that step.
-
-```json title="grain.json"
-{
-  "input": {
-    "language": "python",
-    "source": "catalog.py",
-    "name": "catalog-tools",
-    "version": "1.0.0"
-  },
-  "outputs": {
-    "model": { "path": "catalog.json", "minimum": "public" },
-    "markdown": { "path": "reference", "minimum": "public" }
-  }
-}
-```
+Replace the second paragraph with “Preserves repeated spaces inside the title.” From the project root, run the following commands.
 
 ```bash
-grain run --config grain.json
+(cd reference && grain)
 grep -F "Preserves repeated spaces" reference/*.md
 ```
 

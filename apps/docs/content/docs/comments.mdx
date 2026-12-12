@@ -57,11 +57,11 @@ console.log(comment.sections?.map(section => section.kind));
 ```
 
 ```bash
-grain run --config examples/vite-hono/grain.json
+(cd examples/vite-hono && grain)
 node inspect-comment.mts
 ```
 
-Look for the new opening sentence, the ID ending in `#Book:interface` and an `example` section. Then regenerate the [browser fragments](/quickstart#split-the-catalog-into-browser-requests). A preview that reads only `summary` cannot display every example. The [React guide](/writing-guides#render-the-source-comment) shows how to walk structured content.
+Look for the new opening sentence, the ID ending in `#Book:interface` and an `example` section. The same run refreshes the [browser fragments](/quickstart#split-the-catalog-into-browser-requests). A preview that reads only `summary` cannot display every example. The [React guide](/writing-guides#render-the-source-comment) shows how to walk structured content.
 
 ## Carry the same intent across languages
 

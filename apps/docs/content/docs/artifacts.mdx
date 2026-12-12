@@ -8,9 +8,14 @@ icon: Server
 
 A React reader needs the data behind a page. To try this, save [catalog.api.json](/catalog.api.json) beside your project’s `package.json`. Use the [CLI](/installation) to split the file into smaller pieces.
 
-```bash
-grain fragment catalog.api.json -o dist/api
+```json title="grain.json"
+{
+  "models": ["catalog.api.json"],
+  "outputs": { "fragments": { "path": "dist/api" } }
+}
 ```
+
+Run `grain` beside the config. Check `dist/api/manifest.json` before starting the server.
 
 Open [this site’s sample manifest](/sample/manifest.json) for a working example. A small application can instead place a full model at `dist/api/model.json`. The client tries that file when the manifest returns HTTP 404.
 

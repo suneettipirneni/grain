@@ -1,4 +1,3 @@
-import { execFileSync } from "node:child_process";
 import { copyFileSync, cpSync, mkdirSync, writeFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { build } from "vite";
@@ -30,21 +29,7 @@ await build({
 const releases = ["build-100", "build-110"];
 cpSync("public/sample", resolve(outDir, "catalog"), { recursive: true });
 for (const key of releases) {
-  execFileSync(
-    "cargo",
-    [
-      "run",
-      "--locked",
-      "-p",
-      "grain-cli",
-      "--",
-      "fragment",
-      "fixtures/" + key + ".json",
-      "-o",
-      resolve(outDir, key),
-    ],
-    { stdio: "inherit" },
-  );
+  cpSync(resolve(".grain", key), resolve(outDir, key), { recursive: true });
 }
 writeFileSync(
   resolve(outDir, "releases.json"),

@@ -3,7 +3,7 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "generate": "cargo run --locked -p grain-cli -- run --config grain.json && cargo run --locked -p grain-cli -- fragment ../../examples/fumadocs/catalog.api.json -o public/sample && node scripts/downloads.mjs && node scripts/reader.mjs",
+    "generate": "cargo run --locked -p grain-cli && node scripts/downloads.mjs && node scripts/reader.mjs",
     "dev": "pnpm generate && next dev --webpack",
     "build": "pnpm generate && next build --webpack && node scripts/vercel.mjs",
     "typecheck": "tsc --noEmit",

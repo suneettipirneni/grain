@@ -5,7 +5,7 @@ This is a standalone TypeScript application powered by Vite with React Router, G
 ```sh
 npm install
 npm install --save-dev @graindocs/cli
-npx grain fragment catalog.api.json -o .grain/catalog
+npx grain --config preview.json
 npm run build
 npm test
 npm start
@@ -15,14 +15,14 @@ If npm returns 404 for a Grain package, follow [Install Grain from source](https
 
 Run `npm run typecheck` to check the app, server and tests without bundling. The build also runs this check. Node 24 runs the server and tests directly. Vite compiles the TSX for the browser.
 
-For the full exercise with TypeScript and Python, follow the [quickstart](https://grain-handbook.vercel.app/quickstart) from its project root.
+The preview config uses the saved model. With Python 3.9+ and TypeScript installed, run `npx grain` to refresh both the model and browser files from the sources. For the two-project setup, follow the [quickstart](https://grain-handbook.vercel.app/quickstart) from its project root.
 
-If you are developing Grain in its own repository, the nested pnpm workspace uses local library overrides. Run these commands at the Grain checkout root.
+If you are developing Grain in its own repository, the nested pnpm workspace uses local library overrides. The [reader config](grain.json) inherits the Fumadocs example’s TypeScript and Python inputs and keeps its own outputs under `.grain`. The download bundles those inputs directly. From the Grain checkout root, use Python 3.9 or newer and run the following commands.
 
 ```sh
 pnpm install --frozen-lockfile
 pnpm --dir examples/vite-hono install --frozen-lockfile
-cargo run --locked -p grain-cli -- fragment examples/fumadocs/catalog.api.json -o examples/vite-hono/.grain/catalog
+(cd examples && cargo run --locked -p grain-cli -- --filter vite-hono)
 pnpm --dir examples/vite-hono build
 pnpm --dir examples/vite-hono test
 pnpm --dir examples/vite-hono start

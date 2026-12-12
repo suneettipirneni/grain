@@ -20,10 +20,12 @@ From the Grain checkout, install the root dependencies with pnpm 11.25.0 and Nod
 pnpm install --frozen-lockfile
 rustup toolchain install nightly-2026-08-21 --profile minimal
 pnpm --dir examples/polyglot install --frozen-lockfile
-cargo run --locked -p grain-cli -- run --config examples/polyglot/grain.json
+(cd examples/polyglot && cargo run --locked -p grain-cli)
 node examples/polyglot/check.mts
 ```
 
 Open `.grain/reference/index.md` inside the example. Follow display → normalize_title → title_length → Book. Change the version in `packages/catalog/package.json`, rerun the last two commands and check the target coordinate. The TypeScript packages use a nested pnpm workspace with a workspace dependency. The Rust crate uses the web app's resolution scope. Python and the web app use exact documentation links.
+
+With the local CLI on PATH, run `grain --list` in the checkout’s `examples` directory to see both projects. Run `grain` there to rebuild the reader and bookshop together, or `grain --filter polyglot` to rebuild just the bookshop.
 
 For continuous delivery, put the Grain binary on PATH and run `node examples/polyglot/release.mts` on Node 24. The script writes and verifies a fresh snapshot on every run, then prints its path. Publish only its `reference/` or `api/` directory, or use `shop.json` as the input to Fumadocs. Keep the previous deployment until you have verified the new one.

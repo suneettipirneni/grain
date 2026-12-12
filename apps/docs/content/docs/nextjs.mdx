@@ -15,10 +15,16 @@ Use the Node.js runtime. Save [catalog.api.json](/catalog.api.json) in the app r
 ```bash
 npm install @graindocs/server @graindocs/client
 npm install --save-dev @graindocs/cli
-npx grain fragment catalog.api.json -o artifacts
 ```
 
-If you are using the [source build](/sdk#install-from-source), install the local tarballs and run `grain fragment catalog.api.json -o artifacts` directly.
+Save this alongside the catalog. Run `npx grain` from the app root whenever the model changes. For a [source build](/sdk#install-from-source), install the local tarballs and run `grain` directly.
+
+```json title="grain.json"
+{
+  "models": ["catalog.api.json"],
+  "outputs": { "fragments": { "path": "artifacts" } }
+}
+```
 
 Keep `artifacts` outside `public` when the route owns access to the files. You should see `manifest.json` plus `packages` and `chunks` directories.
 

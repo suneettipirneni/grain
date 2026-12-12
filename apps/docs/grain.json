@@ -1,75 +1,8 @@
 {
-  "inputs": [
-    {
-      "language": "typescript",
-      "manifest": "../../packages/model/package.json",
-      "entry": "../../packages/model/src/index.d.ts",
-      "entry_points": [
-        {
-          "path": "./typescript",
-          "file": "../../packages/model/src/typescript.d.ts"
-        }
-      ]
-    },
-    {
-      "language": "typescript",
-      "manifest": "../../packages/crawler/package.json",
-      "entry": "../../packages/crawler/src/index.d.ts"
-    },
-    {
-      "language": "typescript",
-      "manifest": "../../packages/client/package.json",
-      "entry": "../../packages/client/src/index.d.ts",
-      "entry_points": [
-        { "path": "./server", "file": "../../packages/client/src/server.d.ts" },
-        {
-          "path": "./publish",
-          "file": "../../packages/client/src/publish.d.ts"
-        }
-      ]
-    },
-    {
-      "language": "typescript",
-      "manifest": "../../packages/server/package.json",
-      "entry": "../../packages/server/src/index.d.ts",
-      "entry_points": [
-        {
-          "path": "./tanstack-start",
-          "file": "../../packages/server/src/tanstack-start.d.ts"
-        },
-        { "path": "./next", "file": "../../packages/server/src/next.d.ts" },
-        { "path": "./node", "file": "../../packages/server/src/node.d.ts" },
-        { "path": "./hono", "file": "../../packages/server/src/hono.d.ts" },
-        {
-          "path": "./cloudflare",
-          "file": "../../packages/server/src/cloudflare.d.ts"
-        },
-        {
-          "path": "./publish",
-          "file": "../../packages/server/src/publish.d.ts"
-        }
-      ]
-    },
-    {
-      "language": "typescript",
-      "manifest": "../../packages/react/package.json",
-      "entry": "../../packages/react/src/index.d.ts",
-      "entry_points": [
-        { "path": "./model", "file": "../../packages/react/src/model.d.ts" },
-        { "path": "./preload", "file": "../../packages/react/src/preload.d.ts" }
-      ]
-    },
-    {
-      "language": "typescript",
-      "manifest": "../../packages/fumadocs/package.json",
-      "entry": "../../packages/fumadocs/dist/index.d.ts",
-      "entry_points": [
-        {
-          "path": "./previews",
-          "file": "../../packages/fumadocs/dist/preview.d.ts"
-        }
-      ]
-    }
-  ],
-  "outputs": { "model": { "path": "./.grain/sdk.json", "minimum": "public" } }
+  "projects": [
+    "projects/sdk.json",
+    "projects/sample.json",
+    "projects/build-100.json",
+    "projects/build-110.json"
+  ]
 }

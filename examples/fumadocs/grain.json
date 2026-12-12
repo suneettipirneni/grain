@@ -3,5 +3,8 @@
     { "language": "typescript", "manifest": "input/typescript/package.json" },
     { "language": "python", "source": "input/catalog.py", "name": "catalog-tools", "version": "1.0.0" }
   ],
-  "outputs": { "model": { "path": "catalog.api.json" } }
+  "outputs": {
+    "model": { "path": "catalog.api.json" },
+    "fragments": { "path": ".grain/catalog" }
+  }
 }

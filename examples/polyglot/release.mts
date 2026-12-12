@@ -21,7 +21,7 @@ writeFileSync(
     },
   }),
 );
-execFileSync(process.env.GRAIN_BIN || "grain", ["run", "--config", config], {
+execFileSync(process.env.GRAIN_BIN || "grain", ["--config", config], {
   stdio: ["ignore", 2, 2],
 });
 verify(stage);

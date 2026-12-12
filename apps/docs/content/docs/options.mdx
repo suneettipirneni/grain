@@ -6,12 +6,13 @@ icon: Files
 
 Use [Configuration](/configuration) for copyable project setups. Use this page to change one behavior in an existing build. Unknown options can fail validation. The CLI uses snake case in JSON and kebab case for flags such as `--include-referenced`.
 
-For example, suppose your build works and you want to rename its output. Find `outputs.model.path` in your JSON, replace the filename and run `grain run --config grain.json`. Check the new file before changing anything else. You can leave `input` alone because the library you’re reading hasn’t changed.
+For example, suppose your build works and you want to rename its output. Find `outputs.model.path` in your JSON, replace the filename and run `grain`. Check the new file before changing anything else. You can leave `input` alone because the library you’re reading hasn’t changed.
 
 ## Project inputs
 
 | Key | Value and behavior |
 | --- | --- |
+| `projects` | Ordered list of [independent project configs](/configuration#build-separate-projects). Members can extend the root without inheriting its list |
 | `extends` | Path to a base JSON file. Objects merge, arrays replace, and `null` clears an optional field |
 | `input` | One input object with a `language` discriminator |
 | `inputs` | Array of inputs in place of `input`. Link all packages in one pass |
@@ -20,11 +21,15 @@ For example, suppose your build works and you want to rename its output. Find `o
 | `scopes` | Array of `origin=project` coordinates for cross-ecosystem dependency lookup |
 | `doc_parsers` | Array of [parser modules or executables](/parsers) run before linking |
 | `symbol_links` | Ordered [URL rules](/linking#override-a-destination). First matching rule wins |
+| `diagnostics` | Map of linker codes to severities or `null` to suppress. Applied before `messages` |
+| `deny_warnings` | Fail on warnings after writing outputs. Defaults to false |
 | `messages` | Diagnostic settings for `compiler`, `extractor` and `documentation` |
-| `outputs` | Files and directories written by `grain run` |
+| `outputs` | Files and directories written by `grain` |
 | `site` | Settings for [site commands](/markdown-site) |
 
-Paths in inherited settings stay relative to the file that declares them. An application extending a shared config should override output paths if several packages build independently.
+Paths in inherited settings stay relative to the file that declares them. Prefix a path with `${projectDir}/` to resolve it in the selected member instead.
+
+Each `projects` entry names a file, a directory containing `grain.json`, or a pattern such as `packages/*/grain.json`. Each `*` matches one directory level. Wildcards skip hidden directories, symlinked directories, `dist`, `target` and `node_modules`. An empty match fails. Grain expands nested lists in order, sorts pattern matches by path and runs each resolved file once. It checks for cycles and conflicting destinations before execution. A failure stops later projects. Earlier outputs remain on disk.
 
 ## Language inputs
 
@@ -38,7 +43,7 @@ Use `language: "typescript-workspace"`. The default root is the selected config 
 
 ### Rust
 
-Use `language: "rust"` with a Cargo `manifest`. `package` selects a workspace member. `features` is an array. `toolchain` defaults to `nightly-2026-08-21` in this revision. `fresh` and `offline` default to false. The configured build uses locked dependencies. Use [the direct CLI](/rust) to experiment with a target or disable default features.
+Use `language: "rust"` with a Cargo `manifest`. `package` selects a workspace member. `features` is an array. `toolchain` defaults to `nightly-2026-08-21` in this revision. `fresh` and `offline` default to false. Use `target` for a platform triple, `no_default_features` to disable defaults or `all_features` in place of `features`. Cargo uses locked dependencies unless `unlocked` is true. [Compare two builds](/rust).
 
 ### Python and extensions
 
@@ -51,7 +56,7 @@ For `language: "python"` provide `source`, `name` and `version`. The config requ
 | `model` | Object with a file `path` | Complete linked model |
 | `fragments` | Object with a directory `path` | Complete linked model |
 | `markdown` and `yaml` | Object with a directory `path` | Public |
-| `reports` | Array of files with optional `baseline` and `include_forgotten` | Internal |
+| `reports` | Array of files with optional `baseline`, `include_forgotten` and `no_diagnostics` | Internal |
 | `rollups` | Array of files with optional `package` and `omit_trimming_comments` | Internal |
 | `graph` | Path string | Combined dependency graph |
 | `metadata` and `tsdoc_metadata` | Path strings | Format or TSDoc metadata |
@@ -74,4 +79,4 @@ This partial config includes a particular diagnostic in reports. A code-specific
 }
 ```
 
-Run `grain run --config grain.json` and check the exit status before staging files. A failed report comparison can still leave a candidate on disk. Keep `--update` for explicit [baseline approval](/review).
+Run `grain` and check the exit status before staging files. A failed report comparison can still leave a candidate on disk. Keep `--update` for explicit [baseline approval](/review).

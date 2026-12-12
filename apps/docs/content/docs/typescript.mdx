@@ -59,17 +59,21 @@ One. The second file imports the original interface. You’ll verify that the tw
 
 ## Compare root and subpath extraction
 
-```bash
-grain extract-typescript --manifest package.json -o root.json
+Save a config for just the root import and run `grain --config root.json`.
+
+```json title="root.json"
+{
+  "input": { "language": "typescript", "manifest": "package.json" },
+  "outputs": { "model": { "path": "root.api.json" } }
+}
 ```
 
-Find both `findBook` declarations in `root.json`. The root file never imports `http.d.mts`. Give the compiler both files in one run so the response type can share the original `Book` identity.
+Find both `findBook` declarations in `root.api.json`. The root file never imports `http.d.mts`. Give the compiler both files in one run so the response type can share the original `Book` identity.
 
 ```json title="grain.json"
 {
+  "extends": "./root.json",
   "input": {
-    "language": "typescript",
-    "manifest": "package.json",
     "entry": "index.d.ts",
     "entry_points": [
       { "path": "./http", "conditions": ["import"], "file": "http.d.mts" }
@@ -98,7 +102,7 @@ for (const entry of rows) {
 ```
 
 ```bash
-grain run --config grain.json
+grain
 node inspect-exports.mts
 ```
 

@@ -46,11 +46,10 @@ Skip `pnpm init` in an existing package. To share the tool across a pnpm workspa
 </Tab>
 <Tab>
 
-Use this route when your registry does not carry the native package. Install Git and a stable Rust toolchain supporting edition 2024. Build a known revision, then keep the binary on your shell’s path.
+Use this route when your registry does not carry the native package. Install Git and a stable Rust toolchain supporting edition 2024. Build the revision that includes the project commands, then keep the binary on your shell’s path.
 
 ```bash
 git clone https://github.com/suneettipirneni/grain.git grain-source
-git -C grain-source checkout --detach 007f8a7
 cargo build --locked -p grain-cli --manifest-path grain-source/Cargo.toml
 export PATH="$PWD/grain-source/target/debug:$PATH"
 grain --version
@@ -69,7 +68,9 @@ grain --help
 grain metadata
 ```
 
-The first command lists `extract-python`, `run` and `fragment`. The second prints JSON. Compare `extractor.version` with `grain --version`. The separate `format_version` describes what a model reader must understand.
+Look for `--list` and `--filter` in the first command’s output. The project tutorials require these flags. If your installed release lacks them, use a source checkout that includes project discovery. Older CLIs can run individual configs with `grain run --config grain.json` but cannot expand a `projects` list.
+
+`grain metadata` prints JSON. Compare `extractor.version` with `grain --version`. The separate `format_version` describes what a model reader must understand.
 
 If the command is missing, try `command -v grain` and compare its path with the selected installation. The npm launcher uses an optional native package for macOS, Linux or Windows on ARM64 or x64. Install dependencies on the target machine with optional packages enabled. Copying `node_modules` between CPU architectures can leave the launcher without a matching binary.
 

@@ -1,0 +1,4 @@
+{
+  "models": ["../fixtures/build-100.json"],
+  "outputs": { "fragments": { "path": "../.grain/build-100" } }
+}
