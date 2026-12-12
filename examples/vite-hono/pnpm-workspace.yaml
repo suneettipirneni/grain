@@ -1,0 +1,5 @@
+# Only the Grain checkout uses local packages. The download uses npm.
+packages: []
+overrides:
+  "@graindocs/react": "link:../../packages/react"
+  "@graindocs/server": "link:../../packages/server"

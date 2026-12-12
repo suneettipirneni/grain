@@ -1,0 +1,7 @@
+{
+  "name": "@shop/web",
+  "type": "module",
+  "version": "1.0.0",
+  "types": "index.d.ts",
+  "dependencies": { "@shop/catalog": "workspace:*" }
+}

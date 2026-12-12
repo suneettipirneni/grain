@@ -1,0 +1,83 @@
+---
+title: Troubleshooting
+description: Trace a missing declaration or stale page from the input through the deployed site.
+icon: Wrench
+---
+
+Start with one name that should be visible. Search for it in your local JSON, then in the files the browser received. The first place it disappears tells you where to look.
+
+- Missing locally? [Check the input](#an-export-is-missing).
+- Present locally but missing online? [Check the response](#requests-fail-after-deployment).
+- Visible but unclickable? [Check the link](#a-reference-renders-as-plain-text).
+
+## An export is missing
+
+1. Inspect the emitted declaration, rustdoc feature set, or Python stub. Regenerate from the same inputs delivered to users.
+2. Look for the public path in `packages[].exports` and the declaration in `packages[].symbols`. Check `diagnostics` when present.
+3. Verify the entry point and release tier. A root lookup will miss an export available only under `./http`. A public renderer omits beta declarations.
+4. If the model contains the export, compare the served manifest with the local release. Confirm the [React reader](/vite-hono) passes the correct package, path and overload.
+
+## A selector finds multiple symbols
+
+Inspect `pkg.lookup(["findBook"])`. Qualify the package, entry point, condition, kind or overload. Select `symbol.overload === 2` for the catalog’s ISBN signature. For names containing literal dots, pass the name as one path segment.
+
+## A reference renders as plain text
+
+Check the originating package’s resolved graph and verify that the exact target model is present. A Rust-to-npm link may need a [companion scope](/linking#choose-a-companion-project). Ensure the destination survived the public trim. For code snippets, give local aliases an explicit binding.
+
+## Search works locally but fails after export
+
+Fetch the exact index URL from the Network panel and inspect its content type and first bytes. An HTML response usually means a fallback route intercepted the request. Check that the release contains the [search index](/host-reader#export-search-with-the-site) and that its revision matches the reader.
+
+## Requests fail after deployment
+
+| Symptom | What to check |
+| --- | --- |
+| Both manifest and model return 404 | The base URL and the server’s working directory |
+| Manifest works, chunks return 404 | The catch-all route, copied subdirectories, and publish order |
+| Browser fails but curl works | The response’s allowed origin and any browser authentication |
+| An old declaration survives a refresh | Compare the live manifest and search index to the staged snapshot |
+| Publisher returns 409 | Rebuild from the latest [release inventory](/releases) |
+
+A client keeps its snapshot until `refresh()`. For an old static HTML page, inspect the deployed release itself. A client refresh only affects reads from the hosted API.
+
+## The CLI failed but wrote a file
+
+A run can write the model or a report before returning a diagnostic error. Treat the exit code as the result of the job. Open the candidate in a staging directory. When a model is available, use this short script to print the diagnostics with the package that owns them.
+
+```ts title="diagnose.mts"
+import { readFile } from "node:fs/promises";
+type Report = {
+  packages: { id: { name: string }; diagnostics?: unknown[] }[];
+};
+
+const model: Report = JSON.parse(await readFile(process.argv[2], "utf8"));
+for (const pkg of model.packages) {
+  if (!pkg.diagnostics?.length) continue;
+  console.log(pkg.id);
+  console.table(pkg.diagnostics);
+}
+```
+
+Run `node diagnose.mts path/to/model.json`. If the diagnostic mentions the compiler, inspect the advertised declaration and the installed dependencies. If it names a reference, verify its [link target](/linking#prove-a-link-survives-an-upgrade). If there is no candidate, start with the first error on standard error. A malformed configuration or failed extractor can stop before writing any output.
+
+## A deployment returns HTML for JSON
+
+Run these probes from a terminal with the [local starter](/quickstart) running. Replace the base to test your host.
+
+```bash
+base=http://127.0.0.1:4101/api/grain/catalog
+curl -i "$base/manifest.json"
+curl -i "$base/does-not-exist.json"
+```
+
+The first response should be JSON. The second should return 404. When both return the same HTML, move the artifact route ahead of the SPA fallback. If the first response works, trace [a package and its chunk](/fragments). A missing manifest can trigger a `model.json` fallback. An HTML response with HTTP 200 never signals a missing manifest.
+
+## An old tab disagrees with a new one
+
+1. Compare the requested revision in both tabs. A pinned bookmark should keep its original version.
+2. Compare the served manifest and the selected symbol ID. If they differ on an identical URL, check the host’s cache policy and release pointer.
+3. For a moving dataset, [refresh the client](/client#refresh-a-moving-dataset), reopen the package and render again. A previously retained package view still has the earlier data.
+4. If the original HTML contains the old text before any client request, check whether the page was prerendered. Rebuild that page and its search index together.
+
+If you still need to report an issue, include the tool versions, package coordinate, public path, selected overload and a minimal input. Remove private artifacts and credentials from the reproduction.

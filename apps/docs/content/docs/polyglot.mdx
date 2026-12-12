@@ -1,0 +1,98 @@
+---
+title: Polyglot monorepos
+description: Connect two pnpm packages, a Rust crate, and a Python module in a single bookshop reference.
+icon: Layers
+---
+
+[Download the runnable bookshop example](/bookshop.tar.gz). It includes the source files, lockfiles, configuration, a link checker, and a release script.
+
+<Walkthrough id="chain" />
+
+Choose **Try in browser** to follow the chain in a prepared snapshot. To reproduce it from source, use the steps below.
+
+Start with one click in the demo. From `display`, follow `normalize_title`. Notice that the package name changes and the signature now starts with `def`. You crossed from TypeScript to Python by following an ordinary documentation link. [Follow the rest of the links](#follow-the-links) in the browser, or continue to build your own copy.
+
+## Run the workspace
+
+Start at the [quickstart project root](/quickstart#run-the-example). You’ll need pnpm 11.25.0, Python 3.9+, rustup and a stable Rust toolchain with 2024 edition support. Install the nightly below for rustdoc. Use the same PATH setting as the quickstart. The bookshop uses a separate pnpm workspace for its two TypeScript packages.
+
+```bash
+grain --help
+curl -fsSLo bookshop.tar.gz https://grain-handbook.vercel.app/bookshop.tar.gz
+tar -xzf bookshop.tar.gz -C examples
+rustup toolchain install nightly-2026-08-21 --profile minimal
+pnpm --dir examples/polyglot install --frozen-lockfile
+node examples/polyglot/release.mts
+```
+
+The final command prints the path of a verified snapshot. Open `reference/index.md` inside that directory.
+
+| Project | What Grain reads | Public symbol |
+| --- | --- | --- |
+| `packages/catalog` | TypeScript declarations | `Book` |
+| `packages/web` | Workspace import of the catalog | `display` |
+| `tools/titles.py` | Annotations and a docstring | `normalize_title` |
+| `core` | Cargo manifest and rustdoc output | `title_length` |
+
+The example checks in declaration files. In a real monorepo, build TypeScript packages in dependency order before running Grain. Keep the Node and Cargo lockfiles in the checkout.
+
+## Connect three languages
+
+```json title="examples/polyglot/grain.json"
+{
+  "inputs": [
+    { "language": "typescript-workspace", "root": ".", "manager": "pnpm", "offline": true },
+    { "language": "rust", "manifest": "core/Cargo.toml", "offline": true },
+    { "language": "python", "source": "tools/titles.py", "name": "shop-tools", "version": "1.0.0" }
+  ],
+  "scopes": ["cargo:shop-core@1.0.0=npm:@shop/web@1.0.0"],
+  "outputs": {
+    "model": { "path": ".grain/shop.json", "minimum": "public" },
+    "markdown": { "path": ".grain/reference" },
+    "fragments": { "path": ".grain/api", "minimum": "public" }
+  }
+}
+```
+
+The example has no third-party Rust dependencies. If you add any, populate Cargo’s cache first or remove `offline` for the build.
+
+## Open the reference in React
+
+Install the [quickstart reader](/quickstart) if you haven't already. From the project root, generate a fresh snapshot and stage its public data in the app. Start with catalog version 1.0.0. Use a new destination to avoid mixing releases.
+
+```bash
+snapshot=$(node examples/polyglot/release.mts) &&
+  test ! -e examples/vite-hono/.grain/build-100 &&
+  cp -R "$snapshot/api" examples/vite-hono/.grain/build-100
+```
+
+Restart Hono with `npm --prefix examples/vite-hono start`. Open [display in build-100](http://127.0.0.1:4101/docs/build-100/@shop~web/display). You can also follow the links in the generated Markdown if you only need the CLI.
+
+## Follow the links
+
+<Diagram kind="chain" />
+
+1. Open `@shop/web` and select `display`. Its parameter links to `Book` through the TypeScript import. The comment points to `pypi:shop-tools@1.0.0#normalize_title`.
+2. Follow the Python docstring to `cargo:shop-core@1.0.0#title_length`. Both links use exact versions, so their destinations are explicit.
+3. The Rust function links to `npm:@shop/catalog#Book` without a version. The `scopes` entry tells the linker to use the web app’s dependencies. The web app depends on the catalog through `workspace:*`.
+
+<Screenshot image="normalize" caption="The Python docstring contains the next link. Follow title_length under Referenced declarations to open the Rust crate." />
+
+<Screenshot image="length" caption="The Rust signature uses a borrowed string. Its documentation links back to the TypeScript Book interface." />
+
+```rust title="core/src/lib.rs"
+/// Count the characters in a {@link npm:@shop/catalog#Book | book} title.
+pub fn title_length(title: &str) -> usize {
+    title.chars().count()
+}
+```
+
+## Try a release
+
+Change only the version of `packages/catalog/package.json` in the example to `1.1.0`. Rerun `node examples/polyglot/release.mts`. The checker should report `npm:@shop/catalog@1.1.0#Book:interface`. The Rust link and web signature follow the new target even though neither source file changed.
+
+For a release of `shop-core` itself, update its Cargo lockfile, the scope origin, and the Python comment’s exact coordinate. A broken target stops the check. See [continuous delivery](/releases) for publishing only verified snapshots.
+
+## Document a smaller repository
+
+For a single SDK and a Python CLI, use two explicit inputs as in the [catalog configuration](/configuration#combine-languages). When the SDK splits into multiple npm packages, switch its input to `typescript-workspace` and include the CLI in the same `inputs` array. Keep the resulting `shop.json` outside the public directory when you only need [rendered pages](/writing-guides).

@@ -7,6 +7,7 @@ import { Hono } from "hono";
 import { createGrainClient } from "@graindocs/client";
 import { createCloudflareWorker } from "@graindocs/server/cloudflare";
 import { createHonoHandler } from "@graindocs/server/hono";
+import { createTanStackStartHandlers } from "@graindocs/server/tanstack-start";
 import { createNextHandlers } from "@graindocs/server/next";
 import { createDirectorySource } from "@graindocs/server/node";
 
@@ -169,6 +170,23 @@ test("directory hosting keeps unrelated files and external symlinks out of artif
   assert.equal((await GET(request("manifest.json"))).status, 404);
   assert.equal((await GET(request("unrelated.json"))).status, 404);
   assert.equal((await GET(new Request("http://grain.test/grain-copy/manifest.json"))).status, 404);
+});
+
+test("TanStack Start routes forward request context, nested fragments, and cache validators", async t => {
+  const root = await directory(t);
+  await mkdir(join(root, "packages"));
+  await mkdir(join(root, "chunks"));
+  await store(root, { "manifest.json": manifest, [metadata]: pkg, [chunk]: [symbol] });
+  const { GET, HEAD } = createTanStackStartHandlers({ basePath: "/grain", source: createDirectorySource(root) });
+  const client = createGrainClient(url, { fetch: (input, init) => GET({ request: new Request(input, init) }) });
+  assert.deepEqual(await client.symbol(id, symbol.id), symbol);
+  const head = await HEAD({ request: request(chunk, { method: "HEAD" }) });
+  assert.equal(head.status, 200);
+  assert.equal(head.body, null);
+  assert.equal(head.headers.get("cache-control"), "public, max-age=31536000, immutable");
+  const cached = await GET({ request: request(chunk, { headers: { "If-None-Match": head.headers.get("etag") } }) });
+  assert.equal(cached.status, 304);
+  assert.equal((await GET({ request: request("private.json") })).status, 404);
 });
 
 test("directory responses preserve exact bytes across stream boundaries", async t => {

@@ -1,0 +1,91 @@
+---
+title: Scale a Start portal
+description: Grow a TanStack Start reader into a multi-team developer portal with shared storage, private packages, and version-aware navigation.
+icon: Plug
+---
+
+Start with the [working Start page](/tanstack-start). Pick a function and keep its URL handy. We’ll use that same URL to check whether two app servers agree about which version a visitor should see.
+
+## Stage 1 · Serve files on one node
+
+One server can keep the public files in its own `artifacts` folder. Ship that folder with the app. The browser can request files from the route you already built.
+
+When adding a second replica, compare the manifest served by both nodes during a rolling deployment. If requests can see different releases, an index from one server may point to a chunk the other lacks. Keep both generations available or move to shared storage.
+
+<Checkpoint question="If you have one app server and every reader sees the same public docs, what else do you need?">
+You can stop at the local directory. Open a declaration, reload it, then follow a link to another declaration. Shared storage becomes useful when different app servers can return different versions of the same files.
+</Checkpoint>
+
+## Stage 2 · Read a shared public snapshot
+
+Start the [test origin](/shared-storage#rehearse-with-a-local-origin) and copy the [catalog module](/shared-storage#resolve-a-release-once-per-request) into `src/lib/catalog.server.ts`. Set `GRAIN_ORIGIN=http://127.0.0.1:4100` in the Node runtime. A [Start server function](https://tanstack.com/start/latest/docs/framework/react/guide/server-functions) keeps artifact reads on the server and returns only the fields used by the route.
+
+```tsx title="src/routes/reference.tsx"
+import { createFileRoute } from "@tanstack/react-router";
+import { createServerFn } from "@tanstack/react-start";
+import { readCatalog } from "../lib/catalog.server";
+
+const getCatalog = createServerFn({ method: "GET" }).handler(async () => {
+  return readCatalog(process.env.GRAIN_ORIGIN!);
+});
+
+export const Route = createFileRoute("/reference")({
+  loader: () => getCatalog(),
+  component: Reference,
+});
+
+function Reference() {
+  const book = Route.useLoaderData();
+  return (
+    <main>
+      <h1>Book · {book.version}</h1>
+      <p>{book.summary}</p>
+      <pre>{book.signature}</pre>
+      <small>Release {book.revision}</small>
+    </main>
+  );
+}
+```
+
+Open `/reference` directly and through client navigation. Switch the test pointer and reload. Both instances should now return the same revision. Use `router.invalidate()` after a release notification to reload active route data. If you also keep a Grain browser client, call `refresh()` or replace it when the dataset changes.
+
+A public site can stop here. The next example answers a different question. What if two people opening the same URL are allowed to see different packages?
+
+## Stage 3 · Separate partner data
+
+For private packages, build a separate model, search index, and artifact prefix for each distinct audience. A fragment can contain several declarations. Sending a public and a restricted package in one browser snapshot and hiding navigation entries would still expose the data.
+
+Use your application’s [existing session and authorization system](https://tanstack.com/start/latest/docs/framework/react/guide/authentication). At the server boundary, look up the active workspace and verify membership on each request. The following integration sketch assumes an application-owned `requireCatalogAccess` that checks the incoming session, rejects unauthorized requests, and returns a server-controlled origin with a pinned revision.
+
+```ts title="src/lib/partner.ts"
+import { createServerFn } from "@tanstack/react-start";
+import { getRequest, setResponseHeaders } from "@tanstack/react-start/server";
+import { requireCatalogAccess } from "./access.server";
+import { readCatalog } from "./catalog.server";
+
+export const getPartnerCatalog = createServerFn({ method: "GET" }).handler(async () => {
+  setResponseHeaders(new Headers({ "Cache-Control": "private, no-store" }));
+  const grant = await requireCatalogAccess(getRequest());
+  return readCatalog(grant.internalOrigin, grant.revision);
+});
+```
+
+Replace `getCatalog()` in the loader with `getPartnerCatalog()`. This example assumes the internal origin is already restricted to your app network. If storage requires a credential, supply it in the server client’s `headers` and keep it out of loader results. Never accept an arbitrary storage origin from a URL parameter.
+
+<Callout type="warn" title="Check every response that contains private content">
+Apply [private, no-store](https://developer.mozilla.org/en-US/docs/Web/HTTP/Reference/Headers/Cache-Control) to the SSR document as well as the function response and bypass shared CDN caching for these routes. Inspect the final responses through your actual host. Grain’s default artifact handlers send public cache policies. Keep them on public datasets only.
+</Callout>
+
+## Stage 4 · Operate across teams
+
+Use a cache identity that includes the authorized audience, entitlement revision, release, package coordinate, and declaration path. Verify access before any cache read. Prefer request-local clients for private data. On workspace change or sign-out discard the previous client, cached route results, and private search data. Reload the document if your app cannot guarantee that reset.
+
+| Rehearsal | Passing result |
+| --- | --- |
+| Partner A opens a private symbol, then signs out | A direct request without a session cannot read the symbol |
+| Partner B uses the same browser and opens the same URL | Only B’s authorized result appears, including while loading |
+| A package is withdrawn | New requests lose access immediately after the grant is revoked, even for an old revision |
+| A rollout fails mid-upload | Both replicas keep serving the previous verified revision |
+| A popular release is announced | Public reads reuse the CDN. Private responses stay out of shared caches |
+
+Start with [the measurement script](/performance) against a public test dataset. Track origin latency, failed artifact reads, and how long each release takes to appear on all replicas. Log a release identifier and a request ID for debugging. Keep session tokens and private declaration bodies out of logs. For automated updates see [continuous delivery](/releases).

@@ -4,7 +4,7 @@ import { createElement, Suspense } from "react";
 import { renderToPipeableStream, renderToStaticMarkup } from "react-dom/server";
 import { createGrainServerClient } from "@graindocs/client/server";
 import { createGrainClient, useApiNavigation, useApiOverview, useApiPackages, useApiReference, useApiRoute, useApiSymbol } from "@graindocs/react";
-import { defineApiView, useApiView, usePreloadedApiQuery } from "@graindocs/react";
+import { GrainProvider, useGrainClient, defineApiView, useApiView, usePreloadedApiQuery } from "@graindocs/react";
 import { ApiStream, createApiRenderer } from "@graindocs/react/stream";
 import { loadApiQuery } from "@graindocs/react/preload";
 import {
@@ -16,6 +16,33 @@ import { createNextHandlers } from "@graindocs/server/next";
 import { extractedSurface } from "./api-surface.mjs";
 
 export const checks = {
+  "react-client-context": async env => {
+    const { GET, packageData } = surfaceArtifacts(env);
+    let reads = 0;
+    const client = createGrainServerClient(request => {
+      reads++;
+      return GET(request);
+    }, { basePath: "/grain" });
+    const other = createGrainClient("https://grain.test/other");
+    function PackageName() {
+      const shared = useGrainClient();
+      assert.equal(shared, client);
+      const [id] = useApiPackages(shared);
+      return createElement("span", {}, id.name);
+    }
+    function Nested() {
+      assert.equal(useGrainClient(), other);
+      return null;
+    }
+    assert.throws(() => renderToStaticMarkup(createElement(PackageName)), /useGrainClient.*GrainProvider/);
+    const html = await stream(createElement(GrainProvider, { client },
+      createElement(PackageName),
+      createElement(GrainProvider, { client: other }, createElement(Nested)),
+      createElement(PackageName),
+    ));
+    assert.equal(html.split(`<span>${packageData.id.name}</span>`).length - 1, 2);
+    assert.equal(reads, 1);
+  },
   "react-stream-renderer": async env => {
     const { packageData, GET } = surfaceArtifacts(env);
     const ready = Promise.withResolvers();

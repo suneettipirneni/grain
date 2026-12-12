@@ -1,0 +1,114 @@
+---
+title: Installation
+description: Install the CLI, check your language tools, and decide which parts of Grain belong in your application.
+icon: Terminal
+---
+
+The CLI is the `grain` command you run in a terminal. It reads your code and writes documentation files. If you’re trying the [React example](/react) with the sample JSON, you can skip the CLI entirely.
+
+## Choose a setup
+
+| I want to | What I need |
+| --- | --- |
+| [Host API docs](/hosting) from the sample | Just the CLI |
+| [Try a package in the browser](/#try-the-catalog) | A browser |
+| [Write Markdown from one Python file](/first-reference) | Grain and Python 3.9+ |
+| [Publish guides and API pages](/markdown-site) from a saved model | The Grain executable and the model |
+| [Build a React reader](/quickstart) | Node 24, npm and the starter. You can use its saved model first |
+| [Use an existing Fumadocs site](/fumadocs) | The adapter and a linked model at build time |
+
+## Install the CLI
+
+Use a project directory where you can keep a lockfile. If you’re starting from scratch, run `mkdir grain-lab && cd grain-lab`. The shell examples use a POSIX shell. Use Node 24. Choose **one** tab below. If you already use npm in your project, stay on the first tab.
+
+<Tabs items={["npm", "pnpm", "From source"]}>
+<Tab>
+
+```bash
+npm init -y
+npm install --save-dev @graindocs/cli
+npx grain --version
+```
+
+Skip `npm init` in a project that already has a `package.json`. Run `npx grain` from the package that installed the CLI.
+
+</Tab>
+<Tab>
+
+```bash
+pnpm init
+pnpm add -D @graindocs/cli
+pnpm exec grain --version
+```
+
+Skip `pnpm init` in an existing package. To share the tool across a pnpm workspace, install with `pnpm add -Dw @graindocs/cli` at its root.
+
+</Tab>
+<Tab>
+
+Use this route when your registry does not carry the native package. Install Git and a stable Rust toolchain supporting edition 2024. Build a known revision, then keep the binary on your shell’s path.
+
+```bash
+git clone https://github.com/suneettipirneni/grain.git grain-source
+git -C grain-source checkout --detach 007f8a7
+cargo build --locked -p grain-cli --manifest-path grain-source/Cargo.toml
+export PATH="$PWD/grain-source/target/debug:$PATH"
+grain --version
+```
+
+This builds the CLI. If you also need unpublished JavaScript packages, use the [reader’s source setup](/quickstart#install-grain) in a separate directory.
+</Tab>
+</Tabs>
+
+For either package manager, run `export PATH="$PWD/node_modules/.bin:$PATH"` from the install directory to use the shorter `grain` commands below. Package scripts already include local executables. On Windows you can run `npm exec -- grain --help` from the install directory.
+
+## Verify the installation
+
+```bash
+grain --help
+grain metadata
+```
+
+The first command lists `extract-python`, `run` and `fragment`. The second prints JSON. Compare `extractor.version` with `grain --version`. The separate `format_version` describes what a model reader must understand.
+
+If the command is missing, try `command -v grain` and compare its path with the selected installation. The npm launcher uses an optional native package for macOS, Linux or Windows on ARM64 or x64. Install dependencies on the target machine with optional packages enabled. Copying `node_modules` between CPU architectures can leave the launcher without a matching binary.
+
+If you see the help text, you can [build the sample website](/hosting). Come back for the next step when you want to read your own code.
+
+## Add the tool for your input
+
+Choose the language of the library you want to document. A TypeScript package needs a compiler to read declarations. You can leave Python and Rust for another project.
+
+<Tabs items={["TypeScript", "Python", "Rust"]}>
+<Tab>
+
+```bash
+npm install --save-dev typescript@7.1.1-rc
+npx tsc --version
+```
+
+This is the compiler used in the bookshop tutorial. In an existing SDK, start with the compiler that emits your declarations. Check that the advertised `types` file exists after building. [Inspect a declaration subpath](/typescript).
+</Tab>
+<Tab>
+
+```bash
+python3 --version
+export GRAIN_PYTHON="$(command -v python3)"
+```
+
+Use an interpreter that understands the syntax in your source or stubs. You can skip the override if the default interpreter works. [Try the first reference](/first-reference).
+</Tab>
+<Tab>
+
+```bash
+rustup toolchain install nightly-2026-08-21 --profile minimal
+rustup run nightly-2026-08-21 rustdoc --version
+```
+
+Local extraction reads rustdoc JSON. Match the producer to the [Rust extractor](/rust). The prebuilt CLI alone can render a saved model from another machine.
+</Tab>
+</Tabs>
+
+## Keep builds repeatable
+
+Commit the package manifest and lockfile. In CI restore with `npm ci` or `pnpm install --frozen-lockfile`, build declarations and then run [the configuration](/configuration). Record the CLI version alongside the inputs. A static host only needs the output directory.

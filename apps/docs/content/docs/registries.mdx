@@ -1,0 +1,73 @@
+---
+title: Registry packages
+description: Generate a reference for a published package without checking out its source.
+icon: Package
+---
+
+[Explore packages online](https://grain-docs-nine.vercel.app) or use the [CLI](/quickstart) to keep a model in your own build. Pin versions in repeatable jobs. A dist-tag or an omitted version can change between runs.
+
+Pick the registry your package comes from. Each example downloads a particular version so you can repeat it later. You only need to run one.
+
+## npm
+
+A TypeScript package can offer several import paths. This example documents the path someone uses when they import from `discord-api-types/v10`. The package name and version choose the download. The `--subpath` flag chooses the part to read.
+
+```bash
+grain registry npm 'discord-api-types@0.38.62' --subpath ./v10 --mode import -o discord.api.json
+```
+
+Open `discord.api.json` and search for `RESTPutAPIApplicationCommandsResult`. If you see it, you have the data for a [static reference](/hosting#write-the-home-page). Use `discord.api.json` in place of `api.json`. Omit `--subpath` to include the published root and available declaration entry points.
+
+Grain installs the release and dependencies in a temporary directory with lifecycle scripts disabled. For JavaScript-only packages, Grain can find companion declarations automatically. Verify `extensions.registry.declarations` or pin the provider yourself.
+
+```bash
+grain registry npm 'lodash@4.17.21' --types-package '@types/lodash@4.17.28' -o lodash.api.json
+```
+
+## crates.io
+
+```bash
+grain registry cargo itoa@1.0.18 --format markdown -o itoa-docs
+```
+
+The adapter reads compatible rustdoc JSON from docs.rs using curl. Hosted features and target determine the visible API. If a compatible artifact is unavailable, `--build` runs Cargo and the matching nightly locally. Use an isolated build environment for code you do not control.
+
+## PyPI
+
+```bash
+grain registry pip requests -o requests.api.json
+```
+
+Use `name==version` for an exact release. Grain verifies the selected wheel against the digest from PyPI and reads it without installing it. The adapter prefers a universal wheel. If only a source distribution exists, try a local [Python extraction](/extraction). The adapter skips wheels above 64 MiB, individual source files above 2 MiB, and caps total source at 32 MiB.
+
+## Choose a destination
+
+| Goal | Options |
+| --- | --- |
+| Merge with another model | `--graph deps.json -o package.api.json` on npm or Cargo |
+| Read on demand | `--format fragments --minimum public -o dist/api` |
+| Review the surface | `--format report -o package.api.md` |
+| Generate DocFX files | `--format yaml -o reference` |
+
+See [linking](/linking) to combine models and [artifact hosting](/artifacts) to publish fragments.
+
+## Verify a published subpath
+
+After the npm command, run `npm install @graindocs/model`. Save this file beside `discord.api.json` and run `node check-package.mts`. It checks the public paths before any UI code runs.
+
+```ts title="check-package.mts"
+import { readFile } from "node:fs/promises";
+import { parseApiModel } from "@graindocs/model";
+
+const model = parseApiModel(await readFile("discord.api.json", "utf8"));
+const pkg = model.packages.find(p => p.id.name === "discord-api-types");
+if (pkg?.id.version !== "0.38.62") throw new Error("Unexpected release");
+const matches = pkg.exports.filter(e =>
+  e.path.at(-1) === "RESTPutAPIApplicationCommandsResult");
+if (!matches.length) throw new Error("Check the selected subpath");
+for (const entry of matches) {
+  console.log(entry.entry_point, entry.path, entry.target.target);
+}
+```
+
+When comparing against a local checkout, match the selected package **version**, import **condition** and declaration **provider**. A local workspace might resolve a newer dependency or use source paths unavailable to consumers. Check those differences before modifying a link rule. For a repeatable latency test, [measure the same declaration](/performance) with a fresh client and a reused client.

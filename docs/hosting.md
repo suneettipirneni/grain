@@ -23,6 +23,26 @@ export const { GET, HEAD } = createNextHandlers({
 });
 ```
 
+## TanStack Start
+
+Use a splat route so the same handlers serve the manifest and nested packages and chunks. Keep the filesystem source in server code, and ship the fragment directory with your Node process. [Server routes](https://tanstack.com/start/latest/docs/framework/react/guide/server-routes)
+
+```ts
+// src/routes/api/grain/$.ts
+import { createFileRoute } from "@tanstack/react-router";
+import { createTanStackStartHandlers } from "@graindocs/server/tanstack-start";
+import { createDirectorySource } from "@graindocs/server/node";
+
+export const Route = createFileRoute("/api/grain/$")({
+  server: {
+    handlers: createTanStackStartHandlers({
+      basePath: "/api/grain",
+      source: createDirectorySource("dist/api"),
+    }),
+  },
+});
+```
+
 ## Hono
 
 Mount the handler under a matching path prefix. [Hono routing](https://hono.dev/docs/api/hono)

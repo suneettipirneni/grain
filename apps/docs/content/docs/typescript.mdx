@@ -1,0 +1,116 @@
+---
+title: TypeScript declarations
+description: Document a root import and an HTTP subpath, then check what happens to aliases and overloads.
+icon: FileCode2
+---
+
+Start with the files that a TypeScript consumer actually resolves. A repository can contain tests, internal helpers and several builds of the same source. Pointing Grain at the declarations for the shipped entry points gives readers the names they can import.
+
+## Create two entry points
+
+A caller might write `import { Book } from "@example/shelf"`. The package name alone selects the **root**. A longer name, `@example/shelf/http`, selects a **subpath**. Each can have its own file of declarations.
+
+Use the [CLI and TypeScript setup](/installation). Create a directory named `shelf` **inside** that project and work inside it so the compiler is available from the parent directory. These handwritten declaration files let you isolate extraction from the rest of a build.
+
+```json title="package.json"
+{
+  "name": "@example/shelf",
+  "version": "1.0.0",
+  "type": "module",
+  "types": "./index.d.ts",
+  "exports": {
+    ".": { "types": "./index.d.ts" },
+    "./http": { "import": { "types": "./http.d.mts" } }
+  }
+}
+```
+
+```ts title="index.d.ts"
+/** A record returned by the shelf.
+ * @public
+ */
+export interface Book { title: string }
+/** Look up an internal catalog number.
+ * @public
+ */
+export declare function findBook(id: number): Book;
+/** Look up a printed ISBN.
+ * @public
+ */
+export declare function findBook(isbn: string): Book;
+```
+
+The interface above already has a name, `Book`. In the next file, `as ResponseBook` gives callers a second name for the same interface.
+
+```ts title="http.d.mts"
+export type { Book as ResponseBook } from "./index.js";
+import type { Book } from "./index.js";
+/** Decode one response.
+ * @public
+ */
+export declare function decode(body: string): Book;
+```
+
+These files describe an API. There is no JavaScript implementation to execute. In a real package, build first and check the tarball for every file named by the exports map.
+
+<Checkpoint question="How many Book interfaces should these two files produce?">
+One. The second file imports the original interface. You’ll verify that the two exported names point to the same ID.
+</Checkpoint>
+
+## Compare root and subpath extraction
+
+```bash
+grain extract-typescript --manifest package.json -o root.json
+```
+
+Find both `findBook` declarations in `root.json`. The root file never imports `http.d.mts`. Give the compiler both files in one run so the response type can share the original `Book` identity.
+
+```json title="grain.json"
+{
+  "input": {
+    "language": "typescript",
+    "manifest": "package.json",
+    "entry": "index.d.ts",
+    "entry_points": [
+      { "path": "./http", "conditions": ["import"], "file": "http.d.mts" }
+    ]
+  },
+  "outputs": {
+    "model": { "path": "shelf.json" },
+    "markdown": { "path": "reference", "minimum": "public" }
+  }
+}
+```
+
+Save this check beside the configuration and run the commands below it.
+
+```ts title="inspect-exports.mts"
+import model from "./shelf.json" with { type: "json" };
+type ExportRow = {
+  entry_point?: { path: string };
+  path: string[];
+  target: { target?: string };
+};
+const rows: ExportRow[] = model.packages[0].exports;
+for (const entry of rows) {
+  console.log(entry.entry_point, entry.path.join("."), entry.target.target);
+}
+```
+
+```bash
+grain run --config grain.json
+node inspect-exports.mts
+```
+
+Compare `ResponseBook` with `Book`. The HTTP alias points to `npm:@example/shelf@1.0.0#Book:interface`. The root rows print `undefined` for the omitted entry point. The two `findBook` rows do the opposite. They share a spelling and select distinct IDs. Use the export path for the label and the target for the body.
+
+## Handle a real package
+
+| Observation | What to change |
+| --- | --- |
+| Only `exports` is present | Set `entry` explicitly for the root |
+| Import and require ship different types | Add a second variant with the same subpath, the matching condition and the actual declaration file |
+| The compiler cannot find a workspace type | Build dependencies first and pass the project’s `tsconfig` where needed |
+| The method exists but the example vanished | Inspect the emitted file for the comment before debugging the renderer |
+
+For many packages [discover the workspace](/configuration#discover-a-workspace). For a single bundled declaration use [rollup](/cli#bundle-declarations) and check it against an actual consumer. A rollup uses the primary entry. Keep the subpath check in your documentation build.

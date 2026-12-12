@@ -1,0 +1,28 @@
+{
+  "name": "bookshop-reader",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build": "tsc --noEmit && vite build",
+    "start": "node server.ts",
+    "test": "node --test test.ts",
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {
+    "@graindocs/react": "^0.1.0",
+    "@graindocs/server": "^0.1.0",
+    "@hono/node-server": "^1.19.0",
+    "hono": "^4.0.0",
+    "react": "^19.2.0",
+    "react-dom": "^19.2.0",
+    "react-router": "^7.18.0"
+  },
+  "devDependencies": {
+    "@types/node": "^24.19.5",
+    "@types/react": "^19.3.3",
+    "@types/react-dom": "^19.3.0",
+    "typescript": "5.9.3",
+    "vite": "^8.0.0"
+  }
+}

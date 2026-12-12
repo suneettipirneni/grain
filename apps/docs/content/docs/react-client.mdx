@@ -1,0 +1,189 @@
+---
+title: Share a React client
+description: Load the catalog from a URL and share it between a picker and a signature.
+icon: Atom
+---
+
+In [Render in React](/react), the JSON was part of the app. Now imagine the library team wants to update that file without rebuilding your app. Put the data at a URL and let a **client** fetch it when someone opens the page.
+
+This example uses React 19. The provider and hook are new in the workspace version of `@graindocs/react`. If your installed package doesn’t export them yet, use the [explicit client example](#load-navigation-first) below.
+
+## Put the files in your app
+
+Start with [the catalog file](/catalog.api.json) in your project root and [install the CLI](/installation). In a project that serves `public` at the site root, run this command.
+
+```bash
+grain fragment catalog.api.json -o public/sample
+```
+
+Open `/sample/manifest.json` on your dev server. Compare it with [this manifest](/sample/manifest.json). Look for the two package names. The other files in the folder hold the details for each package.
+
+## See what the two components share
+
+<SharedCatalog />
+
+Choose **ISBN**. The menu needs to know which choices exist. The line below it needs the full signature for one choice. Both ask the same client for data, so they can reuse the package information.
+
+## Create the client once
+
+In a browser-only React app, start with this file. We’ll add `Picker` and `Signature` in the next two steps. Keep the three blocks together.
+
+```tsx title="Reader.tsx"
+import { Suspense, useState } from "react";
+import {
+  GrainProvider, createGrainClient, useGrainClient,
+  useApiNavigation, useApiSymbol,
+} from "@graindocs/react";
+
+const client = createGrainClient("/sample");
+const id = "npm:@example/catalog@1.0.0";
+
+export function Reader() {
+  return (
+    <GrainProvider client={client}>
+      <Suspense fallback={<p>Loading catalog…</p>}>
+        <Picker />
+      </Suspense>
+    </GrainProvider>
+  );
+}
+```
+
+<ApiLink package="@graindocs/react" symbol="GrainProvider" /> makes the client available to the components inside it. `Suspense` gives React something to show while a request is in progress. The client lives outside the component so another render can reuse it.
+
+## Choose an overload
+
+Append this function. <ApiLink package="@graindocs/react" symbol="useGrainClient" /> reads the nearest provider. The menu remembers a number and passes only the selected declaration’s ID to the next component.
+
+```tsx
+function Picker() {
+  const client = useGrainClient();
+  const { matches } = useApiNavigation(client, id, { path: ["findBook"] });
+  const [number, choose] = useState(1);
+  const selected = matches.find(row => row.symbol?.overload === number)?.symbol;
+
+  return (
+    <>
+      <label>
+        Find a book by
+        <select value={number} onChange={event => choose(Number(event.target.value))}>
+          <option value={1}>Catalog number</option>
+          <option value={2}>ISBN</option>
+        </select>
+      </label>
+      {selected ? <Signature target={selected.id} /> : <p>Missing overload</p>}
+    </>
+  );
+}
+```
+
+## Show the selection
+
+Append the last component. Render `<Reader />` on a page. The picker and signature can now change together.
+
+```tsx
+function Signature({ target }: { target: string }) {
+  const client = useGrainClient();
+  const view = useApiSymbol(client, id, target);
+  return <pre>{view?.signature.signature.text ?? "Declaration unavailable"}</pre>;
+}
+```
+
+<Checkpoint question="If you choose ISBN twice, should the browser download the same file twice?">
+The same client remembers completed requests. Open the Network panel, reload once, then switch back and forth. The first choice may already have loaded both signatures because they share a file. Creating a new client on each render would throw that work away.
+</Checkpoint>
+
+You can stop here. If you get a missing-provider error, make sure `GrainProvider` wraps the component that **calls** the hook. A second provider farther down the tree can point one section at a different catalog.
+
+## Load navigation first
+
+Want a full list of exports instead of two fixed choices? The following alternative passes the client as a prop so it also works with earlier releases. It creates the client in an effect, which lets frameworks render the loading message on the server before a browser URL is available.
+
+```tsx title="Catalog.tsx"
+"use client";
+
+import { Suspense, useEffect, useState } from "react";
+import {
+  createGrainClient, useApiNavigation, useApiSymbol, type GrainClient,
+} from "@graindocs/react";
+
+const id = "npm:@example/catalog@1.0.0";
+
+function Declaration({ client, target }: { client: GrainClient; target: string }) {
+  const view = useApiSymbol(client, id, target);
+  return view ? <pre>{view.signature.signature.text}</pre> : <p>Missing export</p>;
+}
+
+function Contents({ client }: { client: GrainClient }) {
+  const nav = useApiNavigation(client, id);
+  const [target, select] = useState<string>();
+  const first = nav.children.find(entry => entry.symbol)?.symbol;
+  const selected = target ?? first?.id;
+  return (
+    <>
+      {nav.children.map(({ symbol }) => symbol && (
+        <button key={symbol.id} aria-pressed={symbol.id === selected}
+          onClick={() => select(symbol.id)}>
+          {symbol.name} {symbol.overload}
+        </button>
+      ))}
+      <Suspense fallback={<p role="status">Loading signature…</p>}>
+        {selected && <Declaration client={client} target={selected} />}
+      </Suspense>
+    </>
+  );
+}
+
+export function Catalog() {
+  const [client, setClient] = useState<GrainClient>();
+  useEffect(() => setClient(createGrainClient("/sample")), []);
+  const loading = <p role="status">Loading catalog…</p>;
+  if (!client) return loading;
+  return <Suspense fallback={loading}><Contents client={client} /></Suspense>;
+}
+```
+
+The effect creates the client in the browser. The outer boundary waits for navigation. Selecting an export can suspend just the signature. Pair Suspense with an error boundary for failed requests and reset it after calling `client.refresh()`.
+
+## Render richer views
+
+<ApiLink package="@graindocs/react" entryPoint="." symbol="useApiSymbol" /> exposes a structured view. Iterate over `view.signature.excerpt.parts` for linked types. Pass an `hrefFor` callback to control link destinations. Use `useApiOverview` for root navigation or `useApiRoute` for a known public path.
+
+## Reuse server data
+
+For an SSR app, open the initial route with a [request-scoped client](/client#server-rendering). Supply its dehydrated state when constructing the client and use an absolute URL if the component renders on the server. For a complete in-memory model, use the crawler-based hooks from `@graindocs/react/model` instead. Those hooks take a crawler as the first argument.
+
+## Give every state a different outcome
+
+After the hooks in `Contents`, check whether the package and its first export exist. Change the version in `id` and reload to try the first message.
+
+```tsx
+if (!nav.package) return <p>Catalog unavailable for this version.</p>;
+if (!first) return <p>No public exports at the package root.</p>;
+```
+
+If a request fails, the hook throws. Use an error boundary for that case. A missing export means the request worked but the selected declaration isn’t available.
+
+## Show parameters beside the code
+
+Replace the return in `Declaration` after `useApiSymbol` with this block.
+
+```tsx
+if (!view) return <p>Missing export</p>;
+return (
+  <article aria-live="polite">
+    <h2>{view.symbol.name}</h2>
+    <pre>{view.signature.signature.text}</pre>
+    <dl>
+      {view.signature.parameters.map(({ parameter }, index) => (
+        <div key={index}>
+          <dt>{parameter.name}</dt>
+          <dd><code>{parameter.type_text ?? "Unspecified"}</code></dd>
+        </div>
+      ))}
+    </dl>
+  </article>
+);
+```
+
+Select each overload. The label should switch from `id` to `isbn` and the type from `number` to `string`. Choose `Book` to see a declaration with no parameters.

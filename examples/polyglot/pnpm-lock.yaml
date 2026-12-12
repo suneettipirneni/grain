@@ -1,0 +1,17 @@
+lockfileVersion: '9.0'
+
+settings:
+  autoInstallPeers: true
+  excludeLinksFromLockfile: false
+
+importers:
+
+  .: {}
+
+  packages/catalog: {}
+
+  packages/web:
+    dependencies:
+      '@shop/catalog':
+        specifier: workspace:*
+        version: link:../catalog

@@ -1,0 +1,107 @@
+---
+title: Shared artifact storage
+description: Move a growing reference out of your application bundle and rehearse a release across two app instances.
+icon: Server
+---
+
+A team ships a TypeScript SDK, Rust bindings, and Python tools. Existing customers need the last stable version while early adopters try a new one. Both the [Next.js site](/scale-nextjs) and [TanStack Start portal](/scale-tanstack) should read the same verified release.
+
+## Choose a deployment stage
+
+| What you observe | Setup | What changes during a release |
+| --- | --- | --- |
+| Builds finish comfortably and the output fits your host | One static export or Node deployment | Deploy pages and data together |
+| Several app replicas each copy the same growing data directory | One shared artifact origin | Publish a complete dataset once |
+| Customers bookmark versions or use the site during rollouts | Immutable release directories and a small current pointer | Promote one verified directory |
+| Popular reference pages dominate origin reads | CDN for public immutable files, separate private storage | Keep caches warm across app deployments |
+
+Start with the first setup that meets your needs. A static export can serve a large audience. Move the data when measured build time, release frequency, storage limits, or access requirements justify it.
+
+Here’s the small idea behind shared storage. Suppose you publish two folders, `build-100` and `build-110`. A file called `current.json` tells a new reader which folder to open. You can change that one file while someone already reading the old folder finishes loading a page.
+
+## Rehearse with a local origin
+
+Use the [downloadable bookshop](/polyglot) with the [CLI on your PATH](/installation). Start from the project root. The following commands create a public **test** origin on loopback.
+
+```bash
+set -e
+mkdir -p .grain/origin/releases
+snapshot=$(node examples/polyglot/release.mts)
+cp -R "$snapshot/api" .grain/origin/releases/build-100
+printf '%s\n' '{"revision":"build-100"}' > .grain/origin/current.json
+python3 -m http.server 4100 --bind 127.0.0.1 --directory .grain/origin
+```
+
+Use a fresh revision name each time. The names identify a whole site snapshot, independently of the package versions inside it. `current.json` is a convention used by these examples. Grain itself expects the base URL that contains `manifest.json`.
+
+<Checkpoint question="If current.json changes halfway through a page load, which folder should the next request use?">
+Use the folder chosen at the start of the page. The older package index can refer to files that only exist in that folder. Read the pointer once, then keep the selected name for the whole page.
+</Checkpoint>
+
+## Resolve a release once per request
+
+Install `@graindocs/client` in the application. Put this module in `lib/catalog.ts` for Next.js or `src/lib/catalog.server.ts` for Start. Use `GRAIN_ORIGIN=http://127.0.0.1:4100` locally and a trusted HTTPS origin in production. Keep the origin in server configuration.
+
+```ts title="lib/catalog.ts"
+import { createGrainServerClient } from "@graindocs/client/server";
+
+export async function readCatalog(origin: string, pinned?: string) {
+  const signal = AbortSignal.timeout(5000);
+  let revision: unknown = pinned;
+  if (revision === undefined) {
+    const response = await fetch(new URL("/current.json", origin), {
+      cache: "no-store", signal,
+    });
+    if (!response.ok) throw new Error("Release pointer unavailable");
+    revision = (await response.json()).revision;
+  }
+  if (typeof revision !== "string" || !/^build-[a-z0-9-]{1,64}$/.test(revision)) {
+    throw new Error("Invalid release");
+  }
+
+  const base = new URL("/releases/" + revision + "/", origin);
+  const client = createGrainServerClient(base, { signal });
+  const id = (await client.packages()).find(p => p.name === "@shop/catalog");
+  if (!id) throw new Error("Catalog missing from snapshot");
+
+  const route = await client.openRoute(id, ["Book"]);
+  const book = route?.package.lookup(["Book"])[0]?.symbol;
+  if (!route || !book) throw new Error("Book export missing");
+  const record = await route.package.symbol(book.id);
+  if (!record) throw new Error("Declaration unavailable");
+  return {
+    revision,
+    version: id.version,
+    signature: record.signature.text,
+    summary: record.documentation.summary,
+  };
+}
+```
+
+The five-second budget is an example. Set it below your host’s request timeout and measure failures. The code assumes one catalog version per snapshot. To host several in one manifest, match ecosystem, package name, and exact version. Pin every read in a page, including search and navigation, to the same revision.
+
+## Move the files to object storage
+
+1. Upload the contents of `api/` under a new `releases/build-…/` prefix. Preserve relative filenames. For example, use an R2 bucket with a [custom domain](https://developers.cloudflare.com/r2/buckets/public-buckets/) for public data.
+2. Set JSON content types. Public release files can use `public, max-age=31536000, immutable` if the entire prefix is write-once. Give `current.json` a revalidating policy and bypass any CDN rule that would cache it unconditionally.
+3. Verify the new manifest, a package index, and a declaration through the actual reader origin. Include the search index and version-specific guide URLs in the same check if you publish them separately.
+4. Replace the pointer conditionally against its previous ETag or use one serialized writer with a fresh inventory check. Keep the old directory. Do not redirect every fragment request through a moving `latest` path.
+
+A [Grain Worker](/releases#publish-only-changed-fragments) offers a different publication strategy. It atomically switches a manifest at a stable base and reuses immutable artifacts. Choose it when the primary goal is incremental transfer. The pointer layout here favors explicit, separately addressable releases.
+
+## Test a version change
+
+<Diagram kind="release" />
+
+In another shell, update the bookshop catalog to `1.1.0` as described in [the release exercise](/polyglot#try-a-release). From the project root, run these commands.
+
+```bash
+set -e
+snapshot=$(node examples/polyglot/release.mts)
+cp -R "$snapshot/api" .grain/origin/releases/build-110
+curl -fsS http://127.0.0.1:4100/releases/build-110/manifest.json
+printf '%s\n' '{"revision":"build-110"}' > .grain/origin/next.json
+mv .grain/origin/next.json .grain/origin/current.json
+```
+
+Refresh a latest page in each application. Both should show 1.1.0. A pinned request for `build-100` should still show 1.0.0. Reverse the pointer to roll back. Keep releases for the period promised to customers, including any documentation versions supported by older SDKs.

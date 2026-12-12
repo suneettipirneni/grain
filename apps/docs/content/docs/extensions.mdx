@@ -1,0 +1,100 @@
+---
+title: Language extensions
+description: Return a package from an external process and verify that the standard linker and Markdown renderer can consume it.
+icon: Plug
+---
+
+Use an extension when your source comes from a tool or language Grain doesn’t read yet. For a normal TypeScript, Rust or Python project, use [the built-in extractors](/extraction).
+
+Imagine you’ve already written a tool that knows about one class, `Book`. Grain asks that tool for a package by sending JSON to its standard input. Your tool sends one JSON answer back. Try this exchange before worrying about how to discover classes in real code.
+
+## Create a minimal adapter
+
+Use a fresh directory with Node 24 and [the CLI](/installation). The adapter runs as TypeScript and describes a Python class. Grain uses the package’s `language` field to identify the source language.
+
+```ts title="extract.mts"
+import { readFileSync } from "node:fs";
+
+type ExtractionRequest = {
+  protocol_version: number;
+  model_format_version: number;
+  options: { version: string };
+};
+
+const request: ExtractionRequest = JSON.parse(readFileSync(0, "utf8"));
+if (request.protocol_version !== 1 || request.model_format_version !== 1) {
+  throw new Error("Unsupported Grain protocol or model");
+}
+
+const { version } = request.options;
+const target = `pypi:shelf@${version}#Book:class`;
+const pkg = {
+  id: { ecosystem: "pypi", name: "shelf", version },
+  language: "python",
+  symbols: [{
+    id: target, name: "Book", path: ["Book"], kind: "class",
+    visibility: "public", release: "public",
+    signature: { text: "class Book" },
+    documentation: { markdown: "A shelf entry.", summary: "A shelf entry." },
+  }],
+  exports: [{ path: ["Book"], target: { target } }],
+};
+process.stdout.write(JSON.stringify({
+  protocol_version: 1,
+  model: { format_version: 1, packages: [pkg] },
+}));
+```
+
+### Send a request by hand
+
+Run this beside `extract.mts`. The pipe passes the short request to the program in the same way Grain will.
+
+```bash
+echo '{"protocol_version":1,"model_format_version":1,"options":{"version":"1.0.0"}}' | node extract.mts
+```
+
+Find `pypi:shelf@1.0.0#Book:class` in the result. It appears twice. The class defines that ID and the export points to it.
+
+### Let Grain start the program
+
+The next file saves the command you just ran. Grain will supply the version fields. You supply the package version under `options`.
+
+```json title="grain.json"
+{
+  "input": {
+    "language": "extension",
+    "command": "node",
+    "args": ["extract.mts"],
+    "root": ".",
+    "options": { "version": "1.0.0" }
+  },
+  "outputs": {
+    "model": { "path": "shelf.json" },
+    "markdown": { "path": "reference" }
+  }
+}
+```
+
+```bash
+grain run --config grain.json
+cat reference/index.md
+```
+
+Follow the package link. Look for `class Book` and the summary. Change the version in the configuration and repeat. Both the package identity and the symbol ID must move together. Generate into fresh directories when publishing to avoid retaining an obsolete page.
+
+## Understand the boundary
+
+| Field or channel | Contract |
+| --- | --- |
+| Standard input | One UTF-8 JSON request with the two versions, absolute `root` and `options` |
+| Standard output | One JSON response with `protocol_version`, `model` and optionally `graph` |
+| Standard error | Diagnostics for the person running the build |
+| Exit code | Nonzero when no valid result can be produced |
+
+A bare command resolves on the build machine’s path. Grain passes arguments literally and starts the process in its configured root. Keep logging off standard output. To debug a failure, print the selected root and entry filename to standard error.
+
+## Replace the fixed response
+
+Walk the source language's public declarations. Assign a unique ID to each declaration, add an export for each public alias, and preserve the parent of a nested member. Include resolved target IDs when available. For dependencies return exact package edges in the graph and provide the target models to the [linker](/linking).
+
+The [Python AST example](https://github.com/suneettipirneni/grain/tree/007f8a7/examples/extensions/python) resolves local return types. The [Sphinx importer](https://github.com/suneettipirneni/grain/tree/007f8a7/examples/extensions/sphinx) starts from rendered pages. Test each adapter with a repeated name, a non-ASCII identifier and a missing dependency. Verify both the exported paths and the rendered links.

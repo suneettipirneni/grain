@@ -1,0 +1,108 @@
+---
+title: Hosted client
+description: Discover packages, open a declaration, and reuse a server-rendered snapshot in the browser.
+icon: Braces
+---
+
+## Try the reader
+
+A client starts with a URL. It asks for the list of packages, then loads the declaration you choose. Try the selector before looking at the code.
+
+This example calls <ApiLink package="@graindocs/client" symbol="createGrainClient" /> against [the sample dataset](/sample/manifest.json) on this site. Select the ISBN overload or switch to the Python function. Watch the manifest, package index, and declaration responses in your browser’s Network panel.
+
+<Example />
+
+## Find a declaration
+
+<ApiSignature package="@graindocs/client" symbol="createGrainClient" />
+
+```ts
+import { createGrainClient } from "@graindocs/client";
+
+const client = createGrainClient("https://grain-handbook.vercel.app/sample");
+console.log(await client.packages());
+```
+
+Save the block as `lookup.mts` in a Node 24 project with `@graindocs/client` installed. Run `node lookup.mts` and look for `@example/catalog`. The package name and version tell us what to ask for next.
+
+Append this block and run the file again. The name gets you both ways to call the function. The number picks the one for a printed ISBN.
+
+```ts
+const id = "npm:@example/catalog@1.0.0";
+const pkg = await client.openPackage(id);
+const isbn = pkg?.lookup(["findBook"]).find(e => e.symbol?.overload === 2);
+if (isbn?.symbol) {
+  const declaration = await client.symbol(id, isbn.symbol.id);
+  console.log(declaration?.signature.text);
+}
+```
+
+You should see `findBook(isbn: string)` in the output. If you’re building a UI, you can now [share that client in React](/react-client).
+
+Use a relative base URL in the browser and an absolute URL on the server. For a different host, point the client at the [artifact directory](/artifacts), without `manifest.json`. Call `await client.packages()` to discover available versions.
+
+## Choose the right read
+
+| Method | When to use it |
+| --- | --- |
+| `openOverview(id)` | A compact root sidebar |
+| `openRoute(id, ["Book"])` | A known declaration and its related types |
+| `openPackage(id)` | Complete navigation or package diagnostics |
+| `resolveSummaries(id, reference)` | Follow re-exports and list overloads before loading bodies |
+| `symbol(id, symbolId)` | Full parameters, prose, and source location |
+| `refresh()` | Discard the current snapshot before retrying or reading a new release |
+
+A route or overview returns `{ package, scoped }` when the package exists. A scoped result can omit unrelated declarations and diagnostics. Missing optional indexes fall back to the full package. An invalid response or a server error still needs error handling.
+
+## Server rendering
+
+Create one server client per request. The server can call the handler in process, avoiding a network round trip.
+
+```ts
+import { createGrainServerClient } from "@graindocs/client/server";
+import { createGrainHandler } from "@graindocs/server";
+import { createDirectorySource } from "@graindocs/server/node";
+
+const handle = createGrainHandler({
+  basePath: "/sample",
+  source: createDirectorySource("public/sample"),
+});
+
+export async function loadCatalog() {
+  const client = createGrainServerClient(handle, { basePath: "/sample" });
+  const packages = await client.packages();
+  return { packages, initialState: client.dehydrate() };
+}
+```
+
+Pass `initialState` through your framework’s serialization to `createGrainClient("/sample", { initialState })` in the browser. The state contains complete loaded artifacts. Share it only with readers authorized to see them. For a component example, continue to [React hooks](/react).
+
+## Handle absence and a failed request
+
+A missing package can be a valid result. A failed file request means you could not finish the lookup. Keep the two cases separate so the page offers the right recovery action. Add this helper to the module that created `client` and `id` above.
+
+```ts
+async function readOverload(number: number) {
+  const pkg = await client.openPackage(id);
+  if (!pkg) return { status: "unknown-package" } as const;
+  const item = pkg.lookup(["findBook"]).find(e => e.symbol?.overload === number);
+  if (!item?.symbol) return { status: "unknown-overload" } as const;
+  const body = await pkg.symbol(item.symbol.id);
+  if (!body) throw new Error("Indexed declaration missing");
+  return { status: "ok", body } as const;
+}
+```
+
+Call `await readOverload(3)` against the sample. It returns `unknown-overload` because the package only exports two. A failed HTTP request instead rejects the promise. Catch that error at the page boundary, retain the requested path and let the reader retry.
+
+## Refresh a moving dataset
+
+```ts
+client.refresh();
+const result = await readOverload(2);
+if (result.status === "ok") console.log(result.body.signature.text);
+```
+
+Reopen the package after refreshing. An object retained from the previous snapshot still describes the old data. Refreshing also cannot update HTML generated during an earlier static build. When a reader switches between pinned releases, use a client per revision and bound the number you retain.
+
+For a small site, compare these steps against [the actual JSON files](/fragments). For a larger site, [trace a route read](/performance) before loading every package on entry.

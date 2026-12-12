@@ -1,0 +1,29 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 280" fill="none">
+  <defs>
+    <pattern id="grid" width="40" height="24" patternUnits="userSpaceOnUse">
+      <path d="M0 0 40 24 M40 0 0 24" stroke="#6aa9db" stroke-opacity=".32" stroke-width=".7"/>
+    </pattern>
+    <radialGradient id="fade"><stop offset=".45" stop-color="white"/><stop offset="1"/></radialGradient>
+    <mask id="edge"><ellipse cx="160" cy="140" rx="160" ry="140" fill="url(#fade)"/></mask>
+    <linearGradient id="blue" x2=".8" y2="1"><stop stop-color="#74ddff"/><stop offset="1" stop-color="#0284dd"/></linearGradient>
+    <linearGradient id="ice" x2="1" y2="1"><stop stop-color="#f6fdff"/><stop offset="1" stop-color="#99dbff"/></linearGradient>
+    <g id="plate" stroke="#188ae0" stroke-linejoin="round">
+      <path d="M80 84v9l80 48 80-48v-9l-80 48z" fill="#58bafa"/>
+      <path d="M160 132v9l80-48v-9z" fill="#087bce"/>
+      <path d="M80 84l80-48 80 48-80 48z"/>
+    </g>
+    <g id="port"><path d="M-14 0v6L0 14l14-8V0" fill="#0375c9"/><path d="M-14 0 0-8 14 0 0 8Z" fill="#53c2ff" stroke="#008aea"/></g>
+  </defs>
+  <path fill="url(#grid)" mask="url(#edge)" d="M0 0h320v280H0z"/>
+  <g stroke="#2199eb" stroke-dasharray="3 3">
+    <path d="M40 108v36l120 72 120-72v-36M80 216l80-48 80 48M160 240v-60"/>
+    <path d="M80 84v84m160-84v84M160 36v84"/>
+  </g>
+  <use href="#plate" y="84" fill="url(#ice)"/>
+  <use href="#plate" y="42" fill="url(#ice)" fill-opacity=".85"/>
+  <path d="M90 84v43m140-43v43m-71 1v44" stroke="#078bda" stroke-dasharray="3 3"/>
+  <use href="#plate" fill="url(#blue)"/>
+  <path d="M123 81l37-22 37 22-12 7-25-15-25 15zm0 4 12 7v7l-12-7zm17 6 20-12 20 12-20 12zm0 5 17 10v7l-17-10zm23 10 34-21v7l-34 21z" fill="#fff"/>
+  <use href="#port" x="40" y="108"/><use href="#port" x="280" y="108"/>
+  <use href="#port" x="80" y="216"/><use href="#port" x="240" y="216"/>
+</svg>

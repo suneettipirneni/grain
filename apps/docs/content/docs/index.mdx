@@ -1,0 +1,31 @@
+---
+title: Introduction
+description: Turn a library into a searchable website or show its API in a React app.
+icon: BookOpen
+---
+
+## Try the catalog
+
+Here’s a small library with a function called `findBook`. The first line below tells you how to call it. Read the text inside the parentheses. Could you pass the ISBN `0-306-40615-2` there?
+
+<Example guided />
+
+The first version expects a number. Choose **findBook · string** and notice what changes. The second version accepts the dashes and the leading zero. Both versions return a `Book`. Two ways to call one function are called **overloads**.
+
+## Choose a path
+
+Grain reads your library’s declarations and comments and saves them in a JSON file called a **model**. Both guides start with the same [catalog model](/catalog.api.json) you just explored. You can try either one without setting up a library first.
+
+<GuideLinks />
+
+When you’re ready to use your own code, [make a model from your package](/extraction). You can also [look up a published package](https://grain-docs-nine.vercel.app) without installing anything.
+
+## Follow the bookshop tutorial
+
+Want to see how these pieces work in a bigger app? Start with the first video. It shows how a reader chooses between the two versions of `findBook`. Each lesson includes a browser demo.
+
+<Lessons />
+
+## How Grain works
+
+Follow [one link from findBook to Book](/architecture) to see how Grain turns a name in your code into a clickable type. The [API reference](/api) on this site uses that same process.

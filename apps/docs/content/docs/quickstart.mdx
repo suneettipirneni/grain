@@ -1,0 +1,172 @@
+---
+title: Run the bookshop app
+description: Run a custom React reference, follow a return type, then change a source comment and see it in the browser.
+icon: Zap
+---
+
+Open the demo and choose **findBook (2)**. A librarian looking up a printed ISBN needs this version. Try following its return type, `Book`, to find out what the librarian gets back.
+
+<Walkthrough id="lookup" />
+
+## Choose how far to go
+
+| Goal | Start here | How to check |
+| --- | --- | --- |
+| Explore without installing tools | Open the demo above | [Follow the ISBN overload](#read-the-signature) to `Book` |
+| Run a reader locally | [Download the reader](#download-the-reader) | Reload a declaration at port 4101 |
+| Update the docs for a package | [Generate the model](#generate-the-model-yourself) after local setup | Your new summary appears without rebuilding the frontend |
+
+You can stop after the demo. If you want to add one signature to an app, see [Render in React](/react). To run this whole example on your computer, continue below.
+
+## Run the example
+
+Use Node 24.2 or newer in the 24.x line, npm, and a POSIX shell. Choose **Try in browser** to explore the app first. The online preview uses static JSON and hash URLs. Locally, Hono serves the API and handles document paths.
+
+<Steps>
+<Step>
+### Download the reader
+
+Vite builds the screen you saw in the demo. Hono answers the browser’s requests. The downloaded app already connects the two.
+
+Start in an empty directory. The [starter archive](/reader.tar.gz) includes the React app, its Hono server, a public catalog model, and the TypeScript and Python inputs used to generate it.
+
+```bash
+mkdir grain-tutorial
+cd grain-tutorial
+mkdir examples
+curl -fsSLo reader.tar.gz https://grain-handbook.vercel.app/reader.tar.gz
+tar -xzf reader.tar.gz -C examples
+```
+
+Open `examples/vite-hono/catalog.api.json` and search for `findBook`. That file holds the information you’ll see on screen.
+
+Stay in `grain-tutorial` for the rest of the tutorial. This is your project root. The app lives in `examples/vite-hono`. Later lessons add a second project alongside it.
+</Step>
+<Step>
+### Install Grain
+
+Install the CLI at the project root. The reader’s own `package.json` declares `@graindocs/react` and `@graindocs/server` alongside React Router, Vite and Hono.
+
+```bash
+npm init -y
+npm pkg set type=module
+npm install --save-dev typescript@7.1.1-rc
+```
+
+<Tabs items={["npm", "From source"]}>
+<Tab>
+
+Run `npm view @graindocs/cli version` first. If your registry cannot find a Grain package, use **From source**. Keep optional dependencies enabled for the native CLI binary.
+
+```bash
+npm install --save-dev @graindocs/cli
+npm --prefix examples/vite-hono install
+export PATH="$PWD/node_modules/.bin:$PATH"
+grain --help
+```
+
+</Tab>
+<Tab>
+
+Use this path if a package is unavailable on npm. You need Git, pnpm 11.25.0 and a stable Rust toolchain with 2024 edition support. The commands build the CLI and pack the ES modules from the same revision.
+
+```bash
+git clone https://github.com/suneettipirneni/grain.git grain-source
+git -C grain-source checkout --detach e584ea722c4a2f1303e5d9c4a764971912df6768
+pnpm --dir grain-source install --frozen-lockfile
+cargo build --locked --manifest-path grain-source/Cargo.toml -p grain-cli
+mkdir -p packs
+for pkg in model crawler client server react; do
+  pnpm --dir "grain-source/packages/$pkg" pack --pack-destination "$PWD/packs"
+done
+npm --prefix examples/vite-hono install "$PWD"/packs/*.tgz
+export PATH="$PWD/grain-source/target/debug:$PATH"
+grain --help
+```
+
+The [SDK guide](/sdk#install-from-source) explains how to use these archives in other apps.
+
+</Tab>
+</Tabs>
+
+The reader uses TypeScript for the React app, Hono server and tests. Its build runs `tsc --noEmit` before Vite bundles the browser code. To check an edit without bundling, run `npm --prefix examples/vite-hono run typecheck`.
+
+The help output should include `fragment` and `run`. Repeat your chosen PATH command in each new terminal from the project root. TypeScript is used when you regenerate the model.
+</Step>
+<Step>
+### Split the catalog into browser requests
+
+```bash
+grain fragment examples/vite-hono/catalog.api.json -o examples/vite-hono/.grain/catalog
+```
+
+Look in `examples/vite-hono/.grain/catalog` for `manifest.json`, `packages` and `chunks`. The [manifest](/concepts#manifests-and-fragments) should list `@example/catalog` and `catalog-tools`.
+</Step>
+<Step>
+### Build and start the app
+
+```bash
+npm --prefix examples/vite-hono run build
+npm --prefix examples/vite-hono test
+npm --prefix examples/vite-hono start
+```
+
+Open [the reader](http://127.0.0.1:4101/). You should see `findBook(id: number)`. The two optional build links in the recording appear after you install the [bookshop snapshots](/releases#compare-two-snapshots).
+</Step>
+</Steps>
+
+## Read the signature
+
+Select **findBook (2)**. The function still returns `Book`, but now its parameter is `isbn: string`. Copy the address and open it in another tab. The final `/2` selects that [overload](/concepts#exports-and-declarations) even on a full reload.
+
+<Screenshot image="string" caption="The sidebar and heading both identify overload 2. Look for isbn: string in the signature." />
+
+Select **Book** under **Referenced declarations**. The footer now ends in `#Book:interface`. Then select **normalize_title** under **catalog-tools**. You’ve moved from a TypeScript package to a Python module through the same UI.
+
+<Screenshot image="helper" caption="The short description came from a Python docstring. The signature retains the Python return annotation." />
+
+## Generate the model yourself
+
+Install Python 3.9 or newer. Leave the server running and open another terminal at the project root. Repeat the PATH command for your installation. In `examples/vite-hono/input/typescript/index.d.ts`, change the comment “Find a book by its ISBN.” to “Look up a paperback by ISBN.” Keep the signature and public tag intact.
+
+```bash
+grain run --config examples/vite-hono/grain.json
+```
+
+Save this TypeScript file at the project root. Node 24 reads the generated JSON via the import attribute. You can check the package counts before replacing the files the reader uses.
+
+```ts title="count-symbols.mts"
+import model from "./examples/vite-hono/catalog.api.json" with { type: "json" };
+
+function printCount(pkg: { id: { name: string }; symbols: unknown[] }) {
+  console.log(pkg.id.name, pkg.symbols.length);
+}
+model.packages.forEach(printCount);
+```
+
+```bash
+node count-symbols.mts
+grain fragment examples/vite-hono/catalog.api.json -o examples/vite-hono/.grain/catalog
+```
+
+For the unmodified starter, expect `@example/catalog 5` and `catalog-tools 1`. The catalog count includes a module, the interface and its property, and both overloads.
+
+Reload the second overload. You should now see your new sentence above the same signature. The React bundle stayed the same. The browser loaded a new manifest and the updated declaration.
+
+<Callout title="Still seeing the old sentence?">
+Check the generated model for “paperback by ISBN”. If it is absent, inspect the input path. If present, check [the served manifest](http://127.0.0.1:4101/api/grain/catalog/manifest.json) against the file on disk and reload the document to replace the in-memory client. Use fresh directories for [public releases](/releases).
+</Callout>
+
+## Try a different output
+
+```bash
+grain markdown examples/vite-hono/catalog.api.json -o .grain/catalog
+```
+
+Open `.grain/catalog/index.md`. Follow the package link and look for the sentence you just changed. Both outputs reflect the same declaration. Restore your comment and repeat generation if you want a clean baseline.
+
+## Bring your own package
+
+- [Build the reader step by step](/vite-hono) to understand the router, React hooks and server.
+- [Extract your SDK](/extraction) and choose the package and path that should open first.
+- [Add Rust and Python](/polyglot) and verify cross-package links before [publishing](/hosting).

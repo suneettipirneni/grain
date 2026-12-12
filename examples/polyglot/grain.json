@@ -1,0 +1,13 @@
+{
+  "inputs": [
+    { "language": "typescript-workspace", "root": ".", "manager": "pnpm", "offline": true },
+    { "language": "rust", "manifest": "core/Cargo.toml", "offline": true },
+    { "language": "python", "source": "tools/titles.py", "name": "shop-tools", "version": "1.0.0" }
+  ],
+  "scopes": ["cargo:shop-core@1.0.0=npm:@shop/web@1.0.0"],
+  "outputs": {
+    "model": { "path": ".grain/shop.json", "minimum": "public" },
+    "markdown": { "path": ".grain/reference" },
+    "fragments": { "path": ".grain/api", "minimum": "public" }
+  }
+}

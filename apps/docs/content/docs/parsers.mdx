@@ -1,0 +1,69 @@
+---
+title: Custom comment parsers
+description: Add a project rule for API summaries without writing a new language extractor.
+icon: FileCode2
+---
+
+Suppose the first line of every public function becomes a search result. A blank summary makes the result hard to distinguish from its neighbors. You can catch the omission before linking with a small TypeScript module.
+
+## Choose the extension point
+
+Use a parser when declarations already exist and you need a project convention for their documentation. Use a [language extension](/extensions) when you need to produce declarations from a new input. Use a renderer for purely visual choices such as the color of a note.
+
+## Validate an existing model
+
+Start beside `catalog.json` from [Your first reference](/first-reference). Use Node 24 and install `@graindocs/model` as a development dependency for its types. The module receives the whole model and returns it after checking the functions. Set a short maximum for summaries that must fit your search results.
+
+Open the file and find `documentation.summary` on `normalize_title`. That sentence is the value the code will measure. Start with a limit of 90 characters. We’ll lower it once to make sure the warning works.
+
+```ts title="summaries.mts"
+import type { ApiModel } from "@graindocs/model";
+
+type Input = { model: ApiModel; options: { limit: number } };
+
+export default function checkSummaries({ model, options }: Input): ApiModel {
+  const failures: string[] = [];
+  for (const pkg of model.packages) {
+    for (const symbol of pkg.symbols) {
+      if (symbol.kind !== "function" || symbol.release !== "public") continue;
+      if (symbol.visibility !== "public") continue;
+      const text = symbol.documentation.summary.trim();
+      if (!text || Array.from(text).length > options.limit) {
+        failures.push(symbol.id);
+      }
+    }
+  }
+  if (failures.length) {
+    throw new Error("Review these summaries\n" + failures.join("\n"));
+  }
+  return model;
+}
+```
+
+The function above checks the text. It still needs something to call it. Save this configuration beside the script. The `module` path tells Grain what to load and `options` supplies the limit.
+
+```json title="check-docs.json"
+{
+  "models": ["catalog.json"],
+  "doc_parsers": [
+    { "module": "./summaries.mts", "options": { "limit": 90 } }
+  ],
+  "outputs": { "model": { "path": "checked.json", "minimum": "public" } }
+}
+```
+
+```bash
+grain run --config check-docs.json
+```
+
+Check that `checked.json` still contains `normalize_title`. Lower the limit to `10` and run again. The error should identify the function. The last successful file can still exist. Check the process exit status before using it. Restore `90`.
+
+## Adapt the rule
+
+The rule counts Unicode code points. If the constraint is visual truncation, also test the rendered result. A character count cannot predict line wrapping. The filter above uses the declaration’s own visibility and release. To inspect exactly what readers receive, supply an already trimmed public model. Hidden parents and aliases can change the visible surface.
+
+A parser sees the model before the current linking pass. If your project uses inherited comments and needs the final resolved summary, check the **linked output** in a [post-build test](/testing). When changing authored prose in a previously linked model, update `documentation.authored` where present.
+
+## Add structured data
+
+Parsers run in configuration order. The [event parser](https://github.com/suneettipirneni/grain/blob/007f8a7/examples/extensions/doc-parser/events.mjs) turns a custom tag into an event with a typed payload. It preserves symbol IDs, skips duplicate event names and supplies the type spelling and byte range. New references then go through the ordinary linker. Keep parser modules in reviewed source, since they execute with the build user’s permissions.

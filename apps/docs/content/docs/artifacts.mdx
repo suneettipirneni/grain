@@ -1,0 +1,120 @@
+---
+title: Serve API data
+description: Give a custom reader one base URL for package navigation, signatures, and documentation.
+icon: Server
+---
+
+## Create a dataset
+
+A React reader needs the data behind a page. To try this, save [catalog.api.json](/catalog.api.json) beside your project’s `package.json`. Use the [CLI](/installation) to split the file into smaller pieces.
+
+```bash
+grain fragment catalog.api.json -o dist/api
+```
+
+Open [this site’s sample manifest](/sample/manifest.json) for a working example. A small application can instead place a full model at `dist/api/model.json`. The client tries that file when the manifest returns HTTP 404.
+
+| Path relative to the base | Contents | Caching |
+| --- | --- | --- |
+| `manifest.json` | Version and package locations | Revalidate |
+| `packages/*.json` | Content-addressed metadata and optional compact indexes | Immutable |
+| `chunks/*.json` | Batches of declarations | Immutable |
+| `model.json` | Optional complete model | Revalidate |
+
+Copy the contents of `dist/api` to `public/api` in an app that serves `public` at its root. Open `/api/manifest.json`. If both package names appear and the files are public, you can already [use the client](/client). Point it at `/api`.
+
+## Mount a handler
+
+Only continue if you want application code to answer those requests. A **handler** takes a request for a file and returns an HTTP response. Pick the tab for your server and keep the client URL in sync with its `basePath`.
+
+The JavaScript handlers share <ApiLink package="@graindocs/server" symbol="createGrainHandler" />. They handle GET, HEAD, and conditional requests. Run `npm install @graindocs/server` in your app. Follow the [Next.js guide](/nextjs) for Server Components or the [TanStack Start guide](/tanstack-start) if your project uses Start.
+
+<Tabs items={["Next.js", "Hono", "Axum", "Workers"]}>
+<Tab>
+
+```ts title="app/api/grain/[...artifact]/route.ts"
+import { createNextHandlers } from "@graindocs/server/next";
+import { createDirectorySource } from "@graindocs/server/node";
+
+export const runtime = "nodejs";
+export const { GET, HEAD } = createNextHandlers({
+  basePath: "/api/grain",
+  source: createDirectorySource("dist/api"),
+});
+```
+
+Use a running Next.js server for this route. Include `dist/api` in the deployment and check the runtime working directory. With a static export, upload fragments alongside the generated HTML instead.
+
+</Tab>
+<Tab>
+
+```ts
+import { Hono } from "hono";
+import { createHonoHandler } from "@graindocs/server/hono";
+import { createDirectorySource } from "@graindocs/server/node";
+
+const app = new Hono();
+app.all("/api/grain/*", createHonoHandler({
+  basePath: "/api/grain",
+  source: createDirectorySource("dist/api"),
+}));
+export default app;
+```
+
+This example uses a filesystem-backed Node runtime. For another storage backend, implement <ApiLink package="@graindocs/server" symbol="ArtifactSource" />.
+
+</Tab>
+<Tab>
+
+```rust
+use axum::Router;
+use grain_server::Artifacts;
+
+let app: Router = Router::new().nest("/api/grain", Artifacts::new("dist/api").router());
+```
+
+The repository also contains a standalone server. Check its printed address and mount prefix.
+
+```bash
+cargo run -p grain-server --features example-server --example serve -- dist/api
+```
+
+</Tab>
+<Tab>
+
+```ts title="src/worker.ts"
+import { createCloudflareWorker } from "@graindocs/server/cloudflare";
+export default createCloudflareWorker({ basePath: "/api/grain" });
+```
+
+Bind the R2 bucket as `GRAIN_DOCS`. Upload the files with their relative paths intact. Use `prefix` for a directory inside the bucket and `binding` to change its name. The [incremental publisher](/releases#publish-only-changed-fragments) is optional.
+
+</Tab>
+</Tabs>
+
+## Verify the response
+
+Set `BASE` to the URL where your handler is mounted.
+
+```bash
+BASE=http://localhost:3000/api/grain
+curl -fsS "$BASE/manifest.json"
+curl -I "$BASE/manifest.json"
+```
+
+Check for a JSON response and a revalidating cache policy. Request a `meta` path from the manifest to confirm nested routing. An immutable response should carry a long cache lifetime. If the UI runs at a different origin, set `allowOrigin` to its origin or configure CORS at the host.
+
+## Verify conditional requests
+
+With a Grain handler serving the catalog, use the ETag returned by the server to ask whether the manifest has changed. Keep the quotes around the validator. This test assumes no publication occurs between the two requests.
+
+```bash
+tag=$(curl -fsSI "$BASE/manifest.json" | tr -d '\r' | awk 'tolower($1) == "etag:" { print $2 }')
+test -n "$tag" && curl -i -H "If-None-Match: $tag" "$BASE/manifest.json"
+```
+
+An unchanged manifest should return 304 without another body. If the response is 200, compare the new ETag and check whether an intermediary replaced it. A static file host may implement a different validation policy. Follow this with [a real symbol lookup](/testing) to cover the nested files too.
+
+## Publish safely
+
+Write the indexes and chunks before switching the manifest. Old tabs can keep their previous manifest, so retain the immutable files it references. See [the client guide](/client) to refresh a snapshot and [the release guide](/releases) to prevent an old job from replacing a newer one.

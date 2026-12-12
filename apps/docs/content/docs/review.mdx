@@ -1,0 +1,69 @@
+---
+title: API review
+description: Detect public API changes before the release job updates documentation.
+icon: GitPullRequest
+---
+
+## Select a release tier
+
+The tier sets the least stable API to include. `public` is the narrowest selection. `beta` adds beta declarations, `alpha` also includes alpha, and `internal` includes every tier. Export visibility and hidden ancestors can further restrict what a reader sees.
+
+```ts
+/** Look up a book by its catalog number.
+ * @public
+ */
+export declare function findBook(id: number): Book;
+
+/** Search unpublished records.
+ * @beta
+ */
+export declare function preview(query: string): Book[];
+```
+
+Choose the same explicit minimum for the report, published model, and renderer. Reports default to `internal`.
+
+<Checkpoint question="What will a public report show for these two functions?">
+Only `findBook`. The `@beta` tag on `preview` tells Grain to omit it from a public report. A report with `--minimum beta` includes both.
+</Checkpoint>
+
+## Establish a baseline
+
+A **baseline** is a saved copy of the API you agreed to support. Start with [the reader archive](/quickstart#download-the-reader) so the catalog file below exists. Run this once on a reviewed release. Use a distinct path for each package and release tier.
+
+```bash
+mkdir -p etc .grain
+grain report examples/vite-hono/catalog.api.json --minimum public \
+  --baseline etc/catalog.api.md --update
+```
+
+Commit the approved report to the project that owns the API. On a pull request, regenerate the model and compare it against that baseline.
+
+```bash
+grain run --config examples/vite-hono/grain.json
+grain report examples/vite-hono/catalog.api.json --minimum public \
+  --baseline etc/catalog.api.md --output .grain/current.api.md
+```
+
+A difference fails the check and leaves a candidate to inspect. Review removed exports, type changes, new overloads, and diagnostics. A textual difference alone does not classify backward compatibility. If the change is intentional, update the baseline in the same review as the API change.
+
+## Handle a forgotten export
+
+An exported function can use a type that consumers cannot import. Run the report with `--include-forgotten` to inspect these cases. Export the type when it belongs to the public contract. When readers only need its definition, review the result of `grain trim --minimum public --include-referenced`.
+
+Keep `--update` out of the [CI comparison job](/github-actions). Otherwise every build would approve its own output.
+
+## Rehearse an incompatible change
+
+Use a disposable copy of the starter after establishing the baseline. Change only the string overload's return type from `Book` to `Book | undefined`. Regenerate and run the comparison. Keep the candidate and compare it with the baseline.
+
+```bash
+diff -u etc/catalog.api.md .grain/current.api.md
+```
+
+Look at the return type of the ISBN overload. An existing call such as `findBook(isbn).title` now needs a missing-book branch under strict null checking. The numeric overload should have the same contract as before. If both changed, check the emitted declarations and your entry point.
+
+- **Accidental change.** Restore the signature, regenerate and run the comparison again. Keep the baseline untouched.
+- **Intentional change.** Update the calling example, the release notes and the [guide that embeds the signature](/writing-guides). Review the candidate and approve it explicitly.
+- **Only prose changed.** Inspect the generated page too. A declaration report cannot prove that an example still teaches the correct behavior.
+
+For a repository with several packages keep a separate reviewed report per intended surface. If you automate candidate generation, upload it even when the comparison fails so reviewers can read the diff.

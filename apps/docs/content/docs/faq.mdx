@@ -1,0 +1,45 @@
+---
+title: Frequently asked questions
+description: Choose the smallest setup that fits your project and understand what changes when a package ships.
+icon: BookOpen
+---
+
+## Do I need a running Grain server?
+
+No. [Host API docs](/hosting) shows how to publish one folder. Your visitors can search it and follow links on an ordinary static host.
+
+## Can I show a single function in my app?
+
+Yes. [Render in React](/react) starts with a JSON import and one component. If the docs change more often than the app, [load the data from a URL](/react-client).
+
+## Can I document a package I don’t maintain?
+
+Use the [registry explorer](https://grain-docs-nine.vercel.app) for a lookup or [extract a pinned version](/registries) for repeatable work. Check the selected subpath, target and features against your installation. A hosted Rust build may enable a different set of features from a local one.
+
+## Can I write guides before the SDK is implemented?
+
+Yes. The [TypeScript example](/typescript) uses declarations only. It demonstrates call signatures and links without shipping an implementation. Run behavioral examples against the real package before claiming what a call returns at runtime.
+
+## Why do I see two entries for the same function?
+
+Compare the parameter lists and overload numbers. Two signatures can share one path. Conversely, several public aliases can lead to one declaration. If the spelling is identical across packages, start with the [exact coordinate](/concepts#packages-and-coordinates) and inspect the entry point.
+
+## Do I need to rerun extraction for a typo?
+
+For an MDX-only change, rebuild the site and its search index using the same saved model. For a source comment, regenerate the model and any pages, fragments and search records that use it. If the typo lives in a TypeScript source file, emit the declaration before extracting it.
+
+## Can two libraries use different versions of a dependency?
+
+Supply both versioned models and the [resolved graph](/linking#link-using-the-lockfile). Check the origin of each reference and the version on its destination. A package name alone cannot disambiguate those releases. The sample React app uses a simpler convention of one version per package per snapshot.
+
+## Does a public minimum remove all sensitive information?
+
+Inspect the actual files you plan to serve, including source paths, examples, metadata and search records. A release tier describes API stability. Apply your publication policy to every artifact. For audiences with different permissions, [build separate datasets](/scale-tanstack).
+
+## Why does the guide show the old version after a deploy?
+
+Open the deployed manifest and compare it with the candidate. A stale manifest, an old static page and an in-memory browser client need different fixes. [Trace the first mismatch](/troubleshooting) before invalidating caches.
+
+## Where can I see a complete application?
+
+Try the [bookshop tutorial](/quickstart), download its [React reader](/reader.tar.gz) or [multi-language workspace](/bookshop.tar.gz), or follow [the architecture](/architecture) to see how the handbook builds its own reference.

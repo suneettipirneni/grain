@@ -1,0 +1,133 @@
+---
+title: GitHub Actions
+description: Check documentation on pull requests and reconcile it after a package release.
+icon: GitPullRequest
+---
+
+First, make sure you can run the command locally that you want GitHub to repeat. For [a static website](/hosting), try `npx grain build --config site.json`. A simple pull request job after Node setup can start with those same steps.
+
+```yaml
+- run: npm ci
+- run: npx grain build --config site.json
+- run: test -s dist/api/index.html
+```
+
+The first step installs the dependencies in your lockfile. The second builds the site. The third fails if the index is empty or missing. Commit the public sample inputs and configuration so the runner can read them.
+
+## Check the full bookshop app
+
+This workflow assumes the runner can install the Grain packages from npm. Start with the [quickstart](/quickstart) and [bookshop](/polyglot) in your own repository. Install the publisher with `npm install --save-dev @graindocs/client` at the project root. Commit the root and reader npm lockfiles, the polyglot pnpm lockfile, and the sample sources. The runner uses Node 24.
+
+## Check pull requests
+
+Save the following file in your project. The job verifies the three cross-language links, builds the SPA and exercises its Hono routes. It needs no deployment credentials.
+
+```yaml title=".github/workflows/docs.yml"
+name: Documentation
+on:
+  pull_request:
+  push:
+    branches: [main]
+  release:
+    types: [published]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 24
+          package-manager-cache: false
+      - run: npm install --global pnpm@11.25.0
+      - run: npm ci
+      - run: pnpm --dir examples/polyglot install --frozen-lockfile
+      - run: rustup toolchain install nightly-2026-08-21 --profile minimal
+      - name: Check the release snapshot
+        run: |
+          export PATH="$PWD/node_modules/.bin:$PATH"
+          snapshot=$(node examples/polyglot/release.mts)
+          test -s "$snapshot/reference/index.md"
+          test -s "$snapshot/api/manifest.json"
+      - run: npm --prefix examples/vite-hono ci
+      - run: npx grain fragment examples/vite-hono/catalog.api.json -o examples/vite-hono/.grain/catalog
+      - run: npm --prefix examples/vite-hono run build
+      - run: npm --prefix examples/vite-hono test
+```
+
+The route tests verify HEAD, conditional reads, HTML deep links and missing artifacts. For a release rehearsal, [stage both snapshots](/releases#compare-two-snapshots) and test an unchanged consumer against each one. On a self-hosted runner install Python 3.9+, rustup, and a stable Rust toolchain with 2024 edition support.
+
+## Check the deployed candidate
+
+Save the [declaration test](/testing) as `verify.mts` in your repository. For a preview serving the **catalog** starter, run this step after the host reports that the candidate is ready. Supply `CANDIDATE_BASE` from the deployment output for that run.
+
+```yaml
+- name: Verify the catalog in the candidate
+  run: node verify.mts "$CANDIDATE_BASE/api/grain/catalog"
+```
+
+The four-package bookshop uses a different surface. For that dataset run the [Rust-to-catalog link check](/linking#prove-a-link-survives-an-upgrade) against the staged model and open the same target on the deployed host. A successful check against a previous production URL cannot establish that the candidate is ready.
+
+## Decide what triggers production
+
+| Event | What to do |
+| --- | --- |
+| Pull request | Generate and test. Keep publish credentials out of the job. |
+| Merge to main | Rebuild guides and configuration. Publish here if the branch represents released code. |
+| Published release | Use a pinned package version or the released tag. Rebuild dependent pages. |
+| Manual replay | Reconcile from the current release inventory and verify that inventory again before publishing. |
+
+For a registry in another repository, a [repository dispatch](https://docs.github.com/en/actions/reference/workflows-and-actions/events-that-trigger-workflows#repository_dispatch) can notify the docs repository. Treat the event as a signal to reread the package inventory. Avoid executing strings from event payloads.
+
+## Publish a verified snapshot
+
+For a [write-enabled Worker](/releases#publish-only-changed-fragments), add this **job** under `jobs` in the same workflow. It serializes production writes and checks out the current default branch when it starts. This assumes the release process has already committed the authoritative package versions there. Use a protected `production` environment, restrict the tags allowed to deploy, and configure `GRAIN_API_URL` and `GRAIN_PUBLISH_TOKEN` there.
+
+```yaml
+  publish:
+    if: github.event_name == 'release' && !github.event.release.prerelease
+    needs: check
+    runs-on: ubuntu-latest
+    environment: production
+    concurrency:
+      group: public-api-docs
+      cancel-in-progress: false
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          ref: ${{ github.event.repository.default_branch }}
+          persist-credentials: false
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 24
+          package-manager-cache: false
+      - run: npm install --global pnpm@11.25.0
+      - run: npm ci
+      - run: pnpm --dir examples/polyglot install --frozen-lockfile
+      - run: rustup toolchain install nightly-2026-08-21 --profile minimal
+      - id: docs
+        run: |
+          export PATH="$PWD/node_modules/.bin:$PATH"
+          snapshot=$(node examples/polyglot/release.mts)
+          echo "dir=$snapshot" >> "$GITHUB_OUTPUT"
+      - name: Push and compare the manifest
+        env:
+          GRAIN_PUBLISH_TOKEN: ${{ secrets.GRAIN_PUBLISH_TOKEN }}
+          BASE: ${{ vars.GRAIN_API_URL }}
+          DIR: ${{ steps.docs.outputs.dir }}
+        run: |
+          npx grain-push "$DIR/api" "$BASE"
+          curl -fsS "${BASE%/}/manifest.json" -o "$RUNNER_TEMP/live.json"
+          cmp "$DIR/api/manifest.json" "$RUNNER_TEMP/live.json"
+```
+
+The checker runs again on the branch snapshot because the release tag and current branch can differ. The publisher compares the live manifest using an ETag. On HTTP 409, reread the latest inventory and rebuild. A static Vite deployment needs a separate [bundle and data upload](/releases#build-the-static-site).
+
+For a production workflow, pin actions to reviewed commit SHAs. If a release was created by another workflow’s default GitHub token, check [GitHub’s event rules](https://docs.github.com/en/actions/how-tos/write-workflows/choose-when-workflows-run/trigger-a-workflow) and call the docs job directly from that workflow when necessary.

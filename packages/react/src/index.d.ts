@@ -2,6 +2,7 @@ import type { GrainClient, PackageCoordinate } from "@graindocs/client";
 import type { CrawlOptions } from "@graindocs/crawler";
 import type { PackageId, Reference, Symbol, SymbolId } from "@graindocs/model";
 import type { ApiNavigation, ApiSymbolView, HrefFor } from "./views.js";
+import type { ReactElement, ReactNode } from "react";
 
 export { createGrainClient } from "@graindocs/client";
 export type { GrainClient } from "@graindocs/client";
@@ -9,6 +10,11 @@ export type {
   ApiDocNode, ApiDocumentationView, ApiLink, ApiNavigation, ApiParameterView,
   ApiSignatureView, ApiSymbolView, ApiTypeLink, ApiTypeView, HrefFor,
 } from "./views.js";
+
+/** Share an existing client and its cached reads with descendant components. */
+export function GrainProvider(props: { client: GrainClient; children?: ReactNode }): ReactElement;
+/** Read the nearest GrainProvider's client. Throws if there is no provider. */
+export function useGrainClient(): GrainClient;
 
 export function useApiPackages(client: GrainClient): readonly PackageId[];
 /** Scoped navigation is limited to this declaration family and its reference targets. */

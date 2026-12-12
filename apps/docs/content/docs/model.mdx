@@ -1,0 +1,100 @@
+---
+title: Model and crawler
+description: Parse a Grain v1 model, find public names, and render links from compiler-provided type ranges.
+icon: FileJson
+---
+
+Open [the catalog JSON](/catalog.api.json) and find `isbn: string`. The line is nested inside a **symbol**, the record for a single declaration. Move up to its `id`. Now search for that ID in the same file. An export uses it to point back to this exact record.
+
+That’s the job of a **crawler**. It follows these connections so you can ask for a name and read the matching declarations without searching through JSON yourself.
+
+## Understand the contract
+
+`format_version` identifies the wire format. `packages` contains exact package identities, exports, declarations, and optional diagnostics. Reject unsupported format versions. Preserve unknown fields if you rewrite a model.
+
+| Field | Meaning |
+| --- | --- |
+| `package.id` | Ecosystem, canonical name, and version |
+| `exports[].path` | Public path relative to an entry point |
+| `symbols[].id` | Opaque declaration identity, including overload distinctions |
+| `signature.text` | Original declaration excerpt |
+| `documentation.content` | Optional structured prose with link nodes |
+| `reference.target` | Resolved declaration ID when known |
+
+A public path can name several overloads. Several paths can lead to the same declaration through aliases. Store the path for navigation and use the ID to retrieve a particular declaration.
+
+## Parse and inspect
+
+Save the file as `catalog.api.json`. In the same directory, run `npm install @graindocs/model @graindocs/crawler`. Save this ES module there as `inspect-model.mts` and run `node inspect-model.mts`. The model path is relative to your current working directory.
+
+```ts title="inspect-model.mts"
+import { readFile } from "node:fs/promises";
+import { packageCoordinate, parseApiModel } from "@graindocs/model";
+import { createCrawler } from "@graindocs/crawler";
+
+const json = await readFile("catalog.api.json", "utf8");
+const model = parseApiModel(json);
+const api = createCrawler(model);
+console.log(model.packages.map(pkg => packageCoordinate(pkg.id)));
+
+```
+
+You should see the names and versions of both packages. Now append a lookup to the same file. Use the exact catalog name that the first run printed.
+
+```ts
+const catalog = "npm:@example/catalog@1.0.0";
+const overloads = api.lookup(catalog, ["findBook"]);
+for (const { symbol } of overloads) console.log(symbol?.signature.text);
+```
+
+<ApiLink package="@graindocs/model" symbol="parseApiModel" /> accepts JSON text or a decoded object and rejects duplicate identities. <ApiLink package="@graindocs/crawler" symbol="createCrawler" /> indexes the model for repeated lookups.
+
+## Build navigation
+
+- `children(catalog)` lists visible root exports. Supply a path such as `["Book"]` to list members.
+- `walk(catalog, { minimumRelease: "beta" })` iterates through beta and public API entries.
+- `exportsOf(symbol.id)` returns the aliases that lead to a declaration.
+- `entryPoints(catalog)` lists available import paths and conditions. Supply `entryPoint` in lookup options when a package exposes multiple variants.
+
+## Render a signature
+
+Append this block to `inspect-model.mts` and rerun the script.
+
+```ts
+const match = overloads.find(entry => entry.symbol?.overload === 2);
+if (match?.symbol) {
+  const view = api.resolveSignature(match.symbol.signature);
+  for (const part of view.parts) {
+    console.log(part.text, part.targets.map(t => t.symbol?.id));
+  }
+}
+```
+
+The wire ranges are half-open UTF-8 byte offsets. JavaScript string indexes use UTF-16. Use the crawler’s ordered parts to avoid corrupting non-ASCII names. Keep parts with no targets as plain text and offer a choice for merged declarations with several targets. Treat raw HTML in documentation as untrusted text unless your renderer sanitizes it.
+
+## Look up a member without guessing its ID
+
+Append this to the same file. Notice the difference between an export path, an ID and a parent relationship.
+
+```ts
+const [property] = api.lookup(catalog, ["Book", "title"]);
+if (!property?.symbol?.parent) throw new Error("Expected a Book member");
+const owner = api.symbol(property.symbol.parent);
+if (!owner) throw new Error("Missing parent declaration");
+console.log(owner.name, property.symbol.signature.text);
+console.log(api.exportsOf(owner.id).map(e => e.export.path));
+```
+
+Expect the owner `Book`, the declaration `title: string;` and an export path containing `Book`. Use the parent to group a member in navigation. Use the export path to explain how a caller can reach it. For a property literally named `a.b`, preserve that name as one segment.
+
+## Link an authored code sample
+
+```ts
+const snippet = 'const book: Book = findBook("0-306-40615-2");';
+const view = api.resolveExcerpt(catalog, snippet, { language: "typescript" });
+for (const part of view.parts) {
+  if (part.targets.length) console.log(part.text, part.targets.length);
+}
+```
+
+Compare the type name with the call. The name `Book` has a single catalog declaration. A lexical match for `findBook` cannot prove which overload the author intended. Use [explicit snippet bindings](/fumadocs#link-an-alias-in-an-example) to make the link deterministic. Keep the string literal plain.

@@ -1,0 +1,157 @@
+---
+title: Next.js App Router
+description: Serve a Grain model from a Next.js app and render a declaration directly in a Server Component.
+icon: Files
+---
+
+If you just want a function on a page, start with [one React component](/react). This lesson adds a server route so that other pages can request the same data.
+
+We’ll open two addresses. First `/api/grain/manifest.json` will show the raw data. Then `/books` will show a function a reader can use.
+
+## Prepare the files
+
+Use the Node.js runtime. Save [catalog.api.json](/catalog.api.json) in the app root, then run these commands there.
+
+```bash
+npm install @graindocs/server @graindocs/client
+npm install --save-dev @graindocs/cli
+npx grain fragment catalog.api.json -o artifacts
+```
+
+If you are using the [source build](/sdk#install-from-source), install the local tarballs and run `grain fragment catalog.api.json -o artifacts` directly.
+
+Keep `artifacts` outside `public` when the route owns access to the files. You should see `manifest.json` plus `packages` and `chunks` directories.
+
+## Share a handler
+
+A handler is a function that answers an HTTP request. Here it reads from the `artifacts` folder. We keep it in a separate file because both the route and the page will use it.
+
+```ts title="lib/grain.ts"
+import { createDirectorySource } from "@graindocs/server/node";
+import { createNextHandlers } from "@graindocs/server/next";
+
+export const basePath = "/api/grain";
+export const handlers = createNextHandlers({
+  basePath,
+  source: createDirectorySource("artifacts"),
+});
+```
+
+<ApiLink package="@graindocs/server" symbol="createNextHandlers" /> returns two Fetch handlers. Mount both in a [catch-all route handler](https://nextjs.org/docs/app/getting-started/route-handlers) so requests for nested JSON files reach the same source.
+
+```ts title="app/api/grain/[...artifact]/route.ts"
+import { handlers } from "../../../../lib/grain";
+
+export const runtime = "nodejs";
+export const { GET, HEAD } = handlers;
+```
+
+The route above serves public artifacts. For restricted data enforce the same authorization in every entry point, including the server-rendered page, and use an appropriate private cache policy.
+
+Start the app with `npm run dev` and open `/api/grain/manifest.json`. Check for `@example/catalog`. If you see a 404, check the route filename and the location of `artifacts` before writing the page.
+
+## Render on the server
+
+Call the handler in process to avoid a request back to your own deployment. This also works while building a static page before the server starts.
+
+```tsx title="app/books/page.tsx"
+import { createGrainServerClient } from "@graindocs/client/server";
+import { notFound } from "next/navigation";
+import { basePath, handlers } from "../../lib/grain";
+
+export default async function Books() {
+  const client = createGrainServerClient(handlers.GET, { basePath });
+  const id = "npm:@example/catalog@1.0.0";
+  const pkg = await client.openPackage(id);
+  const entry = pkg?.lookup(["findBook"]).find(e => e.symbol?.overload === 2);
+  if (!entry?.symbol) notFound();
+  const fn = await client.symbol(id, entry.symbol.id);
+  if (!fn) notFound();
+
+  return (
+    <main>
+      <h1>{fn.name}</h1>
+      <p>{fn.documentation.summary}</p>
+      <pre>{fn.signature.text}</pre>
+    </main>
+  );
+}
+```
+
+Open `/books`. You should see `findBook(isbn: string)` in the signature. The [React guide](/react) shows how to add an interactive picker. Create the browser client with `/api/grain` and pass `client.dehydrate()` as its initial state if you want to reuse loaded artifacts.
+
+If `/books` shows the ISBN signature, you have a working server-rendered page. Continue only if you want separate links for the two ways to call this function.
+
+## Give each overload a bookmark
+
+To let callers share both signatures, replace the fixed page with the dynamic route below. Each supported overload has its own URL.
+
+```tsx title="app/books/[overload]/page.tsx"
+import { createGrainServerClient } from "@graindocs/client/server";
+import { notFound } from "next/navigation";
+import { basePath, handlers } from "../../../lib/grain";
+
+export const dynamicParams = false;
+export function generateStaticParams() {
+  return [{ overload: "1" }, { overload: "2" }];
+}
+
+export default async function Books({
+  params,
+}: { params: Promise<{ overload: string }> }) {
+  const { overload } = await params;
+  const client = createGrainServerClient(handlers.GET, { basePath });
+  const id = "npm:@example/catalog@1.0.0";
+  const pkg = await client.openPackage(id);
+  const entry = pkg?.lookup(["findBook"]).find(
+    item => String(item.symbol?.overload) === overload,
+  );
+  if (!entry?.symbol) notFound();
+  const fn = await client.symbol(id, entry.symbol.id);
+  if (!fn) notFound();
+
+  return (
+    <main>
+      <h1>{fn.name}</h1>
+      <p>{fn.documentation.summary}</p>
+      <pre>{fn.signature.text}</pre>
+    </main>
+  );
+}
+```
+
+Directly open `/books/1` and `/books/2` in separate tabs. The parameter changes. `/books/3` should return 404. The list above is deliberately bounded to the example. For a changing SDK generate it from the same package inventory as the page. With this variant use `/books/*` in the output trace below and `/books/2` in the production check.
+
+## Include data in the deployment
+
+Next.js can trace JavaScript imports, but these JSON filenames are selected at runtime. For a Node deployment that packages traced files, explicitly include the artifacts in the [output file trace](https://nextjs.org/docs/app/api-reference/config/next-config-js/output).
+
+```ts title="next.config.ts"
+import type { NextConfig } from "next";
+
+export default {
+  outputFileTracingIncludes: {
+    "/api/grain/*": ["./artifacts/**/*"],
+    "/books": ["./artifacts/**/*"],
+  },
+} satisfies NextConfig;
+```
+
+For large datasets, store fragments on a [separate host](/artifacts) and give the server client its absolute URL instead. If you need updates between builds, use request-time rendering and choose a cache policy that matches the dataset’s lifetime. A prerendered `/books` page needs a new build to pick up a new package.
+
+## Check production
+
+Start the production build with `npm run build` followed by `npm start` in a standalone Next.js app. Set the base to the printed origin and repeat against the deployed origin.
+
+```bash
+BASE=http://localhost:3000
+curl -fsS "$BASE/books" | grep 'isbn: string'
+curl -fsS "$BASE/api/grain/manifest.json"
+curl -I "$BASE/api/grain/manifest.json"
+```
+
+Open a `packages/…json` path from the manifest under `/api/grain/`. If the page works but nested JSON returns 404, verify the splat directory name, the handler’s base path, and the files shipped with the deployment.
+
+## Grow beyond one deployment
+
+[Scale a public Next.js site](/scale-nextjs) with shared storage, versioned releases, and production checks.

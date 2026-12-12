@@ -6,6 +6,8 @@ Use the web framework of your choice for rendering, routing, and static generati
 
 The workspace has a virtual Cargo root. The model, linker, package-manager adapters, and language adapters are Rust crates. The TypeScript adapter reads declaration nodes and semantic bindings from Microsoft's Go compiler through its official Node API. pnpm and Turborepo coordinate the Rust build and the JavaScript consumer packages.
 
+[Read the Grain handbook](https://grain-handbook.vercel.app) for [self-hosting](https://grain-handbook.vercel.app/hosting), [Vite, React Router and Hono](examples/vite-hono), [polyglot workspaces](examples/polyglot), [continuous delivery](https://grain-handbook.vercel.app/releases), and the [SDK reference](https://grain-handbook.vercel.app/api). The [handbook source](apps/docs) uses Fumadocs and Grain UI.
+
 ## Getting started
 
 Use Cargo with Rust 2024 edition support, Node 24, and pnpm 11. Install the matching nightly to extract Rust crates. Run the conformance suite with npm, pnpm, Cargo, and uv available on your PATH. The uv adapter uses the workspace metadata command.
@@ -80,7 +82,7 @@ The [format guide](docs/format.md) describes the JSON contract. Consumers can im
 - [@graindocs/react](packages/react/README.md) connects your documentation components to a Grain server and supplies Suspense-ready hooks for navigation, linked signatures, and structured documentation.
 - `grain trim` produces a release-filtered model for distribution. `--include-referenced` includes otherwise unexported dependencies of retained signatures.
 - [Fragmented output](docs/fragments.md) provides a package index for navigation and declaration chunks for on-demand loading.
-- [Hosted output](docs/hosting.md) includes adapters for Next.js, Hono, and Axum, plus clients that discover fragments automatically.
+- [Hosted output](docs/hosting.md) includes adapters for Next.js, TanStack Start, Hono, and Axum, plus clients that discover fragments automatically.
 - The [Next.js package explorer](apps/registry-docs/README.md) generates versioned API pages for npm, crates.io, and PyPI as readers open packages and follow dependency links.
 - `grain markdown` generates linked Markdown pages from one model or a directory of models. It includes an index and filters exports by release tier.
 - `grain yaml` generates DocFX Universal Reference files and a navigation file.

@@ -1,0 +1,102 @@
+---
+title: Fumadocs and MDX
+description: Add a generated package tree to a Fumadocs site and embed a specific overload in a hand-written lesson.
+icon: BookOpen
+---
+
+This handbook uses the same adapter for its [API reference](/api). The example below mounts a smaller reference at `/docs/api` on an existing Next.js site using Fumadocs Core 16.20.4, Fumadocs MDX and React 19.2 or later in the 19.x series.
+
+## Add a model at build time
+
+Save [catalog.api.json](/catalog.api.json) as `lib/catalog.api.json`. Open it and find `findBook`. After this step the site should know where to put a page for that name. Install `@graindocs/fumadocs` with your app's package manager. Keep your existing guides. The loader below combines two sources. `guide` is your written content, and `api` is the new set of pages from the JSON.
+
+```ts title="lib/source.ts"
+import { createGrainSource } from "@graindocs/fumadocs";
+import { loader } from "fumadocs-core/source";
+import { defineDocs } from "fumadocs-mdx/macro";
+import model from "./catalog.api.json";
+
+const guides = defineDocs({ dir: "content/docs" });
+export const api = createGrainSource(model, {
+  prefix: "api",
+  minimumRelease: "public",
+});
+export const source = loader(
+  { guide: guides.toFumadocsSource(), api },
+  { baseUrl: "/docs" },
+);
+```
+
+Keep the model on the server. The prefix reserves a branch of the tree for generated pages. If you explicitly list pages in `content/docs/meta.json`, include `"api"`. Use the combined source for navigation, static params and search.
+
+## Render both kinds of page
+
+Create the components once. Passing `urlFor` keeps links aligned with your loader even if the site changes its base path.
+
+```tsx title="lib/mdx.tsx"
+import Link from "next/link";
+import defaults from "fumadocs-ui/mdx";
+import { api, source } from "./source";
+
+export const options = {
+  Link,
+  urlFor: (slugs: string[]) => source.getPage(slugs)?.url,
+};
+export const components = {
+  ...defaults,
+  ...api.createComponents({
+    ...options,
+    defaultPackage: "@example/catalog",
+    Pre: defaults.pre,
+  }),
+};
+```
+
+In `app/docs/%5B%5B...slug%5D%5D/page.tsx` import `source`, `options` and `components` from those modules. Keep the existing missing-page check and page layout. Replace the content inside `DocsBody` with this branch.
+
+```tsx
+{page.type === "api" ? (
+  <page.data.body {...options} />
+) : (
+  <page.data.body components={components} />
+)}
+```
+
+Use `page.data.toc` for generated pages and your MDX collection’s table of contents for guides. See the [complete route](https://github.com/suneettipirneni/grain/blob/007f8a7/examples/fumadocs/app/docs/%5B%5B...slug%5D%5D/page.tsx) for a static export. Open `/docs/api`, choose the catalog and check both `findBook` destinations.
+
+Start your dev server and open `/docs/api`. Follow the catalog to `findBook`. If you see both signatures and can still open an existing guide, you’ve added an API reference. The rest of the lesson shows how to quote that reference inside a guide.
+
+## Write a lesson that fails on drift
+
+```mdx title="content/docs/isbn.mdx"
+---
+title: Import a printed ISBN
+---
+
+Keep the dashes and choose <ApiLink symbol="findBook" overload={2}>the string overload</ApiLink>.
+
+<ApiSignature symbol="findBook" overload={2} />
+
+<ApiSummary package="catalog-tools" symbol="normalize_title" />
+```
+
+Remove `overload={2}` from the first selector and render the guide. The name alone is ambiguous. Restore it and rebuild. If the catalog can contain several releases, set `package="npm:@example/catalog@1.0.0"`. An overload number can still change meaning when authors reorder signatures. [Test the parameter](/testing) as well.
+
+## Link an alias in an example
+
+```mdx
+<ApiExample
+  language="typescript"
+  package="@example/catalog"
+  code={'const item: Book = lookup("0-306-40615-2");'}
+  symbols={{ lookup: { symbol: "findBook", overload: 2 } }}
+/>
+```
+
+The author knows that `lookup` is an alias for `findBook`. Lexical matching cannot infer that mapping from the call. Use local bindings when different examples use the same name for different declarations.
+
+For ordinary fenced examples set `mdxOptions.rehypeCodeOptions` to `{ tokens: "jsx", addLanguageClass: true }` in `source.config.ts`. Keep the adapter’s returned `pre` registered as above. To enable previews, import `@graindocs/fumadocs/style.css` in the layout and wrap the article in `GrainReferencePreviews` from `@graindocs/fumadocs/previews`.
+
+## Check the export
+
+Search for a guide title and then a declaration. If the guide appears alone, check that `createFromSource(source)` receives the combined source. Focus a linked type with Tab, follow it and reload the destination. A stale signature usually means model generation ran after the site build. Generate first, then build the site and search index together.

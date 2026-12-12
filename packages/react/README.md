@@ -1,5 +1,42 @@
 # @graindocs/react
 
+If you have a JSON file in your app, start with [the local model hooks](#models-already-in-memory). For data loaded from a URL, start with one shared client.
+
+## Share a client in React 19
+
+Create the client once in a browser entry point. Set the URL to the directory containing `manifest.json`. Put `GrainProvider` above the components that use the client.
+
+```tsx
+import { Suspense } from "react";
+import {
+  GrainProvider, createGrainClient, useApiPackages, useGrainClient,
+} from "@graindocs/react";
+
+const client = createGrainClient("/api");
+
+function PackageList() {
+  const client = useGrainClient();
+  const packages = useApiPackages(client);
+  return <ul>{packages.map(pkg => (
+    <li key={pkg.ecosystem + ":" + pkg.name + "@" + pkg.version}>
+      {pkg.name} {pkg.version}
+    </li>
+  ))}</ul>;
+}
+
+export function Reader() {
+  return (
+    <GrainProvider client={client}>
+      <Suspense fallback={<p>Loading packages…</p>}>
+        <PackageList />
+      </Suspense>
+    </GrainProvider>
+  );
+}
+```
+
+A second component calling `useGrainClient()` under the same provider receives the identical client and shares its cached reads. A nested provider can supply a different client for a subtree. The hook throws outside a provider. The provider leaves creation and refresh to the caller. For server rendering, use a client scoped to the request and an absolute URL or local handler.
+
 ## Connect to a Grain server
 
 With React 19, import from `@graindocs/react` and pass the URL where the server serves its artifacts. The hooks discover fragments and suspend while fetching the data required by the current view.

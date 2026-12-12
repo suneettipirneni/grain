@@ -1,0 +1,100 @@
+---
+title: Write useful API comments
+description: Give each overload its own example, preserve links in prose and check the result a reader will actually see.
+icon: BookOpen
+---
+
+A caller deciding between two overloads already knows the function name. Put the distinguishing fact in the first sentence. “Find a book” fits both calls. “Look up a printed ISBN, preserving leading zeros” explains when to use the string form.
+
+## Document the call site
+
+Use the [reader archive](/reader.tar.gz) from the [quickstart](/quickstart). Replace the comment above the string overload in `examples/vite-hono/input/typescript/index.d.ts`. Keep the declaration itself and its position.
+
+```ts
+/** Look up a printed ISBN, preserving leading zeros.
+ *
+ * Pass the identifier as printed. See {@link Book} for the result.
+ *
+ * @param isbn - The identifier on the cover.
+ * @returns The matching catalog record.
+ * @example
+ * ```ts
+ * const book = findBook("0-306-40615-2");
+ * console.log(book.title);
+ * ```
+ * @public
+ */
+export declare function findBook(isbn: string): Book;
+```
+
+The example illustrates a call. The download contains declarations only. To check an example that runs, use an implementation from the same release and test the expected result separately.
+
+<Checkpoint question="What information would disappear if a search result showed only the first sentence?">
+Readers would know when to choose a string, but they would miss the instruction to keep the dashes. That’s why the first sentence explains the choice and the example shows a complete input.
+</Checkpoint>
+
+## Inspect the extracted comment
+
+Save this check at the quickstart project root and run the commands below it.
+
+```ts title="inspect-comment.mts"
+import model from "./examples/vite-hono/catalog.api.json" with { type: "json" };
+type Comment = {
+  summary: string;
+  links?: { reference: { target?: string } }[];
+  sections?: { kind: string }[];
+};
+
+const pkg = model.packages.find(p => p.id.name === "@example/catalog");
+const fn = pkg?.symbols.find(s =>
+  s.name === "findBook" && "overload" in s && s.overload === 2
+);
+if (!fn) throw new Error("ISBN overload missing");
+const comment: Comment = fn.documentation;
+console.log(comment.summary);
+console.log(comment.links?.map(link => link.reference.target));
+console.log(comment.sections?.map(section => section.kind));
+```
+
+```bash
+grain run --config examples/vite-hono/grain.json
+node inspect-comment.mts
+```
+
+Look for the new opening sentence, the ID ending in `#Book:interface` and an `example` section. Then regenerate the [browser fragments](/quickstart#split-the-catalog-into-browser-requests). A preview that reads only `summary` cannot display every example. The [React guide](/writing-guides#render-the-source-comment) shows how to walk structured content.
+
+## Carry the same intent across languages
+
+<Tabs items={["Rust", "Python"]}>
+<Tab>
+
+```rust
+/// Count Unicode scalar values in a title.
+///
+/// Combining marks count separately. For the source record see
+/// {@link npm:@shop/catalog#Book | Book}.
+pub fn title_length(title: &str) -> usize {
+    title.chars().count()
+}
+```
+
+The distinction between a character a reader sees and a value counted by `chars()` matters for accents. The unversioned link uses the bookshop’s [companion scope](/linking#choose-a-companion-project).
+</Tab>
+<Tab>
+
+```python
+def normalize_title(title: str) -> str:
+    """Remove whitespace from both ends of a title.
+
+    Keep interior spaces. An all-space title becomes an empty string.
+    """
+    return title.strip()
+```
+
+Describe the all-space case once in the implementation. When shipping stubs, [verify the merged result](/python).
+</Tab>
+</Tabs>
+
+## Review the rendered page
+
+Read the search excerpt on its own. Can you choose the right overload? Follow the result type using the keyboard. Does it open the correct package version? Finally, change the signature and rerun the example check. A type link in a signature comes from the extractor. A name in a fenced snippet can need an [explicit binding](/fumadocs#link-an-alias-in-an-example).

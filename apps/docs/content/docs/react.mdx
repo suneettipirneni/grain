@@ -1,0 +1,118 @@
+---
+title: Render in React
+description: Show one function from a JSON file, then let readers choose how to call it.
+icon: Atom
+---
+
+Start in a React 18 or 19 app that can import JSON, such as a Vite or Next.js project. You’ll add one component. The sample data ships with your app, so you can work without an API server.
+
+## Get the sample data
+
+Save [catalog.api.json](/catalog.api.json) next to the component you’re about to write. This file contains two packages. The first is a TypeScript library called `@example/catalog`. It has a function named `findBook`.
+
+Install the React package in your app.
+
+```bash
+npm install @graindocs/react
+```
+
+If your registry doesn’t have the package, use the [source install](/sdk#install-from-source). The `/model` import below comes with the React package.
+
+## Show one function
+
+Create this file beside the JSON. Then import `BookLookup` in an existing page and render `<BookLookup />`.
+
+```tsx title="BookLookup.tsx"
+"use client";
+
+import { useGrain } from "@graindocs/react/model";
+import model from "./catalog.api.json";
+
+export function BookLookup() {
+  const api = useGrain(model);
+  const [catalog] = model.packages;
+  const matches = api.lookup(catalog.id, ["findBook"]);
+  const book = matches[0]?.symbol;
+  if (!book) return <p>Function unavailable</p>;
+
+  return <pre>{book.signature.text}</pre>;
+}
+```
+
+You should see this line.
+
+```ts
+export declare function findBook(id: number): Book;
+```
+
+Read the component from the top. `useGrain` turns the file into something you can ask questions about. `catalog.id` chooses the package. The array `["findBook"]` tells Grain which name to look up inside it. The result is a list because a single name can describe several ways to call the function.
+
+## Change one line
+
+Replace `matches[0]` with `matches[1]` and save. The brackets select the second result because JavaScript counts from zero.
+
+<Checkpoint question="Which part of the signature changed?">
+The parameter changed from `id: number` to `isbn: string`. Both calls still return a `Book`. These two signatures are called overloads.
+</Checkpoint>
+
+To show the comment as well, replace the final return statement with this block. The summary and the signature belong to the same declaration.
+
+```tsx
+return (
+  <article>
+    <p>{book.documentation.summary}</p>
+    <pre>{book.signature.text}</pre>
+  </article>
+);
+```
+
+If you only need a snippet in a page, you can stop here. To use your own library, [make a public model](/extraction), change the import and replace `findBook` with one of your exports.
+
+## Let the reader choose
+
+Click **ISBN** below. Notice how the description changes along with the code. This component reads the same local file you downloaded.
+
+<div className="lookup-demo example not-prose">
+  <BookLookup />
+</div>
+
+To build the example above, replace the contents of `BookLookup.tsx`. React remembers the selected overload. Grain looks up the matching declaration each time the selection changes.
+
+```tsx title="BookLookup.tsx"
+"use client";
+
+import { useState } from "react";
+import { useGrain } from "@graindocs/react/model";
+import model from "./catalog.api.json";
+
+export function BookLookup() {
+  const [overload, choose] = useState(1);
+  const api = useGrain(model);
+  const [catalog] = model.packages;
+  const matches = api.lookup(catalog.id, ["findBook"]);
+  const book = matches.find(row => row.symbol?.overload === overload)?.symbol;
+
+  return (
+    <article>
+      <button aria-pressed={overload === 1} onClick={() => choose(1)}>
+        Catalog number
+      </button>
+      <button aria-pressed={overload === 2} onClick={() => choose(2)}>
+        ISBN
+      </button>
+      {book ? (
+        <div aria-live="polite">
+          <p>{book.documentation.summary}</p>
+          <pre>{book.signature.text}</pre>
+        </div>
+      ) : <p>Function unavailable</p>}
+    </article>
+  );
+}
+```
+
+Click **ISBN**, then **Catalog number**. You should see the string parameter and then the numeric one. This time the buttons use Grain’s overload numbers. They start at **1**.
+
+## When to load data separately
+
+Importing the file works well when it’s small and you publish the app and the documentation together. If you want to update docs without rebuilding the app, [read from a URL and share the client](/react-client). If your goal is a complete site with search, [build a static reference](/hosting).

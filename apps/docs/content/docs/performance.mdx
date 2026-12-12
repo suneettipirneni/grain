@@ -1,0 +1,68 @@
+---
+title: Measure a reader
+description: Separate generation time, transfer cost and rendering latency before choosing a cache or a different read strategy.
+icon: Zap
+---
+
+A browser can paint a sidebar while the requested method is still loading. Define the end of a useful navigation as the first frame showing the **correct signature**. For search, measure until the intended result is selectable. Use the small catalog to check the instrumentation, then repeat with a representative SDK.
+
+Try this without a timer first. Open the [catalog](/#try-the-catalog), select **Book.title**, then switch back. Watch for the signature text to change. That is the event you care about. The script below measures the data-loading part of that wait separately from React rendering.
+
+## Trace a fresh lookup
+
+Install [the client](/sdk) and save this script in a Node 24 project. The wrapper records requests without changing how the client parses responses.
+
+```ts title="measure.mts"
+import { createGrainClient } from "@graindocs/client";
+const [base, id, name] = process.argv.slice(2);
+const client = createGrainClient(base, {
+  async fetch(url, init) {
+    const response = await fetch(url, init);
+    const address = url instanceof Request ? url.url : url;
+    console.log(new URL(address).pathname, response.status,
+      response.headers.get("content-length") ?? "unknown length");
+    return response;
+  },
+});
+async function measure(label: string) {
+  const start = performance.now();
+  const view = await client.openRoute(id, [name]);
+  if (!view) throw new Error("Route unavailable");
+  const matches = view.package.lookup([name]);
+  if (matches.length !== 1 || !matches[0].symbol) {
+    throw new Error("Select one unique export");
+  }
+  const record = await view.package.symbol(matches[0].symbol.id);
+  if (!record) throw new Error("Declaration unavailable");
+  console.log(label, Math.round(performance.now() - start),
+    "ms", view.scoped, record.signature.text);
+}
+await measure("new client");
+await measure("same client");
+client.refresh();
+await measure("after refresh");
+```
+
+```bash
+node measure.mts https://grain-handbook.vercel.app/sample 'npm:@example/catalog@1.0.0' Book
+```
+
+Each run should print `export interface Book`. The boolean reports whether the reader received a scoped view. Small datasets may fall back to a full package. The second read can reuse the first client’s work. Refresh creates a new client snapshot while the origin and intermediary caches may remain warm. Content length may be absent or reflect compression. Use browser transfer sizes when you need wire bytes.
+
+## Compare the same declaration
+
+Run a second experiment with `client.openPackage(id)` followed by `pkg.lookup` and `pkg.symbol`. Create a fresh client for each strategy. An already opened full package can satisfy a later route read. Verify the ID and signature match before comparing timings.
+
+Use [the v10 npm example](/registries#npm) for a larger test. Trim the model before [serving fragments](/artifacts). For `RESTPutAPIApplicationCommandsResult` check the actual entry point and condition in the model and supply those to `lookup`. The sample script assumes a unique root export.
+
+## Locate the bottleneck
+
+| Measurement | If it dominates |
+| --- | --- |
+| Time to extract a package in a clean job | Record compiler and dependency setup separately. Reuse validated inputs between releases |
+| Time to first byte for a declaration page | Compare a prebuilt route and request-time rendering against the same snapshot |
+| Delay between manifest, package and chunk | Inspect round trips and whether the dataset advertises scoped reads |
+| Time from last response to visible signature | Profile rendering and syntax highlighting with a long declaration |
+| Memory after many revision switches | Count retained clients and release unused datasets |
+
+Repeat from a fresh process, a new browser context and a warm tab. Record package version, route, cache state and errors for each. A hosted lookup measures the read path. To measure generation, start before extraction and stop after the output passes [the declaration check](/testing).
