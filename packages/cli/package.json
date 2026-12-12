@@ -1,6 +1,6 @@
 {
   "name": "@graindocs/cli",
-  "version": "0.2.0",
+  "version": "0.2.1",
   "description": "Extract, link, and review portable API documentation with Grain",
   "license": "MIT",
   "repository": {

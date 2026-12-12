@@ -1,5 +1,9 @@
 # grain-cli
 
+## 0.2.1
+
+- Update grain-registry to 1.1.0.
+
 ## 0.2.0
 
 - Add `grain registry --format registry-cache` and `write_registry_cache` for local registry servers. Decode compact entry-point tables, look up members with `membersOf`, and optionally read private caches through the Rust addon using `@graindocs/crawler/native`. The CLI also supports `--public-tarball` for eligible pinned npm releases.

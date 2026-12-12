@@ -1,5 +1,9 @@
 # grain-registry
 
+## 1.1.0
+
+- Expose installed sibling entry points in the registry extension when extracting an npm subpath. Consumers can offer navigation without compiling every declaration.
+
 ## 1.0.0
 
 - Allow verified direct downloads for eligible pinned public npm releases. Rust callers must add `public_tarball: None` to existing `NpmOptions` literals to retain npm installation. Set `Some(None)` to fetch registry metadata or `Some(Some(path))` to supply trusted metadata for that version.
