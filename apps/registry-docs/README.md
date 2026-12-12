@@ -27,7 +27,9 @@ A cold request can take several seconds. Concurrent requests for the same releas
 
 Build the CLI and the site from the same revision. The site uses `--format registry-cache`, which writes one compact package index and shares repeated entry points. A separate cache key keeps older hosts from reading the new format. Offline mode can still read models in the previous layout.
 
-For nearby page and preview requests, a Node process keeps the most recent parsed package and navigation index. Each crawler open checks the on-disk manifest and reads the dependency graph again. Switching packages, replacing or removing the manifest, or leaving the crawler idle for 60 seconds drops the cached snapshot. The server also drops it if the manifest, index and loaded declaration chunks exceed 16 MiB of encoded data. Parsed objects can take more heap space. Separate server processes each maintain their own cache.
+The website keeps a least-recently-used set of parsed package indexes and lazily read chunks. Each process has a 16 MiB encoded data budget and drops idle snapshots after 60 seconds. Parsed objects can take more heap space. The host checks for a changed manifest and reads the dependency graph on every crawler open. The Linux deployment builds the Node-API crawler and selects it for large compact indexes. Small indexes and those dominated by full export objects stay in JavaScript.
+
+When there is no full index, Grain can generate just the requested npm subpath if the release advertises a direct declaration target. Conditional selections still use the full model. The entry picker reads sibling routes from the scoped index and builds the list when opened. Hovering or focusing a symbol in the current entry point for 140 ms prefetches the destination unless the browser requests reduced data use.
 
 The registry uses [Grain’s React streaming helpers](../../packages/react/README.md#stream-a-custom-declaration-page) to prepare TypeScript syntax highlighting during cold declaration generation. The loading skeleton fades into the reference once per reveal. Reduced motion disables the fade.
 
@@ -61,7 +63,7 @@ The Vercel Git integration builds previews for branches and deploys `main` to [G
 | Install | `npx --yes pnpm@11.25.0 install --frozen-lockfile` |
 | Build | `bash scripts/vercel-build.sh` |
 
-The Linux build stages the release CLI, TypeScript compiler, npm, curl, and Python 3.13 under `.grain-runtime`. Next.js includes those tools in the package and preview functions. The extractor runs with a limited environment and a separate temporary working directory per generation. The build also generates the catalog versions of Next.js, React, discord.js and date-fns. It checks the `NextConfig`, `useState`, `Client` and `format` signatures and bundles compressed indexes and declaration chunks with both functions. Those exact releases can open on a cold instance without npm or extraction. Setting `GRAIN_CACHE_DIR` bypasses the bundled references.
+The Linux build stages the release CLI, TypeScript compiler, npm, curl, and Python 3.13 under `.grain-runtime`. Next.js includes those tools in the package and preview functions. The extractor runs with a limited environment and a separate temporary working directory per generation. The build also generates the catalog versions of Next.js, React, discord.js and date-fns plus the benchmark release of discord-api-types. It checks the `NextConfig`, `useState`, `Client`, `format` and v10 `RESTPutAPIApplicationCommandsResult` signatures and bundles compressed indexes and declaration chunks with both functions. Those exact releases can open on a cold instance without npm or extraction. Setting `GRAIN_CACHE_DIR` bypasses the bundled references.
 
 Other releases use instance-local temporary storage and may need regeneration after a cold start. Hosted extraction of `next` omits optional native packages such as SWC and Sharp to keep npm within the temporary storage budget. The CLI and other packages keep their normal installation settings.
 
@@ -72,3 +74,20 @@ Run `node packages/conformance/browser-registry-actions.mjs` against the running
 ### Versioned page caching
 
 Unversioned lookups and tags go through `/open` and redirect to an explicit release. Registry lookups revalidate after five minutes. Next prerenders the bundled release shells and builds other shells on demand. It caches the rendered API for each exact release and normalized selection using the `max` cache lifetime (30 days before background revalidation, one year before expiry). Search queries and failed generation bypass this long-lived cache. Successful declaration previews can also be shared by the CDN for 30 days. The remote cache uses the hosting platform’s cache handler. Local Next servers use an in-memory cache by default.
+
+### Shared registry artifacts
+
+For deployments with ephemeral disks, set both server-only variables below to share generated models across instances and builds.
+
+| Variable | Purpose |
+| --- | --- |
+| `GRAIN_ARTIFACT_URL` | Base HTTPS URL of a trusted, private object endpoint. Loopback HTTP at `127.0.0.1` is supported for tests. |
+| `GRAIN_ARTIFACT_TOKEN` | Shared bearer credential for that endpoint. Grain also uses it to authenticate the contents of each object against its key. |
+
+The endpoint must accept binary `PUT` and `GET` requests at `<base>/v1/<sha256>`, return 404 for misses and replace objects atomically. It must preserve the exact request bytes. The key includes the extractor cache revision, registry, package, exact version and subpath. Rotate the namespace when changing extractor settings or credentials. An object holds the manifest, index, chunks and graph in one compressed snapshot. The limits are 4,096 files, 64 MiB unpacked and 16 MiB compressed. Use a dedicated namespace with an expiry policy to bound storage.
+
+A local miss checks the store before compiling. Missing, invalid and unavailable objects fall back to local generation. Page and preview requests publish after the response. Offline mode bypasses remote reads and writes. Concurrent requests within a process share work. Two isolated hosts can both generate on a simultaneous miss.
+
+To warm new releases, configure the same URL as a GitHub Actions repository variable and the token as a repository secret. The optional `Warm registry artifacts` workflow checks public npm release tags every four hours on main. It restores existing objects and generates missing versions of the five bundled packages. Run `node scripts/warm-releases.mjs` here to exercise the job with a local CLI and the same environment. The workflow stays disabled without the URL.
+
+With a production build running, use `node packages/conformance/browser-registry-performance.mjs` from the workspace root to check a large entry picker, conditional navigation, intent prefetching and mobile signature rendering.

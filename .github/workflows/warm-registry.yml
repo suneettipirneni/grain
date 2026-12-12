@@ -1,0 +1,30 @@
+name: Warm registry artifacts
+
+on:
+  schedule:
+    - cron: "23 */4 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency: grain-registry-warm
+
+jobs:
+  warm:
+    if: vars.GRAIN_ARTIFACT_URL != '' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - run: npx --yes pnpm@11.25.0 install --frozen-lockfile
+      - run: cargo build -p grain-cli --locked --release
+      - run: node scripts/warm-releases.mjs
+        working-directory: apps/registry-docs
+        env:
+          GRAIN_BIN: ../../target/release/grain
+          GRAIN_ARTIFACT_URL: ${{ vars.GRAIN_ARTIFACT_URL }}
+          GRAIN_ARTIFACT_TOKEN: ${{ secrets.GRAIN_ARTIFACT_TOKEN }}

@@ -1,3 +1,4 @@
+import { after } from "next/server";
 import { previewDocs } from "../../../lib/preview-docs.ts";
 import { previewMembers } from "../../../lib/preview-members.ts";
 import { packageLinks } from "../../../lib/links.ts";
@@ -14,7 +15,7 @@ export async function GET(request: Request) {
     return Response.json({ error: "Invalid declaration" }, { status: 400 });
   const { id, selected } = target;
   try {
-    const release = await openRelease(id, selected.entryPoint);
+    const release = await openRelease(id, selected.entryPoint, undefined, after);
     const { view } = release;
     const { summary, matches, entryPoint } = resolveDeclaration(view, selected);
     const selectedSymbol = summary ?? matches[0]?.symbol;

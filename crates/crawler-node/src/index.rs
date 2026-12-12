@@ -6,7 +6,10 @@ use std::{
 };
 
 use grain_model::{Diagnostic, EntryPoint, PackageId, Release};
-use serde::{Deserialize, Serialize};
+use serde::{
+    Deserialize, Deserializer, Serialize,
+    de::{self, MapAccess, SeqAccess, Visitor},
+};
 use serde_json::{Value, json};
 
 #[derive(Deserialize)]
@@ -43,12 +46,39 @@ enum Parent {
     External(String),
 }
 
-#[derive(Deserialize)]
-#[serde(untagged)]
 enum Row {
     Routed(i32, usize),
     Local(i32),
     Full(Value),
+}
+
+// Avoid buffering a serde Content tree and retrying variants for every
+// export. Compact rows are unambiguous from the first JSON token.
+impl<'de> Deserialize<'de> for Row {
+    fn deserialize<D: Deserializer<'de>>(deserializer: D) -> Result<Self, D::Error> {
+        struct Export;
+        impl<'de> Visitor<'de> for Export {
+            type Value = Row;
+            fn expecting(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+                f.write_str("a signed symbol ordinal, a route pair or an export object")
+            }
+            fn visit_i64<E: de::Error>(self, n: i64) -> Result<Row, E> {
+                i32::try_from(n).map(Row::Local).map_err(E::custom)
+            }
+            fn visit_u64<E: de::Error>(self, n: u64) -> Result<Row, E> {
+                i32::try_from(n).map(Row::Local).map_err(E::custom)
+            }
+            fn visit_seq<A: SeqAccess<'de>>(self, seq: A) -> Result<Row, A::Error> {
+                let (symbol, point) =
+                    Deserialize::deserialize(de::value::SeqAccessDeserializer::new(seq))?;
+                Ok(Row::Routed(symbol, point))
+            }
+            fn visit_map<A: MapAccess<'de>>(self, map: A) -> Result<Row, A::Error> {
+                Value::deserialize(de::value::MapAccessDeserializer::new(map)).map(Row::Full)
+            }
+        }
+        deserializer.deserialize_any(Export)
+    }
 }
 
 struct Group {
@@ -83,6 +113,7 @@ pub struct Index {
     groups: Vec<Group>,
     routes: Vec<Route>,
     aliases: Vec<Vec<usize>>,
+    members: OnceLock<HashMap<String, Vec<usize>>>,
     full_paths: Vec<Vec<String>>,
 }
 
@@ -307,6 +338,7 @@ impl Index {
             groups,
             routes,
             aliases,
+            members: OnceLock::new(),
             full_paths,
         })
     }
@@ -332,11 +364,27 @@ impl Index {
     }
 
     pub fn summaries(&self, parent: Option<&str>) -> Vec<Summary<'_>> {
-        self.symbols
-            .iter()
-            .enumerate()
-            .filter(|(_, s)| parent.is_none() || s.parent(&self.symbols) == parent)
-            .map(|(n, _)| self.summary(n))
+        let Some(parent) = parent else {
+            return (0..self.symbols.len()).map(|i| self.summary(i)).collect();
+        };
+        let members = self.members.get_or_init(|| {
+            let mut members = HashMap::<String, Vec<usize>>::new();
+            for (i, symbol) in self.symbols.iter().enumerate() {
+                if let Some(id) = symbol.parent(&self.symbols) {
+                    if let Some(rows) = members.get_mut(id) {
+                        rows.push(i);
+                    } else {
+                        members.insert(id.to_owned(), vec![i]);
+                    }
+                }
+            }
+            members
+        });
+        members
+            .get(parent)
+            .into_iter()
+            .flatten()
+            .map(|&i| self.summary(i))
             .collect()
     }
 

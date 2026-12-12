@@ -67,7 +67,7 @@ export function createFragmentCrawler(input, load, openIndex) {
 function navigation(meta) {
   const summaries = symbolsById(meta.symbols);
   if (summaries.size !== meta.symbols.length) throw new TypeError("Duplicate Grain symbol in package index");
-  let navigation;
+  let navigation, members;
   const routes = () => navigation ??= indexPackages([meta], summaries);
   const route = ({ export: exported, release, symbol }) => ({ export: exported, release, symbol });
   return {
@@ -79,7 +79,17 @@ function navigation(meta) {
     },
     exportsOf: (id, options) => routes().exportsOf(id, options).map(route),
     summary: id => summaries.get(id),
-    membersOf: id => meta.symbols.filter(item => item.parent === id),
+    membersOf(id) {
+      if (!members) {
+        members = new Map();
+        for (const item of meta.symbols) {
+          const group = members.get(item.parent);
+          if (group) group.push(item);
+          else members.set(item.parent, [item]);
+        }
+      }
+      return members.get(id)?.slice() ?? [];
+    },
   };
 }
 

@@ -8,8 +8,19 @@ const signatures: Record<string, string[]> = {
   "date-fns": ["format"],
 };
 
-export const bundledReleases = Object.entries(signatures).map(([name, path]) => {
+const featured = Object.entries(signatures).map(([name, path]) => {
   const release = catalog.find((item) => item.name === name);
   if (!release) throw new Error(`Missing catalog release for ${name}`);
   return { name, version: release.version, path };
 });
+
+// The v10 workload is also used by the cold-generation benchmarks.
+export const bundledReleases = [
+  ...featured,
+  {
+    name: "discord-api-types",
+    version: "0.38.62",
+    entryPoint: { path: "./v10" },
+    path: ["RESTPutAPIApplicationCommandsResult"],
+  },
+];

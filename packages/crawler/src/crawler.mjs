@@ -32,6 +32,7 @@ export function createCrawler(input) {
 export function indexPackages(packageList, symbols) {
   const packages = new Map(packageList.map(pkg => [packageCoordinate(pkg.id), pkg]));
   const routes = new Map();
+  const byPath = new WeakMap();
   const exportsInOrder = [];
   let aliases;
 
@@ -73,9 +74,19 @@ export function indexPackages(packageList, symbols) {
       if (root) yield root;
       return;
     }
-    for (const group of groups.values()) {
-      if (selects(options.entryPoint, group.entryPoint)) yield group;
+    const point = options.entryPoint;
+    if (point.conditions?.length) {
+      const group = groups.get(entryKey(point));
+      if (group) yield group;
+      return;
     }
+    let index = byPath.get(groups);
+    if (!index) {
+      index = new Map();
+      for (const group of groups.values()) add(index, group.entryPoint.path, group);
+      byPath.set(groups, index);
+    }
+    yield* index.get(point.path) ?? [];
   }
   function paths(id, path, options, index) {
     return [...groupsFor(id, options)].flatMap(group => filter(pathIndex(group, index).get(pathKey(path)), options));

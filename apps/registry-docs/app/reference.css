@@ -224,6 +224,15 @@
   max-height: 42vh;
   overflow: auto;
 }
+.entry-points input {
+  width: 100%;
+  padding: 8px;
+  background: var(--paper);
+  color: var(--ink);
+  border: 1px solid var(--boundary);
+  border-radius: 6px;
+  font: inherit;
+}
 .entry-points a {
   display: block;
   padding: 8px;

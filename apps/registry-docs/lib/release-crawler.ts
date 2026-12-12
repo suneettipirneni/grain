@@ -1,58 +1,78 @@
 import { createFragmentCrawler, type FragmentCrawler } from "@graindocs/crawler";
 import { createNativeFragmentCrawler } from "@graindocs/crawler/native";
+import { existsSync } from "node:fs";
 import { readFile } from "node:fs/promises";
-import { join } from "node:path";
+import { join, resolve } from "node:path";
 import { promisify } from "node:util";
 import { gunzip } from "node:zlib";
 
 const decompress = promisify(gunzip);
+const hostedAddon = resolve(/*turbopackIgnore: true*/ ".grain-runtime/bin/grain-crawler.node");
+const native = process.env.VERCEL === "1" && existsSync(hostedAddon) ? hostedAddon : undefined;
 
-// Keep one immutable snapshot for nearby navigations and previews. The
-// budget counts encoded bytes, including chunks fetched lazily by the view.
+type Snapshot = {
+  manifest: string;
+  crawler: FragmentCrawler;
+  expiry: NodeJS.Timeout;
+  bytes: number;
+};
+
+// A shared budget includes lazily loaded chunks. An outstanding read can
+// finish after eviction, but can never charge or remove a newer snapshot.
 export function releaseCrawlerCache(maxBytes = 16 * 1024 * 1024) {
-  let last: {
-    directory: string;
-    manifest: string;
-    crawler: FragmentCrawler;
-    expiry: NodeJS.Timeout;
-  } | undefined;
+  const snapshots = new Map<string, Snapshot>();
+  let bytes = 0;
 
-  function clear() {
-    clearTimeout(last?.expiry);
-    last = undefined;
+  function discard(key: string) {
+    const old = snapshots.get(key);
+    if (!old) return;
+    clearTimeout(old.expiry);
+    bytes -= old.bytes;
+    snapshots.delete(key);
+  }
+
+  function trim() {
+    while (bytes > maxBytes && snapshots.size) discard(snapshots.keys().next().value!);
   }
 
   return async (directory: string, compressed = false) => {
+    const key = compressed ? directory + "\0gz" : directory;
     let manifest: string;
     try {
       manifest = await readFile(join(directory, "manifest.json"), "utf8");
     } catch (error) {
-      if (last?.directory === directory) clear();
+      discard(key);
       if ((error as NodeJS.ErrnoException).code === "ENOENT") return undefined;
       throw error;
     }
-    if (last?.directory === directory && last.manifest === manifest) {
-      last.expiry.refresh();
-      return last.crawler;
+    const hit = snapshots.get(key);
+    if (hit?.manifest === manifest) {
+      snapshots.delete(key);
+      snapshots.set(key, hit);
+      hit.expiry.refresh();
+      return hit.crawler;
     }
-
-    // All index and declaration paths in the manifest are content-addressed.
-    // The dependency graph has a fixed name and is read separately on every request.
-    let remaining = maxBytes - Buffer.byteLength(manifest);
+    discard(key);
     const read = async (file: string): Promise<Buffer> => {
       const path = join(directory, file);
-      const bytes = compressed ? await decompress(await readFile(path + ".gz")) : await readFile(path);
-      remaining -= bytes.length;
-      if (remaining < 0 && last?.crawler === crawler) clear();
-      return bytes;
+      const data = compressed ? await decompress(await readFile(path + ".gz")) : await readFile(path);
+      const snapshot = snapshots.get(key);
+      if (snapshot?.crawler === crawler) {
+        snapshot.bytes += data.length;
+        bytes += data.length;
+        trim();
+      }
+      return data;
     };
-    const addon = process.env.GRAIN_CRAWLER_NATIVE;
+    const addon = process.env.GRAIN_CRAWLER_NATIVE ?? native;
     const crawler: FragmentCrawler = addon
-      ? createNativeFragmentCrawler(manifest, read, addon)
+      ? createNativeFragmentCrawler(manifest, read, addon, { adaptive: !process.env.GRAIN_CRAWLER_NATIVE })
       : createFragmentCrawler(manifest, async file => JSON.parse((await read(file)).toString("utf8")));
-    clear();
-    if (remaining >= 0) {
-      last = { directory, manifest, crawler, expiry: setTimeout(clear, 60_000).unref() };
+    const size = Buffer.byteLength(manifest);
+    if (size <= maxBytes) {
+      snapshots.set(key, { manifest, crawler, bytes: size, expiry: setTimeout(() => discard(key), 60_000).unref() });
+      bytes += size;
+      trim();
     }
     return crawler;
   };

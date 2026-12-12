@@ -104,3 +104,16 @@ native("concurrent native opens and lazy chunk loads share work and retry failed
   assert.deepEqual(results, [symbol,symbol]);
   assert.equal(chunks,2);
 });
+
+native("adaptive loading preserves conditioned routes and isolates returned member lists", async () => {
+  for (const data of [index, { ...index, strings: [...index.strings, "x".repeat(270000)] }]) {
+    const view = await createNativeFragmentCrawler(manifest, files(data), addon, { adaptive: true }).openPackage(id);
+    const members = view.membersOf(alias.target.target);
+    assert.equal(members.length, 1);
+    members.pop();
+    assert.equal(view.membersOf(alias.target.target).length, 1);
+    assert.deepEqual(view.membersOf("missing"), []);
+    assert.equal(view.lookup(["run"], { entryPoint: entry }).length, 1);
+    assert.equal(view.lookup(["run"], { entryPoint: { path: "./api" } }).length, 2);
+  }
+});

@@ -205,6 +205,14 @@ pub(super) fn extract(options: &NpmOptions) -> Result<Extraction> {
     }
 
     let mut provenance = json!({ "manager": "npm", "entry": subpath });
+    // A scoped extraction still needs a switcher for sibling entry points.
+    // Read only the manifest and file names, never compile sibling programs.
+    if subpath != "."
+        && declarations.is_none()
+        && let Ok(points) = advertised_entries(&compiler_options.manifest)
+    {
+        provenance["entry_points"] = json!(points);
+    }
     if let Some(declarations) = declarations {
         provenance["declarations"] =
             json!({ "name": declarations.name, "version": declarations.version });
@@ -214,6 +222,30 @@ pub(super) fn extract(options: &NpmOptions) -> Result<Extraction> {
         .extensions
         .insert("registry".to_owned(), provenance);
     Ok(extraction)
+}
+
+fn advertised_entries(manifest: &Path) -> Result<Vec<grain_model::EntryPoint>> {
+    let package = TypeScriptManifest::read(manifest)?;
+    let mut points: Vec<_> = package
+        .named_entries(manifest)?
+        .into_iter()
+        .filter(|point| point.file.is_file())
+        .map(|point| point.route)
+        .collect();
+    if package
+        .declaration_entry(manifest)
+        .is_some_and(|file| file.is_file())
+        && !points.iter().any(|point| point.path == ".")
+    {
+        points.insert(
+            0,
+            grain_model::EntryPoint {
+                path: ".".into(),
+                conditions: vec![],
+            },
+        );
+    }
+    Ok(points)
 }
 
 fn installed_graph(workspace: PathBuf, offline: bool) -> Result<DependencyGraph> {
@@ -463,6 +495,30 @@ fn valid_subpath(path: &str) -> bool {
 #[cfg(test)]
 mod tests {
     use super::{Identity, compatible_types, leaf_graph, missing_release, name, valid_subpath};
+
+    #[test]
+    fn scoped_navigation_discovers_only_installed_declarations() {
+        let dir = tempfile::tempdir().unwrap();
+        let manifest = dir.path().join("package.json");
+        std::fs::write(
+            &manifest,
+            r#"{"types":"./index.d.ts","exports":{
+            "./v*":{"types":"./v*.d.ts"},
+            "./other":{"import":{"types":"./other.d.ts"}},
+            "./absent":"./missing.d.ts"
+        }}"#,
+        )
+        .unwrap();
+        for path in ["index.d.ts", "v10.d.ts", "v9.d.ts", "other.d.ts"] {
+            std::fs::write(dir.path().join(path), "").unwrap();
+        }
+        let points = super::advertised_entries(&manifest).unwrap();
+        assert_eq!(
+            points.iter().map(|p| p.path.as_str()).collect::<Vec<_>>(),
+            [".", "./other", "./v10", "./v9"]
+        );
+        assert_eq!(points[1].conditions, ["import"]);
+    }
 
     #[test]
     fn reuses_only_complete_leaf_resolutions() {

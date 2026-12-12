@@ -1,0 +1,171 @@
+{
+  "baseline": "132ab7d",
+  "platform": "macOS arm64, Node 24.22.3, TypeScript 7.1.1-rc",
+  "package": "discord-api-types@0.38.62",
+  "entry": "./v10",
+  "symbol": "RESTPutAPIApplicationCommandsResult",
+  "generation": {
+    "method": "Three alternating CLI pairs, fresh process, HOME, npm and temporary directories, public tarball, public exports and referenced declarations. Total includes network variation. Node peak RSS excludes the Go service and CLI. Route hash covers ordered v10 paths, names, kinds and overloads. Seven IDs differ in disambiguation suffixes.",
+    "route_sha256": "eddd2073743a21ebbee11ccf702d329be3ca48b44137fe990f34dbac2f291d50",
+    "samples": [
+      {
+        "round": 1,
+        "mode": "full",
+        "total_ms": 2273.8,
+        "compile_ms": 1260.3,
+        "requests": 1701,
+        "node_mib": 306.4,
+        "exports": 5516,
+        "points": 31
+      },
+      {
+        "round": 1,
+        "mode": "scoped",
+        "total_ms": 1044.2,
+        "compile_ms": 568.1,
+        "requests": 565,
+        "node_mib": 170.7,
+        "exports": 5516,
+        "points": 31
+      },
+      {
+        "round": 2,
+        "mode": "scoped",
+        "total_ms": 1037.2,
+        "compile_ms": 556.5,
+        "requests": 565,
+        "node_mib": 170.1,
+        "exports": 5516,
+        "points": 31
+      },
+      {
+        "round": 2,
+        "mode": "full",
+        "total_ms": 1936.7,
+        "compile_ms": 1191.7,
+        "requests": 1702,
+        "node_mib": 306.3,
+        "exports": 5516,
+        "points": 31
+      },
+      {
+        "round": 3,
+        "mode": "full",
+        "total_ms": 1828.6,
+        "compile_ms": 1136.9,
+        "requests": 1701,
+        "node_mib": 306.0,
+        "exports": 5516,
+        "points": 31
+      },
+      {
+        "round": 3,
+        "mode": "scoped",
+        "total_ms": 1126.9,
+        "compile_ms": 543.4,
+        "requests": 565,
+        "node_mib": 170.4,
+        "exports": 5516,
+        "points": 31
+      }
+    ]
+  },
+  "native": {
+    "method": "Ten independent native opens per build via benchmarks/registry-open.mjs, excluding round zero. Each duration includes opening and routing to the first declaration and reading its chunk. Member samples alternate before and after over the first 256 distinct nonempty parent IDs after asserting the same ordered child IDs, with both indexes warm.",
+    "open_ms": {
+      "before": [
+        15.59,
+        15.08,
+        15.19,
+        15.16,
+        15.18,
+        15.3,
+        15.26,
+        14.96,
+        15.26,
+        15.08
+      ],
+      "after": [
+        13.67,
+        13.21,
+        13.33,
+        13.28,
+        13.28,
+        13.83,
+        13.21,
+        13.37,
+        13.24,
+        13.24
+      ]
+    },
+    "members_ms_before_after": [
+      [
+        6.826,
+        1.557
+      ],
+      [
+        6.814,
+        1.52
+      ],
+      [
+        6.752,
+        1.563
+      ],
+      [
+        6.865,
+        1.523
+      ],
+      [
+        6.76,
+        1.561
+      ],
+      [
+        6.808,
+        1.538
+      ],
+      [
+        6.699,
+        1.556
+      ]
+    ]
+  },
+  "browser": {
+    "method": "Local production-mode Chromium, 1440 x 920. One initial and one repeated visit in independent browser contexts. Response body sizes from navigation timing. These are payload comparisons only. Server cache state and concurrent work varied.",
+    "routes": [
+      {
+        "route": "/npm/date-fns/4.4.0?symbol=format",
+        "before_decoded_kib": 1206,
+        "after_decoded_kib": 318,
+        "before_encoded_kib": 102,
+        "after_encoded_kib": 39
+      },
+      {
+        "route": "/npm/discord-api-types/0.38.62?entry=.%2Fv10&symbol=RESTPutAPIApplicationCommandsResult",
+        "before_decoded_kib": 559,
+        "after_decoded_kib": 193,
+        "before_encoded_kib": 46,
+        "after_encoded_kib": 28
+      },
+      {
+        "route": "/npm/react/19.3.1?symbol=useState",
+        "before_decoded_kib": 196,
+        "after_decoded_kib": 134,
+        "before_encoded_kib": 28,
+        "after_encoded_kib": 24
+      },
+      {
+        "route": "/npm/discord.js/14.28.1?symbol=Client",
+        "before_decoded_kib": 841,
+        "after_decoded_kib": 528,
+        "before_encoded_kib": 69,
+        "after_encoded_kib": 54
+      }
+    ]
+  },
+  "shared": {
+    "method": "Loopback HTTP store, production-mode Next servers with different empty local directories, different v10 symbols. The second server had no executable. Single full-response observations.",
+    "first_ms": 1260,
+    "second_ms": 372,
+    "stored_bytes": 1102274
+  }
+}
