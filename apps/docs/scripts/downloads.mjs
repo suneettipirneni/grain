@@ -38,8 +38,10 @@ mkdirSync(resolve(reader, "input/typescript"), { recursive: true });
 const inputs = [
   "catalog.api.json",
   "grain.json",
+  "preview.json",
   "input/catalog.py",
   "input/typescript/package.json",
+  "input/typescript/tsconfig.json",
   "input/typescript/index.d.ts",
 ];
 const sources = [

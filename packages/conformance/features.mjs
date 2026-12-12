@@ -74,6 +74,7 @@ export const features = [
   ["cargo-resolution", "grain", "Resolve renamed Cargo dependencies to the exact package and version"],
   ["npm-resolution", "grain", "Resolve npm workspace dependencies from a lockfile without installing packages"],
   ["pnpm-resolution", "grain", "Resolve pnpm workspace dependencies from a lockfile without installing packages"],
+  ["grain-projects", "grain", "Discover a grain.json workspace and filter independent projects with shared output settings"],
   ["npm-workspace-discovery", "grain", "Auto-detect npm and render a linked TypeScript workspace from package manager metadata"],
   ["pnpm-workspace-discovery", "grain", "Auto-detect pnpm and render a linked TypeScript workspace from package manager metadata"],
   ["workspace-subpath-discovery", "grain", "Discover conditional exports and declaration patterns even when a workspace package has no root entry"],

@@ -1,6 +1,55 @@
 # Project configuration
 
-Run `grain run --config grain.json` to extract packages, link their references, and write the configured artifacts. Supply `--update` when approving changes to API reports.
+Save a `grain.json` file at your project root and run `grain` to extract packages, link their references, and write the configured artifacts. The explicit `grain run` command works the same way.
+
+Grain checks the working directory first, then each parent through the nearest Git root or the filesystem root. The first `grain.json` wins. A malformed file stops the run. To share settings between packages, use `extends` explicitly.
+
+| Command | Behavior |
+| --- | --- |
+| `grain` | Run the nearest project and check any API report baselines. |
+| `grain --config configs/release.json` | Use a specific file relative to the working directory. The short flag is `-c`. |
+| `grain --update` | Write the configured API report baselines after review. |
+
+Project flags also work after `grain run`. Paths inside a config resolve relative to the file that declares them, including inherited paths. For example, running `grain` in `packages/ui/src` with only a root config writes `./dist/api.json` under the project root. Use [`grain build`](generator.md) to publish a Markdown site from the separate `site` settings.
+
+## Multiple projects
+
+Use `projects` when packages own their own outputs and API baselines. For example, put this `grain.json` at the repository root.
+
+```json
+{
+  "projects": ["packages/*"],
+  "input": { "language": "typescript", "manifest": "${projectDir}/package.json" },
+  "outputs": {
+    "model": { "path": "${projectDir}/dist/api.json", "minimum": "public" }
+  }
+}
+```
+
+In `packages/core/grain.json`, use `{ "extends": "../../grain.json" }`. In `packages/ui/grain.json`, add a package-specific output.
+
+```json
+{
+  "extends": "../../grain.json",
+  "outputs": { "markdown": { "path": "./dist/reference" } }
+}
+```
+
+Both packages read their own `package.json` and write their own `dist/api.json`. Only UI writes Markdown. A leading `${projectDir}` in a configured path refers to the directory of the project being run, even through multiple levels of inheritance. Ordinary relative paths stay relative to the file that declares them.
+
+| From the repository root | Result |
+| --- | --- |
+| `grain --list` | Print the selected config paths in run order without extracting or writing. |
+| `grain` | Build core and UI independently. |
+| `grain --filter ui` | Run only UI, just like running `grain` inside `packages/ui/src`. |
+| `grain --filter packages/core --filter packages/ui` | Select both by path. Add `--update` to approve just the selected baselines. |
+| `grain -c packages/ui/grain.json -c tools/sdk.json` | Run an explicit list in order, bypassing discovery. |
+
+A config with `projects` schedules its members. Its other settings are available to members that explicitly `extend` it. The list itself is never inherited. A package can use a fully independent config, including a different language.
+
+- Entries are paths relative to the declaring file. Specify a directory containing `grain.json`, a config file, or a pattern such as `packages/*/grain.json`. Each `*` matches one directory level. Wildcards skip hidden directories, symlinked directories, `node_modules`, `dist`, and `target`. A pattern must find at least one config.
+- Grain expands nested lists in declaration order, sorts each pattern's matches by path, and runs each resolved file once. A filter matches a config path, its directory, or a unique short name (the parent directory for `grain.json`, the file stem for other configs). Filter paths are relative to the working directory.
+- Grain checks for cycles and conflicting destinations before running the selected projects. Runs are sequential and stop on the first failure. Earlier outputs remain on disk. To produce a single linked model instead, use a [JavaScript workspace](#javascript-workspaces) or [explicit inputs](#explicit-inputs).
 
 ## JavaScript workspaces
 
@@ -87,13 +136,15 @@ For a single TypeScript input, `entry_points` selects declarations to compile al
 
 Use `"extends": "../grain.base.json"` to inherit another file. Child object fields merge into inherited objects. Child arrays replace inherited arrays. Set an optional field to `null` to turn it off. Paths from inherited fields stay relative to the file where they were defined.
 
-A Rust input uses `"language": "rust"`, a Cargo manifest, and optional `package`, `toolchain`, `features`, and `offline` properties. For Rust, omit `rollups`.
+A Rust input uses `"language": "rust"` and `manifest` pointing to the Cargo manifest. Set `package`, `toolchain`, or `target` to select a crate, compiler, or target triple. Use a `features` array or `"all_features": true`. The boolean options `no_default_features`, `unlocked`, `offline`, and `fresh` correspond to the flags on `grain extract`. For Rust, omit `rollups`.
 
 An external extractor uses `"language": "extension"` with `command` and optional `args`, `root`, and `options`. Use `outputs.graph` to save the dependency graph used for linking. See the [extension protocol and example](extensions.md).
 
 Use `doc_parsers` to add JavaScript modules or Rust parser executables before linking and output. You can run them on new extractions or on existing files in `models`. See [custom documentation parsers](doc-parsers.md).
 
 Message settings are grouped by `compiler`, `extractor`, and `documentation`. Each group can set `default` and override specific `codes`. The levels are `off`, `info`, `warning`, and `error`. The `report` flag controls whether a diagnostic appears in a review report.
+
+The top-level `diagnostics` map sets linker severities by code before `messages` applies. Use `null` to suppress a linker diagnostic. Set `"deny_warnings": true` at the top level to fail a project run on warnings as well as errors. Grain still writes the configured outputs for review. Set `"no_diagnostics": true` on an individual report to omit its diagnostic list without changing the exit status.
 
 ## Symbol link overrides
 

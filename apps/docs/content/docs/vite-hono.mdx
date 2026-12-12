@@ -212,7 +212,16 @@ For a larger SDK, resolve cross-package overloads through `client.resolveSummari
 <Step>
 ### Pick one public export
 
-[Generate a public model](/configuration#one-input-several-outputs). Choose a unique root-level export, for example `connect` in `@acme/sdk`. From the reader directory, run `grain fragment /path/to/site.api.json -o .grain/sdk-1`. Add `"sdk-1"` to the array in `server.ts` and restart Hono.
+[Generate a public model](/configuration#one-input-several-outputs). Choose a unique root-level export, for example `connect` in `@acme/sdk`. Save the model as `site.api.json` beside the reader’s `grain.json`. Give this dataset its own config so the original catalog stays available.
+
+```json title="sdk.json"
+{
+  "models": ["site.api.json"],
+  "outputs": { "fragments": { "path": ".grain/sdk-1" } }
+}
+```
+
+From the reader directory run `grain --config sdk.json`. Add `"sdk-1"` to the array in `server.ts` and restart Hono.
 </Step>
 <Step>
 ### Set an entry route

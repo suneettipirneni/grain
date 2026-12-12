@@ -10,11 +10,16 @@ This example uses React 19. The provider and hook are new in the workspace versi
 
 ## Put the files in your app
 
-Start with [the catalog file](/catalog.api.json) in your project root and [install the CLI](/installation). In a project that serves `public` at the site root, run this command.
+Start with [the catalog file](/catalog.api.json) in your project root and [install the CLI](/installation). In a project that serves `public` at the site root, save this file beside the catalog.
 
-```bash
-grain fragment catalog.api.json -o public/sample
+```json title="grain.json"
+{
+  "models": ["catalog.api.json"],
+  "outputs": { "fragments": { "path": "public/sample" } }
+}
 ```
+
+Run `grain` beside the config. Check `public/sample/manifest.json` before starting the server.
 
 Open `/sample/manifest.json` on your dev server. Compare it with [this manifest](/sample/manifest.json). Look for the two package names. The other files in the folder hold the details for each package.
 

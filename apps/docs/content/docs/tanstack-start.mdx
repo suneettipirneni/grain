@@ -13,10 +13,16 @@ Save [catalog.api.json](/catalog.api.json) in your Start app root. Install the r
 ```bash
 npm install @graindocs/server @graindocs/client @graindocs/react
 npm install --save-dev @graindocs/cli
-npx grain fragment catalog.api.json -o artifacts
 ```
 
-If you are using the [source build](/sdk#install-from-source), install the local tarballs and run `grain fragment catalog.api.json -o artifacts` directly.
+Save this alongside the catalog. Run `npx grain` from the app root whenever the model changes. For a [source build](/sdk#install-from-source), install the local tarballs and run `grain` directly.
+
+```json title="grain.json"
+{
+  "models": ["catalog.api.json"],
+  "outputs": { "fragments": { "path": "artifacts" } }
+}
+```
 
 ## Add the server route
 

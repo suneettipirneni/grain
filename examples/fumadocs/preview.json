@@ -1,0 +1,4 @@
+{
+  "models": ["catalog.api.json"],
+  "outputs": { "fragments": { "path": ".grain/catalog" } }
+}

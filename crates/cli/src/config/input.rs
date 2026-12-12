@@ -5,12 +5,13 @@ use std::path::{Path, PathBuf};
 use anyhow::{Context, Result};
 use grain_core::{Extraction, Extractor, model};
 use grain_extractor_python::{PythonExtractor, PythonOptions};
-use grain_extractor_rust::{RustExtractor, RustOptions};
+use grain_extractor_rust::RustExtractor;
 use grain_extractor_typescript::{TypeScriptEntry, TypeScriptExtractor, TypeScriptOptions};
 use grain_model::{ApiModel, DependencyGraph, PackageId};
-use grain_resolver::CargoOptions;
 use serde::Deserialize;
 use serde_json::Value;
+
+use crate::options::RustArgs;
 
 #[derive(Deserialize)]
 #[serde(tag = "language", rename_all = "kebab-case", deny_unknown_fields)]
@@ -20,17 +21,7 @@ pub(super) enum Input {
         name: String,
         version: String,
     },
-    Rust {
-        manifest: PathBuf,
-        package: Option<String>,
-        toolchain: Option<String>,
-        #[serde(default)]
-        features: Vec<String>,
-        #[serde(default)]
-        offline: bool,
-        #[serde(default)]
-        fresh: bool,
-    },
+    Rust(RustArgs),
     Typescript {
         manifest: PathBuf,
         entry: Option<PathBuf>,
@@ -96,27 +87,8 @@ impl Batch {
                 })?;
                 self.push(extraction, None);
             }
-            Input::Rust {
-                manifest,
-                package,
-                toolchain,
-                features,
-                offline,
-                fresh,
-            } => {
-                let extracted = RustExtractor.extract(&RustOptions {
-                    cargo: CargoOptions {
-                        manifest,
-                        toolchain: toolchain
-                            .or_else(|| Some(crate::options::RUSTDOC_TOOLCHAIN.to_owned())),
-                        features,
-                        locked: true,
-                        offline,
-                        ..CargoOptions::default()
-                    },
-                    package,
-                    fresh,
-                })?;
+            Input::Rust(args) => {
+                let extracted = RustExtractor.extract(&args.into_options()?)?;
                 self.push(extracted, None);
             }
             Input::Typescript {

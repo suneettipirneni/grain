@@ -4,7 +4,9 @@ description: Put the inputs, output paths, and release policy for a reproducible
 icon: Files
 ---
 
-After you [extract a package](/extraction), you can save the choices you made on the command line. A configuration file tells Grain what to read and what to write each time.
+Save the inputs and outputs in `grain.json`. Run `grain` in that directory or below it. Grain looks upward to the Git root, or to the filesystem root outside a repository. It uses the first config it finds. A broken config stops the run.
+
+Use [separate projects](#build-separate-projects) when each package publishes its own files. Use [workspace discovery](#discover-a-workspace) when consumers need one reference with links across packages.
 
 ## Save one command
 
@@ -17,7 +19,7 @@ Start with a TypeScript library you’ve already built. Place this file beside `
 }
 ```
 
-Run `grain run --config grain.json`. Open `api.json` next to the configuration and check one function you recognize. If all you need is [one file for React](/react), this is the entire configuration.
+Run `grain`. Open `api.json` next to the configuration and check one function you recognize. If all you need is [one file for React](/react), this is the entire configuration.
 
 Paths start at the directory of the file that declares them. Try changing the output to `dist/site.api.json`. Run the command again and look for the new file inside `dist`.
 
@@ -55,6 +57,50 @@ For an explicit package, give Grain the root and additional declaration files to
 
 This maps the ES module entry point `my-sdk/http` to its declaration file. Match the `import` condition in your package’s exports map and use the same condition when looking up an export. The primary entry remains the root for declaration rollups.
 
+## Build separate projects
+
+Imagine a repository with two built libraries, `packages/core` and `packages/ui`. Both declare a `types` entry in their own `package.json`. Give them one shared policy at the repository root.
+
+```json title="grain.json"
+{
+  "projects": ["packages/*"],
+  "input": { "language": "typescript", "manifest": "${projectDir}/package.json" },
+  "outputs": {
+    "model": { "path": "${projectDir}/dist/api.json", "minimum": "public" }
+  }
+}
+```
+
+The root schedules the builds. Each package opts into the shared settings with `extends`. Grain replaces the leading `${projectDir}` with the directory of the package config it is running. The project list stays at the root.
+
+```json title="packages/core/grain.json"
+{ "extends": "../../grain.json" }
+```
+
+UI also needs Markdown. Add just that output in its own config.
+
+```json title="packages/ui/grain.json"
+{
+  "extends": "../../grain.json",
+  "outputs": { "markdown": { "path": "./dist/reference" } }
+}
+```
+
+From the repository root, check the selection before writing files.
+
+```bash
+grain --list
+grain --filter ui
+```
+
+The list should show `packages/core/grain.json` and `packages/ui/grain.json`. The second command writes only `packages/ui/dist/api.json` and `packages/ui/dist/reference/index.md` plus its package pages.
+
+<Checkpoint question="Which packages build if you run grain inside packages/core/src?">
+Only core. The nearest config inherits shared settings without scheduling its siblings. Run `grain` at the repository root to build both.
+</Checkpoint>
+
+Try the [downloadable reader and bookshop](/polyglot#run-both-projects) for an example with two independent configs and several languages.
+
 ## Discover a workspace
 
 Use this alternative when one repository contains several packages. Try listing just one name from your workspace first. Then add a second name and check that the model includes both.
@@ -86,13 +132,16 @@ Use `inputs` in place of `input`. Grain links the results before it writes the o
     { "language": "typescript", "manifest": "input/typescript/package.json" },
     { "language": "python", "source": "input/catalog.py", "name": "catalog-tools", "version": "1.0.0" }
   ],
-  "outputs": { "model": { "path": "catalog.api.json" } }
+  "outputs": {
+    "model": { "path": "catalog.api.json" },
+    "fragments": { "path": ".grain/catalog" }
+  }
 }
 ```
 
 ## Share settings
 
-Use `"extends": "../grain.base.json"` in a child configuration. Objects merge, arrays replace inherited arrays, and `null` clears an optional value. A base file declaring `dist/api` resolves it against its own directory. Override the path in each child to prevent two packages from writing into the same destination.
+Use `"extends": "../grain.base.json"` in a child configuration. Objects merge, arrays replace inherited arrays, and `null` clears an optional value. A base file declaring `dist/api` resolves it against its own directory. Use `${projectDir}/dist/api` for a separate destination in each child. The placeholder applies to configured paths, including paths inherited through several files.
 
 ## Build separate internal and public views
 
@@ -110,7 +159,7 @@ Suppose your team reviews beta declarations, but the website should expose only 
 }
 ```
 
-Run `grain run --config release.json`. Confirm that `dist/api/manifest.json` and `dist/reference/index.md` list the same package. Publish only the reviewed contents of `dist`. The Python sample has no beta declarations. For a meaningful negative check, try the [beta function](/review#select-a-release-tier) in a TypeScript package and verify it appears only in the review files.
+Run `grain --config release.json`. Confirm that `dist/api/manifest.json` and `dist/reference/index.md` list the same package. Publish only the reviewed contents of `dist`. The Python sample has no beta declarations. For a meaningful negative check, try the [beta function](/review#select-a-release-tier) in a TypeScript package and verify it appears only in the review files.
 
 ## Change the build without re-extracting
 

@@ -23,11 +23,21 @@ No. The comment explicitly asks for 1.0.0. Leave out the version when the link s
 
 ## Link using the lockfile
 
-Suppose `shop.api.json` contains references to a separately extracted catalog. Run the resolver at the project root, then supply both models and the resolved graph.
+Suppose `shop.api.json` contains references to a separately extracted catalog. Save this file beside both models.
+
+```json title="grain.json"
+{
+  "models": ["shop.api.json", "catalog.api.json"],
+  "graphs": ["deps.json"],
+  "outputs": { "model": { "path": "site.api.json" } }
+}
+```
+
+Generate the graph from the lockfile, then run the project.
 
 ```bash
 grain resolve pnpm . -o deps.json
-grain link shop.api.json catalog.api.json --graph deps.json -o site.api.json
+grain
 ```
 
 The graph tells Grain which release to use. The destination model supplies declarations for that release. For npm projects, substitute `npm` for `pnpm`. You can also use `cargo` and `uv` for their corresponding projects.
@@ -36,12 +46,16 @@ The graph tells Grain which release to use. The destination model supplies decla
 
 A Rust crate does not normally declare npm dependencies. Tell Grain which frontend’s lockfile should resolve npm links in the Rust documentation.
 
-```bash
-grain link library.api.json frontend.api.json catalog.api.json --graph deps.json \
-  --scope 'cargo:library@1.2.0=npm:frontend@1.0.0' -o site.api.json
+```json title="companion.json"
+{
+  "extends": "./grain.json",
+  "models": ["library.api.json", "frontend.api.json", "catalog.api.json"],
+  "scopes": ["cargo:library@1.2.0=npm:frontend@1.0.0"],
+  "outputs": { "model": { "path": "companion.api.json" } }
+}
 ```
 
-Both sides of `--scope` require exact coordinates. With several graphs, repeat `--graph` for each one.
+Run `grain --config companion.json`. Both sides of each scope require exact coordinates. The child inherits `graphs` from the previous example. To add more graphs, list them all in the child array.
 
 ## Override a destination
 

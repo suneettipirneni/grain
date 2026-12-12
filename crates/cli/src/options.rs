@@ -11,11 +11,31 @@ pub const RUSTDOC_TOOLCHAIN: &str = "nightly-2026-08-21";
 #[command(
     name = "grain",
     version,
-    about = "Extract, link, and review portable API documentation"
+    about = "Extract, link, and review portable API documentation",
+    after_help = "With no command, Grain runs the nearest grain.json in this directory or its parents, up to the Git root.",
+    args_conflicts_with_subcommands = true
 )]
 pub struct Cli {
+    #[command(flatten)]
+    pub project: ProjectArgs,
     #[command(subcommand)]
-    pub command: Command,
+    pub command: Option<Command>,
+}
+
+#[derive(Args)]
+pub struct ProjectArgs {
+    /// Use an explicit config instead of discovery. Repeat to run several.
+    #[arg(short, long, value_name = "FILE")]
+    pub config: Vec<PathBuf>,
+    /// Select a project by directory, config path or unique short name. Repeatable.
+    #[arg(long, value_name = "PROJECT")]
+    pub filter: Vec<PathBuf>,
+    /// List selected config paths without running extractors or writing outputs.
+    #[arg(long, conflicts_with = "update")]
+    pub list: bool,
+    /// Approve changes to the configured API report baselines.
+    #[arg(long)]
+    pub update: bool,
 }
 
 #[derive(Subcommand)]
@@ -31,13 +51,8 @@ pub enum Command {
     },
     /// Validate Markdown pages, routes, includes, and local links without publishing.
     Check(SiteArgs),
-    /// Run Grain from an inheritable project configuration.
-    Run {
-        #[arg(short, long, default_value = "grain.json")]
-        config: PathBuf,
-        #[arg(long)]
-        update: bool,
-    },
+    /// Run the nearest grain.json project (the default command).
+    Run(ProjectArgs),
     /// Generate documentation for a package published on a registry.
     Registry(crate::registry::RegistryArgs),
     /// Extract the API of a Cargo library.
@@ -207,29 +222,62 @@ pub struct SiteArgs {
     pub jobs: Option<u8>,
 }
 
-#[derive(Args)]
+#[derive(Args, serde::Deserialize)]
+#[serde(deny_unknown_fields)]
 pub struct RustArgs {
     #[arg(long, default_value = "Cargo.toml")]
+    #[serde(rename = "manifest")]
     pub manifest_path: PathBuf,
     #[arg(short, long)]
     pub package: Option<String>,
     #[arg(long, default_value = RUSTDOC_TOOLCHAIN)]
-    pub toolchain: String,
+    pub toolchain: Option<String>,
     #[arg(long)]
     pub target: Option<String>,
     #[arg(long, value_delimiter = ',')]
+    #[serde(default)]
     pub features: Vec<String>,
     #[arg(long, conflicts_with = "features")]
+    #[serde(default)]
     pub all_features: bool,
     #[arg(long)]
+    #[serde(default)]
     pub no_default_features: bool,
     #[arg(long)]
+    #[serde(default)]
     pub unlocked: bool,
     /// Use an empty temporary Cargo target directory for this extraction.
     #[arg(long)]
+    #[serde(default)]
     pub fresh: bool,
     #[arg(long)]
+    #[serde(default)]
     pub offline: bool,
+}
+
+impl RustArgs {
+    pub fn into_options(self) -> Result<grain_extractor_rust::RustOptions> {
+        ensure!(
+            !self.all_features || self.features.is_empty(),
+            "configure features or all_features, not both"
+        );
+        Ok(grain_extractor_rust::RustOptions {
+            cargo: grain_resolver::CargoOptions {
+                manifest: self.manifest_path,
+                toolchain: self
+                    .toolchain
+                    .or_else(|| Some(RUSTDOC_TOOLCHAIN.to_owned())),
+                locked: !self.unlocked,
+                offline: self.offline,
+                features: self.features,
+                all_features: self.all_features,
+                no_default_features: self.no_default_features,
+                target: self.target,
+            },
+            package: self.package,
+            fresh: self.fresh,
+        })
+    }
 }
 
 #[derive(Args)]

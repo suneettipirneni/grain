@@ -53,7 +53,7 @@ The function above checks the text. It still needs something to call it. Save th
 ```
 
 ```bash
-grain run --config check-docs.json
+grain --config check-docs.json
 ```
 
 Check that `checked.json` still contains `normalize_title`. Lower the limit to `10` and run again. The error should identify the function. The last successful file can still exist. Check the process exit status before using it. Restore `90`.

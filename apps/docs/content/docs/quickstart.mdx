@@ -56,7 +56,7 @@ npm install --save-dev typescript@7.1.1-rc
 <Tabs items={["npm", "From source"]}>
 <Tab>
 
-Run `npm view @graindocs/cli version` first. If your registry cannot find a Grain package, use **From source**. Keep optional dependencies enabled for the native CLI binary.
+Run `npm view @graindocs/cli version` first. If it prints a version below **0.3.0** or your registry cannot find a Grain package, use **From source**. Keep optional dependencies enabled for the native CLI binary.
 
 ```bash
 npm install --save-dev @graindocs/cli
@@ -72,7 +72,6 @@ Use this path if a package is unavailable on npm. You need Git, pnpm 11.25.0 and
 
 ```bash
 git clone https://github.com/suneettipirneni/grain.git grain-source
-git -C grain-source checkout --detach e584ea722c4a2f1303e5d9c4a764971912df6768
 pnpm --dir grain-source install --frozen-lockfile
 cargo build --locked --manifest-path grain-source/Cargo.toml -p grain-cli
 mkdir -p packs
@@ -91,14 +90,23 @@ The [SDK guide](/sdk#install-from-source) explains how to use these archives in 
 
 The reader uses TypeScript for the React app, Hono server and tests. Its build runs `tsc --noEmit` before Vite bundles the browser code. To check an edit without bundling, run `npm --prefix examples/vite-hono run typecheck`.
 
-The help output should include `fragment` and `run`. Repeat your chosen PATH command in each new terminal from the project root. TypeScript is used when you regenerate the model.
+Check that `grain --help` lists `--list` and `--filter`. If either is missing, [check your CLI revision](/installation#verify-the-installation). Repeat your chosen PATH command in each new terminal from the project root. TypeScript is used when you regenerate the model.
 </Step>
 <Step>
 ### Split the catalog into browser requests
 
-```bash
-grain fragment examples/vite-hono/catalog.api.json -o examples/vite-hono/.grain/catalog
+The archive includes two configs. Start with `preview.json`, which reads the saved catalog so you can try the reader before installing Python. Save this file next to the root `package.json`.
+
+```json title="grain.json"
+{ "projects": ["examples/vite-hono/preview.json"] }
 ```
+
+```bash
+grain --list
+grain
+```
+
+The list should print `examples/vite-hono/preview.json`. Open that file to see how `models` selects the saved JSON and `outputs.fragments` names the directory Hono serves.
 
 Look in `examples/vite-hono/.grain/catalog` for `manifest.json`, `packages` and `chunks`. The [manifest](/concepts#manifests-and-fragments) should list `@example/catalog` and `catalog-tools`.
 </Step>
@@ -129,11 +137,18 @@ Select **Book** under **Referenced declarations**. The footer now ends in `#Book
 
 Install Python 3.9 or newer. Leave the server running and open another terminal at the project root. Repeat the PATH command for your installation. In `examples/vite-hono/input/typescript/index.d.ts`, change the comment “Find a book by its ISBN.” to “Look up a paperback by ISBN.” Keep the signature and public tag intact.
 
-```bash
-grain run --config examples/vite-hono/grain.json
+Replace the root config with the following. A directory entry selects its `grain.json`. Open `examples/vite-hono/grain.json` to see both language inputs and both outputs.
+
+```json title="grain.json"
+{ "projects": ["examples/vite-hono"] }
 ```
 
-Save this TypeScript file at the project root. Node 24 reads the generated JSON via the import attribute. You can check the package counts before replacing the files the reader uses.
+```bash
+grain --list
+grain
+```
+
+Now the list should show `examples/vite-hono/grain.json`. One run refreshes `catalog.api.json` and the fragments under `.grain/catalog` inside the reader. Save this TypeScript file at the tutorial root to check the generated packages.
 
 ```ts title="count-symbols.mts"
 import model from "./examples/vite-hono/catalog.api.json" with { type: "json" };
@@ -146,7 +161,6 @@ model.packages.forEach(printCount);
 
 ```bash
 node count-symbols.mts
-grain fragment examples/vite-hono/catalog.api.json -o examples/vite-hono/.grain/catalog
 ```
 
 For the unmodified starter, expect `@example/catalog 5` and `catalog-tools 1`. The catalog count includes a module, the interface and its property, and both overloads.
@@ -159,8 +173,17 @@ Check the generated model for “paperback by ISBN”. If it is absent, inspect 
 
 ## Try a different output
 
+Save a second config at the tutorial root. It reads the same catalog without running a compiler.
+
+```json title="reference.json"
+{
+  "models": ["examples/vite-hono/catalog.api.json"],
+  "outputs": { "markdown": { "path": ".grain/catalog" } }
+}
+```
+
 ```bash
-grain markdown examples/vite-hono/catalog.api.json -o .grain/catalog
+grain --config reference.json
 ```
 
 Open `.grain/catalog/index.md`. Follow the package link and look for the sentence you just changed. Both outputs reflect the same declaration. Restore your comment and repeat generation if you want a clean baseline.

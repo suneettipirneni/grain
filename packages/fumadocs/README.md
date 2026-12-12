@@ -12,7 +12,7 @@ pnpm --filter @graindocs/fumadocs build
 pnpm --filter @grain/example-fumadocs dev
 ```
 
-To regenerate the sample model after editing the declarations, run `cargo run -p grain-cli -- run --config examples/fumadocs/grain.json`. For your own project, extract and link the packages you want to document. The [Grain setup guide](../../README.md#getting-started) shows the commands for TypeScript, Python, and Rust.
+To regenerate the sample model after editing the declarations, run `(cd examples/fumadocs && cargo run -p grain-cli)`. For your own project, extract and link the packages you want to document. The [Grain setup guide](../../README.md#getting-started) shows the commands for TypeScript, Python, and Rust.
 
 ## Add the source to Fumadocs
 

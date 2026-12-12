@@ -49,6 +49,7 @@ fn site_api(
     graph.dependencies.dedup();
     let mut link_options = LinkOptions {
         symbol_links: config.symbol_links,
+        diagnostics: config.diagnostics,
         ..Default::default()
     };
     for scope in config.scopes {

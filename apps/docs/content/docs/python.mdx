@@ -23,10 +23,19 @@ def legacy_title(value):
 def normalize_title(title: str) -> str: ...
 ```
 
-```bash
-grain extract-python shelf_tools --name shelf-tools --version 2.0.0 -o shelf.json
-grain markdown shelf.json -o reference
+Save the project file beside the `shelf_tools` directory.
+
+```json title="grain.json"
+{
+  "input": { "language": "python", "source": "shelf_tools", "name": "shelf-tools", "version": "2.0.0" },
+  "outputs": {
+    "model": { "path": "shelf.json" },
+    "markdown": { "path": "reference" }
+  }
+}
 ```
+
+Run `grain`.
 
 Follow the package from `reference/index.md`. Look for the `str` annotation from the stub and the sentence from the implementation. Check whether `legacy_title` appears in the exported paths. The stub describes what a typed caller sees. A helper present only in the implementation may be intentionally absent.
 
@@ -79,7 +88,7 @@ Now add a docstring to the stub itself in place of the ellipsis. Regenerate and 
 
 ## Choose a distribution name
 
-The import spelling `shelf_tools` can differ from the distribution name `shelf-tools`. Pass the distribution name and actual release to the CLI. Use the resulting coordinate when [linking from another language](/linking). Leaving out `--version` uses `0.0.0`, which can hide a versioning mistake until two releases share a dataset.
+The import spelling `shelf_tools` can differ from the distribution name `shelf-tools`. Set `name` and `version` on the input. Use the resulting coordinate when [linking from another language](/linking). Both fields are required for a Python project.
 
 ## Move from a checkout to a wheel
 

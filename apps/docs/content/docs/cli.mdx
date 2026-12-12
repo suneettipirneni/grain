@@ -18,19 +18,37 @@ If your registry returns 404, use the [source build](/quickstart#install-grain).
 
 Save [the catalog](/catalog.api.json) as `catalog.api.json` in this directory.
 
-```bash
-grain markdown catalog.api.json -o reference
+Save the following project file next to it.
+
+```json title="grain.json"
+{
+  "models": ["catalog.api.json"],
+  "outputs": { "markdown": { "path": "reference" } }
+}
 ```
 
-Read that command left to right. `markdown` is the format you want. `catalog.api.json` is the input file. `-o reference` names the destination directory. Open `reference/index.md` and follow the catalog link.
+Run `grain`. Open `reference/index.md` and follow the catalog link.
 
 The remaining commands are a reference. Choose the one that matches what you want to produce.
+
+## Run projects
+
+Run `grain` or `grain run` to use the nearest [project configuration](/configuration). Both forms accept the following options.
+
+| Command | Effect |
+| --- | --- |
+| `grain --list` | Show selected configs in run order without extracting or writing files |
+| `grain --filter ui` | Run the project in the directory named `ui` |
+| `grain --filter packages/core --filter packages/ui` | Run both in project order |
+| `grain -c sdk.json -c site-data.json` | Select files in order without searching. `-c` is short for `--config` |
+| `grain --filter ui --update` | Approve the selected project’s [report baselines](/review) |
+
+Use a unique directory name for `grain.json` or the filename without `.json` for a custom config. If the short name is ambiguous, use a path printed by `grain --list`. Command-line paths start in the working directory.
 
 ## Extract and link
 
 | Command | Inputs and result |
 | --- | --- |
-| `grain run --config grain.json` | Run the [configured pipeline](/configuration) and write all outputs |
 | `grain extract --manifest-path Cargo.toml` | Extract a Rust library with default features |
 | `grain extract-typescript --manifest package.json` | Read a declaration entry point |
 | `grain extract-python src --name sdk --version 1.0` | Inspect Python files or stubs |

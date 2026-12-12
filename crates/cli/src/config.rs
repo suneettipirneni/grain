@@ -1,12 +1,17 @@
 mod doc_parsers;
 mod input;
 mod load;
+mod projects;
 mod site;
+pub(super) use projects::run;
 pub(super) use site::{site_api_cached, site_cached_watch_inputs, site_watch_inputs};
 
-use std::path::{Path, PathBuf};
+use std::{
+    collections::BTreeMap,
+    path::{Path, PathBuf},
+};
 
-use anyhow::{Context, Result, bail, ensure};
+use anyhow::{Context, Result, bail};
 use grain_core::{
     LinkOptions, MessageSettings, ReportOptions, SymbolLink, link, render_report, review_report,
 };
@@ -25,7 +30,7 @@ use crate::{
 #[derive(Deserialize)]
 #[serde(deny_unknown_fields)]
 struct Config {
-    #[allow(dead_code)]
+    projects: Option<Vec<PathBuf>>,
     site: Option<grain_site::Settings>,
     input: Option<Input>,
     #[serde(default)]
@@ -40,6 +45,10 @@ struct Config {
     scopes: Vec<String>,
     #[serde(default)]
     symbol_links: Vec<SymbolLink>,
+    #[serde(default)]
+    diagnostics: BTreeMap<String, Option<Severity>>,
+    #[serde(default)]
+    deny_warnings: bool,
     #[serde(default)]
     messages: MessageSettings,
     #[serde(default)]
@@ -128,6 +137,8 @@ struct ReportOutput {
     minimum: Release,
     #[serde(default)]
     include_forgotten: bool,
+    #[serde(default)]
+    no_diagnostics: bool,
 }
 
 #[derive(Deserialize)]
@@ -145,20 +156,8 @@ fn untrimmed() -> Release {
     Release::Internal
 }
 
-pub(super) fn run(path: &Path, update: bool) -> Result<()> {
-    let config: Config = load::read_config(path)?;
-    let inputs = match (config.input, config.inputs) {
-        (Some(input), inputs) if inputs.is_empty() => vec![input],
-        (None, inputs) if !inputs.is_empty() => inputs,
-        (None, inputs) if !config.models.is_empty() => inputs,
-        _ => bail!("configure input, a nonempty inputs array, or existing models"),
-    };
-    if let (Some(model), Some(graph)) = (&config.outputs.model, &config.outputs.graph) {
-        ensure!(
-            &model.path != graph,
-            "model and graph outputs must use different paths"
-        );
-    }
+fn run_project(path: &Path, config: Config, update: bool) -> Result<()> {
+    let inputs = config.input.into_iter().chain(config.inputs).collect();
     let Batch {
         mut model,
         mut graph,
@@ -189,6 +188,7 @@ pub(super) fn run(path: &Path, update: bool) -> Result<()> {
     graph.dependencies.dedup();
     let mut options = LinkOptions {
         symbol_links: config.symbol_links,
+        diagnostics: config.diagnostics,
         ..LinkOptions::default()
     };
     for scope in config.scopes {
@@ -234,16 +234,10 @@ pub(super) fn run(path: &Path, update: bool) -> Result<()> {
             &ReportOptions {
                 minimum_release: output.minimum,
                 include_forgotten: output.include_forgotten,
+                include_diagnostics: !output.no_diagnostics,
                 messages: config.messages.clone(),
-                ..ReportOptions::default()
             },
         );
-        if let Some(baseline) = &output.baseline {
-            anyhow::ensure!(
-                &output.path != baseline,
-                "report output and baseline must differ"
-            );
-        }
         write(Some(&output.path), report.as_bytes())?;
         if let Some(baseline) = output.baseline
             && let Err(error) = review_report(&baseline, &report, update)
@@ -265,15 +259,7 @@ pub(super) fn run(path: &Path, update: bool) -> Result<()> {
     if !report_changes.is_empty() {
         bail!("{}", report_changes.join("\n"));
     }
-    if model.packages.iter().any(|package| {
-        package
-            .diagnostics
-            .iter()
-            .any(|item| item.severity == Severity::Error)
-    }) {
-        bail!("Grain reported error diagnostics");
-    }
-    Ok(())
+    crate::check_diagnostics(&model, config.deny_warnings)
 }
 
 fn rollup_input<'a>(
