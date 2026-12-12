@@ -1,0 +1,1286 @@
+{
+  "package": "discord-api-types@0.38.62",
+  "entry": "./v10",
+  "symbol": "RESTPutAPIApplicationCommandsResult",
+  "platform": "macOS-27.2.1-arm64-arm-64bit",
+  "baseline": "a736910482f20b34d18ed2537a65f0464c9cdca9",
+  "node": "v24.22.3",
+  "method": "Alternating paired release CLIs, all entry points, local-fragments, public with referenced declarations. GRAIN_PROFILE enabled for CLI samples. Fresh npm caches and outputs. npm times rounded to 10 ms by Darwin time. Peak RSS is the maximum for a single process. Browser samples use benchmarks/registry-visits.mjs on one local production build with new npm, model and Next fetch caches for each cold visit and a new browser context for each navigation. OS and upstream caches retained. Stages overlap or nest.",
+  "binary_sha256": {
+    "before": "dee59a72dd492316357cfd7525f681b3ad91478b6de9693ef1494904e0f0e5c0",
+    "after": "afd6009012f020989a62620bc5a0de6eec3df850802468ead3616a28f0426aea"
+  },
+  "medians": {
+    "before": {
+      "ms": 2659.55,
+      "npm_ms": 570,
+      "peak_mib": 328.53,
+      "stages_ms": {
+        "ts.setup": 2.27,
+        "ts.bridge_process": 1243.25,
+        "ts.compiler_startup": 31.74,
+        "ts.program_and_diagnostics": 157.34,
+        "ts.traversal": 922.66,
+        "ts.input_discovery": 15.72,
+        "ts.serialize": 70.31,
+        "ts.decode": 60.79,
+        "ts.compile_total": 1307.25,
+        "ts.convert": 119.61,
+        "registry.acquire_extract": 2150.57,
+        "link.index": 11.95,
+        "link.exports": 37.32,
+        "link.references": 13.61,
+        "link.inheritance": 1.91,
+        "link.sort": 35.13,
+        "link.total": 108.7,
+        "registry.trim": 50.37,
+        "fragments.write": 281.26,
+        "json.write": 0.19
+      },
+      "cold_browser_ms": {
+        "usable": 2897.9,
+        "ttfb": 147.4,
+        "end": 2883.7
+      },
+      "warm_browser_ms": {
+        "usable": 234,
+        "ttfb": 8.2,
+        "end": 127.1
+      }
+    },
+    "after": {
+      "ms": 2354.37,
+      "npm_ms": 550,
+      "peak_mib": 306.69,
+      "stages_ms": {
+        "ts.setup": 2.25,
+        "ts.bridge_process": 1178.18,
+        "ts.compiler_startup": 31.8,
+        "ts.program_and_diagnostics": 158.73,
+        "ts.traversal": 874.61,
+        "ts.input_discovery": 0.64,
+        "ts.serialize": 65.32,
+        "ts.decode": 61.05,
+        "ts.compile_total": 1242.08,
+        "ts.convert": 86.14,
+        "registry.acquire_extract": 2020.28,
+        "link.index": 12.5,
+        "link.exports": 37.32,
+        "link.references": 13.62,
+        "link.inheritance": 1.91,
+        "link.sort": 35.08,
+        "link.total": 109.14,
+        "registry.trim": 50.25,
+        "fragments.chunks": 82.19,
+        "fragments.write": 142.15,
+        "json.write": 0.19
+      },
+      "cold_browser_ms": {
+        "usable": 2671.3,
+        "ttfb": 145.7,
+        "end": 2656.9
+      },
+      "warm_browser_ms": {
+        "usable": 232.8,
+        "ttfb": 8.2,
+        "end": 126.6
+      }
+    }
+  },
+  "parity": {
+    "symbols": 13623,
+    "exports": 34542,
+    "chunk_count": 881,
+    "graph_sha256": "e615ba3e6a3ec2133a9e555a9cb9c6a4e566042e45b4b553784217d501f472da",
+    "chunks_sha256": "a8d44805ad0b02d810f3671818851b3a25825b7a9573aa9488f37c30bb095e7e",
+    "metadata_without_diagnostics_sha256": "88af27c47940a94578da83b373f4ac91d949fc1a639da76fd6f0c32030a309f7",
+    "index_without_diagnostics_sha256": "af67ed3969c40f2681e8c01fc591344f9b635daf818ff895cb8fbae22da33ab9",
+    "grain_diagnostics_sha256": "693945969c0c41389f1090e09af3037c44d3ae586ec503bde051b901a8674af6",
+    "method": "SHA-256 over graph bytes, concatenated declaration chunks in metadata order, and sorted-key JSON of each decoded index without diagnostics and of Grain diagnostics. Compiler diagnostics compared separately."
+  },
+  "diagnostic_variants": {
+    "76262e5f743d88f8ba06cc7837f000f1852ce2d79cef88ed73be854114f5c691": [
+      {
+        "code": "ts2559",
+        "severity": "error",
+        "message": "Type 'APIPartialGuild' has no properties in common with type 'Pick<APIGuild, \"welcome_screen\">'.",
+        "source": {
+          "file": "payloads/v6/guild.d.ts",
+          "start": [
+            22,
+            18
+          ],
+          "end": [
+            22,
+            33
+          ]
+        }
+      },
+      {
+        "code": "ts2559",
+        "severity": "error",
+        "message": "Type 'APIPartialGuild' has no properties in common with type 'Pick<APIGuild, \"welcome_screen\">'.",
+        "source": {
+          "file": "payloads/v8/guild.d.ts",
+          "start": [
+            34,
+            18
+          ],
+          "end": [
+            34,
+            33
+          ]
+        }
+      }
+    ],
+    "61bb4af0d886759a151355a39dd9a4fabe5b5d5946967af0e739f640675183d6": [
+      {
+        "code": "ts2559",
+        "severity": "error",
+        "message": "Type 'APIPartialGuild' has no properties in common with type 'Pick<APIGuild, \"welcome_screen\">'.",
+        "source": {
+          "file": "payloads/v6/guild.d.ts",
+          "start": [
+            22,
+            18
+          ],
+          "end": [
+            22,
+            33
+          ]
+        }
+      }
+    ]
+  },
+  "cli": [
+    {
+      "round": 1,
+      "label": "before",
+      "ms": 2659.55,
+      "npm_ms": 630,
+      "peak_mib": 325.75,
+      "stages_ms": {
+        "ts.setup": 2.24,
+        "ts.bridge_process": 1243.25,
+        "ts.compiler_startup": 31.48,
+        "ts.program_and_diagnostics": 157.34,
+        "ts.traversal": 925.2,
+        "ts.input_discovery": 14.76,
+        "ts.serialize": 65.25,
+        "ts.decode": 60.7,
+        "ts.compile_total": 1307.25,
+        "ts.convert": 118.0,
+        "registry.acquire_extract": 2185.29,
+        "link.index": 11.76,
+        "link.exports": 36.85,
+        "link.references": 12.91,
+        "link.inheritance": 1.9,
+        "link.sort": 35.36,
+        "link.total": 108.35,
+        "registry.trim": 53.96,
+        "fragments.write": 281.26,
+        "json.write": 0.18
+      },
+      "native_requests": 2619,
+      "diagnostic_hash": "76262e5f743d88f8ba06cc7837f000f1852ce2d79cef88ed73be854114f5c691",
+      "meta": "packages/71aee4a1211e2027-15330070.json",
+      "index": "packages/5b23c9a971c81372-12573925.json"
+    },
+    {
+      "round": 1,
+      "label": "after",
+      "ms": 2346.2,
+      "npm_ms": 550,
+      "peak_mib": 307.39,
+      "stages_ms": {
+        "ts.setup": 2.25,
+        "ts.bridge_process": 1175.09,
+        "ts.compiler_startup": 31.46,
+        "ts.program_and_diagnostics": 153.75,
+        "ts.traversal": 874.61,
+        "ts.input_discovery": 0.66,
+        "ts.serialize": 64.7,
+        "ts.decode": 60.8,
+        "ts.compile_total": 1239.18,
+        "ts.convert": 85.99,
+        "registry.acquire_extract": 2011.17,
+        "link.index": 12.5,
+        "link.exports": 37.2,
+        "link.references": 13.27,
+        "link.inheritance": 1.91,
+        "link.sort": 35.08,
+        "link.total": 108.82,
+        "registry.trim": 50.25,
+        "fragments.chunks": 82.19,
+        "fragments.write": 142.01,
+        "json.write": 0.19
+      },
+      "native_requests": 2620,
+      "diagnostic_hash": "61bb4af0d886759a151355a39dd9a4fabe5b5d5946967af0e739f640675183d6",
+      "meta": "packages/8fc04a9823df4f83-15329849.json",
+      "index": "packages/91346b2c67363fee-12573704.json"
+    },
+    {
+      "round": 2,
+      "label": "after",
+      "ms": 2364.42,
+      "npm_ms": 550,
+      "peak_mib": 306.53,
+      "stages_ms": {
+        "ts.setup": 2.2,
+        "ts.bridge_process": 1199.22,
+        "ts.compiler_startup": 31.82,
+        "ts.program_and_diagnostics": 158.93,
+        "ts.traversal": 893.51,
+        "ts.input_discovery": 0.65,
+        "ts.serialize": 64.87,
+        "ts.decode": 61.05,
+        "ts.compile_total": 1263.61,
+        "ts.convert": 86.14,
+        "registry.acquire_extract": 2032.05,
+        "link.index": 12.45,
+        "link.exports": 37.06,
+        "link.references": 13.26,
+        "link.inheritance": 1.9,
+        "link.sort": 35.0,
+        "link.total": 108.35,
+        "registry.trim": 50.23,
+        "fragments.chunks": 82.02,
+        "fragments.write": 142.15,
+        "json.write": 0.17
+      },
+      "native_requests": 2619,
+      "diagnostic_hash": "76262e5f743d88f8ba06cc7837f000f1852ce2d79cef88ed73be854114f5c691",
+      "meta": "packages/71aee4a1211e2027-15330070.json",
+      "index": "packages/5b23c9a971c81372-12573925.json"
+    },
+    {
+      "round": 2,
+      "label": "before",
+      "ms": 3205.91,
+      "npm_ms": 660,
+      "peak_mib": 332.62,
+      "stages_ms": {
+        "ts.setup": 2.27,
+        "ts.bridge_process": 1620.73,
+        "ts.compiler_startup": 38.92,
+        "ts.program_and_diagnostics": 186.01,
+        "ts.traversal": 1225.28,
+        "ts.input_discovery": 16.54,
+        "ts.serialize": 81.94,
+        "ts.decode": 71.9,
+        "ts.compile_total": 1696.27,
+        "ts.convert": 144.81,
+        "registry.acquire_extract": 2636.67,
+        "link.index": 12.49,
+        "link.exports": 39.4,
+        "link.references": 14.08,
+        "link.inheritance": 2.01,
+        "link.sort": 37.32,
+        "link.total": 117.17,
+        "registry.trim": 60.51,
+        "fragments.write": 357.16,
+        "json.write": 0.19
+      },
+      "native_requests": 2619,
+      "diagnostic_hash": "76262e5f743d88f8ba06cc7837f000f1852ce2d79cef88ed73be854114f5c691",
+      "meta": "packages/71aee4a1211e2027-15330070.json",
+      "index": "packages/5b23c9a971c81372-12573925.json"
+    },
+    {
+      "round": 3,
+      "label": "before",
+      "ms": 2952.56,
+      "npm_ms": 660,
+      "peak_mib": 330.92,
+      "stages_ms": {
+        "ts.setup": 2.49,
+        "ts.bridge_process": 1502.2,
+        "ts.compiler_startup": 37.35,
+        "ts.program_and_diagnostics": 182.84,
+        "ts.traversal": 1134.36,
+        "ts.input_discovery": 15.72,
+        "ts.serialize": 71.25,
+        "ts.decode": 65.68,
+        "ts.compile_total": 1571.48,
+        "ts.convert": 122.07,
+        "registry.acquire_extract": 2482.86,
+        "link.index": 11.85,
+        "link.exports": 37.53,
+        "link.references": 13.49,
+        "link.inheritance": 1.91,
+        "link.sort": 34.84,
+        "link.total": 108.41,
+        "registry.trim": 50.37,
+        "fragments.write": 275.34,
+        "json.write": 0.22
+      },
+      "native_requests": 2619,
+      "diagnostic_hash": "76262e5f743d88f8ba06cc7837f000f1852ce2d79cef88ed73be854114f5c691",
+      "meta": "packages/71aee4a1211e2027-15330070.json",
+      "index": "packages/5b23c9a971c81372-12573925.json"
+    },
+    {
+      "round": 3,
+      "label": "after",
+      "ms": 2344.28,
+      "npm_ms": 540,
+      "peak_mib": 309.95,
+      "stages_ms": {
+        "ts.setup": 2.2,
+        "ts.bridge_process": 1178.18,
+        "ts.compiler_startup": 31.53,
+        "ts.program_and_diagnostics": 156.02,
+        "ts.traversal": 874.13,
+        "ts.input_discovery": 0.63,
+        "ts.serialize": 65.47,
+        "ts.decode": 60.58,
+        "ts.compile_total": 1242.08,
+        "ts.convert": 85.9,
+        "registry.acquire_extract": 1992.68,
+        "link.index": 12.92,
+        "link.exports": 38.91,
+        "link.references": 14.74,
+        "link.inheritance": 2.02,
+        "link.sort": 37.96,
+        "link.total": 116.7,
+        "registry.trim": 54.53,
+        "fragments.chunks": 87.72,
+        "fragments.write": 147.25,
+        "json.write": 0.18
+      },
+      "native_requests": 2620,
+      "diagnostic_hash": "61bb4af0d886759a151355a39dd9a4fabe5b5d5946967af0e739f640675183d6",
+      "meta": "packages/8fc04a9823df4f83-15329849.json",
+      "index": "packages/91346b2c67363fee-12573704.json"
+    },
+    {
+      "round": 4,
+      "label": "after",
+      "ms": 2342.43,
+      "npm_ms": 550,
+      "peak_mib": 306.69,
+      "stages_ms": {
+        "ts.setup": 2.2,
+        "ts.bridge_process": 1177.0,
+        "ts.compiler_startup": 31.54,
+        "ts.program_and_diagnostics": 156.03,
+        "ts.traversal": 873.81,
+        "ts.input_discovery": 0.63,
+        "ts.serialize": 65.27,
+        "ts.decode": 60.87,
+        "ts.compile_total": 1241.15,
+        "ts.convert": 85.94,
+        "registry.acquire_extract": 2011.75,
+        "link.index": 12.46,
+        "link.exports": 37.32,
+        "link.references": 13.19,
+        "link.inheritance": 1.89,
+        "link.sort": 34.98,
+        "link.total": 108.62,
+        "registry.trim": 49.74,
+        "fragments.chunks": 80.64,
+        "fragments.write": 140.51,
+        "json.write": 0.17
+      },
+      "native_requests": 2619,
+      "diagnostic_hash": "76262e5f743d88f8ba06cc7837f000f1852ce2d79cef88ed73be854114f5c691",
+      "meta": "packages/71aee4a1211e2027-15330070.json",
+      "index": "packages/5b23c9a971c81372-12573925.json"
+    },
+    {
+      "round": 4,
+      "label": "before",
+      "ms": 2597.27,
+      "npm_ms": 570,
+      "peak_mib": 325.3,
+      "stages_ms": {
+        "ts.setup": 2.34,
+        "ts.bridge_process": 1232.48,
+        "ts.compiler_startup": 31.67,
+        "ts.program_and_diagnostics": 154.35,
+        "ts.traversal": 910.25,
+        "ts.input_discovery": 14.66,
+        "ts.serialize": 70.31,
+        "ts.decode": 60.63,
+        "ts.compile_total": 1296.57,
+        "ts.convert": 119.32,
+        "registry.acquire_extract": 2114.71,
+        "link.index": 11.94,
+        "link.exports": 37.23,
+        "link.references": 13.65,
+        "link.inheritance": 1.91,
+        "link.sort": 35.13,
+        "link.total": 108.7,
+        "registry.trim": 50.06,
+        "fragments.write": 292.2,
+        "json.write": 0.19
+      },
+      "native_requests": 2620,
+      "diagnostic_hash": "61bb4af0d886759a151355a39dd9a4fabe5b5d5946967af0e739f640675183d6",
+      "meta": "packages/8fc04a9823df4f83-15329849.json",
+      "index": "packages/91346b2c67363fee-12573704.json"
+    },
+    {
+      "round": 5,
+      "label": "before",
+      "ms": 2671.39,
+      "npm_ms": 560,
+      "peak_mib": 328.53,
+      "stages_ms": {
+        "ts.setup": 2.31,
+        "ts.bridge_process": 1251.52,
+        "ts.compiler_startup": 31.79,
+        "ts.program_and_diagnostics": 159.02,
+        "ts.traversal": 922.66,
+        "ts.input_discovery": 16.27,
+        "ts.serialize": 71.22,
+        "ts.decode": 65.2,
+        "ts.compile_total": 1320.14,
+        "ts.convert": 127.75,
+        "registry.acquire_extract": 2150.57,
+        "link.index": 12.79,
+        "link.exports": 39.17,
+        "link.references": 14.2,
+        "link.inheritance": 2.06,
+        "link.sort": 38.64,
+        "link.total": 116.93,
+        "registry.trim": 55.62,
+        "fragments.write": 313.93,
+        "json.write": 0.18
+      },
+      "native_requests": 2619,
+      "diagnostic_hash": "76262e5f743d88f8ba06cc7837f000f1852ce2d79cef88ed73be854114f5c691",
+      "meta": "packages/71aee4a1211e2027-15330070.json",
+      "index": "packages/5b23c9a971c81372-12573925.json"
+    },
+    {
+      "round": 5,
+      "label": "after",
+      "ms": 2640.85,
+      "npm_ms": 670,
+      "peak_mib": 305.14,
+      "stages_ms": {
+        "ts.setup": 2.52,
+        "ts.bridge_process": 1323.89,
+        "ts.compiler_startup": 35.64,
+        "ts.program_and_diagnostics": 201.33,
+        "ts.traversal": 947.97,
+        "ts.input_discovery": 0.64,
+        "ts.serialize": 70.63,
+        "ts.decode": 64.81,
+        "ts.compile_total": 1392.51,
+        "ts.convert": 92.15,
+        "registry.acquire_extract": 2280.51,
+        "link.index": 12.96,
+        "link.exports": 40.27,
+        "link.references": 13.71,
+        "link.inheritance": 1.99,
+        "link.sort": 37.32,
+        "link.total": 116.01,
+        "registry.trim": 52.43,
+        "fragments.chunks": 89.83,
+        "fragments.write": 153.04,
+        "json.write": 0.19
+      },
+      "native_requests": 2620,
+      "diagnostic_hash": "61bb4af0d886759a151355a39dd9a4fabe5b5d5946967af0e739f640675183d6",
+      "meta": "packages/8fc04a9823df4f83-15329849.json",
+      "index": "packages/91346b2c67363fee-12573704.json"
+    },
+    {
+      "round": 6,
+      "label": "after",
+      "ms": 2356.12,
+      "npm_ms": 550,
+      "peak_mib": 306.78,
+      "stages_ms": {
+        "ts.setup": 2.79,
+        "ts.bridge_process": 1194.02,
+        "ts.compiler_startup": 32.75,
+        "ts.program_and_diagnostics": 161.69,
+        "ts.traversal": 881.68,
+        "ts.input_discovery": 0.63,
+        "ts.serialize": 65.32,
+        "ts.decode": 62.5,
+        "ts.compile_total": 1260.42,
+        "ts.convert": 86.93,
+        "registry.acquire_extract": 2020.59,
+        "link.index": 12.73,
+        "link.exports": 37.37,
+        "link.references": 13.67,
+        "link.inheritance": 1.92,
+        "link.sort": 35.06,
+        "link.total": 109.97,
+        "registry.trim": 49.94,
+        "fragments.chunks": 83.3,
+        "fragments.write": 143.09,
+        "json.write": 0.19
+      },
+      "native_requests": 2619,
+      "diagnostic_hash": "76262e5f743d88f8ba06cc7837f000f1852ce2d79cef88ed73be854114f5c691",
+      "meta": "packages/71aee4a1211e2027-15330070.json",
+      "index": "packages/5b23c9a971c81372-12573925.json"
+    },
+    {
+      "round": 6,
+      "label": "before",
+      "ms": 2565.82,
+      "npm_ms": 550,
+      "peak_mib": 331.69,
+      "stages_ms": {
+        "ts.setup": 2.23,
+        "ts.bridge_process": 1237.98,
+        "ts.compiler_startup": 31.74,
+        "ts.program_and_diagnostics": 153.15,
+        "ts.traversal": 911.53,
+        "ts.input_discovery": 23.25,
+        "ts.serialize": 63.0,
+        "ts.decode": 60.79,
+        "ts.compile_total": 1302.08,
+        "ts.convert": 118.79,
+        "registry.acquire_extract": 2097.23,
+        "link.index": 11.95,
+        "link.exports": 37.07,
+        "link.references": 13.52,
+        "link.inheritance": 1.9,
+        "link.sort": 35.02,
+        "link.total": 108.27,
+        "registry.trim": 49.9,
+        "fragments.write": 278.25,
+        "json.write": 0.19
+      },
+      "native_requests": 2620,
+      "diagnostic_hash": "61bb4af0d886759a151355a39dd9a4fabe5b5d5946967af0e739f640675183d6",
+      "meta": "packages/8fc04a9823df4f83-15329849.json",
+      "index": "packages/91346b2c67363fee-12573704.json"
+    },
+    {
+      "round": 7,
+      "label": "before",
+      "ms": 2590.58,
+      "npm_ms": 550,
+      "peak_mib": 326.22,
+      "stages_ms": {
+        "ts.setup": 2.2,
+        "ts.bridge_process": 1241.58,
+        "ts.compiler_startup": 31.33,
+        "ts.program_and_diagnostics": 156.57,
+        "ts.traversal": 921.02,
+        "ts.input_discovery": 14.79,
+        "ts.serialize": 67.14,
+        "ts.decode": 60.34,
+        "ts.compile_total": 1305.25,
+        "ts.convert": 119.61,
+        "registry.acquire_extract": 2123.92,
+        "link.index": 12.31,
+        "link.exports": 37.32,
+        "link.references": 13.61,
+        "link.inheritance": 1.92,
+        "link.sort": 35.03,
+        "link.total": 109.02,
+        "registry.trim": 50.36,
+        "fragments.write": 275.47,
+        "json.write": 0.17
+      },
+      "native_requests": 2619,
+      "diagnostic_hash": "76262e5f743d88f8ba06cc7837f000f1852ce2d79cef88ed73be854114f5c691",
+      "meta": "packages/71aee4a1211e2027-15330070.json",
+      "index": "packages/5b23c9a971c81372-12573925.json"
+    },
+    {
+      "round": 7,
+      "label": "after",
+      "ms": 2354.37,
+      "npm_ms": 560,
+      "peak_mib": 305.78,
+      "stages_ms": {
+        "ts.setup": 2.26,
+        "ts.bridge_process": 1174.52,
+        "ts.compiler_startup": 31.8,
+        "ts.program_and_diagnostics": 158.73,
+        "ts.traversal": 865.1,
+        "ts.input_discovery": 0.73,
+        "ts.serialize": 66.55,
+        "ts.decode": 64.14,
+        "ts.compile_total": 1241.95,
+        "ts.convert": 89.09,
+        "registry.acquire_extract": 2020.28,
+        "link.index": 12.25,
+        "link.exports": 37.26,
+        "link.references": 13.62,
+        "link.inheritance": 1.89,
+        "link.sort": 35.11,
+        "link.total": 109.14,
+        "registry.trim": 52.85,
+        "fragments.chunks": 80.6,
+        "fragments.write": 140.07,
+        "json.write": 0.19
+      },
+      "native_requests": 2619,
+      "diagnostic_hash": "76262e5f743d88f8ba06cc7837f000f1852ce2d79cef88ed73be854114f5c691",
+      "meta": "packages/71aee4a1211e2027-15330070.json",
+      "index": "packages/5b23c9a971c81372-12573925.json"
+    }
+  ],
+  "browser": [
+    {
+      "round": 1,
+      "label": "before",
+      "state": "cold",
+      "generations": 1,
+      "usable": 3101.3,
+      "ttfb": 159.2,
+      "end": 2954.7
+    },
+    {
+      "round": 1,
+      "label": "before",
+      "state": "warm",
+      "generations": 1,
+      "usable": 233.7,
+      "ttfb": 8.2,
+      "end": 129.4
+    },
+    {
+      "round": 1,
+      "label": "after",
+      "state": "cold",
+      "generations": 1,
+      "usable": 2718.1,
+      "ttfb": 146.6,
+      "end": 2704.1
+    },
+    {
+      "round": 1,
+      "label": "after",
+      "state": "warm",
+      "generations": 1,
+      "usable": 442.8,
+      "ttfb": 8.4,
+      "end": 146.3
+    },
+    {
+      "round": 2,
+      "label": "after",
+      "state": "cold",
+      "generations": 1,
+      "usable": 2654.6,
+      "ttfb": 145.2,
+      "end": 2640.3
+    },
+    {
+      "round": 2,
+      "label": "after",
+      "state": "warm",
+      "generations": 1,
+      "usable": 230.6,
+      "ttfb": 8.1,
+      "end": 126.6
+    },
+    {
+      "round": 2,
+      "label": "before",
+      "state": "cold",
+      "generations": 1,
+      "usable": 2868.8,
+      "ttfb": 144.5,
+      "end": 2854.5
+    },
+    {
+      "round": 2,
+      "label": "before",
+      "state": "warm",
+      "generations": 1,
+      "usable": 225.5,
+      "ttfb": 8.2,
+      "end": 121.2
+    },
+    {
+      "round": 3,
+      "label": "before",
+      "state": "cold",
+      "generations": 1,
+      "usable": 2886.3,
+      "ttfb": 142.3,
+      "end": 2872.1
+    },
+    {
+      "round": 3,
+      "label": "before",
+      "state": "warm",
+      "generations": 1,
+      "usable": 346.8,
+      "ttfb": 9.2,
+      "end": 147.3
+    },
+    {
+      "round": 3,
+      "label": "after",
+      "state": "cold",
+      "generations": 1,
+      "usable": 2658.2,
+      "ttfb": 142.5,
+      "end": 2643.3
+    },
+    {
+      "round": 3,
+      "label": "after",
+      "state": "warm",
+      "generations": 1,
+      "usable": 232.9,
+      "ttfb": 8.2,
+      "end": 128.2
+    },
+    {
+      "round": 4,
+      "label": "after",
+      "state": "cold",
+      "generations": 1,
+      "usable": 2671.3,
+      "ttfb": 145.7,
+      "end": 2656.9
+    },
+    {
+      "round": 4,
+      "label": "after",
+      "state": "warm",
+      "generations": 1,
+      "usable": 228.7,
+      "ttfb": 8.4,
+      "end": 121.8
+    },
+    {
+      "round": 4,
+      "label": "before",
+      "state": "cold",
+      "generations": 1,
+      "usable": 2897.9,
+      "ttfb": 153.4,
+      "end": 2883.7
+    },
+    {
+      "round": 4,
+      "label": "before",
+      "state": "warm",
+      "generations": 1,
+      "usable": 234,
+      "ttfb": 8.2,
+      "end": 127.1
+    },
+    {
+      "round": 5,
+      "label": "before",
+      "state": "cold",
+      "generations": 1,
+      "usable": 2924.5,
+      "ttfb": 144.5,
+      "end": 2909.6
+    },
+    {
+      "round": 5,
+      "label": "before",
+      "state": "warm",
+      "generations": 1,
+      "usable": 246.6,
+      "ttfb": 8.5,
+      "end": 134
+    },
+    {
+      "round": 5,
+      "label": "after",
+      "state": "cold",
+      "generations": 1,
+      "usable": 2658,
+      "ttfb": 106.2,
+      "end": 2643.2
+    },
+    {
+      "round": 5,
+      "label": "after",
+      "state": "warm",
+      "generations": 1,
+      "usable": 230.7,
+      "ttfb": 8.2,
+      "end": 125.3
+    },
+    {
+      "round": 6,
+      "label": "after",
+      "state": "cold",
+      "generations": 1,
+      "usable": 2682.4,
+      "ttfb": 146,
+      "end": 2667.7
+    },
+    {
+      "round": 6,
+      "label": "after",
+      "state": "warm",
+      "generations": 1,
+      "usable": 232.8,
+      "ttfb": 8.2,
+      "end": 126.1
+    },
+    {
+      "round": 6,
+      "label": "before",
+      "state": "cold",
+      "generations": 1,
+      "usable": 2889.4,
+      "ttfb": 147.4,
+      "end": 2875
+    },
+    {
+      "round": 6,
+      "label": "before",
+      "state": "warm",
+      "generations": 1,
+      "usable": 236.1,
+      "ttfb": 8,
+      "end": 125.3
+    },
+    {
+      "round": 7,
+      "label": "before",
+      "state": "cold",
+      "generations": 1,
+      "usable": 2945.7,
+      "ttfb": 163.2,
+      "end": 2930.9
+    },
+    {
+      "round": 7,
+      "label": "before",
+      "state": "warm",
+      "generations": 1,
+      "usable": 231.9,
+      "ttfb": 8.1,
+      "end": 124.1
+    },
+    {
+      "round": 7,
+      "label": "after",
+      "state": "cold",
+      "generations": 1,
+      "usable": 2882.3,
+      "ttfb": 145.8,
+      "end": 2866.7
+    },
+    {
+      "round": 7,
+      "label": "after",
+      "state": "warm",
+      "generations": 1,
+      "usable": 442.8,
+      "ttfb": 8.5,
+      "end": 147.3
+    }
+  ],
+  "site": {
+    "method": "Separate seven alternating end-to-end pairs with corresponding production builds and CLIs. BENCH_PREVIEW=1 checks the signature on four sequential preview requests after each warm navigation. Repeat median uses the last three requests in each pair (21 samples per build). New browser contexts and no preview HTTP cache. Local Node process, no CDN. These timings varied more than the fixed-site run, including cold visits above five seconds on both sides. All samples are included.",
+    "medians": {
+      "before": {
+        "cold": {
+          "usable": 3685.5,
+          "ttfb": 148.9,
+          "end": 3669
+        },
+        "warm": {
+          "usable": 443.2,
+          "ttfb": 9.4,
+          "end": 160.8
+        },
+        "first_preview_ms": 162.69,
+        "repeat_preview_ms": 90.53
+      },
+      "after": {
+        "cold": {
+          "usable": 3262.1,
+          "ttfb": 201,
+          "end": 3246.3
+        },
+        "warm": {
+          "usable": 151.1,
+          "ttfb": 9.5,
+          "end": 47.9
+        },
+        "first_preview_ms": 49.79,
+        "repeat_preview_ms": 3.14
+      }
+    },
+    "samples": [
+      {
+        "round": 1,
+        "label": "before",
+        "state": "cold",
+        "generations": 1,
+        "usable": 6330.3,
+        "ttfb": 139.6,
+        "end": 6284
+      },
+      {
+        "round": 1,
+        "label": "before",
+        "state": "warm",
+        "generations": 1,
+        "usable": 354.3,
+        "ttfb": 18.3,
+        "end": 278.9,
+        "previewMs": [
+          284.57,
+          284.27,
+          131.98,
+          149.8
+        ]
+      },
+      {
+        "round": 1,
+        "label": "after",
+        "state": "cold",
+        "generations": 1,
+        "usable": 5700.9,
+        "ttfb": 201,
+        "end": 5684.8
+      },
+      {
+        "round": 1,
+        "label": "after",
+        "state": "warm",
+        "generations": 1,
+        "usable": 381.7,
+        "ttfb": 20.8,
+        "end": 101.2,
+        "previewMs": [
+          66.99,
+          9.86,
+          5.85,
+          7.86
+        ]
+      },
+      {
+        "round": 2,
+        "label": "after",
+        "state": "cold",
+        "generations": 1,
+        "usable": 3625,
+        "ttfb": 333.8,
+        "end": 3610.8
+      },
+      {
+        "round": 2,
+        "label": "after",
+        "state": "warm",
+        "generations": 1,
+        "usable": 79.1,
+        "ttfb": 10,
+        "end": 45.4,
+        "previewMs": [
+          48.87,
+          5.61,
+          2.98,
+          2.42
+        ]
+      },
+      {
+        "round": 2,
+        "label": "before",
+        "state": "cold",
+        "generations": 1,
+        "usable": 3464.8,
+        "ttfb": 155.7,
+        "end": 3447.9
+      },
+      {
+        "round": 2,
+        "label": "before",
+        "state": "warm",
+        "generations": 1,
+        "usable": 457.6,
+        "ttfb": 9.4,
+        "end": 145.2,
+        "previewMs": [
+          175.75,
+          215.94,
+          94.31,
+          75.56
+        ]
+      },
+      {
+        "round": 3,
+        "label": "before",
+        "state": "cold",
+        "generations": 1,
+        "usable": 3403.8,
+        "ttfb": 202.4,
+        "end": 3388.7
+      },
+      {
+        "round": 3,
+        "label": "before",
+        "state": "warm",
+        "generations": 1,
+        "usable": 235.4,
+        "ttfb": 8.4,
+        "end": 125.9,
+        "previewMs": [
+          130.62,
+          84.32,
+          76.56,
+          75.86
+        ]
+      },
+      {
+        "round": 3,
+        "label": "after",
+        "state": "cold",
+        "generations": 1,
+        "usable": 2739.5,
+        "ttfb": 150.2,
+        "end": 2723.6
+      },
+      {
+        "round": 3,
+        "label": "after",
+        "state": "warm",
+        "generations": 1,
+        "usable": 151.1,
+        "ttfb": 9.2,
+        "end": 47.9,
+        "previewMs": [
+          49.79,
+          3.43,
+          2.31,
+          2.11
+        ]
+      },
+      {
+        "round": 4,
+        "label": "after",
+        "state": "cold",
+        "generations": 1,
+        "usable": 3262.1,
+        "ttfb": 196.4,
+        "end": 3246.3
+      },
+      {
+        "round": 4,
+        "label": "after",
+        "state": "warm",
+        "generations": 1,
+        "usable": 165.4,
+        "ttfb": 9.5,
+        "end": 59.3,
+        "previewMs": [
+          54.88,
+          4.19,
+          3.31,
+          2.63
+        ]
+      },
+      {
+        "round": 4,
+        "label": "before",
+        "state": "cold",
+        "generations": 1,
+        "usable": 3685.5,
+        "ttfb": 145.2,
+        "end": 3669
+      },
+      {
+        "round": 4,
+        "label": "before",
+        "state": "warm",
+        "generations": 1,
+        "usable": 443.4,
+        "ttfb": 9.4,
+        "end": 160.8,
+        "previewMs": [
+          162.69,
+          95.8,
+          86.39,
+          85.15
+        ]
+      },
+      {
+        "round": 5,
+        "label": "before",
+        "state": "cold",
+        "generations": 1,
+        "usable": 3519.8,
+        "ttfb": 121,
+        "end": 3504.4
+      },
+      {
+        "round": 5,
+        "label": "before",
+        "state": "warm",
+        "generations": 1,
+        "usable": 443.2,
+        "ttfb": 9.2,
+        "end": 151.2,
+        "previewMs": [
+          153.83,
+          95.8,
+          88.99,
+          87.24
+        ]
+      },
+      {
+        "round": 5,
+        "label": "after",
+        "state": "cold",
+        "generations": 1,
+        "usable": 3290.2,
+        "ttfb": 201.6,
+        "end": 3274.9
+      },
+      {
+        "round": 5,
+        "label": "after",
+        "state": "warm",
+        "generations": 1,
+        "usable": 164.5,
+        "ttfb": 10,
+        "end": 49.7,
+        "previewMs": [
+          58.7,
+          4.39,
+          3.14,
+          2.81
+        ]
+      },
+      {
+        "round": 6,
+        "label": "after",
+        "state": "cold",
+        "generations": 1,
+        "usable": 2933.6,
+        "ttfb": 144.7,
+        "end": 2917.7
+      },
+      {
+        "round": 6,
+        "label": "after",
+        "state": "warm",
+        "generations": 1,
+        "usable": 76.3,
+        "ttfb": 9.2,
+        "end": 46.2,
+        "previewMs": [
+          47.55,
+          3.41,
+          2.45,
+          2.35
+        ]
+      },
+      {
+        "round": 6,
+        "label": "before",
+        "state": "cold",
+        "generations": 1,
+        "usable": 4323.7,
+        "ttfb": 148.9,
+        "end": 4307
+      },
+      {
+        "round": 6,
+        "label": "before",
+        "state": "warm",
+        "generations": 1,
+        "usable": 341.5,
+        "ttfb": 12.4,
+        "end": 233.9,
+        "previewMs": [
+          167.37,
+          129.23,
+          100.98,
+          81.82
+        ]
+      },
+      {
+        "round": 7,
+        "label": "before",
+        "state": "cold",
+        "generations": 1,
+        "usable": 4149.2,
+        "ttfb": 233,
+        "end": 4133.7
+      },
+      {
+        "round": 7,
+        "label": "before",
+        "state": "warm",
+        "generations": 1,
+        "usable": 511.4,
+        "ttfb": 12.4,
+        "end": 197.3,
+        "previewMs": [
+          137.77,
+          83.1,
+          90.53,
+          94.04
+        ]
+      },
+      {
+        "round": 7,
+        "label": "after",
+        "state": "cold",
+        "generations": 1,
+        "usable": 2828.8,
+        "ttfb": 243.8,
+        "end": 2814.6
+      },
+      {
+        "round": 7,
+        "label": "after",
+        "state": "warm",
+        "generations": 1,
+        "usable": 70.6,
+        "ttfb": 8,
+        "end": 39.3,
+        "previewMs": [
+          42.01,
+          3.49,
+          2.23,
+          1.96
+        ]
+      }
+    ]
+  },
+  "crawler_heap": {
+    "method": "Separate Node processes with --expose-gc, one existing 0.38.62 model with a 12,573,925 byte compact index. Open the package, enumerate entry points, resolve the v10 declaration, read root children, aliases and the declaration chunk. Release request references and force GC before each heapUsed sample. First value is before any reads. Later values follow each of three visits. This measures retained heap in the isolated crawler, excluding Next.js.",
+    "no_retention_mib": [
+      8.39,
+      8.56,
+      8.58,
+      8.63
+    ],
+    "retained_mib": [
+      8.39,
+      39.53,
+      39.56,
+      39.57
+    ]
+  },
+  "extraction_controls": [
+    {
+      "input": "discord.js@14.16.3",
+      "symbols": 4750,
+      "bytes": 43760590,
+      "before_and_after_sha256": "8f6cbc7dd7ebf82aab5af4bea4cb68754af257c32b94539bc9c07bde32decb57"
+    },
+    {
+      "input": "discord-api-types@0.38.54 ./v10",
+      "symbols": 5239,
+      "bytes": 22833398,
+      "before_and_after_sha256": "2cd96c8af06d106d79c4b886bf6a1403545924b05a73cc42e0c6d6f2e83255fd"
+    },
+    {
+      "input": "typescript@5.9.3",
+      "symbols": 6925,
+      "bytes": 52925637,
+      "before_and_after_sha256": "378d2363851e4b939438fe7311d459071b3d2242f87c04af42a44e13d0340727"
+    }
+  ]
+}

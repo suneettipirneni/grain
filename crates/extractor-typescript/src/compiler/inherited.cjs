@@ -2,12 +2,10 @@ const { parameterDefault, visibility } = require("./declarations.cjs");
 const { resolveNode, signatureDeclaration, stableMemberName, symbolDeclarations } = require("./bindings.cjs");
 const { typeExcerpt, typeFormat } = require("./semantic-types.cjs");
 
-function inheritedMembers(ts, checker, node, referenceTo, expression) {
-  if (!ts.isClassDeclaration(node) && !ts.isInterfaceDeclaration(node)) return [];
-  if (!node.heritageClauses?.some(clause => clause.token === ts.SyntaxKind.ExtendsKeyword)) return [];
+function inheritedProperties(ts, checker, node) {
   const type = checker.getTypeAtLocation(node);
   const owner = node.name && checker.getSymbolAtLocation(node.name);
-  const members = checker.getPropertiesOfType(type).flatMap(member => {
+  return checker.getPropertiesOfType(type).flatMap(member => {
     const declarations = symbolDeclarations(member);
     if (declarations.some(declaration => declaration.parent === node
       || owner && declaration.parent.name && checker.getSymbolAtLocation(declaration.parent.name) === owner)) return [];
@@ -15,6 +13,14 @@ function inheritedMembers(ts, checker, node, referenceTo, expression) {
     if (!visible.length) return [];
     return [{ member, visible }];
   });
+}
+
+function inheritedMembers(ts, checker, node, referenceTo, expression) {
+  if (!ts.isClassDeclaration(node) && !ts.isInterfaceDeclaration(node)) return [];
+  if (!node.heritageClauses?.some(clause => clause.token === ts.SyntaxKind.ExtendsKeyword)) return [];
+  const members = checker.inheritedProperties
+    ? checker.inheritedProperties(node, owner => inheritedProperties(ts, checker, owner), typeFormat(ts))
+    : inheritedProperties(ts, checker, node);
   checker.prepareTypes?.(members.map(({ member }) => member), node);
   const result = [];
   // Bound temporary query plans and consume each window before preparing the

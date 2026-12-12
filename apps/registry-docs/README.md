@@ -2,7 +2,7 @@
 
 The explorer is a React and TypeScript app using Next.js. Choose npm, Cargo, or pip to search packages and open API docs. Try `react@latest`, `serde@1.0.230`, or `httpx==0.29.0`. Grain resolves the release, redirects to a versioned URL, and generates documentation on demand. When a package has no usable API artifact, its registry metadata can still be displayed.
 
-Use Node 24, pnpm, Cargo and the Grain CLI. The server needs npm for JavaScript packages, curl for Rust and Python downloads, and Python 3.9+ to parse Python declarations. Use Python 3.13 or newer for modern generic syntax and type parameter defaults. Run these commands from the workspace root.
+Use Node 24, pnpm, Cargo and the Grain CLI. The server needs npm for JavaScript packages, curl for eligible public npm archives and Rust and Python downloads, and Python 3.9+ to parse Python declarations. Use Python 3.13 or newer for modern generic syntax and type parameter defaults. Run these commands from the workspace root.
 
 ```sh
 cargo build --locked -p grain-cli
@@ -25,11 +25,30 @@ The Node server calls [Grain's registry adapters](../../docs/registries.md) and 
 
 A cold request can take several seconds. Concurrent requests for the same release share generation. The cache and concurrency limit are local to a single host, which needs network access and writable storage.
 
+Build the CLI and the site from the same revision. The site uses `--format registry-cache`, which writes one compact package index and shares repeated entry points. A separate cache key keeps older hosts from reading the new format. Offline mode can still read models in the previous layout.
+
+For nearby page and preview requests, a Node process keeps the most recent parsed package and navigation index. Each request checks the on-disk manifest and reads the dependency graph again. Switching packages, replacing or removing the manifest, or leaving the crawler idle for 60 seconds drops the cached snapshot. The server also drops it if the manifest, index and loaded declaration chunks exceed 16 MiB of encoded data. Parsed objects can take more heap space. Separate server processes each maintain their own cache.
+
+The registry uses [Grain’s React streaming helpers](../../packages/react/README.md#stream-a-custom-declaration-page) to prepare TypeScript syntax highlighting during cold declaration generation. The loading skeleton fades into the reference once per reveal. Reduced motion disables the fade.
+
+On a cold npm visit the generator waits up to 200 ms for the page’s version metadata. If the package appears to ship its own types and has no runtime dependencies, the server passes that metadata to Grain’s [verified public archive path](../../docs/registries.md#npm). Other packages still use npm installation. Rebuild the CLI alongside the server to support `--public-tarball`.
+
 Set `GRAIN_BIN`, `GRAIN_TYPESCRIPT`, `GRAIN_PYTHON`, or `GRAIN_CACHE_DIR` to override paths. `GRAIN_REGISTRY_OFFLINE=1` uses npm's local cache for exact-version extraction and skips optional release metadata. Cargo and PyPI require a previously generated model for offline access. Live search and version resolution require network access.
 
 Set `GRAIN_OUTPUT_DIR` to the absolute path of a generated output directory to serve it at `/api/artifacts`. Point `createGrainClient` at that base URL to browse the output from another app. See the [hosting guide](../../docs/hosting.md) for adapters and client examples.
 
 Run `pnpm typecheck`, `pnpm test`, and `pnpm build` in this directory to validate the app.
+
+## Optional native crawler
+
+The default crawler runs in JavaScript. To try the Rust index in the Node server, build a matching Node-API addon on the host and set its absolute path before starting Next. From the workspace root run
+
+```sh
+export GRAIN_CRAWLER_NATIVE="$(node packages/crawler/scripts/build-native.mjs)"
+pnpm --filter @grain/registry-docs dev --hostname 127.0.0.1 --port 3100
+```
+
+The path must point to a trusted local binary built for the server OS and architecture. An invalid configured path fails when a package is opened. Unset the variable and restart to return to JavaScript. Both implementations use the same disk cache. The addon is useful for opening a large existing model in a fresh server process. Fresh downloads and TypeScript extraction still dominate the first visit to an uncached release. See the [paired measurements](../../benchmarks/README.md#in-process-rust-crawler).
 
 ## Vercel
 

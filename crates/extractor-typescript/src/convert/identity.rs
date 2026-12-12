@@ -1,4 +1,4 @@
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, HashMap};
 
 use grain_model::{PackageId, SymbolId};
 
@@ -12,7 +12,7 @@ pub(crate) struct Identity {
 }
 
 pub(super) fn identities(package: &PackageId, nodes: &[Node]) -> Vec<Identity> {
-    let mut scoped = BTreeMap::<(Vec<String>, &str), BTreeMap<usize, Vec<usize>>>::new();
+    let mut scoped = HashMap::<(Vec<String>, &str), Vec<usize>>::with_capacity(nodes.len());
     for (index, node) in nodes.iter().enumerate() {
         let mut path = vec![node.name.clone()];
         let mut parent = node.parent;
@@ -22,15 +22,28 @@ pub(super) fn identities(package: &PackageId, nodes: &[Node]) -> Vec<Identity> {
             parent = node.parent;
         }
         path.reverse();
-        scoped
-            .entry((path, &node.kind))
-            .or_default()
-            .entry(node.binding.unwrap_or(index))
-            .or_default()
-            .push(index);
+        scoped.entry((path, &node.kind)).or_default().push(index);
     }
-    let mut result = Vec::with_capacity(nodes.len());
-    for ((path, kind), bindings) in scoped {
+    // Most paths are unique. Only collisions need binding order to distinguish
+    // overloads from variants. Fill by source index to preserve compiler order.
+    let mut result: Vec<Option<Identity>> = (0..nodes.len()).map(|_| None).collect();
+    for ((path, kind), indices) in scoped {
+        if let [index] = indices.as_slice() {
+            result[*index] = Some(Identity {
+                id: package.symbol_id(&path, kind, None),
+                path,
+                overload: None,
+                variant: None,
+            });
+            continue;
+        }
+        let mut bindings = BTreeMap::<usize, Vec<usize>>::new();
+        for index in indices {
+            bindings
+                .entry(nodes[index].binding.unwrap_or(index))
+                .or_default()
+                .push(index);
+        }
         let mut variants = BTreeMap::new();
         for (view, files) in bindings.into_values().enumerate() {
             let origin = &nodes[files[0]].source;
@@ -56,20 +69,16 @@ pub(super) fn identities(package: &PackageId, nodes: &[Node]) -> Vec<Identity> {
                     (None, Some(position)) => Some(position.to_string()),
                     (origin, None) => origin.clone(),
                 };
-                result.push((
-                    index,
-                    Identity {
-                        id: package.symbol_id(&path, kind, discriminator.as_deref()),
-                        overload,
-                        variant: variant.clone(),
-                        path: path.clone(),
-                    },
-                ));
+                result[index] = Some(Identity {
+                    id: package.symbol_id(&path, kind, discriminator.as_deref()),
+                    overload,
+                    variant: variant.clone(),
+                    path: path.clone(),
+                });
             }
         }
     }
-    result.sort_by_key(|(index, _)| *index);
-    result.into_iter().map(|(_, identity)| identity).collect()
+    result.into_iter().map(Option::unwrap).collect()
 }
 
 #[cfg(test)]

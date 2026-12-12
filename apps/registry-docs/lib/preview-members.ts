@@ -38,7 +38,7 @@ export async function previewMembers(
     const path = view.exportsOf(owner.id, { entryPoint })[0]?.export.path;
     const items = path
       ? view.children(path, { entryPoint }).map((item) => item.symbol)
-      : view.meta.symbols.filter((item) => item.parent === owner.id);
+      : view.membersOf(owner.id);
     for (const item of items) {
       if (item && !item.hidden && item.visibility === "public" && !excluded.has(item.kind))
         entries.set(item.id, item);

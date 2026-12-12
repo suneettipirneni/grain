@@ -15,6 +15,7 @@
     "@fontsource-variable/jetbrains-mono": "^5.3.1",
     "@graindocs/crawler": "workspace:*",
     "@graindocs/model": "workspace:*",
+    "@graindocs/react": "workspace:*",
     "@graindocs/server": "workspace:^",
     "@grain/ui": "workspace:*",
     "@shikijs/langs": "^4.6.0",

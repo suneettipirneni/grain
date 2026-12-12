@@ -340,6 +340,119 @@ mod tests {
     }
 
     #[test]
+    fn declaration_shortcuts_preserve_binding_groups_and_wildcard_order() {
+        let dir = tempfile::tempdir().unwrap();
+        let root = dir.path();
+        let options = options(root);
+        fs::write(
+            &options.manifest,
+            r#"{"name":"bindings","version":"1.0.0","types":"index.d.ts"}"#,
+        )
+        .unwrap();
+        fs::write(
+            root.join("index.d.ts"),
+            r#"
+            export * from "./values";
+            export type * from "./barrel";
+            "#,
+        )
+        .unwrap();
+        fs::write(
+            root.join("barrel.d.ts"),
+            r#"
+            export * from "./values";
+            export declare class HiddenValue {}
+            "#,
+        )
+        .unwrap();
+        fs::write(
+            root.join("values.d.ts"),
+            r#"
+            export declare class Value {}
+            export interface Simple<T> { value: T; other: Value; }
+            export interface Merged { value: string; }
+            export interface Merged { value: string; }
+            export interface Mixed { read(): string; read(id: number): string; "key": Value; }
+            "#,
+        )
+        .unwrap();
+        let package = TypeScriptExtractor.extract(&options).unwrap().package;
+        let type_only = |name: &str| {
+            package
+                .exports
+                .iter()
+                .find(|e| e.path == [name])
+                .unwrap()
+                .type_only
+        };
+        assert!(!type_only("Value"));
+        assert!(type_only("HiddenValue"));
+        let overloads = |owner: &str, name: &str| {
+            package
+                .symbols
+                .iter()
+                .filter(|s| s.path == [owner, name])
+                .map(|s| s.overload)
+                .collect::<Vec<_>>()
+        };
+        assert_eq!(overloads("Simple", "value"), [None]);
+        assert_eq!(overloads("Merged", "value"), [Some(1), Some(2)]);
+        assert_eq!(overloads("Mixed", "read"), [Some(1), Some(2)]);
+    }
+
+    #[test]
+    fn inherited_property_batches_keep_their_owner_and_export_path() {
+        let dir = tempfile::tempdir().unwrap();
+        let root = dir.path();
+        let options = options(root);
+        fs::write(
+            &options.manifest,
+            r#"{"name":"property-batches","version":"1.0.0","types":"index.d.ts"}"#,
+        )
+        .unwrap();
+        fs::write(
+            root.join("index.d.ts"),
+            r#"
+            export interface Box<T> { value: T; other: T; }
+            export interface Numbers extends Box<number> {}
+            export interface Words extends Box<string> {}
+            export declare class Row<T> { public field: T; private secret: T; }
+            export type { Row as Alias };
+        "#,
+        )
+        .unwrap();
+        let package = TypeScriptExtractor.extract(&options).unwrap().package;
+        for (name, expected) in [("Numbers", "number"), ("Words", "string")] {
+            let symbol = package.symbols.iter().find(|s| s.name == name).unwrap();
+            assert_eq!(symbol.inherited_members.len(), 2);
+            for member in &symbol.inherited_members {
+                assert_eq!(
+                    member.signature.as_ref().unwrap().result.as_deref(),
+                    Some(expected)
+                );
+            }
+        }
+        let alias = package
+            .exports
+            .iter()
+            .find(|e| e.path == ["Alias", "field"])
+            .unwrap();
+        let field = package
+            .exports
+            .iter()
+            .find(|e| e.path == ["Row", "field"])
+            .unwrap();
+        assert!(alias.type_only && !field.type_only);
+        assert_eq!(alias.target.target, field.target.target);
+        assert!(
+            !package
+                .exports
+                .iter()
+                .any(|e| matches!(e.path.last().map(String::as_str), Some("secret" | "T")))
+        );
+    }
+
+    #[test]
     fn one_shot_bridge_accepts_large_entry_point_lists() {
         let dir = tempfile::tempdir().unwrap();
         let root = dir.path();

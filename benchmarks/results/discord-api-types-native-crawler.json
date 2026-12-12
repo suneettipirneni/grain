@@ -1,0 +1,1831 @@
+{
+  "package": "discord-api-types@0.38.62",
+  "entry": "./v10",
+  "symbol": "RESTPutAPIApplicationCommandsResult",
+  "node": "v24.22.3",
+  "platform": "macOS-27.2.1-arm64-arm-64bit",
+  "cli_sha256": "29ed91d4316354353fff376cdeef15350aa70c89c90213c343bf106d1283aee9",
+  "addon_sha256": "cc2068b32a0423fe64c7c457f9ebc5321d50145703473efad2e0af05f86a8779",
+  "artifact_sha256": "2cbc90ef800fbc2fa6d978170afe7eba44c36fe124bc8f515a61bf3667bc334f",
+  "method": "Same release CLI and Next production build in both arms. Before uses JS. After uses @grain/crawler/native. Each browser pair uses new server processes and separate cache directories. Prebuilt uses identical models on disk with metadata networking disabled. Cold uses public npm downloads, fresh npm and Next caches and exactly one generation per server. Warm uses the same server and a new browser context. Timings in milliseconds. Preview timings follow the warm page. OS and upstream caches retained.",
+  "parity": {
+    "entries": 31,
+    "visible": 34542,
+    "symbols": 13623,
+    "exports": 34542,
+    "diagnostics": 4990,
+    "method": "Complete decoded package metadata including diagnostics, ordered walk and root children for every entry point, sampled lookup, alias and member queries, and the requested declaration matched the JS crawler."
+  },
+  "browser": {
+    "prebuilt": {
+      "before": {
+        "prebuilt": {
+          "usable": 652.2,
+          "end": 337.6,
+          "ttfb": 142.7
+        },
+        "warm": {
+          "usable": 73.5,
+          "end": 40.7,
+          "ttfb": 7.6,
+          "first_preview": 45.07,
+          "repeat_preview": 2.322
+        }
+      },
+      "after": {
+        "prebuilt": {
+          "usable": 470.3,
+          "end": 307.9,
+          "ttfb": 137
+        },
+        "warm": {
+          "usable": 70.6,
+          "end": 39.1,
+          "ttfb": 7.4,
+          "first_preview": 45.976,
+          "repeat_preview": 3.767
+        }
+      },
+      "samples": [
+        {
+          "round": 1,
+          "label": "before",
+          "state": "prebuilt",
+          "generations": 0,
+          "usable": 747.5,
+          "end": 429,
+          "ttfb": 236
+        },
+        {
+          "round": 1,
+          "label": "before",
+          "state": "warm",
+          "generations": 0,
+          "usable": 73.8,
+          "end": 34.8,
+          "ttfb": 7.3,
+          "previewMs": [
+            53.751,
+            3.985,
+            3.413,
+            3.173
+          ]
+        },
+        {
+          "round": 1,
+          "label": "after",
+          "state": "prebuilt",
+          "generations": 0,
+          "usable": 470.3,
+          "end": 314.3,
+          "ttfb": 142.3
+        },
+        {
+          "round": 1,
+          "label": "after",
+          "state": "warm",
+          "generations": 0,
+          "usable": 358.6,
+          "end": 52.4,
+          "ttfb": 10,
+          "previewMs": [
+            63.81,
+            9.696,
+            4.641,
+            4.349
+          ]
+        },
+        {
+          "round": 2,
+          "label": "after",
+          "state": "prebuilt",
+          "generations": 0,
+          "usable": 579.1,
+          "end": 430.7,
+          "ttfb": 251.8
+        },
+        {
+          "round": 2,
+          "label": "after",
+          "state": "warm",
+          "generations": 0,
+          "usable": 378.5,
+          "end": 77.4,
+          "ttfb": 13.7,
+          "previewMs": [
+            45.858,
+            5.839,
+            5.668,
+            2.358
+          ]
+        },
+        {
+          "round": 2,
+          "label": "before",
+          "state": "prebuilt",
+          "generations": 0,
+          "usable": 692.4,
+          "end": 373.1,
+          "ttfb": 154.1
+        },
+        {
+          "round": 2,
+          "label": "before",
+          "state": "warm",
+          "generations": 0,
+          "usable": 356.6,
+          "end": 54.1,
+          "ttfb": 8.5,
+          "previewMs": [
+            44.224,
+            3.732,
+            2.322,
+            2.021
+          ]
+        },
+        {
+          "round": 3,
+          "label": "before",
+          "state": "prebuilt",
+          "generations": 0,
+          "usable": 647,
+          "end": 373.5,
+          "ttfb": 146.5
+        },
+        {
+          "round": 3,
+          "label": "before",
+          "state": "warm",
+          "generations": 0,
+          "usable": 161.2,
+          "end": 44.3,
+          "ttfb": 9.5,
+          "previewMs": [
+            47.815,
+            3.458,
+            2.155,
+            4.197
+          ]
+        },
+        {
+          "round": 3,
+          "label": "after",
+          "state": "prebuilt",
+          "generations": 0,
+          "usable": 474.6,
+          "end": 325.3,
+          "ttfb": 149.9
+        },
+        {
+          "round": 3,
+          "label": "after",
+          "state": "warm",
+          "generations": 0,
+          "usable": 72,
+          "end": 40.7,
+          "ttfb": 6.7,
+          "previewMs": [
+            42.638,
+            5.127,
+            8.948,
+            3.496
+          ]
+        },
+        {
+          "round": 4,
+          "label": "after",
+          "state": "prebuilt",
+          "generations": 0,
+          "usable": 441,
+          "end": 266.5,
+          "ttfb": 107.7
+        },
+        {
+          "round": 4,
+          "label": "after",
+          "state": "warm",
+          "generations": 0,
+          "usable": 70,
+          "end": 39.1,
+          "ttfb": 6.8,
+          "previewMs": [
+            41.809,
+            4.972,
+            5.239,
+            2.523
+          ]
+        },
+        {
+          "round": 4,
+          "label": "before",
+          "state": "prebuilt",
+          "generations": 0,
+          "usable": 644.2,
+          "end": 321.3,
+          "ttfb": 134.7
+        },
+        {
+          "round": 4,
+          "label": "before",
+          "state": "warm",
+          "generations": 0,
+          "usable": 73.5,
+          "end": 35.1,
+          "ttfb": 7.8,
+          "previewMs": [
+            41.966,
+            3.843,
+            2.195,
+            1.965
+          ]
+        },
+        {
+          "round": 5,
+          "label": "before",
+          "state": "prebuilt",
+          "generations": 0,
+          "usable": 652.2,
+          "end": 325.3,
+          "ttfb": 139
+        },
+        {
+          "round": 5,
+          "label": "before",
+          "state": "warm",
+          "generations": 0,
+          "usable": 71.2,
+          "end": 39.9,
+          "ttfb": 7.4,
+          "previewMs": [
+            44.452,
+            3.627,
+            2.236,
+            2.089
+          ]
+        },
+        {
+          "round": 5,
+          "label": "after",
+          "state": "prebuilt",
+          "generations": 0,
+          "usable": 472,
+          "end": 299.7,
+          "ttfb": 137
+        },
+        {
+          "round": 5,
+          "label": "after",
+          "state": "warm",
+          "generations": 0,
+          "usable": 68.3,
+          "end": 36,
+          "ttfb": 7.5,
+          "previewMs": [
+            46.392,
+            3.767,
+            2.324,
+            1.97
+          ]
+        },
+        {
+          "round": 6,
+          "label": "after",
+          "state": "prebuilt",
+          "generations": 0,
+          "usable": 467.7,
+          "end": 307.9,
+          "ttfb": 134.1
+        },
+        {
+          "round": 6,
+          "label": "after",
+          "state": "warm",
+          "generations": 0,
+          "usable": 70,
+          "end": 32.1,
+          "ttfb": 7.3,
+          "previewMs": [
+            45.976,
+            3.788,
+            2.38,
+            2.109
+          ]
+        },
+        {
+          "round": 6,
+          "label": "before",
+          "state": "prebuilt",
+          "generations": 0,
+          "usable": 661.1,
+          "end": 337.6,
+          "ttfb": 142.7
+        },
+        {
+          "round": 6,
+          "label": "before",
+          "state": "warm",
+          "generations": 0,
+          "usable": 73.3,
+          "end": 41,
+          "ttfb": 7.6,
+          "previewMs": [
+            45.301,
+            3.672,
+            2.226,
+            2.106
+          ]
+        },
+        {
+          "round": 7,
+          "label": "before",
+          "state": "prebuilt",
+          "generations": 0,
+          "usable": 598.2,
+          "end": 279,
+          "ttfb": 92.9
+        },
+        {
+          "round": 7,
+          "label": "before",
+          "state": "warm",
+          "generations": 0,
+          "usable": 72,
+          "end": 40.7,
+          "ttfb": 7.4,
+          "previewMs": [
+            45.07,
+            3.691,
+            2.135,
+            2.024
+          ]
+        },
+        {
+          "round": 7,
+          "label": "after",
+          "state": "prebuilt",
+          "generations": 0,
+          "usable": 466.6,
+          "end": 297.4,
+          "ttfb": 133.2
+        },
+        {
+          "round": 7,
+          "label": "after",
+          "state": "warm",
+          "generations": 0,
+          "usable": 70.6,
+          "end": 38.9,
+          "ttfb": 7.4,
+          "previewMs": [
+            47.101,
+            3.607,
+            2.184,
+            2.049
+          ]
+        }
+      ]
+    },
+    "cold": {
+      "before": {
+        "cold": {
+          "usable": 2324.8,
+          "end": 2119.4,
+          "ttfb": 140
+        },
+        "warm": {
+          "usable": 73.4,
+          "end": 41.8,
+          "ttfb": 8.3,
+          "first_preview": 42.992,
+          "repeat_preview": 2.192
+        }
+      },
+      "after": {
+        "cold": {
+          "usable": 2325.2,
+          "end": 2089.7,
+          "ttfb": 144.7
+        },
+        "warm": {
+          "usable": 72.7,
+          "end": 40.8,
+          "ttfb": 8.3,
+          "first_preview": 45.663,
+          "repeat_preview": 2.234
+        }
+      },
+      "samples": [
+        {
+          "round": 1,
+          "label": "before",
+          "state": "cold",
+          "generations": 1,
+          "usable": 2322.2,
+          "end": 2305,
+          "ttfb": 102.8
+        },
+        {
+          "round": 1,
+          "label": "before",
+          "state": "warm",
+          "generations": 1,
+          "usable": 76.7,
+          "end": 35.1,
+          "ttfb": 8.4,
+          "previewMs": [
+            54.846,
+            3.833,
+            3.175,
+            3.185
+          ]
+        },
+        {
+          "round": 1,
+          "label": "after",
+          "state": "cold",
+          "generations": 1,
+          "usable": 2310.9,
+          "end": 2238.5,
+          "ttfb": 157.5
+        },
+        {
+          "round": 1,
+          "label": "after",
+          "state": "warm",
+          "generations": 1,
+          "usable": 75.3,
+          "end": 42.7,
+          "ttfb": 8.3,
+          "previewMs": [
+            49.858,
+            3.785,
+            2.883,
+            2.424
+          ]
+        },
+        {
+          "round": 2,
+          "label": "after",
+          "state": "cold",
+          "generations": 1,
+          "usable": 2318.7,
+          "end": 2171.2,
+          "ttfb": 112.5
+        },
+        {
+          "round": 2,
+          "label": "after",
+          "state": "warm",
+          "generations": 1,
+          "usable": 70.7,
+          "end": 39.4,
+          "ttfb": 7.9,
+          "previewMs": [
+            47.633,
+            3.344,
+            2.234,
+            2.1
+          ]
+        },
+        {
+          "round": 2,
+          "label": "before",
+          "state": "cold",
+          "generations": 1,
+          "usable": 2324.8,
+          "end": 2119.4,
+          "ttfb": 139.7
+        },
+        {
+          "round": 2,
+          "label": "before",
+          "state": "warm",
+          "generations": 1,
+          "usable": 74.5,
+          "end": 43.6,
+          "ttfb": 8.3,
+          "previewMs": [
+            39.685,
+            3.549,
+            2.156,
+            2.058
+          ]
+        },
+        {
+          "round": 3,
+          "label": "before",
+          "state": "cold",
+          "generations": 1,
+          "usable": 2326.9,
+          "end": 2100.7,
+          "ttfb": 144.8
+        },
+        {
+          "round": 3,
+          "label": "before",
+          "state": "warm",
+          "generations": 1,
+          "usable": 77.6,
+          "end": 46.5,
+          "ttfb": 8.4,
+          "previewMs": [
+            40.164,
+            3.436,
+            2.086,
+            2.192
+          ]
+        },
+        {
+          "round": 3,
+          "label": "after",
+          "state": "cold",
+          "generations": 1,
+          "usable": 2325.2,
+          "end": 2071.8,
+          "ttfb": 142.6
+        },
+        {
+          "round": 3,
+          "label": "after",
+          "state": "warm",
+          "generations": 1,
+          "usable": 71.6,
+          "end": 40,
+          "ttfb": 8.3,
+          "previewMs": [
+            45.663,
+            3.447,
+            2.211,
+            2.04
+          ]
+        },
+        {
+          "round": 4,
+          "label": "after",
+          "state": "cold",
+          "generations": 1,
+          "usable": 2327.6,
+          "end": 2085.4,
+          "ttfb": 151.2
+        },
+        {
+          "round": 4,
+          "label": "after",
+          "state": "warm",
+          "generations": 1,
+          "usable": 75.2,
+          "end": 43.1,
+          "ttfb": 9.6,
+          "previewMs": [
+            41.288,
+            3.526,
+            2.175,
+            2.297
+          ]
+        },
+        {
+          "round": 4,
+          "label": "before",
+          "state": "cold",
+          "generations": 1,
+          "usable": 2323.2,
+          "end": 2119.8,
+          "ttfb": 143.9
+        },
+        {
+          "round": 4,
+          "label": "before",
+          "state": "warm",
+          "generations": 1,
+          "usable": 71.3,
+          "end": 36.7,
+          "ttfb": 8.2,
+          "previewMs": [
+            42.992,
+            3.444,
+            2.176,
+            1.963
+          ]
+        },
+        {
+          "round": 5,
+          "label": "before",
+          "state": "cold",
+          "generations": 1,
+          "usable": 2325.4,
+          "end": 2102.8,
+          "ttfb": 140
+        },
+        {
+          "round": 5,
+          "label": "before",
+          "state": "warm",
+          "generations": 1,
+          "usable": 73.4,
+          "end": 42,
+          "ttfb": 8.3,
+          "previewMs": [
+            43.19,
+            3.461,
+            2.119,
+            2.033
+          ]
+        },
+        {
+          "round": 5,
+          "label": "after",
+          "state": "cold",
+          "generations": 1,
+          "usable": 2327.9,
+          "end": 2082.9,
+          "ttfb": 148.4
+        },
+        {
+          "round": 5,
+          "label": "after",
+          "state": "warm",
+          "generations": 1,
+          "usable": 71.5,
+          "end": 39,
+          "ttfb": 8.3,
+          "previewMs": [
+            46.536,
+            3.381,
+            2.088,
+            2.071
+          ]
+        },
+        {
+          "round": 6,
+          "label": "after",
+          "state": "cold",
+          "generations": 1,
+          "usable": 2325.5,
+          "end": 2089.7,
+          "ttfb": 144.7
+        },
+        {
+          "round": 6,
+          "label": "after",
+          "state": "warm",
+          "generations": 1,
+          "usable": 72.8,
+          "end": 41.1,
+          "ttfb": 9.3,
+          "previewMs": [
+            41.36,
+            3.448,
+            2.123,
+            2.05
+          ]
+        },
+        {
+          "round": 6,
+          "label": "before",
+          "state": "cold",
+          "generations": 1,
+          "usable": 2322.8,
+          "end": 2135.5,
+          "ttfb": 141.7
+        },
+        {
+          "round": 6,
+          "label": "before",
+          "state": "warm",
+          "generations": 1,
+          "usable": 71.8,
+          "end": 40.1,
+          "ttfb": 8.1,
+          "previewMs": [
+            42.876,
+            3.374,
+            2.375,
+            1.966
+          ]
+        },
+        {
+          "round": 7,
+          "label": "before",
+          "state": "cold",
+          "generations": 1,
+          "usable": 2328.9,
+          "end": 2084.4,
+          "ttfb": 137.6
+        },
+        {
+          "round": 7,
+          "label": "before",
+          "state": "warm",
+          "generations": 1,
+          "usable": 73.1,
+          "end": 41.8,
+          "ttfb": 8,
+          "previewMs": [
+            43.401,
+            3.34,
+            2.133,
+            1.999
+          ]
+        },
+        {
+          "round": 7,
+          "label": "after",
+          "state": "cold",
+          "generations": 1,
+          "usable": 2322.4,
+          "end": 2129,
+          "ttfb": 143.3
+        },
+        {
+          "round": 7,
+          "label": "after",
+          "state": "warm",
+          "generations": 1,
+          "usable": 72.7,
+          "end": 40.8,
+          "ttfb": 8.1,
+          "previewMs": [
+            43.957,
+            3.499,
+            2.144,
+            2.072
+          ]
+        }
+      ]
+    }
+  },
+  "instrumented": {
+    "note": "Separate verification pass with a preload hook on the native arm. It recorded one native open across the page, revisit and preview requests for each process. Excluded from normal loader medians.",
+    "prebuilt_native_open_bytes": [
+      3385469,
+      3385469,
+      3385469,
+      3385469,
+      3385469,
+      3385469,
+      3385469
+    ],
+    "fresh_native_open_bytes": [
+      3385469,
+      3385248,
+      3385469,
+      3385469,
+      3385469,
+      3385469,
+      3385469
+    ],
+    "prebuilt": {
+      "before": {
+        "prebuilt": {
+          "usable": 647.2,
+          "end": 332.2,
+          "ttfb": 138
+        },
+        "warm": {
+          "usable": 71.2,
+          "end": 39.7,
+          "ttfb": 7.5,
+          "first_preview": 47.092,
+          "repeat_preview": 2.621
+        }
+      },
+      "after": {
+        "prebuilt": {
+          "usable": 467.3,
+          "end": 304.2,
+          "ttfb": 137
+        },
+        "warm": {
+          "usable": 70.4,
+          "end": 38.6,
+          "ttfb": 7.4,
+          "first_preview": 48.102,
+          "repeat_preview": 2.693
+        }
+      },
+      "samples": [
+        {
+          "round": 1,
+          "label": "before",
+          "state": "prebuilt",
+          "generations": 0,
+          "usable": 642.3,
+          "end": 322.1,
+          "ttfb": 130.3
+        },
+        {
+          "round": 1,
+          "label": "before",
+          "state": "warm",
+          "generations": 0,
+          "usable": 86.8,
+          "end": 42.3,
+          "ttfb": 7.5,
+          "previewMs": [
+            56.408,
+            3.809,
+            3.161,
+            3.172
+          ]
+        },
+        {
+          "round": 1,
+          "label": "after",
+          "state": "prebuilt",
+          "generations": 0,
+          "usable": 472.4,
+          "end": 299.4,
+          "ttfb": 137
+        },
+        {
+          "round": 1,
+          "label": "after",
+          "state": "warm",
+          "generations": 0,
+          "usable": 69.7,
+          "end": 38.4,
+          "ttfb": 7.4,
+          "previewMs": [
+            47.453,
+            3.765,
+            2.405,
+            2.146
+          ]
+        },
+        {
+          "round": 2,
+          "label": "after",
+          "state": "prebuilt",
+          "generations": 0,
+          "usable": 467.3,
+          "end": 304.2,
+          "ttfb": 137.8
+        },
+        {
+          "round": 2,
+          "label": "after",
+          "state": "warm",
+          "generations": 0,
+          "usable": 172.8,
+          "end": 47.5,
+          "ttfb": 8,
+          "previewMs": [
+            61.966,
+            6.963,
+            4.168,
+            3.43
+          ]
+        },
+        {
+          "round": 2,
+          "label": "before",
+          "state": "prebuilt",
+          "generations": 0,
+          "usable": 624.7,
+          "end": 319.1,
+          "ttfb": 115.4
+        },
+        {
+          "round": 2,
+          "label": "before",
+          "state": "warm",
+          "generations": 0,
+          "usable": 71,
+          "end": 40.1,
+          "ttfb": 7.5,
+          "previewMs": [
+            47.69,
+            3.558,
+            2.621,
+            2.211
+          ]
+        },
+        {
+          "round": 3,
+          "label": "before",
+          "state": "prebuilt",
+          "generations": 0,
+          "usable": 609,
+          "end": 276.6,
+          "ttfb": 85.3
+        },
+        {
+          "round": 3,
+          "label": "before",
+          "state": "warm",
+          "generations": 0,
+          "usable": 70.7,
+          "end": 37.4,
+          "ttfb": 7.3,
+          "previewMs": [
+            45.14,
+            3.596,
+            2.283,
+            4.27
+          ]
+        },
+        {
+          "round": 3,
+          "label": "after",
+          "state": "prebuilt",
+          "generations": 0,
+          "usable": 459.3,
+          "end": 311.1,
+          "ttfb": 128
+        },
+        {
+          "round": 3,
+          "label": "after",
+          "state": "warm",
+          "generations": 0,
+          "usable": 70.4,
+          "end": 36,
+          "ttfb": 7.3,
+          "previewMs": [
+            51.232,
+            3.976,
+            2.604,
+            2.29
+          ]
+        },
+        {
+          "round": 4,
+          "label": "after",
+          "state": "prebuilt",
+          "generations": 0,
+          "usable": 445.9,
+          "end": 290.3,
+          "ttfb": 112.5
+        },
+        {
+          "round": 4,
+          "label": "after",
+          "state": "warm",
+          "generations": 0,
+          "usable": 151.7,
+          "end": 46.6,
+          "ttfb": 8.7,
+          "previewMs": [
+            44.527,
+            5.205,
+            5.545,
+            2.693
+          ]
+        },
+        {
+          "round": 4,
+          "label": "before",
+          "state": "prebuilt",
+          "generations": 0,
+          "usable": 695.6,
+          "end": 394.8,
+          "ttfb": 180.4
+        },
+        {
+          "round": 4,
+          "label": "before",
+          "state": "warm",
+          "generations": 0,
+          "usable": 71.3,
+          "end": 39.7,
+          "ttfb": 7.4,
+          "previewMs": [
+            47.092,
+            3.688,
+            2.181,
+            2.014
+          ]
+        },
+        {
+          "round": 5,
+          "label": "before",
+          "state": "prebuilt",
+          "generations": 0,
+          "usable": 647.4,
+          "end": 332.2,
+          "ttfb": 141.2
+        },
+        {
+          "round": 5,
+          "label": "before",
+          "state": "warm",
+          "generations": 0,
+          "usable": 152.2,
+          "end": 40.9,
+          "ttfb": 7.9,
+          "previewMs": [
+            43.945,
+            4.005,
+            2.234,
+            2.067
+          ]
+        },
+        {
+          "round": 5,
+          "label": "after",
+          "state": "prebuilt",
+          "generations": 0,
+          "usable": 461.7,
+          "end": 295.2,
+          "ttfb": 126.9
+        },
+        {
+          "round": 5,
+          "label": "after",
+          "state": "warm",
+          "generations": 0,
+          "usable": 70.4,
+          "end": 38.4,
+          "ttfb": 7.3,
+          "previewMs": [
+            47.51,
+            3.749,
+            2.238,
+            2.033
+          ]
+        },
+        {
+          "round": 6,
+          "label": "after",
+          "state": "prebuilt",
+          "generations": 0,
+          "usable": 472.1,
+          "end": 304.8,
+          "ttfb": 138.8
+        },
+        {
+          "round": 6,
+          "label": "after",
+          "state": "warm",
+          "generations": 0,
+          "usable": 71.3,
+          "end": 39,
+          "ttfb": 7.5,
+          "previewMs": [
+            49.346,
+            4.032,
+            2.581,
+            2.084
+          ]
+        },
+        {
+          "round": 6,
+          "label": "before",
+          "state": "prebuilt",
+          "generations": 0,
+          "usable": 656.3,
+          "end": 342.2,
+          "ttfb": 149.6
+        },
+        {
+          "round": 6,
+          "label": "before",
+          "state": "warm",
+          "generations": 0,
+          "usable": 71.2,
+          "end": 39.4,
+          "ttfb": 7.5,
+          "previewMs": [
+            47.334,
+            3.631,
+            2.199,
+            1.985
+          ]
+        },
+        {
+          "round": 7,
+          "label": "before",
+          "state": "prebuilt",
+          "generations": 0,
+          "usable": 647.2,
+          "end": 333.4,
+          "ttfb": 138
+        },
+        {
+          "round": 7,
+          "label": "before",
+          "state": "warm",
+          "generations": 0,
+          "usable": 71,
+          "end": 39.1,
+          "ttfb": 7.5,
+          "previewMs": [
+            46.923,
+            3.857,
+            2.171,
+            2.0
+          ]
+        },
+        {
+          "round": 7,
+          "label": "after",
+          "state": "prebuilt",
+          "generations": 0,
+          "usable": 470.7,
+          "end": 304.4,
+          "ttfb": 138.1
+        },
+        {
+          "round": 7,
+          "label": "after",
+          "state": "warm",
+          "generations": 0,
+          "usable": 70.4,
+          "end": 38.6,
+          "ttfb": 7.2,
+          "previewMs": [
+            48.102,
+            3.76,
+            2.25,
+            2.012
+          ]
+        }
+      ]
+    },
+    "cold": {
+      "before": {
+        "cold": {
+          "usable": 2317.5,
+          "end": 2209.3,
+          "ttfb": 146.1
+        },
+        "warm": {
+          "usable": 74.1,
+          "end": 35.6,
+          "ttfb": 8.3,
+          "first_preview": 43.399,
+          "repeat_preview": 3.088
+        }
+      },
+      "after": {
+        "cold": {
+          "usable": 2324.7,
+          "end": 2185.7,
+          "ttfb": 149.3
+        },
+        "warm": {
+          "usable": 74.1,
+          "end": 36.8,
+          "ttfb": 9.3,
+          "first_preview": 43.617,
+          "repeat_preview": 2.276
+        }
+      },
+      "samples": [
+        {
+          "round": 1,
+          "label": "before",
+          "state": "cold",
+          "generations": 1,
+          "usable": 2540.5,
+          "end": 2523.6,
+          "ttfb": 139.7
+        },
+        {
+          "round": 1,
+          "label": "before",
+          "state": "warm",
+          "generations": 1,
+          "usable": 72.3,
+          "end": 35.6,
+          "ttfb": 8.4,
+          "previewMs": [
+            52.98,
+            3.767,
+            3.116,
+            3.088
+          ]
+        },
+        {
+          "round": 1,
+          "label": "after",
+          "state": "cold",
+          "generations": 1,
+          "usable": 2315.4,
+          "end": 2233.7,
+          "ttfb": 149.3
+        },
+        {
+          "round": 1,
+          "label": "after",
+          "state": "warm",
+          "generations": 1,
+          "usable": 73.9,
+          "end": 33.6,
+          "ttfb": 8.4,
+          "previewMs": [
+            48.79,
+            3.326,
+            2.414,
+            2.191
+          ]
+        },
+        {
+          "round": 2,
+          "label": "after",
+          "state": "cold",
+          "generations": 1,
+          "usable": 2317.4,
+          "end": 2185.7,
+          "ttfb": 148.4
+        },
+        {
+          "round": 2,
+          "label": "after",
+          "state": "warm",
+          "generations": 1,
+          "usable": 77,
+          "end": 35.9,
+          "ttfb": 10.3,
+          "previewMs": [
+            43.617,
+            3.531,
+            2.476,
+            2.204
+          ]
+        },
+        {
+          "round": 2,
+          "label": "before",
+          "state": "cold",
+          "generations": 1,
+          "usable": 2316.9,
+          "end": 2209.3,
+          "ttfb": 147.3
+        },
+        {
+          "round": 2,
+          "label": "before",
+          "state": "warm",
+          "generations": 1,
+          "usable": 75.7,
+          "end": 34.4,
+          "ttfb": 8.2,
+          "previewMs": [
+            44.03,
+            3.432,
+            2.389,
+            2.203
+          ]
+        },
+        {
+          "round": 3,
+          "label": "before",
+          "state": "cold",
+          "generations": 1,
+          "usable": 2311.4,
+          "end": 2255,
+          "ttfb": 147.8
+        },
+        {
+          "round": 3,
+          "label": "before",
+          "state": "warm",
+          "generations": 1,
+          "usable": 181.8,
+          "end": 42.3,
+          "ttfb": 9.2,
+          "previewMs": [
+            63.558,
+            11.779,
+            4.702,
+            3.921
+          ]
+        },
+        {
+          "round": 3,
+          "label": "after",
+          "state": "cold",
+          "generations": 1,
+          "usable": 2559.7,
+          "end": 2543.5,
+          "ttfb": 162.7
+        },
+        {
+          "round": 3,
+          "label": "after",
+          "state": "warm",
+          "generations": 1,
+          "usable": 74.1,
+          "end": 41.5,
+          "ttfb": 8.2,
+          "previewMs": [
+            46.291,
+            3.996,
+            2.276,
+            2.086
+          ]
+        },
+        {
+          "round": 4,
+          "label": "after",
+          "state": "cold",
+          "generations": 1,
+          "usable": 2318.9,
+          "end": 2196.2,
+          "ttfb": 165.5
+        },
+        {
+          "round": 4,
+          "label": "after",
+          "state": "warm",
+          "generations": 1,
+          "usable": 74.9,
+          "end": 42.7,
+          "ttfb": 10.2,
+          "previewMs": [
+            43.455,
+            3.484,
+            2.144,
+            2.053
+          ]
+        },
+        {
+          "round": 4,
+          "label": "before",
+          "state": "cold",
+          "generations": 1,
+          "usable": 2320.8,
+          "end": 2150.3,
+          "ttfb": 141.8
+        },
+        {
+          "round": 4,
+          "label": "before",
+          "state": "warm",
+          "generations": 1,
+          "usable": 74.1,
+          "end": 42.1,
+          "ttfb": 8.4,
+          "previewMs": [
+            43.399,
+            3.547,
+            2.265,
+            2.042
+          ]
+        },
+        {
+          "round": 5,
+          "label": "before",
+          "state": "cold",
+          "generations": 1,
+          "usable": 2320.3,
+          "end": 2170.1,
+          "ttfb": 146.1
+        },
+        {
+          "round": 5,
+          "label": "before",
+          "state": "warm",
+          "generations": 1,
+          "usable": 74,
+          "end": 42.2,
+          "ttfb": 8.1,
+          "previewMs": [
+            43.282,
+            3.459,
+            2.141,
+            2.049
+          ]
+        },
+        {
+          "round": 5,
+          "label": "after",
+          "state": "cold",
+          "generations": 1,
+          "usable": 2325,
+          "end": 2114.1,
+          "ttfb": 140.5
+        },
+        {
+          "round": 5,
+          "label": "after",
+          "state": "warm",
+          "generations": 1,
+          "usable": 73.1,
+          "end": 37,
+          "ttfb": 9.3,
+          "previewMs": [
+            42.841,
+            3.317,
+            2.183,
+            1.998
+          ]
+        },
+        {
+          "round": 6,
+          "label": "after",
+          "state": "cold",
+          "generations": 1,
+          "usable": 2325.1,
+          "end": 2095.2,
+          "ttfb": 145
+        },
+        {
+          "round": 6,
+          "label": "after",
+          "state": "warm",
+          "generations": 1,
+          "usable": 70.1,
+          "end": 36.8,
+          "ttfb": 8.3,
+          "previewMs": [
+            44.857,
+            3.325,
+            2.196,
+            1.989
+          ]
+        },
+        {
+          "round": 6,
+          "label": "before",
+          "state": "cold",
+          "generations": 1,
+          "usable": 2317.5,
+          "end": 2175.4,
+          "ttfb": 142.5
+        },
+        {
+          "round": 6,
+          "label": "before",
+          "state": "warm",
+          "generations": 1,
+          "usable": 73.1,
+          "end": 33.3,
+          "ttfb": 8.2,
+          "previewMs": [
+            39.55,
+            3.627,
+            2.143,
+            1.929
+          ]
+        },
+        {
+          "round": 7,
+          "label": "before",
+          "state": "cold",
+          "generations": 1,
+          "usable": 2313.8,
+          "end": 2250.3,
+          "ttfb": 146.3
+        },
+        {
+          "round": 7,
+          "label": "before",
+          "state": "warm",
+          "generations": 1,
+          "usable": 76.3,
+          "end": 34.7,
+          "ttfb": 8.3,
+          "previewMs": [
+            39.972,
+            3.485,
+            2.137,
+            2.004
+          ]
+        },
+        {
+          "round": 7,
+          "label": "after",
+          "state": "cold",
+          "generations": 1,
+          "usable": 2324.7,
+          "end": 2121.1,
+          "ttfb": 149.7
+        },
+        {
+          "round": 7,
+          "label": "after",
+          "state": "warm",
+          "generations": 1,
+          "usable": 74.1,
+          "end": 34.6,
+          "ttfb": 9.8,
+          "previewMs": [
+            42.193,
+            3.935,
+            2.285,
+            2.037
+          ]
+        }
+      ]
+    }
+  },
+  "crawler": {
+    "method": "Ten alternating pairs after one warm-up pair. Separate Node processes. Process startup excluded, addon loading included. Total measures manifest through full declaration. Sidebar is a separate first children call. Heap and RSS are deltas from initial memory, sampled after sidebar and explicit GC in MiB. Peak is full process high-water RSS in MiB, including native allocations. Repeated is the mean of 100 cached lookups plus symbol reads in milliseconds.",
+    "before": {
+      "index": 32.97546,
+      "nav": 7.36737,
+      "chunk": 4.3075,
+      "total": 44.63394,
+      "sidebarMs": 1.60167,
+      "heap": 15.63659,
+      "rss": 55.83594,
+      "peak": 111.0625,
+      "repeated": 0.0046
+    },
+    "after": {
+      "index": 14.27673,
+      "nav": 0.74823,
+      "chunk": 0.60217,
+      "total": 15.65219,
+      "sidebarMs": 2.67779,
+      "heap": 1.32923,
+      "rss": 23.84375,
+      "peak": 76.02344,
+      "repeated": 0.00484
+    },
+    "samples": [
+      {
+        "round": 1,
+        "label": "after",
+        "index": 14.174625,
+        "nav": 0.731125,
+        "chunk": 0.56125,
+        "total": 15.467,
+        "heap": 1.3293,
+        "rss": 23.515625,
+        "peak": 75.546875,
+        "sidebarMs": 2.682709,
+        "roots": 1719,
+        "repeated": 0.004586
+      },
+      {
+        "round": 1,
+        "label": "before",
+        "index": 32.888958,
+        "nav": 7.887125,
+        "chunk": 4.793167,
+        "total": 45.56925,
+        "heap": 15.636436,
+        "rss": 56.03125,
+        "peak": 111.140625,
+        "sidebarMs": 1.681292,
+        "roots": 1719,
+        "repeated": 0.012113
+      },
+      {
+        "round": 2,
+        "label": "before",
+        "index": 33.027625,
+        "nav": 7.185333,
+        "chunk": 4.3965,
+        "total": 44.609458,
+        "heap": 15.638847,
+        "rss": 55.640625,
+        "peak": 110.734375,
+        "sidebarMs": 1.622125,
+        "roots": 1719,
+        "repeated": 0.00447
+      },
+      {
+        "round": 2,
+        "label": "after",
+        "index": 14.28275,
+        "nav": 0.747125,
+        "chunk": 0.603125,
+        "total": 15.633,
+        "heap": 1.329231,
+        "rss": 23.625,
+        "peak": 75.5625,
+        "sidebarMs": 2.591583,
+        "roots": 1719,
+        "repeated": 0.005093
+      },
+      {
+        "round": 3,
+        "label": "after",
+        "index": 14.416,
+        "nav": 0.764083,
+        "chunk": 0.612125,
+        "total": 15.792208,
+        "heap": 1.329231,
+        "rss": 23.796875,
+        "peak": 76.015625,
+        "sidebarMs": 2.690375,
+        "roots": 1719,
+        "repeated": 0.004793
+      },
+      {
+        "round": 3,
+        "label": "before",
+        "index": 33.568041,
+        "nav": 7.254375,
+        "chunk": 4.330542,
+        "total": 45.152958,
+        "heap": 15.635994,
+        "rss": 55.765625,
+        "peak": 111.078125,
+        "sidebarMs": 1.574709,
+        "roots": 1719,
+        "repeated": 0.00459
+      },
+      {
+        "round": 4,
+        "label": "before",
+        "index": 32.560958,
+        "nav": 7.366375,
+        "chunk": 4.284458,
+        "total": 44.211791,
+        "heap": 15.636375,
+        "rss": 55.859375,
+        "peak": 111.0625,
+        "sidebarMs": 1.588875,
+        "roots": 1719,
+        "repeated": 0.004568
+      },
+      {
+        "round": 4,
+        "label": "after",
+        "index": 14.254542,
+        "nav": 0.801708,
+        "chunk": 0.615125,
+        "total": 15.671375,
+        "heap": 1.329231,
+        "rss": 23.484375,
+        "peak": 75.59375,
+        "sidebarMs": 2.679959,
+        "roots": 1719,
+        "repeated": 0.004913
+      },
+      {
+        "round": 5,
+        "label": "after",
+        "index": 14.3775,
+        "nav": 0.749333,
+        "chunk": 0.601209,
+        "total": 15.728042,
+        "heap": 1.329231,
+        "rss": 24.109375,
+        "peak": 75.984375,
+        "sidebarMs": 2.640458,
+        "roots": 1719,
+        "repeated": 0.004895
+      },
+      {
+        "round": 5,
+        "label": "before",
+        "index": 33.139834,
+        "nav": 7.439875,
+        "chunk": 4.397708,
+        "total": 44.977417,
+        "heap": 15.636734,
+        "rss": 55.484375,
+        "peak": 110.6875,
+        "sidebarMs": 1.57475,
+        "roots": 1719,
+        "repeated": 0.004744
+      },
+      {
+        "round": 6,
+        "label": "before",
+        "index": 33.231625,
+        "nav": 7.376,
+        "chunk": 4.050791,
+        "total": 44.658416,
+        "heap": 15.63636,
+        "rss": 55.828125,
+        "peak": 111.046875,
+        "sidebarMs": 1.592334,
+        "roots": 1719,
+        "repeated": 0.00456
+      },
+      {
+        "round": 6,
+        "label": "after",
+        "index": 14.921042,
+        "nav": 0.812416,
+        "chunk": 0.669042,
+        "total": 16.4025,
+        "heap": 1.3293,
+        "rss": 23.96875,
+        "peak": 76.046875,
+        "sidebarMs": 2.609,
+        "roots": 1719,
+        "repeated": 0.004665
+      },
+      {
+        "round": 7,
+        "label": "after",
+        "index": 14.343833,
+        "nav": 0.793875,
+        "chunk": 0.683125,
+        "total": 15.820833,
+        "heap": 1.3293,
+        "rss": 24.109375,
+        "peak": 76.203125,
+        "sidebarMs": 2.737042,
+        "roots": 1719,
+        "repeated": 0.004945
+      },
+      {
+        "round": 7,
+        "label": "before",
+        "index": 34.506375,
+        "nav": 8.471334,
+        "chunk": 4.820791,
+        "total": 47.7985,
+        "heap": 15.635742,
+        "rss": 56.296875,
+        "peak": 111.46875,
+        "sidebarMs": 1.625833,
+        "roots": 1719,
+        "repeated": 0.00487
+      },
+      {
+        "round": 8,
+        "label": "before",
+        "index": 32.923291,
+        "nav": 7.326334,
+        "chunk": 4.053125,
+        "total": 44.30275,
+        "heap": 15.636734,
+        "rss": 55.609375,
+        "peak": 110.84375,
+        "sidebarMs": 1.597625,
+        "roots": 1719,
+        "repeated": 0.00532
+      },
+      {
+        "round": 8,
+        "label": "after",
+        "index": 14.264708,
+        "nav": 0.741667,
+        "chunk": 0.576458,
+        "total": 15.582833,
+        "heap": 1.329231,
+        "rss": 23.9375,
+        "peak": 76.203125,
+        "sidebarMs": 2.694875,
+        "roots": 1719,
+        "repeated": 0.005001
+      },
+      {
+        "round": 9,
+        "label": "after",
+        "index": 14.270709,
+        "nav": 0.735375,
+        "chunk": 0.58625,
+        "total": 15.592334,
+        "heap": 1.3293,
+        "rss": 23.796875,
+        "peak": 76.046875,
+        "sidebarMs": 2.675625,
+        "roots": 1719,
+        "repeated": 0.00463
+      },
+      {
+        "round": 9,
+        "label": "before",
+        "index": 32.313375,
+        "nav": 7.368375,
+        "chunk": 4.203333,
+        "total": 43.885083,
+        "heap": 15.638168,
+        "rss": 56,
+        "peak": 111.125,
+        "sidebarMs": 1.605708,
+        "roots": 1719,
+        "repeated": 0.004608
+      },
+      {
+        "round": 10,
+        "label": "before",
+        "index": 32.873084,
+        "nav": 7.278125,
+        "chunk": 4.259083,
+        "total": 44.410292,
+        "heap": 15.637131,
+        "rss": 55.84375,
+        "peak": 111.0625,
+        "sidebarMs": 1.631875,
+        "roots": 1719,
+        "repeated": 0.004571
+      },
+      {
+        "round": 10,
+        "label": "after",
+        "index": 14.178917,
+        "nav": 0.736041,
+        "chunk": 0.589209,
+        "total": 15.504167,
+        "heap": 1.329231,
+        "rss": 23.890625,
+        "peak": 76.03125,
+        "sidebarMs": 2.605292,
+        "roots": 1719,
+        "repeated": 0.004625
+      }
+    ]
+  },
+  "checks": {
+    "other_routes": [
+      "/cargo/serde/1.0.230?symbol=Serialize&kind=trait",
+      "/npm/@discordjs/core/2.7.0?symbol=Client",
+      "/npm/lodash/4.18.1?symbol=LoDashStatic&symbol=toFinite",
+      "/pypi/requests/2.32.5?symbol=PreparedRequest"
+    ],
+    "method": "One cold and one warm Chromium navigation per implementation and route. Each pair required a visible signature, one generation and reuse. Timings excluded.",
+    "release_check": "After 40 fresh native opens of the Discord index and a declaration load in each, no view remained reachable via WeakRef after explicit garbage collection. This checks JS view lifetime only."
+  }
+}

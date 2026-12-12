@@ -1,3 +1,5 @@
+mod public;
+
 use std::{
     fs,
     path::{Path, PathBuf},
@@ -22,6 +24,8 @@ const PUBLIC_REGISTRY: &str = "https://registry.npmjs.org/";
 pub struct NpmOptions {
     pub spec: String,
     pub registry: Option<String>,
+    /// Direct public download, optionally using already fetched version metadata.
+    pub public_tarball: Option<Option<PathBuf>>,
     pub npmrc: Option<PathBuf>,
     pub typescript: Option<PathBuf>,
     pub subpath: Option<String>,
@@ -55,14 +59,20 @@ pub(super) fn extract(options: &NpmOptions) -> Result<Extraction> {
         .map(fs::canonicalize)
         .transpose()
         .context("resolve npm configuration path")?;
-    install(
-        &workspace,
-        &options.spec,
-        options.registry.as_deref(),
-        config.as_deref(),
-        options.offline,
-    )
-    .context("install the published npm package and resolve its dependencies")?;
+    let mut direct = public::stage(options, package_name, dir.path(), &workspace)?;
+    let install_release = || {
+        install(
+            &workspace,
+            &options.spec,
+            options.registry.as_deref(),
+            config.as_deref(),
+            options.offline,
+        )
+        .context("install the published npm package and resolve its dependencies")
+    };
+    if direct.is_none() {
+        install_release()?;
+    }
 
     // A published package or its dependencies may themselves ship a package
     // named typescript. Load the compiler from the caller or an isolated install.
@@ -146,6 +156,11 @@ pub(super) fn extract(options: &NpmOptions) -> Result<Extraction> {
                 if error.is::<MissingHostedDeclarations>()
                     && !package_name.starts_with("@types/") =>
             {
+                // The companion needs an actual npm project and lockfile.
+                if direct.take().is_some() {
+                    fs::rename(workspace.join("node_modules"), dir.path().join("unused"))?;
+                    install_release()?;
+                }
                 let candidates = compatible_types(&installed)?;
                 install_candidates(
                     &workspace,
@@ -166,7 +181,10 @@ pub(super) fn extract(options: &NpmOptions) -> Result<Extraction> {
             Err(error) => return Err(error),
         },
     };
-    extraction.dependencies = installed_graph(workspace, options.offline)?;
+    extraction.dependencies = match direct {
+        Some(graph) => graph,
+        None => installed_graph(workspace, options.offline)?,
+    };
 
     let mut provenance = json!({ "manager": "npm", "entry": subpath });
     if let Some(declarations) = declarations {

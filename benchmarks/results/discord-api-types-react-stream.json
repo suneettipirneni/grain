@@ -1,0 +1,525 @@
+{
+  "route": "/npm/discord-api-types/0.38.62?entry=.%2Fv10&symbol=RESTPutAPIApplicationCommandsResult",
+  "platform": "macOS arm64",
+  "design": "6f40c8a58194cf5318b4a9427c4f3a3af98e6767",
+  "cli_sha256": "e3ae02b9f37eab424c89b98a7289e2a453b744ecf8b98ee352f7b5a78b6d5832",
+  "method": "Seven alternating pairs of Next.js production builds with the same design and optimized release CLI. Before uses the previous highlighting and Suspense code. After warms TypeScript during generation and enables the React reveal. Fresh npm, model, and Next fetch caches per server, one generation across cold and warm navigations, new Chromium context per visit. All times in milliseconds since navigation start. A MutationObserver records usable when the expected signature has a layout box. An init script records startViewTransition timing, animation names and durations without changing the delays. Ready marks snapshot availability. Finished marks completion.",
+  "medians": {
+    "cold_before": {
+      "ttfb": 162,
+      "end": 2072.3,
+      "usable": 2332,
+      "transitions": 0
+    },
+    "cold_after": {
+      "ttfb": 142.5,
+      "end": 1944.5,
+      "usable": 2011.2,
+      "transitions": 7,
+      "ready": 1974.6,
+      "finished": 2150.9
+    },
+    "warm_before": {
+      "ttfb": 10.8,
+      "end": 37.9,
+      "usable": 76.5,
+      "transitions": 0
+    },
+    "warm_after": {
+      "ttfb": 11.4,
+      "end": 37.9,
+      "usable": 78.7,
+      "transitions": 0
+    }
+  },
+  "samples": [
+    {
+      "round": 1,
+      "label": "before",
+      "state": "cold",
+      "generations": 1,
+      "transitions": [],
+      "usable": 2797.5,
+      "ttfb": 101.5,
+      "end": 2740.2
+    },
+    {
+      "round": 1,
+      "label": "before",
+      "state": "warm",
+      "generations": 1,
+      "transitions": [],
+      "usable": 79.9,
+      "ttfb": 10.8,
+      "end": 38.4
+    },
+    {
+      "round": 1,
+      "label": "after",
+      "state": "cold",
+      "generations": 1,
+      "transitions": [
+        {
+          "start": 1982.2,
+          "ready": 2017.7,
+          "names": [
+            [
+              "grain-placeholder-out",
+              90
+            ],
+            [
+              "grain-content-in",
+              150
+            ]
+          ],
+          "finished": 2198.9
+        }
+      ],
+      "usable": 2007.1,
+      "ttfb": 143.8,
+      "end": 1974.3
+    },
+    {
+      "round": 1,
+      "label": "after",
+      "state": "warm",
+      "generations": 1,
+      "transitions": [],
+      "usable": 77.6,
+      "ttfb": 10.3,
+      "end": 36.5
+    },
+    {
+      "round": 2,
+      "label": "after",
+      "state": "cold",
+      "generations": 1,
+      "transitions": [
+        {
+          "start": 1983.7,
+          "ready": 2020.8,
+          "names": [
+            [
+              "grain-placeholder-out",
+              90
+            ],
+            [
+              "grain-content-in",
+              150
+            ]
+          ],
+          "finished": 2195.3
+        }
+      ],
+      "usable": 2011.2,
+      "ttfb": 141.3,
+      "end": 1977.6
+    },
+    {
+      "round": 2,
+      "label": "after",
+      "state": "warm",
+      "generations": 1,
+      "transitions": [],
+      "usable": 78.9,
+      "ttfb": 11.8,
+      "end": 38.9
+    },
+    {
+      "round": 2,
+      "label": "before",
+      "state": "cold",
+      "generations": 1,
+      "transitions": [],
+      "usable": 2328.6,
+      "ttfb": 162,
+      "end": 2069.5
+    },
+    {
+      "round": 2,
+      "label": "before",
+      "state": "warm",
+      "generations": 1,
+      "transitions": [],
+      "usable": 76.6,
+      "ttfb": 11.1,
+      "end": 38.3
+    },
+    {
+      "round": 3,
+      "label": "before",
+      "state": "cold",
+      "generations": 1,
+      "transitions": [],
+      "usable": 2332,
+      "ttfb": 169.4,
+      "end": 2072.3
+    },
+    {
+      "round": 3,
+      "label": "before",
+      "state": "warm",
+      "generations": 1,
+      "transitions": [],
+      "usable": 75.4,
+      "ttfb": 10,
+      "end": 36.1
+    },
+    {
+      "round": 3,
+      "label": "after",
+      "state": "cold",
+      "generations": 1,
+      "transitions": [
+        {
+          "start": 1945.5,
+          "ready": 1965.7,
+          "names": [
+            [
+              "reference-skeleton-pulse",
+              1800
+            ],
+            [
+              "reference-skeleton-pulse",
+              1800
+            ],
+            [
+              "reference-skeleton-pulse",
+              1800
+            ],
+            [
+              "reference-skeleton-pulse",
+              1800
+            ],
+            [
+              "reference-skeleton-pulse",
+              1800
+            ],
+            [
+              "reference-skeleton-pulse",
+              1800
+            ],
+            [
+              "reference-skeleton-pulse",
+              1800
+            ],
+            [
+              "reference-skeleton-pulse",
+              1800
+            ],
+            [
+              "reference-skeleton-pulse",
+              1800
+            ],
+            [
+              "reference-skeleton-pulse",
+              1800
+            ],
+            [
+              "reference-skeleton-pulse",
+              1800
+            ],
+            [
+              "reference-skeleton-pulse",
+              1800
+            ],
+            [
+              "grain-placeholder-out",
+              90
+            ],
+            [
+              "grain-content-in",
+              150
+            ]
+          ],
+          "finished": 2129.8
+        }
+      ],
+      "usable": 2137.1,
+      "ttfb": 142.5,
+      "end": 1941.5
+    },
+    {
+      "round": 3,
+      "label": "after",
+      "state": "warm",
+      "generations": 1,
+      "transitions": [],
+      "usable": 83.9,
+      "ttfb": 11.8,
+      "end": 42
+    },
+    {
+      "round": 4,
+      "label": "after",
+      "state": "cold",
+      "generations": 1,
+      "transitions": [
+        {
+          "start": 1906,
+          "ready": 1926.2,
+          "names": [
+            [
+              "reference-skeleton-pulse",
+              1800
+            ],
+            [
+              "reference-skeleton-pulse",
+              1800
+            ],
+            [
+              "reference-skeleton-pulse",
+              1800
+            ],
+            [
+              "reference-skeleton-pulse",
+              1800
+            ],
+            [
+              "reference-skeleton-pulse",
+              1800
+            ],
+            [
+              "reference-skeleton-pulse",
+              1800
+            ],
+            [
+              "reference-skeleton-pulse",
+              1800
+            ],
+            [
+              "reference-skeleton-pulse",
+              1800
+            ],
+            [
+              "reference-skeleton-pulse",
+              1800
+            ],
+            [
+              "reference-skeleton-pulse",
+              1800
+            ],
+            [
+              "reference-skeleton-pulse",
+              1800
+            ],
+            [
+              "reference-skeleton-pulse",
+              1800
+            ],
+            [
+              "grain-placeholder-out",
+              90
+            ],
+            [
+              "grain-content-in",
+              150
+            ]
+          ],
+          "finished": 2092.3
+        }
+      ],
+      "usable": 2100.5,
+      "ttfb": 103.6,
+      "end": 1901.9
+    },
+    {
+      "round": 4,
+      "label": "after",
+      "state": "warm",
+      "generations": 1,
+      "transitions": [],
+      "usable": 76.6,
+      "ttfb": 9.8,
+      "end": 35.4
+    },
+    {
+      "round": 4,
+      "label": "before",
+      "state": "cold",
+      "generations": 1,
+      "transitions": [],
+      "usable": 2332.1,
+      "ttfb": 165.2,
+      "end": 2060.3
+    },
+    {
+      "round": 4,
+      "label": "before",
+      "state": "warm",
+      "generations": 1,
+      "transitions": [],
+      "usable": 76.9,
+      "ttfb": 11.1,
+      "end": 38.1
+    },
+    {
+      "round": 5,
+      "label": "before",
+      "state": "cold",
+      "generations": 1,
+      "transitions": [],
+      "usable": 2329.3,
+      "ttfb": 160.3,
+      "end": 2066.5
+    },
+    {
+      "round": 5,
+      "label": "before",
+      "state": "warm",
+      "generations": 1,
+      "transitions": [],
+      "usable": 74.8,
+      "ttfb": 9.9,
+      "end": 35.6
+    },
+    {
+      "round": 5,
+      "label": "after",
+      "state": "cold",
+      "generations": 1,
+      "transitions": [
+        {
+          "start": 1950.9,
+          "ready": 1974.6,
+          "names": [
+            [
+              "grain-placeholder-out",
+              90
+            ],
+            [
+              "grain-content-in",
+              150
+            ]
+          ],
+          "finished": 2150.9
+        }
+      ],
+      "usable": 1965.3,
+      "ttfb": 145.7,
+      "end": 1944.5
+    },
+    {
+      "round": 5,
+      "label": "after",
+      "state": "warm",
+      "generations": 1,
+      "transitions": [],
+      "usable": 78.2,
+      "ttfb": 11.4,
+      "end": 37.9
+    },
+    {
+      "round": 6,
+      "label": "after",
+      "state": "cold",
+      "generations": 1,
+      "transitions": [
+        {
+          "start": 2574.3,
+          "ready": 2608.9,
+          "names": [
+            [
+              "grain-placeholder-out",
+              90
+            ],
+            [
+              "grain-content-in",
+              150
+            ]
+          ],
+          "finished": 2768.1
+        }
+      ],
+      "usable": 2599.3,
+      "ttfb": 146.3,
+      "end": 2568.2
+    },
+    {
+      "round": 6,
+      "label": "after",
+      "state": "warm",
+      "generations": 1,
+      "transitions": [],
+      "usable": 79.4,
+      "ttfb": 9.7,
+      "end": 39.4
+    },
+    {
+      "round": 6,
+      "label": "before",
+      "state": "cold",
+      "generations": 1,
+      "transitions": [],
+      "usable": 2332,
+      "ttfb": 164.1,
+      "end": 2087
+    },
+    {
+      "round": 6,
+      "label": "before",
+      "state": "warm",
+      "generations": 1,
+      "transitions": [],
+      "usable": 76.2,
+      "ttfb": 11.1,
+      "end": 37.9
+    },
+    {
+      "round": 7,
+      "label": "before",
+      "state": "cold",
+      "generations": 1,
+      "transitions": [],
+      "usable": 2329.6,
+      "ttfb": 159.1,
+      "end": 2117.5
+    },
+    {
+      "round": 7,
+      "label": "before",
+      "state": "warm",
+      "generations": 1,
+      "transitions": [],
+      "usable": 76.5,
+      "ttfb": 10.1,
+      "end": 37.1
+    },
+    {
+      "round": 7,
+      "label": "after",
+      "state": "cold",
+      "generations": 1,
+      "transitions": [
+        {
+          "start": 1948.6,
+          "ready": 1972.1,
+          "names": [
+            [
+              "grain-placeholder-out",
+              90
+            ],
+            [
+              "grain-content-in",
+              150
+            ]
+          ],
+          "finished": 2147.3
+        }
+      ],
+      "usable": 1962.6,
+      "ttfb": 142.1,
+      "end": 1942.5
+    },
+    {
+      "round": 7,
+      "label": "after",
+      "state": "warm",
+      "generations": 1,
+      "transitions": [],
+      "usable": 78.7,
+      "ttfb": 11.4,
+      "end": 37.7
+    }
+  ]
+}

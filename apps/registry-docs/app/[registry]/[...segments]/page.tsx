@@ -1,11 +1,13 @@
 import { DocsLink } from "../../../components/docs-link";
 import type { PackageId } from "@graindocs/model";
 import type { Query, Selection } from "../../../lib/types.ts";
-import { Suspense } from "react";
+import { ApiBoundary } from "@graindocs/react/stream";
+import "@graindocs/react/stream.css";
 import { notFound, redirect } from "next/navigation";
 import { ArrowRight, ArrowUpRight, FileQuestion } from "lucide-react";
 import { registryOf, fromSegments, packageHref, selection } from "../../../lib/address.ts";
 import { openRelease, RegistryError, releaseDetails, releaseFor } from "../../../lib/registry.ts";
+import { prepareTypeScript } from "../../../lib/highlighting.ts";
 import { ReferencePage } from "../../../components/reference-page";
 import { ReferenceSkeleton } from "../../../components/reference-skeleton";
 import { PackageHeading } from "../../../components/package-tools";
@@ -27,12 +29,13 @@ export default async function PackagePage({ params, searchParams }: Props) {
   if (!requested) notFound();
   const selected = selection(query);
   return (
-    <Suspense
+    <ApiBoundary
+      transition
       key={packageHref(requested)}
       fallback={<ReferenceSkeleton id={requested} selected={selected} />}
     >
       <PackageRelease requested={requested} selected={selected} />
-    </Suspense>
+    </ApiBoundary>
   );
 }
 
@@ -42,7 +45,9 @@ async function PackageRelease({ requested, selected }: { requested: PackageId; s
     const id = await releaseFor(requested);
     if (id.version !== requested.version || id.name !== requested.name) redirect(packageHref(id, selected));
     info = releaseDetails(id);
-    const [release, details] = await Promise.all([openRelease(id, selected.entryPoint), info]);
+    const prepare =
+      id.ecosystem === "npm" && (selected.id || selected.path.length) ? prepareTypeScript : undefined;
+    const [release, details] = await Promise.all([openRelease(id, selected.entryPoint, prepare), info]);
     return <ReferencePage release={release} selected={selected} details={details} />;
   } catch (error) {
     if (!(error instanceof RegistryError)) throw error;

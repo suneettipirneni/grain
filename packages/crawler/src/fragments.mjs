@@ -6,7 +6,7 @@ import { resolveType } from "./types.mjs";
 const coordinateOf = id => typeof id === "string" ? id : packageCoordinate(id);
 const routeKey = path => JSON.stringify(path.map(segment => segment.replace(/[A-Z]/g, ch => ch.toLowerCase())));
 
-export function createFragmentCrawler(input, load) {
+export function createFragmentCrawler(input, load, openIndex) {
   const { packages } = parseFragmentManifest(input);
   const entries = new Map(packages.map(pkg => [packageCoordinate(pkg.id), pkg]));
   if (entries.size !== packages.length) throw new TypeError("Duplicate Grain fragment package");
@@ -53,26 +53,24 @@ export function createFragmentCrawler(input, load) {
       const entry = entries.get(coordinate);
       if (!entry) return undefined;
       return cached(open, coordinate, async () => {
-        const index = entry.index && await load(entry.index, true);
-        const meta = parsePackageMeta(index === undefined ? await load(entry.meta) : index);
+        const opened = await openIndex?.(entry);
+        const index = !opened && entry.index ? await load(entry.index, true) : undefined;
+        const meta = opened?.meta ?? parsePackageMeta(index === undefined ? await load(entry.meta) : index);
         if (packageCoordinate(meta.id) !== coordinate) throw new TypeError("Grain package metadata does not match manifest");
-        return packageView(meta, loadChunk);
+        return packageView(meta, loadChunk, opened?.summary ? opened : undefined);
       });
     },
   };
   return crawler;
 }
 
-function packageView(meta, loadChunk) {
+function navigation(meta) {
   const summaries = symbolsById(meta.symbols);
   if (summaries.size !== meta.symbols.length) throw new TypeError("Duplicate Grain symbol in package index");
   let navigation;
   const routes = () => navigation ??= indexPackages([meta], summaries);
   const route = ({ export: exported, release, symbol }) => ({ export: exported, release, symbol });
-  const resolve = expression => resolveType(expression, id => summaries.get(id));
   return {
-    meta,
-    ...excerptMethods((path, options) => routes().lookup(meta.id, path, options), resolve, meta.language),
     entryPoints: options => routes().entryPoints(meta.id, options),
     lookup: (path, options) => routes().lookup(meta.id, path, options).map(route),
     children: (path, options) => routes().children(meta.id, path, options).map(route),
@@ -81,10 +79,20 @@ function packageView(meta, loadChunk) {
     },
     exportsOf: (id, options) => routes().exportsOf(id, options).map(route),
     summary: id => summaries.get(id),
+    membersOf: id => meta.symbols.filter(item => item.parent === id),
+  };
+}
+
+function packageView(meta, loadChunk, routes = navigation(meta)) {
+  const resolve = expression => resolveType(expression, routes.summary);
+  return {
+    meta,
+    ...routes,
+    ...excerptMethods(routes.lookup, resolve, meta.language),
     resolveType: resolve,
     resolveSignature: signature => resolve({ text: signature.text, references: signature.excerpt_references }),
     async symbol(id) {
-      const summary = summaries.get(id);
+      const summary = routes.summary(id);
       if (!summary) return undefined;
       const contents = await loadChunk(meta.chunks[summary.chunk]);
       const symbol = contents.get(id);

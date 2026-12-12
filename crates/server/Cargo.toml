@@ -9,7 +9,7 @@ readme = "README.md"
 
 [dependencies]
 axum = { version = "0.8", default-features = false }
-tokio = { version = "1", features = ["fs"] }
+tokio = { version = "1", features = ["fs", "io-util", "rt"] }
 tokio-util = { version = "0.7", features = ["io"] }
 
 [dev-dependencies]

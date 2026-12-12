@@ -16,7 +16,7 @@ use axum::{
     response::{IntoResponse, Response},
     routing::any,
 };
-use tokio::fs::{self, File};
+use tokio::{fs::File, io::AsyncReadExt, task};
 use tokio_util::io::ReaderStream;
 
 const CACHE_IMMUTABLE: &str = "public, max-age=31536000, immutable";
@@ -122,17 +122,24 @@ fn fragment_digest(path: &str) -> Option<&str> {
 }
 
 async fn open_file(directory: &Path, path: &str) -> io::Result<(File, std::fs::Metadata)> {
-    let directory = fs::canonicalize(directory).await?;
-    let path = fs::canonicalize(directory.join(path)).await?;
-    if !path.starts_with(directory) {
-        return Err(ErrorKind::NotFound.into());
-    }
-    let file = File::open(path).await?;
-    let metadata = file.metadata().await?;
-    if !metadata.is_file() {
-        return Err(ErrorKind::NotFound.into());
-    }
-    Ok((file, metadata))
+    // Resolve both paths on every request so a replaced directory or symlink
+    // is observed. Run the four filesystem operations on one blocking worker.
+    let directory = directory.to_owned();
+    let path = path.to_owned();
+    task::spawn_blocking(move || {
+        let directory = directory.canonicalize()?;
+        let path = directory.join(path).canonicalize()?;
+        if !path.starts_with(directory) {
+            return Err(ErrorKind::NotFound.into());
+        }
+        let file = std::fs::File::open(path)?;
+        let metadata = file.metadata()?;
+        if !metadata.is_file() {
+            return Err(ErrorKind::NotFound.into());
+        }
+        Ok((File::from_std(file), metadata))
+    })
+    .await?
 }
 
 fn artifact_response(
@@ -160,10 +167,14 @@ fn artifact_response(
         });
     let mut response = if is_not_modified {
         StatusCode::NOT_MODIFIED.into_response()
-    } else if method == Method::HEAD {
+    } else if method == Method::HEAD || meta.len() == 0 {
         Body::empty().into_response()
     } else {
-        Body::from_stream(ReaderStream::new(file)).into_response()
+        // Each file read crosses the blocking pool. Fit most chunks in one
+        // read and keep a fixed upper bound per stream for large indexes.
+        let capacity = meta.len().min(128 * 1024) as usize;
+        Body::from_stream(ReaderStream::with_capacity(file.take(meta.len()), capacity))
+            .into_response()
     };
     let headers = response.headers_mut();
     headers.insert(

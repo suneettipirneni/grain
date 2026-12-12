@@ -1,7 +1,7 @@
-use std::collections::{BTreeMap, BTreeSet};
+use std::collections::{BTreeMap, BTreeSet, HashMap};
 
 use grain_model::{
-    Dependency, DependencyGraph, EntryPoint, PackageId, Reference, Release, SymbolId,
+    Dependency, DependencyGraph, EntryPoint, PackageId, Reference, Release, Symbol, SymbolId,
 };
 
 use super::LinkOptions;
@@ -15,15 +15,19 @@ pub(super) struct Entry {
     pub(super) exported: bool,
 }
 
-type Paths = BTreeMap<(PackageId, Vec<String>), BTreeSet<SymbolId>>;
-type ExportPaths = BTreeMap<(PackageId, Vec<String>, Option<EntryPoint>), BTreeSet<SymbolId>>;
+// Group routes by their spelling so entry selectors only scan variants of
+// the requested path. Candidate IDs are deduplicated during resolution.
+#[derive(Default)]
+pub(super) struct Routes {
+    declarations: Vec<SymbolId>,
+    pub(super) exports: Vec<(Option<EntryPoint>, SymbolId)>,
+}
 
 pub(super) struct Index<'a> {
     dependencies: BTreeMap<&'a PackageId, Vec<&'a Dependency>>,
     pub(super) options: &'a LinkOptions,
-    pub(super) entries: BTreeMap<SymbolId, Entry>,
-    pub(super) declarations: Paths,
-    pub(super) exports: ExportPaths,
+    pub(super) entries: HashMap<SymbolId, Entry>,
+    paths: HashMap<PackageId, HashMap<Vec<String>, Routes>>,
 }
 
 #[derive(Clone, Copy)]
@@ -52,10 +56,40 @@ impl<'a> Index<'a> {
         Self {
             dependencies,
             options,
-            entries: BTreeMap::new(),
-            declarations: BTreeMap::new(),
-            exports: BTreeMap::new(),
+            entries: HashMap::new(),
+            paths: HashMap::new(),
         }
+    }
+
+    pub(super) fn routes(&mut self, package: &PackageId, path: &[String]) -> &mut Routes {
+        if !self.paths.contains_key(package) {
+            self.paths.insert(package.clone(), HashMap::new());
+        }
+        let paths = self.paths.get_mut(package).unwrap();
+        if !paths.contains_key(path) {
+            paths.insert(path.to_vec(), Routes::default());
+        }
+        paths.get_mut(path).unwrap()
+    }
+
+    pub(super) fn declare(&mut self, package: &PackageId, symbol: &Symbol) -> anyhow::Result<()> {
+        let entry = Entry {
+            package: package.clone(),
+            kind: symbol.kind.clone(),
+            overload: symbol.overload,
+            release: symbol.release,
+            hidden: symbol.hidden,
+            exported: false,
+        };
+        anyhow::ensure!(
+            self.entries.insert(symbol.id.clone(), entry).is_none(),
+            "duplicate symbol {}",
+            symbol.id.0
+        );
+        self.routes(package, &symbol.path)
+            .declarations
+            .push(symbol.id.clone());
+        Ok(())
     }
 
     fn projects<'b>(&'b self, origin: &'b PackageId) -> impl Iterator<Item = &'b PackageId> {
@@ -143,29 +177,32 @@ impl Index<'_> {
         } else {
             scope.len()
         };
+        let paths = self.paths.get(&package).ok_or(Failure::MissingSymbol)?;
         for end in (0..=max_scope).rev() {
-            let path = [&scope[..end], &reference.path].concat();
+            let scoped;
+            let path = if end == 0 {
+                &reference.path
+            } else {
+                scoped = [&scope[..end], &reference.path].concat();
+                &scoped
+            };
+            let Some(routes) = paths.get(path) else {
+                continue;
+            };
             let mut candidates = BTreeSet::new();
-            let key = (package.clone(), path.clone(), None);
-            if let Some(selector) = &reference.entry_point {
-                for ((_, _, entry_point), entries) in self
-                    .exports
-                    .range(key..)
-                    .take_while(|((owner, route, _), _)| owner == &package && route == &path)
-                {
-                    if selector.selects(entry_point.as_ref()) {
-                        candidates.extend(entries);
-                    }
+            for (entry, id) in &routes.exports {
+                if reference.entry_point.as_ref().map_or_else(
+                    || entry.is_none(),
+                    |selector| selector.selects(entry.as_ref()),
+                ) {
+                    candidates.insert(id);
                 }
-            } else if let Some(entries) = self.exports.get(&key) {
-                candidates.extend(entries);
             }
             if candidates.is_empty()
                 && reference.entry_point.is_none()
                 && (!exported_only || &package == origin)
-                && let Some(entries) = self.declarations.get(&(package.clone(), path))
             {
-                candidates.extend(entries);
+                candidates.extend(&routes.declarations);
             }
             let mut candidates = candidates.into_iter().filter(|id| {
                 let Some(entry) = self.entries.get(*id) else {

@@ -1,0 +1,18 @@
+[package]
+name = "grain-crawler-node"
+version = "0.1.0"
+edition.workspace = true
+publish = false
+
+[lib]
+crate-type = ["cdylib"]
+
+[dependencies]
+grain-model.workspace = true
+napi = "3"
+napi-derive = "3"
+serde.workspace = true
+serde_json.workspace = true
+
+[build-dependencies]
+napi-build = "2"
