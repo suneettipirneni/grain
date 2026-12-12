@@ -373,3 +373,22 @@ The faster response did not improve time to a visible signature. In six addition
 Each cold visit used fresh npm, model and Next fetch caches. Its warm revisit opened a new browser context on the same server without regenerating the package. The monitored signature had to contain the requested symbol and occupy space. Chrome reported one view transition per cold visit with the new build and none on warm revisits. The median transition finished at 2,151 ms. In two samples the declaration arrived after the transition finished. The 321 ms median layout improvement includes React scheduling and network variability. It does not predict the savings on an individual visit.
 
 Use `BENCH_RELEASE=/npm/discord-api-types/0.38.62` with `benchmarks/registry-visits.mjs` and pass the same release binary for both builds. Set `BENCH_TRANSITIONS=1` to collect view transition timing alongside the signature measurement.
+
+### React cold generation
+
+[Three rotating rounds](results/react-cold-generation.json) on macOS arm64 used React 19.3.1 and @types/react 19.3.3. Each invocation started with a new npm cache, temporary home, process and model directory. The measurements include npm installation and declaration discovery. They exclude the website and its deployment bundles. Run the release CLI with `GRAIN_PROFILE=1` and `NODE_ENV=production` to collect stage timings.
+
+```sh
+target/release/grain registry npm react@19.3.1 --registry https://registry.npmjs.org/ \
+  --typescript node_modules/grain-typescript --format registry-cache --minimum public \
+  --include-referenced -o "$output" --graph "$output/dependencies.json"
+```
+
+| Median | Before | Skip redundant DOM fallbacks | Also assemble inherited properties in Rust |
+| --- | ---: | ---: | ---: |
+| Full invocation | 7,139 ms | 3,257 ms | 3,019 ms |
+| Successful compiler pass | 5,267 ms | 1,609 ms | 1,393 ms |
+| Bridge serialization | 1,227 ms | 243 ms | 55 ms |
+| Peak Node bridge RSS | 611 MiB | 404 MiB | 310 MiB |
+
+The traversal prototype and final build both skipped 284 empty fallback declarations and reduced native traversal requests from 23,363 to 7,321. The final guard checks that the entire declaration file consists of empty interfaces with only local bases. All nine public outputs matched byte for byte, including the dependency graph. The small sample and network variation limit conclusions about end-to-end speed on other hosts.

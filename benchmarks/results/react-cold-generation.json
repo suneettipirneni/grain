@@ -1,0 +1,110 @@
+{
+  "package": "react@19.3.1",
+  "types": "@types/react@19.3.3",
+  "platform": "macOS arm64",
+  "compiler": "typescript@7.1.1-rc",
+  "baseline": "d036274",
+  "method": "Fresh temporary HOME, npm cache, model directory and process for each registry CLI invocation. Public release and referenced declarations with all entry points, profiling enabled. Each round rotates the order. Compiler duration is the successful extraction with companion types. Node peak is the bridge high-water RSS, excluding the Go service and CLI. Hash covers each sorted relative output path, NUL separator and file bytes including dependencies.json.",
+  "sha256": "b522e3a26704ed2a2f555e71928bcdfed838daef79101dfb8bcdd17c7521cd6e",
+  "samples": [
+    {
+      "round": 1,
+      "build": "before",
+      "total_ms": 7262.3,
+      "compiler_ms": 5306.6,
+      "serialize_ms": 1227.2,
+      "traversal_ms": 3807.7,
+      "node_peak_mib": 608.6,
+      "requests": 23363,
+      "stubs": 0
+    },
+    {
+      "round": 1,
+      "build": "traversal-only",
+      "total_ms": 3272.9,
+      "compiler_ms": 1617.5,
+      "serialize_ms": 243.1,
+      "traversal_ms": 1113.4,
+      "node_peak_mib": 403.8,
+      "requests": 7321,
+      "stubs": 284
+    },
+    {
+      "round": 1,
+      "build": "final",
+      "total_ms": 3248.8,
+      "compiler_ms": 1387.6,
+      "serialize_ms": 55.1,
+      "traversal_ms": 1072.1,
+      "node_peak_mib": 310.3,
+      "requests": 7321,
+      "stubs": 284
+    },
+    {
+      "round": 2,
+      "build": "final",
+      "total_ms": 3017.5,
+      "compiler_ms": 1397.3,
+      "serialize_ms": 55.0,
+      "traversal_ms": 1080.9,
+      "node_peak_mib": 310.6,
+      "requests": 7321,
+      "stubs": 284
+    },
+    {
+      "round": 2,
+      "build": "before",
+      "total_ms": 7138.6,
+      "compiler_ms": 5267.1,
+      "serialize_ms": 1231.9,
+      "traversal_ms": 3761.8,
+      "node_peak_mib": 611.4,
+      "requests": 23363,
+      "stubs": 0
+    },
+    {
+      "round": 2,
+      "build": "traversal-only",
+      "total_ms": 3203.1,
+      "compiler_ms": 1608.9,
+      "serialize_ms": 245.1,
+      "traversal_ms": 1102.1,
+      "node_peak_mib": 381.3,
+      "requests": 7321,
+      "stubs": 284
+    },
+    {
+      "round": 3,
+      "build": "traversal-only",
+      "total_ms": 3257.0,
+      "compiler_ms": 1599.4,
+      "serialize_ms": 240.1,
+      "traversal_ms": 1086.4,
+      "node_peak_mib": 407.6,
+      "requests": 7321,
+      "stubs": 284
+    },
+    {
+      "round": 3,
+      "build": "final",
+      "total_ms": 3019.3,
+      "compiler_ms": 1392.7,
+      "serialize_ms": 54.5,
+      "traversal_ms": 1080.9,
+      "node_peak_mib": 309.0,
+      "requests": 7321,
+      "stubs": 284
+    },
+    {
+      "round": 3,
+      "build": "before",
+      "total_ms": 7121.1,
+      "compiler_ms": 5248.4,
+      "serialize_ms": 1168.9,
+      "traversal_ms": 3812.5,
+      "node_peak_mib": 614.8,
+      "requests": 23363,
+      "stubs": 0
+    }
+  ]
+}

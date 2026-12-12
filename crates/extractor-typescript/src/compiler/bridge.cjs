@@ -84,6 +84,7 @@ function extract(args, ts, retained = true, prose) {
   const exportsFound = [];
   const packages = new Map();
   const referenceGroups = new Map();
+  const fallbackFiles = new Map();
   const builtins = builtinTypeReferences(ts);
   const typeScanner = ts.createScanner(ts.ScriptTarget.Latest, true, ts.LanguageVariant.Standard, "");
 
@@ -162,12 +163,40 @@ function extract(args, ts, retained = true, prose) {
     return target === undefined ? external(node, symbol, specifier, exposedPath) : { local: target };
   }
 
+  function fallbackInterface(part) {
+    const file = part.parent;
+    if (!file?.isDeclarationFile || !ts.isSourceFile(file)) return false;
+    if (!fallbackFiles.has(file)) {
+      // A real augmentation may add members via an extends clause. Only skip
+      // files made entirely of empty interfaces extending one another.
+      const names = new Set(file.statements.map(node => node.name?.text));
+      fallbackFiles.set(file, file.statements.every(node =>
+        ts.isInterfaceDeclaration(node) && !node.members.length && !node.typeParameters?.length
+        && !node.modifiers?.length && !node.jsDoc?.length
+        && !node.heritageClauses?.some(clause => clause.types.some(base =>
+          !names.has(base.getText())))));
+    }
+    return fallbackFiles.get(file);
+  }
+
   function referenceCandidates(symbol) {
     if (!referenceGroups.has(symbol)) {
       const parts = [];
       const primary = referenceDeclarations(ts, declarations(symbol), part => parts.push(part));
       referenceGroups.set(symbol, primary);
-      for (const part of parts) collect(part);
+      // A library can declare empty global interfaces for environments where
+      // lib.dom is absent. When the compiler resolves the name to a standard
+      // library interface, these stubs have no package members to document.
+      // Walking each one would specialize the entire DOM hierarchy repeatedly.
+      const standard = parts.length && primary.some(part => ts.isInterfaceDeclaration(part)
+        && program.isSourceFileDefaultLibrary(declarationFile(part)));
+      for (const part of parts) {
+        if (standard && fallbackInterface(part)) {
+          profile.count("ts.library_fallbacks");
+          continue;
+        }
+        collect(part);
+      }
     }
     return referenceGroups.get(symbol);
   }
@@ -298,7 +327,9 @@ function extract(args, ts, retained = true, prose) {
       for (const [type, text] of checker.typeStrings(missing, node, typeFormat(ts))) strings.set(type, text);
     };
     if (ts.isClassDeclaration(node)) record.events = emitterEvents(ts, checker, node, referenceTo, expression);
-    record.inherited_members = inheritedMembers(ts, checker, node, referenceTo, expression);
+    const propertyTypes = [];
+    record.inherited_members = inheritedMembers(ts, checker, node, referenceTo, expression, propertyTypes);
+    if (propertyTypes.length) record.inherited_property_types = propertyTypes;
     return index;
   }
 

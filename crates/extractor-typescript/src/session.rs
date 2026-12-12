@@ -401,6 +401,73 @@ mod tests {
     }
 
     #[test]
+    fn empty_dom_fallbacks_follow_the_active_library_and_preserve_owned_types() {
+        let dir = tempfile::tempdir().unwrap();
+        let root = dir.path();
+        let mut options = options(root);
+        fs::write(
+            &options.manifest,
+            r#"{"name":"shims","version":"1.0.0","types":"index.d.ts"}"#,
+        )
+        .unwrap();
+        fs::write(
+            root.join("global.d.ts"),
+            r#"
+            interface Element {}
+            interface HTMLElement extends Element {}
+            interface HTMLInputElement extends HTMLElement {}
+            interface Widget extends HTMLElement {}
+        "#,
+        )
+        .unwrap();
+        fs::write(
+            root.join("index.d.ts"),
+            r#"/// <reference path="./global.d.ts" />
+            export function render(input: HTMLInputElement): Widget;
+            export interface Custom { leaf: string }
+            export interface Box<T> { café?: T; other?: T; }
+            export interface Derived extends Box<Custom> {}
+        "#,
+        )
+        .unwrap();
+        let config = root.join("tsconfig.json");
+        options.tsconfig = Some(config.clone());
+        fs::write(&config, r#"{"compilerOptions":{"strict":true}}"#).unwrap();
+        let package = TypeScriptExtractor.extract(&options).unwrap().package;
+        let find = |name: &str| package.symbols.iter().find(|s| s.name == name);
+        assert!(find("HTMLInputElement").is_none());
+        assert!(
+            find("render")
+                .unwrap()
+                .signature
+                .references
+                .iter()
+                .any(|r| r.path == ["HTMLInputElement"]
+                    && r.package.as_ref().is_some_and(|p| p.name == "typescript"))
+        );
+        assert!(!find("Widget").unwrap().inherited_members.is_empty());
+        let properties = &find("Derived").unwrap().inherited_members;
+        assert_eq!(properties.len(), 2);
+        for member in properties {
+            let signature = member.signature.as_ref().unwrap();
+            let reference = signature
+                .excerpt_references
+                .iter()
+                .find(|r| r.spelling == "Custom")
+                .unwrap();
+            let [start, end] = reference.span.unwrap();
+            assert_eq!(&signature.text[start..end], "Custom");
+            assert_eq!(
+                reference.reference.target.as_ref(),
+                Some(&find("Custom").unwrap().id)
+            );
+        }
+        fs::write(&config, r#"{"compilerOptions":{"lib":["ES2022"]}}"#).unwrap();
+        let package = TypeScriptExtractor.extract(&options).unwrap().package;
+        assert!(package.symbols.iter().any(|s| s.name == "HTMLInputElement"));
+    }
+
+    #[test]
     fn inherited_property_batches_keep_their_owner_and_export_path() {
         let dir = tempfile::tempdir().unwrap();
         let root = dir.path();

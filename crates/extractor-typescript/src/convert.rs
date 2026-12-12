@@ -53,6 +53,8 @@ pub(super) struct Node {
     events: Vec<CompilerEvent>,
     #[serde(default)]
     inherited_members: Vec<CompilerInheritedMember>,
+    #[serde(default)]
+    inherited_property_types: Vec<CompilerType>,
     pub(super) template: Option<crate::rollup::Template>,
 }
 
@@ -65,7 +67,14 @@ struct CompilerEvent {
 }
 
 #[derive(Deserialize)]
-struct CompilerInheritedMember {
+#[serde(rename_all = "snake_case")]
+enum CompilerInheritedMember {
+    Property(CompilerReference, String, usize),
+    Method(Box<CompilerMethod>),
+}
+
+#[derive(Deserialize)]
+struct CompilerMethod {
     target: CompilerReference,
     signature: Signature,
     signature_types: CompilerSignatureTypes,
@@ -297,14 +306,23 @@ pub(super) fn convert(package: PackageId, mut output: CompilerOutput) -> Package
         let inherited_members = node
             .inherited_members
             .iter()
-            .map(|member| InheritedMember {
-                target: reference(&member.target),
-                signature: Some(signature_with_types(
-                    member.signature.clone(),
-                    &member.signature_types,
-                    &expression,
-                    &identities,
-                )),
+            .map(|member| match member {
+                CompilerInheritedMember::Property(target, prefix, type_id) => {
+                    let declared = expression(&node.inherited_property_types[*type_id]);
+                    InheritedMember {
+                        target: reference(target),
+                        signature: Some(property_signature(prefix, declared)),
+                    }
+                }
+                CompilerInheritedMember::Method(method) => InheritedMember {
+                    target: reference(&method.target),
+                    signature: Some(signature_with_types(
+                        method.signature.clone(),
+                        &method.signature_types,
+                        &expression,
+                        &identities,
+                    )),
+                },
             })
             .collect();
         symbols.push(Symbol {
@@ -412,6 +430,25 @@ pub(super) fn convert(package: PackageId, mut output: CompilerOutput) -> Package
     };
     accessors::collapse(&mut result, &output.nodes, &identities);
     result
+}
+
+// Reconstruct the excerpt here instead of sending a second copy of the
+// rendered type and every reference over the compiler pipe. Spans are UTF-8.
+fn property_signature(prefix: &str, declared: TypeExpression) -> Signature {
+    let mut excerpt_references = declared.references.clone();
+    for link in &mut excerpt_references {
+        if let Some([start, end]) = &mut link.span {
+            *start += prefix.len();
+            *end += prefix.len();
+        }
+    }
+    Signature {
+        text: format!("{prefix}{}", declared.text),
+        result: Some(declared.text.clone()),
+        declared_type: Some(declared),
+        excerpt_references,
+        ..Signature::default()
+    }
 }
 
 fn signature_with_types(

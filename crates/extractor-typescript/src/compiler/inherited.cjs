@@ -15,13 +15,16 @@ function inheritedProperties(ts, checker, node) {
   });
 }
 
-function inheritedMembers(ts, checker, node, referenceTo, expression) {
+function inheritedMembers(ts, checker, node, referenceTo, expression, propertyTypes) {
   if (!ts.isClassDeclaration(node) && !ts.isInterfaceDeclaration(node)) return [];
   if (!node.heritageClauses?.some(clause => clause.token === ts.SyntaxKind.ExtendsKeyword)) return [];
   const members = checker.inheritedProperties
     ? checker.inheritedProperties(node, owner => inheritedProperties(ts, checker, owner), typeFormat(ts))
     : inheritedProperties(ts, checker, node);
   checker.prepareTypes?.(members.map(({ member }) => member), node);
+  // A base can contribute hundreds of properties of the same instantiated
+  // type. Share only within this owner, where spelling and bindings agree.
+  const typeIds = new Map();
   const result = [];
   // Bound temporary query plans and consume each window before preparing the
   // next one. Reference discovery retains its original declaration order.
@@ -54,19 +57,21 @@ function inheritedMembers(ts, checker, node, referenceTo, expression) {
           if (!visible.includes(declaration)) return [];
           const target = referenceTo(declaration, member);
           const name = stableMemberName(member.name, declaration);
-          return target ? [{ target, ...method(ts, checker, call, name, node, expression) }] : [];
+          return target ? [{ method: { target, ...method(ts, checker, call, name, node, expression) } }] : [];
         });
       }
       const declaration = visible.find(ts.isGetAccessorDeclaration) ?? visible[0];
       const target = referenceTo(declaration, member);
       if (!target) return [];
-      const declared = expression(memberType);
-      const excerpt = typeExcerpt([stableMemberName(member.name, declaration), member.flags & ts.SymbolFlags.Optional ? "?: " : ": ", declared]);
-      return [{
-        target,
-        signature: { text: excerpt.text, result: declared.text },
-        signature_types: { excerpt, declared },
-      }];
+      let id = typeIds.get(memberType);
+      if (id === undefined) {
+        id = propertyTypes.length;
+        propertyTypes.push(expression(memberType));
+        typeIds.set(memberType, id);
+      }
+      const name = stableMemberName(member.name, declaration);
+      const prefix = name + (member.flags & ts.SymbolFlags.Optional ? "?: " : ": ");
+      return [{ property: [target, prefix, id] }];
     });
     for (const member of rendered) result.push(member);
   }
