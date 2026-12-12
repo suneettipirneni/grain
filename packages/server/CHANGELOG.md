@@ -1,5 +1,9 @@
 # @graindocs/server
 
+## 0.2.0
+
+- Add `createTanStackStartHandlers` at `@graindocs/server/tanstack-start` to serve Grain artifacts through GET and HEAD routes.
+
 ## 0.1.1
 
 - Reduce filesystem scheduling overhead in the Rust artifact server and bound queued file data in the Node directory source when clients read slowly.

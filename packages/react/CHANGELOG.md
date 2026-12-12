@@ -1,5 +1,9 @@
 # @graindocs/react
 
+## 0.3.0
+
+- Share a client and its cached requests across React components with `GrainProvider` and `useGrainClient()`. Nested providers can select a different client for part of the page. Existing hooks continue to accept an explicit client.
+
 ## 0.2.1
 
 - Update @graindocs/crawler to 0.3.0.
