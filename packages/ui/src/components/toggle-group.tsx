@@ -1,5 +1,7 @@
 "use client";
 
+import { pendingProps, useChangeAction, type WithChangeAction } from "@grain/ui/hooks/use-action";
+
 import * as React from "react";
 import { Toggle as TogglePrimitive } from "@base-ui/react/toggle";
 import { ToggleGroup as ToggleGroupPrimitive } from "@base-ui/react/toggle-group";
@@ -27,12 +29,16 @@ function ToggleGroup({
   spacing: gap = 2,
   orientation = "horizontal",
   children,
+  value,
+  onValueChange,
+  changeAction,
   ...props
-}: ToggleGroupPrimitive.Props &
+}: WithChangeAction<ToggleGroupPrimitive.Props, "value", "onValueChange"> &
   VariantProps<typeof toggleVariants> & {
     spacing?: number;
     orientation?: "horizontal" | "vertical";
   }) {
+  const change = useChangeAction(value, changeAction, onValueChange);
   const spacing = variant === "joined" ? 0 : gap;
   return (
     <ToggleGroupPrimitive
@@ -48,6 +54,9 @@ function ToggleGroup({
         variant === "joined" && "border border-input shadow-control",
         className,
       )}
+      value={change.value}
+      onValueChange={change.onChange}
+      {...pendingProps(change.pending)}
       {...props}
     >
       <ToggleGroupContext.Provider value={{ variant, size, spacing, orientation }}>

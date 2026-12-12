@@ -31,12 +31,12 @@ function RegistryMark({ registry }: { registry: Registry }) {
 
 export function RegistryPicker({
   value,
-  onChange,
+  changeAction,
   compact = false,
 }: {
   value: Registry;
   compact?: boolean;
-  onChange: (registry: Registry) => void;
+  changeAction: (registry: Registry) => void | Promise<void>;
 }) {
   return (
     <ToggleGroup
@@ -45,8 +45,8 @@ export function RegistryPicker({
       variant="joined"
       size={compact ? "default" : "lg"}
       value={[value]}
-      onValueChange={([key]) => {
-        if (key && Object.hasOwn(registries, key)) onChange(key as Registry);
+      changeAction={([key]) => {
+        if (key && Object.hasOwn(registries, key)) return changeAction(key as Registry);
       }}
     >
       {(Object.keys(registries) as Registry[]).map((key) => (

@@ -4,7 +4,17 @@ import { DocsLink } from "./docs-link";
 import type { PreviewData, PreviewInline, Token } from "../lib/types.ts";
 
 import { docsRegistry } from "../lib/address.ts";
-import { Fragment, createContext, useContext, useEffect, useState } from "react";
+import {
+  Fragment,
+  Suspense,
+  createContext,
+  startTransition,
+  use,
+  useActionState,
+  useContext,
+  useEffect,
+  useState,
+} from "react";
 import { PreviewCard } from "@base-ui/react/preview-card";
 import { ArrowUpRight, Box } from "lucide-react";
 import { ScrollList } from "./scroll-list";
@@ -97,103 +107,133 @@ function Tokens({ tokens }: { tokens: Token[] }) {
   ));
 }
 
+async function previewPage(href: string, offset: number, signal: AbortSignal): Promise<PreviewData | null> {
+  try {
+    const res = await fetch("/api/preview?" + new URLSearchParams({ href, offset: String(offset) }), {
+      signal,
+    });
+    return res.ok ? await res.json() : null;
+  } catch {
+    return null;
+  }
+}
+
+type PreviewRequest = { first: Promise<PreviewData | null>; signal: AbortSignal };
+
 function PreviewBody({ href }: { href: string }) {
-  const [data, setData] = useState<PreviewData | null>();
-  const [offset, setOffset] = useState(0);
-  const [failed, setFailed] = useState(false);
+  const [request, setRequest] = useState<PreviewRequest>();
   useEffect(() => {
     const controller = new AbortController();
-    fetch("/api/preview?" + new URLSearchParams({ href, offset: String(offset) }), {
-      signal: controller.signal,
-    })
-      .then((res) => {
-        if (!res.ok) throw new Error("Preview unavailable");
-        return res.json();
-      })
-      .then((page: PreviewData) => {
-        if (!controller.signal.aborted)
-          setData((prev) =>
-            prev && offset ? { ...prev, members: [...prev.members, ...page.members] } : page,
-          );
-      })
-      .catch(() => {
-        if (!controller.signal.aborted) {
-          if (offset) setFailed(true);
-          else setData(null);
-        }
-      });
+    const { signal } = controller;
+    setRequest({ first: previewPage(href, 0, signal), signal });
     return () => controller.abort();
-  }, [href, offset]);
-  const label =
-    data?.kind === "enum"
-      ? data.members.some((member) => member.tokens.some((t) => t.text.trim() === "="))
-        ? "Values"
-        : "Variants"
-      : data?.members.every((member) => ["field", "struct-field", "property"].includes(member.kind))
-        ? "Fields"
-        : "Members";
+  }, [href]);
+  const loading = <p role="status">Loading definition…</p>;
   return (
     <div aria-live="polite">
-      {data ? (
-        <>
-          <div className="preview-heading">
-            <KindIcon kind={data.kind} standalone />
-            <strong>{data.name}</strong>
-          </div>
-          <pre tabIndex={0} aria-label="Type signature">
-            <code>
-              <Tokens tokens={data.tokens} />
-            </code>
-          </pre>
-          {data.summary.length > 0 && <PreviewSummary runs={data.summary} />}
-          {data.members.length > 0 && (
-            <div
-              className="preview-members"
-              onScrollCapture={(event) => {
-                const list = event.target as HTMLElement;
-                if (
-                  !failed &&
-                  data.members.length < data.memberCount &&
-                  list.scrollHeight - list.scrollTop - list.clientHeight < 150
-                )
-                  setOffset(data.members.length);
-              }}
-            >
-              <div className="preview-label">
-                {label} <span>{data.memberCount}</span>
-              </div>
-              <ScrollList items={data.members} label={label}>
-                {(member) => (
-                  <DocsLink
-                    href={member.href}
-                    title={(member.named ? member.name : "") + member.tokens.map((t) => t.text).join("")}
-                  >
-                    {data.kind !== "enum" && <KindIcon kind={member.kind} />}
-                    <code>
-                      {member.named && <strong>{member.name}</strong>}
-                      <Tokens tokens={member.tokens} />
-                    </code>
-                  </DocsLink>
-                )}
-              </ScrollList>
-              {failed && <p role="status">Couldn’t load more members.</p>}
-            </div>
-          )}
-        </>
-      ) : (
-        <p role="status">{data === null ? "Preview unavailable" : "Loading definition…"}</p>
-      )}
+      <Suspense fallback={loading}>
+        {request ? <PreviewContent href={href} request={request} /> : loading}
+      </Suspense>
       <div className="preview-footer">
-        {data && (
-          <span>
-            <Box />
-            {data.pkg}@{data.version}
-          </span>
-        )}
+        <Suspense fallback={null}>{request && <PreviewPackage request={request} />}</Suspense>
         <DocsLink href={href}>
           View definition <ArrowUpRight />
         </DocsLink>
       </div>
     </div>
+  );
+}
+
+function PreviewPackage({ request }: { request: PreviewRequest }) {
+  const data = use(request.first);
+  return (
+    data && (
+      <span>
+        <Box />
+        {data.pkg}@{data.version}
+      </span>
+    )
+  );
+}
+
+function PreviewContent({ href, request }: { href: string; request: PreviewRequest }) {
+  const initial = use(request.first);
+  const [{ data, failed }, append, pending] = useActionState(
+    async (previous: { data: PreviewData | null; failed: boolean }, offset: number) => {
+      if (!previous.data || offset !== previous.data.members.length) return previous;
+      const page = await previewPage(href, offset, request.signal);
+      if (!page?.members.length) return { ...previous, failed: true };
+      return {
+        data: { ...previous.data, members: [...previous.data.members, ...page.members] },
+        failed: false,
+      };
+    },
+    { data: initial, failed: false },
+  );
+  if (!data) return <p role="status">Preview unavailable</p>;
+  const loadMore = () => startTransition(() => append(data.members.length));
+  const label =
+    data.kind === "enum"
+      ? data.members.some((member) => member.tokens.some((t) => t.text.trim() === "="))
+        ? "Values"
+        : "Variants"
+      : data.members.every((member) => ["field", "struct-field", "property"].includes(member.kind))
+        ? "Fields"
+        : "Members";
+  return (
+    <>
+      <div className="preview-heading">
+        <KindIcon kind={data.kind} standalone />
+        <strong>{data.name}</strong>
+      </div>
+      <pre tabIndex={0} aria-label="Type signature">
+        <code>
+          <Tokens tokens={data.tokens} />
+        </code>
+      </pre>
+      {data.summary.length > 0 && <PreviewSummary runs={data.summary} />}
+      {data.members.length > 0 && (
+        <div
+          className="preview-members"
+          aria-busy={pending}
+          onScrollCapture={(event) => {
+            const list = event.target as HTMLElement;
+            if (
+              !failed &&
+              !pending &&
+              data.members.length < data.memberCount &&
+              list.scrollHeight - list.scrollTop - list.clientHeight < 150
+            )
+              loadMore();
+          }}
+        >
+          <div className="preview-label">
+            {label} <span>{data.memberCount}</span>
+          </div>
+          <ScrollList items={data.members} label={label}>
+            {(member) => (
+              <DocsLink
+                href={member.href}
+                title={(member.named ? member.name : "") + member.tokens.map((t) => t.text).join("")}
+              >
+                {data.kind !== "enum" && <KindIcon kind={member.kind} />}
+                <code>
+                  {member.named && <strong>{member.name}</strong>}
+                  <Tokens tokens={member.tokens} />
+                </code>
+              </DocsLink>
+            )}
+          </ScrollList>
+          {failed && (
+            <p role="status">
+              Couldn’t load more members.{" "}
+              <button disabled={pending} onClick={loadMore}>
+                Retry
+              </button>
+            </p>
+          )}
+        </div>
+      )}
+    </>
   );
 }

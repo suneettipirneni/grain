@@ -4,7 +4,8 @@ import { Button } from "@grain/ui/components/button";
 import { DocsLink } from "./docs-link";
 import type { LibrarySection, PackageItem, PackageKey } from "../lib/types.ts";
 
-import { createContext, useContext, useEffect, useState } from "react";
+import { useClickAction, pendingProps } from "@grain/ui/hooks/use-action";
+import { createContext, useContext, useEffect, useOptimistic, useState } from "react";
 import { Bookmark, BookOpen, Moon, Sun, X } from "lucide-react";
 import { SiteNavigation } from "./site-navigation";
 import { PackageSearch } from "./package-search";
@@ -78,7 +79,12 @@ export function LibraryProvider({ children }: { children: React.ReactNode }) {
 }
 
 export function SavePackage({ item }: { item: PackageItem }) {
-  const saved = useLibrary().saved.some((p) => keyFor(p) === keyFor(item));
+  const confirmed = useLibrary().saved.some((p) => keyFor(p) === keyFor(item));
+  const [saved, showSaved] = useOptimistic(confirmed);
+  const click = useClickAction(() => {
+    showSaved(!saved);
+    save(item, "saved", true);
+  });
   const label = (saved ? "Remove bookmark for " : "Bookmark ") + item.name + "@" + item.version;
   return (
     <button
@@ -87,7 +93,8 @@ export function SavePackage({ item }: { item: PackageItem }) {
       title={label}
       aria-label={label}
       aria-pressed={saved}
-      onClick={() => save(item, "saved", true)}
+      onClick={click.onClick}
+      {...pendingProps(click.pending)}
     >
       <Bookmark aria-hidden="true" fill={saved ? "currentColor" : "none"} />
     </button>
@@ -95,9 +102,10 @@ export function SavePackage({ item }: { item: PackageItem }) {
 }
 
 export function Remember({ item }: { item: PackageItem }) {
+  const { ecosystem, name, version, description } = item;
   useEffect(() => {
-    save(item, "recent");
-  }, [item]);
+    save({ ecosystem, name, version, description }, "recent");
+  }, [ecosystem, name, version, description]);
   return null;
 }
 
@@ -112,7 +120,7 @@ export function SiteHeader() {
   const inDocs = docsRegistry(pathname);
   useEffect(() => {
     function shortcut(event: KeyboardEvent) {
-      if (document.querySelector('[role="dialog"]') || event.isComposing) return;
+      if (event.isComposing || document.querySelector('[role="dialog"]:not([data-closed])')) return;
       const global = (event.metaKey || event.ctrlKey) && event.key.toLowerCase() === "k";
       if (
         !global &&
@@ -171,14 +179,14 @@ export function SiteHeader() {
                   </Dialog.Close>
                 </div>
                 <Dialog.Description>
-                  Grain builds API documentation from TypeScript declarations, Rust documentation, and
-                  Python source.
+                  Grain builds API documentation from TypeScript declarations, Rust documentation, and Python
+                  source.
                 </Dialog.Description>
                 <h3>Search npm, Cargo or pip</h3>
                 <p>
                   Search by keyword or open a specific release with a name like{" "}
-                  <DocsLink href="/npm/zod/4.1.12">zod@4.1.12</DocsLink>. Choose Cargo for crates like serde or pip for
-                  Python packages like requests==2.32.5.
+                  <DocsLink href="/npm/zod/4.1.12">zod@4.1.12</DocsLink>. Choose Cargo for crates like serde
+                  or pip for Python packages like requests==2.32.5.
                 </p>
                 <h3>Follow a type</h3>
                 <p>
@@ -192,6 +200,10 @@ export function SiteHeader() {
                   Bookmarks and recently opened releases stay in this browser. Press <kbd>⌘ K</kbd> or{" "}
                   <kbd>Ctrl K</kbd> to search from anywhere.
                 </p>
+                <small>
+                  <a href="https://github.com/microsoft/vscode-codicons">VS Code Codicons</a> by Microsoft ·{" "}
+                  <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>
+                </small>
               </Dialog.Popup>
             </Dialog.Portal>
           </Dialog.Root>
@@ -211,8 +223,9 @@ export function SiteHeader() {
 
 export function ClearHistory() {
   return (
-    <Button variant="outline"
-      onClick={() => {
+    <Button
+      variant="outline"
+      action={() => {
         try {
           localStorage.setItem(storageKey, JSON.stringify({ ...readLibrary(), recent: [] }));
           window.dispatchEvent(new Event("grain-library"));

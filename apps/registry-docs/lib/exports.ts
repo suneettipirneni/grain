@@ -1,37 +1,49 @@
 import type { FragmentExport, FragmentPackage } from "@graindocs/crawler";
 import type { SymbolSummary, EntryPoint } from "@graindocs/model";
 import type { NavigationRow, RouteHref } from "./types.ts";
-const groups: Record<string, string[]> = {
-  struct: ["Structs", "Struct", "S", "blue"],
-  implementation: ["Implementations", "Implementation", "I", "blue"],
-  trait: ["Traits", "Trait", "T", "green"],
-  macro: ["Macros", "Macro", "!", "pink"],
-  "struct-field": ["Fields", "Field", "F", "green"],
-  field: ["Fields", "Field", "F", "green"],
-  "enum-member": ["Variants", "Enum member", "E", "amber"],
-  "associated-type": ["Associated types", "Associated type", "T", "blue"],
-  "associated-constant": ["Associated constants", "Associated constant", "K", "pink"],
-  function: ["Functions", "Function", "ƒ", "violet"],
-  method: ["Methods", "Method", "ƒ", "violet"],
-  "type-alias": ["Types", "Type", "T", "blue"],
-  interface: ["Interfaces", "Interface", "I", "green"],
-  class: ["Classes", "Class", "C", "amber"],
-  enum: ["Enums", "Enum", "E", "amber"],
-  namespace: ["Namespaces", "Namespace", "N", "pink"],
-  variable: ["Variables", "Variable", "V", "blue"],
-  constant: ["Constants", "Constant", "K", "blue"],
-  property: ["Properties", "Property", "P", "green"],
-  module: ["Modules", "Module", "M", "pink"],
-  "lifetime-parameter": ["Lifetimes", "Lifetime", "′", "amber"],
-  "const-parameter": ["Const parameters", "Const parameter", "C", "blue"],
-  "type-parameter": ["Type parameters", "Type parameter", "T", "blue"],
+const groups: Record<string, readonly [plural: string, label: string, icon: string, tone: string]> = {
+  struct: ["Structs", "Struct", "symbol-struct", "blue"],
+  union: ["Unions", "Union", "symbol-structure", "blue"],
+  implementation: ["Implementations", "Implementation", "type-hierarchy-sub", "blue"],
+  trait: ["Traits", "Trait", "symbol-interface", "green"],
+  "trait-alias": ["Trait aliases", "Trait alias", "symbol-interface", "green"],
+  macro: ["Macros", "Macro", "symbol-snippet", "pink"],
+  "procedural-macro": ["Procedural macros", "Procedural macro", "symbol-snippet", "pink"],
+  "struct-field": ["Fields", "Field", "symbol-field", "green"],
+  field: ["Fields", "Field", "symbol-field", "green"],
+  "enum-member": ["Variants", "Enum member", "symbol-enum-member", "amber"],
+  "associated-type": ["Associated types", "Associated type", "symbol-type-parameter", "blue"],
+  "associated-constant": ["Associated constants", "Associated constant", "symbol-constant", "pink"],
+  function: ["Functions", "Function", "symbol-function", "violet"],
+  method: ["Methods", "Method", "symbol-method", "violet"],
+  constructor: ["Constructors", "Constructor", "symbol-constructor", "violet"] as const,
+  "call-signature": ["Call signatures", "Call signature", "symbol-method", "violet"],
+  "index-signature": ["Index signatures", "Index signature", "symbol-key", "blue"],
+  "type-alias": ["Types", "Type", "symbol-type-parameter", "blue"],
+  interface: ["Interfaces", "Interface", "symbol-interface", "green"],
+  class: ["Classes", "Class", "symbol-class", "amber"],
+  enum: ["Enums", "Enum", "symbol-enum", "amber"],
+  namespace: ["Namespaces", "Namespace", "symbol-namespace", "pink"],
+  variable: ["Variables", "Variable", "symbol-variable", "blue"],
+  constant: ["Constants", "Constant", "symbol-constant", "blue"],
+  static: ["Statics", "Static", "symbol-variable", "blue"],
+  property: ["Properties", "Property", "symbol-property", "green"],
+  getter: ["Getters", "Getter", "symbol-property", "green"],
+  setter: ["Setters", "Setter", "symbol-property", "green"],
+  module: ["Modules", "Module", "symbol-module", "pink"],
+  "external-crate": ["External crates", "External crate", "symbol-package", "pink"],
+  "external-type": ["External types", "External type", "symbol-reference", "blue"],
+  primitive: ["Primitives", "Primitive", "symbol-keyword", "blue"],
+  "lifetime-parameter": ["Lifetimes", "Lifetime", "symbol-parameter", "amber"],
+  "const-parameter": ["Const parameters", "Const parameter", "symbol-constant", "blue"],
+  "type-parameter": ["Type parameters", "Type parameter", "symbol-type-parameter", "blue"],
 };
 export function kindInfo(kind?: string) {
-  const [plural, label, glyph, tone] =
+  const [plural, label, icon, tone] =
     kind && Object.hasOwn(groups, kind)
       ? groups[kind]
-      : ["Other exports", kind?.replaceAll("-", " ") || "Re-export", "↗", "neutral"];
-  return { plural, label, glyph, tone };
+      : ["Other exports", kind?.replaceAll("-", " ") || "Re-export", "symbol-reference", "neutral"];
+  return { plural, label, icon, tone };
 }
 export function sortGroups(a: string, b: string) {
   const order = Object.values(groups).map((group) => group[0]);

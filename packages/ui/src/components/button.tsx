@@ -1,3 +1,8 @@
+"use client";
+
+import { type Action, pendingProps, useClickAction } from "@grain/ui/hooks/use-action";
+
+import { useFormStatus } from "react-dom";
 import { Button as ButtonPrimitive } from "@base-ui/react/button";
 import { cva, type VariantProps } from "class-variance-authority";
 import { cn } from "cn";
@@ -41,13 +46,22 @@ function Button({
   className,
   variant = "default",
   size = "default",
+  action,
+  onClick,
+  disabled,
   ...props
-}: ButtonPrimitive.Props & VariantProps<typeof buttonVariants>) {
+}: ButtonPrimitive.Props & VariantProps<typeof buttonVariants> & { action?: Action }) {
+  const click = useClickAction(action, onClick);
+  const form = useFormStatus();
+  const pending = click.pending || (props.type === "submit" && form.pending);
   return (
     <ButtonPrimitive
       data-slot="button"
       className={cn(buttonVariants({ variant, size, className }))}
+      onClick={click.onClick}
+      disabled={pending || disabled}
       {...props}
+      {...pendingProps(pending)}
     />
   );
 }

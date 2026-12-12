@@ -4,11 +4,12 @@ import { DocsLink } from "./docs-link";
 
 import { Dialog } from "@base-ui/react/dialog";
 import { ArrowRight, Clock3, Search, X } from "lucide-react";
-import { useEffect, useRef, useState } from "react";
+import { useRef, useState } from "react";
 import { SearchShortcut } from "./search-shortcut";
 import { RegistryPicker } from "./registry-picker";
 import { packageHref, registries, type Registry } from "../lib/address.ts";
-import { specifier, requestSearch } from "../lib/search.ts";
+import { usePackageSearch } from "./use-package-search";
+import { specifier } from "../lib/search.ts";
 import type { PackageItem, PackageKey } from "../lib/types.ts";
 import { PackageMark } from "./package-mark";
 
@@ -19,7 +20,9 @@ export function PackageSearch({ recent, registry }: { recent: PackageItem[]; reg
     <Dialog.Root open={open} onOpenChange={setOpen}>
       <Dialog.Trigger className="quick-search" aria-keyshortcuts="Meta+K Control+K">
         <Search aria-hidden="true" />
-        <span>Search {registries[registry]} packages…</span>
+        <span>
+          Search<span className="search-qualifier"> {registries[registry]} packages</span>…
+        </span>
         <SearchShortcut />
       </Dialog.Trigger>
       <Dialog.Portal>
@@ -53,29 +56,19 @@ function SearchResults({
   const [registry, setRegistry] = useState(initialRegistry);
   const label = registries[registry];
   const [value, setValue] = useState("");
-  const [result, setResult] = useState<{ query: string; items: PackageKey[]; failed?: boolean }>();
   const query = value.trim();
   const target = specifier(query, registry);
   const explicit = target && (query.lastIndexOf("@") > 0 || query.includes("=="));
   const lookup = explicit ? "" : query;
-  useEffect(() => {
-    if (!lookup) return;
-    return requestSearch(
-      lookup,
-      0,
-      ({ items }) => setResult({ query: lookup, items: items.slice(0, 7) }),
-      () => setResult({ query: lookup, items: [], failed: true }),
-      registry,
-    );
-  }, [lookup, registry]);
-  const waiting = lookup && result?.query !== lookup;
+  const result = usePackageSearch(lookup, registry);
+  const waiting = result.loading;
   const items: PackageKey[] = !query
     ? recent.filter((p) => (p.ecosystem ?? "npm") === registry).slice(0, 5)
     : explicit
       ? [target]
       : waiting
         ? []
-        : (result?.items ?? []);
+        : result.items.slice(0, 7);
   const match = target && items.find((item) => item.name === target.name);
   return (
     <div
@@ -90,12 +83,10 @@ function SearchResults({
     >
       <form
         role="search"
-        action={explicit ? "/open" : "/"}
-        onSubmit={(event) => {
-          event.preventDefault();
+        action={() => {
           if (!query) return;
           close();
-          if (target && (explicit || registry !== "npm" || match || (!waiting && result?.failed))) {
+          if (target && (explicit || registry !== "npm" || match || (!waiting && result.failed))) {
             router.push(packageHref(explicit ? target : (match ?? target)));
           } else router.push("/?" + new URLSearchParams({ registry, q: query }));
         }}
@@ -123,10 +114,9 @@ function SearchResults({
       <RegistryPicker
         compact
         value={registry}
-        onChange={(next) => {
+        changeAction={(next) => {
           if (next !== registry) {
             setRegistry(next);
-            setResult(undefined);
           }
           field.current?.focus();
         }}
@@ -141,7 +131,7 @@ function SearchResults({
         <div role="status">
           {waiting
             ? "Searching " + label + "…"
-            : lookup && result?.failed
+            : lookup && result.failed
               ? "Registry search unavailable."
               : lookup && !items.length
                 ? "No matches found."

@@ -40,34 +40,3 @@ export async function searchRegistry(text: string, from: number, request = fetch
   if (!response.ok) throw new Error("Registry search unavailable");
   return searchPage(await response.json());
 }
-
-// The explorer paginates results, while the docs dialog only needs the first page.
-export function requestSearch(
-  query: string,
-  from: number,
-  onResult: (data: Awaited<ReturnType<typeof searchRegistry>>) => void,
-  onError: () => void,
-  registry: Registry = "npm",
-) {
-  const controller = new AbortController();
-  const timer = setTimeout(
-    async () => {
-      try {
-        const response = await fetch(
-          "/api/search?" + new URLSearchParams({ q: query, from: String(from), registry }),
-          { signal: controller.signal },
-        );
-        if (!response.ok) throw new Error();
-        const data = await response.json();
-        if (!controller.signal.aborted) onResult(data);
-      } catch {
-        if (!controller.signal.aborted) onError();
-      }
-    },
-    from ? 0 : 220,
-  );
-  return () => {
-    clearTimeout(timer);
-    controller.abort();
-  };
-}

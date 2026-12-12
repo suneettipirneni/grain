@@ -8,8 +8,8 @@
   block-size: 0.75rem;
 }
 .skeleton-package-title {
-  inline-size: clamp(7.5rem, 22vw, 13rem);
-  block-size: clamp(1.6rem, 3vw, 2.22rem);
+  inline-size: min(45%, 7rem);
+  block-size: 0.875rem;
 }
 .skeleton-package-version {
   inline-size: 2.8rem;
@@ -17,17 +17,18 @@
 }
 .skeleton-package-action {
   inline-size: 8.5rem;
-  block-size: 40px;
+  block-size: 32px;
   border-radius: var(--radius);
 }
 .skeleton-mobile-action {
   display: none;
-  inline-size: 6.25rem;
+  inline-size: 5.5rem;
+  block-size: 36px;
 }
 .skeleton-search {
-  block-size: 40px;
+  block-size: 34px;
   border-radius: var(--radius);
-  margin-block: 8px 14px;
+  margin-block-end: 14px;
 }
 .skeleton-rail {
   display: grid;
@@ -39,7 +40,7 @@
 }
 .skeleton-declaration-title {
   inline-size: min(78%, 23rem);
-  block-size: clamp(1.5625rem, 4.5cqi, 1.875rem);
+  block-size: clamp(1.25rem, 3.25cqi, 1.5rem);
 }
 .skeleton-signature {
   background: var(--canvas);
@@ -64,10 +65,7 @@
   border-top: 1px solid var(--boundary);
 }
 
-@media (max-width: 640px) {
-  .skeleton-package-action {
-    block-size: 44px;
-  }
+@media (max-width: 760px) {
   .skeleton-mobile-action {
     display: block;
   }

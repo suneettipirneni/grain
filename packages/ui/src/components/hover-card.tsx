@@ -1,10 +1,24 @@
 "use client";
 
 import { PreviewCard as PreviewCardPrimitive } from "@base-ui/react/preview-card";
+import { useChangeAction, type WithChangeAction } from "@grain/ui/hooks/use-action";
 import { cn } from "cn";
 
-function HoverCard({ ...props }: PreviewCardPrimitive.Root.Props) {
-  return <PreviewCardPrimitive.Root data-slot="hover-card" {...props} />;
+function HoverCard({
+  open,
+  onOpenChange,
+  changeAction,
+  ...props
+}: WithChangeAction<PreviewCardPrimitive.Root.Props, "open", "onOpenChange">) {
+  const change = useChangeAction(open, changeAction, onOpenChange);
+  return (
+    <PreviewCardPrimitive.Root
+      open={change.value}
+      onOpenChange={change.onChange}
+      data-slot="hover-card"
+      {...props}
+    />
+  );
 }
 
 function HoverCardTrigger({ ...props }: PreviewCardPrimitive.Trigger.Props) {

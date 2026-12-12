@@ -1,4 +1,6 @@
 import type { PackageKey, Selection } from "../lib/types.ts";
+import { PackageTitle } from "./package-tools";
+
 function Line({ width }: { width: string }) {
   return <span className="skeleton-block skeleton-line" style={{ inlineSize: width }} />;
 }
@@ -55,7 +57,6 @@ export function DeclarationSkeleton({ announce = true, overview = false }) {
         </span>
       ) : null}
       <div className="skeleton-content" aria-hidden="true">
-        {overview ? null : <Line width="4rem" />}
         <span className="skeleton-block skeleton-declaration-title" />
         {overview ? null : <SignatureSkeleton />}
         <DeclarationTableSkeleton
@@ -81,28 +82,30 @@ export function ReferenceSkeleton({ id, selected }: { id?: PackageKey; selected?
         <div className="package-sidebar">
           <header className="package-heading">
             {id ? (
-              <div className="package-title">
-                <h1>{id.name}</h1>
-                <code className="package-version">{id.version}</code>
-              </div>
+              <PackageTitle id={id} />
             ) : (
               <div className="package-title" aria-hidden="true">
-                <span className="skeleton-block skeleton-package-title" />
-                <span className="skeleton-block skeleton-package-version" />
+                <span className="skeleton-block package-mark" />
+                <div className="package-identity">
+                  <span className="skeleton-block skeleton-package-title" />
+                  <span className="skeleton-block skeleton-package-version" />
+                </div>
               </div>
             )}
             <div className="package-actions" aria-hidden="true">
               <span className="skeleton-block skeleton-package-action" />
-              <span className="skeleton-block skeleton-package-action skeleton-mobile-action" />
             </div>
+            <span className="skeleton-block skeleton-mobile-action" aria-hidden="true" />
           </header>
           <div className="desktop-export-rail" aria-hidden="true">
-            <Line width="4.5rem" />
             <span className="skeleton-block skeleton-search" />
             <RailSkeleton widths={["54%", "85%", "66%", "75%", "57%", "80%"]} />
           </div>
         </div>
         <div className="reference-content">
+          <div className="article-toolbar" aria-hidden="true">
+            <Line width="7rem" />
+          </div>
           <DeclarationSkeleton
             announce={false}
             overview={selected ? !selected.id && !selected.path.length : false}

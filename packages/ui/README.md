@@ -73,3 +73,57 @@ Edit [shared tokens](src/styles/globals.css) for changes across the system. Add 
 ## Maintain the catalog
 
 Run the shadcn CLI from `packages/ui`. Inspect the local configuration with `pnpm dlx shadcn@latest info` and preview changes with `pnpm dlx shadcn@latest add button --diff`. Review changes before replacing customized variants. The [shadcn workspace configuration](https://ui.shadcn.com/docs/monorepo) routes shared UI to this package. The preview discovers component files automatically.
+
+## React Actions
+
+Use `action` for a command and `changeAction` for a controlled selection. Both accept synchronous functions and functions returning a promise. Return the promise so React can track the entire operation.
+
+```tsx
+"use client";
+
+import { startTransition, useState } from "react";
+import { Switch } from "@grain/ui/components/switch";
+
+export function Notifications({ initial, saveAction }: {
+  initial: boolean;
+  saveAction: (next: boolean) => Promise<boolean>;
+}) {
+  const [enabled, setEnabled] = useState(initial);
+  const [error, setError] = useState("");
+
+  async function changeAction(next: boolean) {
+    try {
+      const confirmed = await saveAction(next);
+      startTransition(() => {
+        setEnabled(confirmed);
+        setError("");
+      });
+    } catch {
+      setError("Could not save notifications. Try again.");
+    }
+  }
+
+  return (
+    <>
+      <Switch aria-label="Notifications" checked={enabled} changeAction={changeAction} />
+      <span role="status">{error}</span>
+    </>
+  );
+}
+```
+
+The switch previews the requested value immediately. It queues edits in order and reconciles with the confirmed prop when the Action finishes. Handle expected errors in the owner and leave its confirmed value unchanged to roll back. Unexpected throws reach the nearest React error boundary. Use `useOptimistic` in the owner too when other content should update immediately. For local choices, `useOptimisticChoice` from `@grain/ui/hooks/use-action` returns a value and a setter to pass as an Action.
+
+| Interaction | Props |
+| --- | --- |
+| Button, menu item or toast action | `action={() => save()}` |
+| React form | `<form action={saveForm}><Button type="submit">Save</Button></form>` |
+| Command item or OTP completion | `action={(value) => submit(value)}` |
+| Switch, checkbox or menu checkbox | `checked` and `changeAction` |
+| Toggle | `pressed` and `changeAction` |
+| Tabs, toggle groups, radio groups, selects, comboboxes, sliders, navigation menus and accordions | `value` and `changeAction` |
+| Dialogs, sheets, drawers, popovers, menus, tooltips, hover cards, sidebars and collapsibles | `open` and `changeAction` |
+
+Buttons disable while their Action or parent form submission is pending. Controls with a DOM root expose `aria-busy` and `data-pending` while saving. Select and combobox triggers expose the same state. Existing events run synchronously first. Call `event.preventDefault()` for a click or `details.cancel()` for a Base UI change to veto the Action. Keep controlled text input updates synchronous and defer expensive results with `useDeferredValue`.
+
+Run `node packages/conformance/browser-ui-actions.mjs` against the local Vite dev server to verify queued writes, rollback, cancellation and form state. Set `GRAIN_UI_URL` if the server uses a different port.

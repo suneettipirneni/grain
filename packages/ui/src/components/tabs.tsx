@@ -1,15 +1,28 @@
 "use client";
 
+import { pendingProps, useChangeAction, type WithChangeAction } from "@grain/ui/hooks/use-action";
+
 import { Tabs as TabsPrimitive } from "@base-ui/react/tabs";
 import { cva, type VariantProps } from "class-variance-authority";
 import { cn } from "cn";
 
-function Tabs({ className, orientation = "horizontal", ...props }: TabsPrimitive.Root.Props) {
+function Tabs({
+  className,
+  orientation = "horizontal",
+  value,
+  onValueChange,
+  changeAction,
+  ...props
+}: WithChangeAction<TabsPrimitive.Root.Props, "value", "onValueChange">) {
+  const change = useChangeAction(value, changeAction, onValueChange);
   return (
     <TabsPrimitive.Root
       data-slot="tabs"
       data-orientation={orientation}
       className={cn("group/tabs flex gap-2 data-horizontal:flex-col", className)}
+      value={change.value}
+      onValueChange={change.onChange}
+      {...pendingProps(change.pending)}
       {...props}
     />
   );

@@ -24,19 +24,22 @@ export function ScrollList<T>({
 
   useLayoutEffect(() => {
     const element = list.current!;
-    let positioned = false;
-    function measure() {
+    function measure(reveal: boolean) {
       const row = element.querySelector("li");
       if (!row || !element.clientHeight) return;
       const height = row.getBoundingClientRect().height;
       if (!height) return;
-      if (!positioned && activeIndex >= 0) {
-        const active = element.children[activeIndex];
-        const top = virtual
-          ? activeIndex * height
-          : active.getBoundingClientRect().top - element.getBoundingClientRect().top + element.scrollTop;
-        element.scrollTop = top - (element.clientHeight - height) / 2;
-        positioned = true;
+      if (reveal && activeIndex >= 0) {
+        const active = virtual ? null : element.children[activeIndex].getBoundingClientRect();
+        const offset = active
+          ? active.top - element.getBoundingClientRect().top
+          : activeIndex * height - element.scrollTop;
+        const size = active?.height ?? height;
+        // A visible target should stay under the pointer when the new article arrives.
+        if (offset < 0 || offset + size > element.clientHeight) {
+          const inset = Math.max(0, (element.clientHeight - size) / 2);
+          element.scrollTop += offset - (virtual ? Math.floor(inset / height) * height : inset);
+        }
       }
       if (!virtual) return;
       const first = Math.max(0, Math.floor(element.scrollTop / height) - overscan);
@@ -46,13 +49,14 @@ export function ScrollList<T>({
       );
       setRange((old) => (old.first === first && old.last === last ? old : { first, last }));
     }
-    measure();
-    const observer = new ResizeObserver(measure);
+    const onScroll = () => measure(false);
+    measure(true);
+    const observer = new ResizeObserver(() => measure(true));
     observer.observe(element);
-    if (virtual) element.addEventListener("scroll", measure, { passive: true });
+    if (virtual) element.addEventListener("scroll", onScroll, { passive: true });
     return () => {
       observer.disconnect();
-      element.removeEventListener("scroll", measure);
+      element.removeEventListener("scroll", onScroll);
     };
   }, [activeIndex, items.length, virtual]);
 

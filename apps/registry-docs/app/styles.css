@@ -1,5 +1,5 @@
 :root {
-  --header-height: 64px;
+  --header-height: max(64px, 2.75rem);
   --content-width: min(1140px, 100% - 2 * var(--gutter));
   --ink: var(--foreground);
   --accent-hover: var(--primary-hover);
@@ -310,6 +310,15 @@ kbd {
   .header-inner {
     gap: 4px;
     min-height: 58px;
+  }
+  .header-tools {
+    gap: 4px;
+  }
+  .header-inner .header-tools button {
+    width: 40px;
+    height: 40px;
+    padding: 0;
+    justify-content: center;
   }
   .header-inner a.wordmark {
     font-size: 1.3rem;

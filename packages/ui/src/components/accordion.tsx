@@ -1,12 +1,26 @@
+"use client";
+
+import { pendingProps, useChangeAction, type WithChangeAction } from "@grain/ui/hooks/use-action";
+
 import { Accordion as AccordionPrimitive } from "@base-ui/react/accordion";
 import { cn } from "cn";
 import { ChevronDownIcon, ChevronUpIcon } from "lucide-react";
 
-function Accordion({ className, ...props }: AccordionPrimitive.Root.Props) {
+function Accordion({
+  className,
+  value,
+  onValueChange,
+  changeAction,
+  ...props
+}: WithChangeAction<AccordionPrimitive.Root.Props, "value", "onValueChange">) {
+  const change = useChangeAction(value, changeAction, onValueChange);
   return (
     <AccordionPrimitive.Root
       data-slot="accordion"
       className={cn("flex w-full flex-col", className)}
+      value={change.value}
+      onValueChange={change.onChange}
+      {...pendingProps(change.pending)}
       {...props}
     />
   );

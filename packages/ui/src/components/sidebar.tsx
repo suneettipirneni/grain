@@ -6,6 +6,7 @@ import { useRender } from "@base-ui/react/use-render";
 import { cva, type VariantProps } from "class-variance-authority";
 import { cn } from "cn";
 
+import { type Action, useValueAction, pendingProps } from "@grain/ui/hooks/use-action";
 import { useIsMobile } from "@grain/ui/hooks/use-mobile";
 import { Button } from "@grain/ui/components/button";
 import { Input } from "@grain/ui/components/input";
@@ -47,6 +48,7 @@ function SidebarProvider({
   defaultOpen = true,
   open: openProp,
   onOpenChange: setOpenProp,
+  changeAction,
   className,
   style,
   children,
@@ -55,17 +57,28 @@ function SidebarProvider({
   defaultOpen?: boolean;
   open?: boolean;
   onOpenChange?: (open: boolean) => void;
-}) {
+} & ({ changeAction?: undefined } | { open: boolean; changeAction: Action<[boolean]> })) {
   const isMobile = useIsMobile();
   const [openMobile, setOpenMobile] = React.useState(false);
 
   // This is the internal state of the sidebar.
   // We use openProp and setOpenProp for control from outside the component.
   const [_open, _setOpen] = React.useState(defaultOpen);
-  const open = openProp ?? _open;
+  const { value: open, pending, change } = useValueAction(openProp ?? _open, changeAction);
+  // Persist only a confirmed value when the owner can decline a sidebar change.
+  const controlledOpen = changeAction ? openProp : undefined;
+  React.useEffect(() => {
+    if (controlledOpen !== undefined)
+      document.cookie = `${SIDEBAR_COOKIE_NAME}=${controlledOpen}; path=/; max-age=${SIDEBAR_COOKIE_MAX_AGE}`;
+  }, [controlledOpen]);
   const setOpen = React.useCallback(
     (value: boolean | ((value: boolean) => boolean)) => {
       const openState = typeof value === "function" ? value(open) : value;
+      if (changeAction) {
+        setOpenProp?.(openState);
+        change(openState);
+        return;
+      }
       if (setOpenProp) {
         setOpenProp(openState);
       } else {
@@ -75,7 +88,7 @@ function SidebarProvider({
       // This sets the cookie to keep the sidebar state.
       document.cookie = `${SIDEBAR_COOKIE_NAME}=${openState}; path=/; max-age=${SIDEBAR_COOKIE_MAX_AGE}`;
     },
-    [setOpenProp, open],
+    [setOpenProp, open, changeAction, change],
   );
 
   // Helper to toggle the sidebar.
@@ -117,6 +130,7 @@ function SidebarProvider({
     <SidebarContext.Provider value={contextValue}>
       <div
         data-slot="sidebar-wrapper"
+        {...pendingProps(pending)}
         style={
           {
             "--sidebar-width": SIDEBAR_WIDTH,

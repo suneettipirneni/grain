@@ -11,6 +11,8 @@ pnpm --filter @grain/registry-docs dev --hostname 127.0.0.1 --port 3100
 
 Open [the local explorer](http://127.0.0.1:3100). Press **Cmd/Ctrl K** for package search or **/** to find a symbol. Submit a symbol query to search member paths in the current entry point. Hover or focus a dotted type link to preview a declaration. Follow the link to see overloads, parameters, return types, and related symbols. Bookmarks, history, theme, and list or grid preferences stay in this browser.
 
+With the local explorer running, use `node packages/conformance/browser-registry-navigation.mjs` from the workspace root to check symbol navigation, overloads, sidebar state, and the mobile drawer in Playwright. Set `GRAIN_REGISTRY_URL` for a different local port.
+
 ## Design system
 
 The explorer uses [Grain UI](../../packages/ui/README.md) for theme tokens, search, filters, badges and other shared controls. Run `pnpm --filter @grain/ui dev` from the workspace root to open its standalone component preview.
@@ -43,3 +45,5 @@ The Vercel Git integration builds previews for branches and deploys `main` to [G
 The Linux build stages the release CLI, TypeScript compiler, npm, curl, and Python 3.13 under `.grain-runtime`. Next.js includes those tools in the package and preview functions. The extractor runs with a limited environment and a separate temporary working directory per generation. Models use instance-local temporary storage and may need regeneration after a cold start.
 
 When testing a release, check that a symbol page contains a signature and a hover preview works. A package can return HTTP 200 with only registry metadata if generation failed. Test a package from each ecosystem on the preview and repeat on the production domain after merging.
+
+Run `node packages/conformance/browser-registry-actions.mjs` against the running explorer with React 19.3.1 available. It holds search responses and a signature request to verify that newer queries win, failed pagination can retry, and the original signature remains readable during expansion. Set `GRAIN_REGISTRY_URL` to override the local origin.

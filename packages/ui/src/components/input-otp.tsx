@@ -1,6 +1,7 @@
 "use client";
 
 import * as React from "react";
+import { type Action, pendingProps } from "@grain/ui/hooks/use-action";
 import { cn } from "cn";
 import { OTPInput, OTPInputContext } from "input-otp";
 import { MinusIcon } from "lucide-react";
@@ -8,10 +9,13 @@ import { MinusIcon } from "lucide-react";
 function InputOTP({
   className,
   containerClassName,
+  onComplete,
+  action,
   ...props
 }: React.ComponentProps<typeof OTPInput> & {
   containerClassName?: string;
-}) {
+} & { action?: Action<[string]> }) {
+  const [pending, start] = React.useTransition();
   return (
     <OTPInput
       data-slot="input-otp"
@@ -19,6 +23,15 @@ function InputOTP({
       spellCheck={false}
       className={cn("disabled:cursor-not-allowed", className)}
       {...props}
+      {...pendingProps(pending)}
+      onComplete={
+        action
+          ? (value) => {
+              onComplete?.(value);
+              start(() => action(value));
+            }
+          : onComplete
+      }
     />
   );
 }

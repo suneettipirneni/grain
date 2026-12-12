@@ -1,5 +1,6 @@
 import { implementationTitle } from "../lib/implementations.ts";
 import { TypeViews } from "./type-views";
+import { PendingSelection } from "./docs-controls";
 import { DocsLink } from "./docs-link";
 import type { FragmentExport } from "@graindocs/crawler";
 import type { Symbol } from "@graindocs/model";
@@ -98,6 +99,7 @@ export function Declaration({
                       href={href(item)}
                     >
                       {item.symbol?.overload}
+                      <PendingSelection />
                     </DocsLink>
                   ))}
                 </div>

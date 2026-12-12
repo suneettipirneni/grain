@@ -1,5 +1,7 @@
 "use client";
 
+import { useChangeAction, type WithChangeAction } from "@grain/ui/hooks/use-action";
+
 import * as React from "react";
 import { Drawer as DrawerPrimitive } from "@base-ui/react/drawer";
 import { cn } from "cn";
@@ -28,10 +30,14 @@ function Drawer({
   showSwipeHandle = false,
   snapPoints,
   swipeDirection = "down",
+  open,
+  onOpenChange,
+  changeAction,
   ...props
-}: DrawerPrimitive.Root.Props & {
+}: WithChangeAction<DrawerPrimitive.Root.Props, "open", "onOpenChange"> & {
   showSwipeHandle?: boolean;
 }) {
+  const change = useChangeAction(open, changeAction, onOpenChange);
   const hasSnapPoints = snapPoints != null && snapPoints.length > 0;
   const contextValue = React.useMemo(
     () => ({ hasSnapPoints, modal, showSwipeHandle, swipeDirection }),
@@ -45,6 +51,8 @@ function Drawer({
         modal={modal}
         snapPoints={snapPoints}
         swipeDirection={swipeDirection}
+        open={change.value}
+        onOpenChange={change.onChange}
         {...props}
       />
     </DrawerContext.Provider>

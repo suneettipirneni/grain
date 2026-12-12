@@ -1,5 +1,7 @@
 "use client";
 
+import { pendingProps, useChangeAction, type WithChangeAction } from "@grain/ui/hooks/use-action";
+
 import * as React from "react";
 import { Combobox as ComboboxPrimitive } from "@base-ui/react";
 import { cn } from "cn";
@@ -13,7 +15,25 @@ import {
 } from "@grain/ui/components/input-group";
 import { ChevronDownIcon, XIcon, CheckIcon } from "lucide-react";
 
-const Combobox = ComboboxPrimitive.Root;
+const Pending = React.createContext(false);
+
+function Combobox<Value, Multiple extends boolean | undefined = false, Item = Value>({
+  value,
+  changeAction,
+  onValueChange,
+  ...props
+}: WithChangeAction<ComboboxPrimitive.Root.Props<Value, Multiple, Item>, "value", "onValueChange">) {
+  const change = useChangeAction(value, changeAction, onValueChange);
+  return (
+    <Pending.Provider value={change.pending}>
+      <ComboboxPrimitive.Root<Value, Multiple, Item>
+        value={change.value}
+        onValueChange={change.onChange}
+        {...props}
+      />
+    </Pending.Provider>
+  );
+}
 
 function ComboboxValue({ ...props }: ComboboxPrimitive.Value.Props) {
   return <ComboboxPrimitive.Value data-slot="combobox-value" {...props} />;
@@ -23,6 +43,7 @@ function ComboboxTrigger({ className, children, ...props }: ComboboxPrimitive.Tr
   return (
     <ComboboxPrimitive.Trigger
       data-slot="combobox-trigger"
+      {...pendingProps(React.useContext(Pending))}
       className={cn("[&_svg:not([class*='size-'])]:size-4", className)}
       {...props}
     >
@@ -58,7 +79,11 @@ function ComboboxInput({
 }) {
   return (
     <InputGroup className={cn("w-auto", className)}>
-      <ComboboxPrimitive.Input render={<InputGroupInput disabled={disabled} />} {...props} />
+      <ComboboxPrimitive.Input
+        {...pendingProps(React.useContext(Pending))}
+        render={<InputGroupInput disabled={disabled} />}
+        {...props}
+      />
       <InputGroupAddon align="inline-end">
         {showTrigger && (
           <InputGroupButton

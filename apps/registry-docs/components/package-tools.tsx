@@ -21,6 +21,29 @@ export function entryLabel(point?: EntryPoint) {
     : name;
 }
 
+export function PackageTitle({ id }: { id: PackageKey }) {
+  return (
+    <div className="package-title">
+      <PackageMark name={id.name} ecosystem={id.ecosystem} />
+      <div className="package-identity">
+        <h1>
+          <DocsLink href={packageHref(id)}>
+            {id.name.startsWith("@") ? (
+              <>
+                <span className="scope">{id.name.split("/")[0]}/</span>
+                {id.name.split("/")[1]}
+              </>
+            ) : (
+              id.name
+            )}
+          </DocsLink>
+        </h1>
+        <VersionPicker id={id} />
+      </div>
+    </div>
+  );
+}
+
 export function PackageHeading({
   id,
   details,
@@ -38,24 +61,7 @@ export function PackageHeading({
   return (
     <header className="package-heading">
       <Remember item={item} />
-      <div className="package-title">
-        <PackageMark name={id.name} ecosystem={id.ecosystem} />
-        <div className="package-identity">
-          <h1>
-            <DocsLink href={packageHref(id)}>
-              {id.name.startsWith("@") ? (
-                <>
-                  <span className="scope">{id.name.split("/")[0]}/</span>
-                  {id.name.split("/")[1]}
-                </>
-              ) : (
-                id.name
-              )}
-            </DocsLink>
-          </h1>
-          <VersionPicker id={id} />
-        </div>
-      </div>
+      <PackageTitle id={id} />
       <div className="package-actions">
         <PackageActions {...{ id, details, entryPoints, entryPoint }} />
       </div>

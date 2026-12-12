@@ -49,8 +49,14 @@ export function SiteNavigation({ pathname }: { pathname: string }) {
     <>
       <Destinations pathname={pathname} />
       <div className="order-last min-[761px]:hidden">
-        <Button variant="ghost" size="icon-lg" aria-label="Main menu" popoverTarget={id}>
-          <Menu aria-hidden="true" />
+        <Button
+          variant="ghost"
+          size="icon-lg"
+          className="size-[40px]"
+          aria-label="Main menu"
+          popoverTarget={id}
+        >
+          <Menu className="size-[18px]" aria-hidden="true" />
         </Button>
         <div
           id={id}

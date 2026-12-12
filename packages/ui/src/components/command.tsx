@@ -2,6 +2,7 @@
 
 import * as React from "react";
 import { Command as CommandPrimitive } from "cmdk";
+import { type Action, pendingProps } from "@grain/ui/hooks/use-action";
 import { cn } from "cn";
 
 import {
@@ -34,7 +35,7 @@ function CommandDialog({
   className,
   showCloseButton = false,
   ...props
-}: Omit<React.ComponentProps<typeof Dialog>, "children"> & {
+}: React.ComponentProps<typeof Dialog> & {
   title?: string;
   description?: string;
   className?: string;
@@ -123,7 +124,14 @@ function CommandSeparator({ className, ...props }: React.ComponentProps<typeof C
   );
 }
 
-function CommandItem({ className, children, ...props }: React.ComponentProps<typeof CommandPrimitive.Item>) {
+function CommandItem({
+  className,
+  children,
+  onSelect,
+  action,
+  ...props
+}: React.ComponentProps<typeof CommandPrimitive.Item> & { action?: Action<[string]> }) {
+  const [pending, start] = React.useTransition();
   return (
     <CommandPrimitive.Item
       data-slot="command-item"
@@ -132,6 +140,15 @@ function CommandItem({ className, children, ...props }: React.ComponentProps<typ
         className,
       )}
       {...props}
+      {...pendingProps(pending)}
+      onSelect={
+        action
+          ? (value) => {
+              onSelect?.(value);
+              start(() => action(value));
+            }
+          : onSelect
+      }
     >
       {children}
       <CheckIcon className="ml-auto opacity-0 group-has-data-[slot=command-shortcut]/command-item:hidden group-data-[checked=true]/command-item:opacity-100" />
