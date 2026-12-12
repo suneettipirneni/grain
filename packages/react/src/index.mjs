@@ -1,11 +1,23 @@
 "use client";
 
-import { use, useMemo } from "react";
+import { createContext, createElement, use, useContext, useMemo } from "react";
 import { navigationView, rootPath, symbolView } from "./hosted.mjs";
 
 export { createGrainClient } from "@graindocs/client";
 export { defineApiView, useApiView, usePreloadedApiQuery } from "./query.mjs";
 export { loadApiQuery } from "./preload.mjs";
+
+const ClientContext = createContext(null);
+
+export function GrainProvider({ client, children }) {
+  return createElement(ClientContext.Provider, { value: client }, children);
+}
+
+export function useGrainClient() {
+  const client = useContext(ClientContext);
+  if (!client) throw new Error("useGrainClient must be called inside a <GrainProvider>.");
+  return client;
+}
 
 export function useApiPackages(client) {
   return use(client.packages());
