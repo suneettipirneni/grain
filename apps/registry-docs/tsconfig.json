@@ -3,6 +3,7 @@
     "target": "ES2023",
     "lib": ["dom", "dom.iterable", "esnext"],
     "strict": true,
+    "paths": { "@/*": ["./*"] },
     "noEmit": true,
     "skipLibCheck": true,
     "module": "esnext",

@@ -1,32 +1,26 @@
 :root {
-  --header-height: 66px;
-  --ink: #191920;
-  --muted: #666771;
-  --subtle: #757680;
-  --brand: #0ea5e9;
-  --accent: #036fa5;
-  --accent-hover: #075985;
-  --accent-tint: #e8f6ff;
-  --paper: #fff;
-  --canvas: #f8f8fa;
-  --boundary: #e5e5e9;
-  --input-line: #d8d8df;
-  --danger: #a02034;
-  --radius: 9px;
+  --header-height: 64px;
+  --content-width: min(1140px, 100% - 2 * var(--gutter));
+  --ink: var(--foreground);
+  --accent-hover: var(--primary-hover);
+  --accent-tint: var(--accent);
+  --paper: var(--background);
+  --canvas: var(--muted);
+  --boundary: var(--border);
+  --input-line: var(--input);
+  --danger: var(--destructive);
   --gutter: clamp(20px, 4.6vw, 80px);
-  --mono:
-    "JetBrains Mono Variable", ui-monospace, "SF Mono", Consolas, monospace;
+  --mono: "JetBrains Mono Variable", ui-monospace, "SF Mono", Consolas, monospace;
   --identifier-weight: 600;
   --identifier-tracking: -0.035em;
   --type-link: light-dark(#036b9c, #7dd3fc);
-  --code-surface: light-dark(#f6f7fa, #1e1f26);
+  --code-surface: var(--muted);
   --control-radius: 6px;
   --control-height: 32px;
   --detail-gap: 16px;
   --section-gap: 24px;
-  --soft-shadow: 0 1px 2px rgb(28 24 55 / 4%);
-  --float-shadow: 0 12px 40px rgb(22 20 40 / 10%), 0 2px 6px rgb(24 21 45 / 5%);
-  color-scheme: light;
+  --soft-shadow: var(--control-shadow);
+  --float-shadow: var(--overlay-shadow);
   color: var(--ink);
   background: var(--paper);
   font:
@@ -36,40 +30,20 @@
     sans-serif;
   -webkit-font-smoothing: antialiased;
 }
-:root[data-theme="dark"] {
-  color-scheme: dark;
-  --ink: #f3f3f6;
-  --muted: #b1b0be;
-  --subtle: #aaa9b7;
-  --accent: #67cfff;
-  --accent-hover: #bae6fd;
-  --accent-tint: #0f3449;
-  --paper: #151519;
-  --canvas: #1e1e24;
-  --boundary: #34343e;
-  --input-line: #4c4a5a;
-  --danger: #f09aa5;
+.prose ul {
+  list-style: disc;
 }
-*,
-*::before,
-*::after {
-  box-sizing: border-box;
+.prose ol {
+  list-style: decimal;
 }
-body,
-h1,
-h2,
-h3,
-h4,
-p,
-ul,
-dl,
-dd {
-  margin: 0;
+.prose a:not(.external-url) {
+  text-decoration: underline;
 }
 h1,
 h2,
 h3,
 h4 {
+  font-weight: 650;
   line-height: 1.16;
   letter-spacing: -0.033em;
 }
@@ -88,14 +62,14 @@ pre {
   font-family: var(--mono);
 }
 a {
-  color: var(--accent);
+  color: var(--accent-foreground);
   text-underline-offset: 0.2em;
 }
 a:hover {
   color: var(--accent-hover);
 }
 :where(a, button, input, summary, pre):focus-visible {
-  outline: 2px solid var(--accent);
+  outline: 2px solid var(--accent-foreground);
   outline-offset: 3px;
 }
 button,
@@ -125,11 +99,11 @@ summary {
   font-weight: 650;
 }
 .primary-button {
-  background: #036fa5;
+  background: #006bb7;
   color: white;
 }
 .primary-button:hover {
-  background: #075985;
+  background: #005795;
 }
 .secondary-button,
 .icon-button {
@@ -137,7 +111,7 @@ summary {
 }
 .secondary-button:hover,
 .icon-button:hover {
-  color: var(--accent);
+  color: var(--accent-foreground);
   background: var(--canvas);
 }
 .icon-button {
@@ -201,8 +175,7 @@ svg {
   background: var(--paper);
 }
 .header-inner,
-.header-inner nav,
-.header-inner a,
+.header-inner .wordmark,
 .header-tools,
 .header-tools button {
   display: flex;
@@ -210,19 +183,16 @@ svg {
 }
 .header-inner {
   margin: auto;
-  width: min(1240px, 100% - 2 * var(--gutter));
+  width: var(--content-width);
   min-height: var(--header-height);
-  gap: 48px;
+  gap: 44px;
 }
-.header-inner nav {
-  gap: 6px;
-}
-.header-inner a,
+.header-inner .wordmark,
 .header-tools button {
   text-decoration: none;
-  color: var(--muted);
+  color: var(--muted-foreground);
   font-size: 0.875rem;
-  font-weight: 510;
+  font-weight: 530;
   gap: 8px;
   border-radius: 8px;
   white-space: nowrap;
@@ -240,16 +210,9 @@ svg {
   width: 33px;
   height: 33px;
 }
-.header-inner nav a,
 .guide-button {
-  padding: 9px 13px;
+  padding: 7px 12px;
 }
-.header-inner nav [aria-current] {
-  background: var(--accent-tint);
-  color: var(--accent);
-  font-weight: 570;
-}
-.header-inner nav a:hover,
 .header-tools button:hover {
   background: var(--canvas);
   color: var(--ink);
@@ -295,7 +258,7 @@ svg {
 }
 .guide p {
   font-size: 0.9rem;
-  color: var(--muted);
+  color: var(--muted-foreground);
 }
 kbd {
   font:
@@ -306,7 +269,7 @@ kbd {
   border-radius: 5px;
   border: 1px solid var(--boundary);
   background: var(--canvas);
-  color: var(--muted);
+  color: var(--muted-foreground);
 }
 .storage-error {
   position: fixed;
@@ -325,7 +288,7 @@ kbd {
 }
 .storage-error button {
   margin-left: 10px;
-  color: var(--accent);
+  color: var(--accent-foreground);
 }
 @media (max-width: 820px) {
   .header-inner {
@@ -342,26 +305,11 @@ kbd {
   .guide-button {
     padding: 10px;
   }
-  .header-inner nav a {
-    padding-inline: 9px;
-  }
 }
-@media (max-width: 650px) {
+@media (max-width: 760px) {
   .header-inner {
-    flex-wrap: wrap;
-    gap: 0;
-    padding-block: 10px 8px;
-  }
-  .header-inner nav {
-    order: 2;
-    flex: 0 0 100%;
-    justify-content: space-between;
-    margin-top: 6px;
-  }
-  .header-inner nav a {
-    padding: 8px 9px;
-    font-size: 0.81rem;
-    gap: 6px;
+    gap: 4px;
+    min-height: 58px;
   }
   .header-inner a.wordmark {
     font-size: 1.3rem;
@@ -369,14 +317,5 @@ kbd {
   .wordmark svg {
     width: 29px;
     height: 29px;
-  }
-}
-@media (max-width: 370px) {
-  .header-inner nav a {
-    font-size: 0.76rem;
-    padding: 8px 6px;
-  }
-  .header-inner nav {
-    gap: 0;
   }
 }

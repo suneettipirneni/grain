@@ -1,9 +1,12 @@
 "use client";
+import { GrainMark } from "@grain/ui/components/grain-mark";
+import { Button } from "@grain/ui/components/button";
 import { DocsLink } from "./docs-link";
 import type { LibrarySection, PackageItem, PackageKey } from "../lib/types.ts";
 
 import { createContext, useContext, useEffect, useState } from "react";
-import { Bookmark, Clock3, Compass, BookOpen, Moon, Sun, X } from "lucide-react";
+import { Bookmark, BookOpen, Moon, Sun, X } from "lucide-react";
+import { SiteNavigation } from "./site-navigation";
 import { PackageSearch } from "./package-search";
 import { Dialog } from "@base-ui/react/dialog";
 import { useRouter, usePathname } from "next/navigation";
@@ -147,26 +150,11 @@ export function SiteHeader() {
     <header className={"site-header" + (inDocs ? " docs-header" : "")}>
       <div className="header-inner">
         <DocsLink href="/" className="wordmark">
-          <svg aria-hidden="true" viewBox="0 0 36 36" fill="currentColor">
-            <path d="M1 12 18 2l17 10-7 4-10-6-10 6zM1 15l7 4v10l-7-4zM10.5 17.5 18 13l7.5 4.5L18 22zM10.5 21l6 3.5V34l-6-3.5zM19.5 24.5 35 15v10l-15.5 9z" />
-          </svg>
+          <GrainMark />
           Grain
         </DocsLink>
         {inDocs && <PackageSearch registry={inDocs} recent={recent} />}
-        <nav aria-label="Main">
-          {(
-            [
-              ["/", Compass, "Explore"],
-              ["/bookmarks", Bookmark, "Bookmarks"],
-              ["/history", Clock3, "History"],
-            ] as const
-          ).map(([url, Icon, label]) => (
-            <DocsLink key={url} href={url} aria-current={pathname === url ? "page" : undefined}>
-              <Icon aria-hidden="true" />
-              {label}
-            </DocsLink>
-          ))}
-        </nav>
+        <SiteNavigation pathname={pathname} />
         <div className="header-tools">
           <Dialog.Root key={pathname}>
             <Dialog.Trigger className="guide-button" aria-label="How it works">
@@ -223,8 +211,7 @@ export function SiteHeader() {
 
 export function ClearHistory() {
   return (
-    <button
-      className="secondary-button"
+    <Button variant="outline"
       onClick={() => {
         try {
           localStorage.setItem(storageKey, JSON.stringify({ ...readLibrary(), recent: [] }));
@@ -235,6 +222,6 @@ export function ClearHistory() {
       }}
     >
       Clear history
-    </button>
+    </Button>
   );
 }

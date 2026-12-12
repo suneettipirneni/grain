@@ -1,4 +1,5 @@
 const config = {
+  transpilePackages: ["@grain/ui"],
   serverExternalPackages: ["typescript"],
   outputFileTracingIncludes: {
     "/api/preview": ["./.grain-runtime/**/*"],

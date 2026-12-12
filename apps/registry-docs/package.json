@@ -16,6 +16,7 @@
     "@grain/crawler": "workspace:*",
     "@grain/model": "workspace:*",
     "@grain/server": "workspace:^",
+    "@grain/ui": "workspace:*",
     "@shikijs/langs": "^4.6.0",
     "@shikijs/themes": "^4.6.0",
     "grain-typescript": "npm:typescript@7.1.1-rc",
@@ -27,6 +28,7 @@
     "typescript": "5.9.3"
   },
   "devDependencies": {
+    "@tailwindcss/postcss": "^4.1.0",
     "@types/node": "^24.19.5",
     "@types/react": "^19.3.3",
     "@types/react-dom": "^19.3.0",

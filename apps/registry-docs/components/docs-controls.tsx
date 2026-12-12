@@ -1,4 +1,6 @@
 "use client";
+import { Button } from "@grain/ui/components/button";
+import { ToggleGroup, ToggleGroupItem } from "@grain/ui/components/toggle-group";
 import Form from "next/form";
 import { useRouter } from "next/navigation";
 import { DocsLink } from "./docs-link";
@@ -222,16 +224,18 @@ export function CopyAction({ text, label }: { text?: string; label: string }) {
   }
   const Icon = state === "Copied" ? Check : text ? Copy : Link2;
   return (
-    <button
+    <Button
       type="button"
       className="copy-action"
+      variant={text ? "ghost" : "outline"}
+      size="sm"
       onClick={copy}
       aria-label={state || label}
       title={state || label}
     >
       <Icon aria-hidden="true" />
       <span aria-live="polite">{state || label}</span>
-    </button>
+    </Button>
   );
 }
 
@@ -247,13 +251,22 @@ export function Install({ id }: { id: PackageKey }) {
   return (
     <div className="install-panel">
       {npm && (
-        <div className="install-tabs">
+        <ToggleGroup
+          className="install-tabs"
+          aria-label="Package manager"
+          variant="joined"
+          size="sm"
+          value={[manager]}
+          onValueChange={([name]) => {
+            if (name) setManager(name);
+          }}
+        >
           {["npm", "pnpm", "yarn", "bun"].map((name) => (
-            <button key={name} aria-pressed={manager === name} onClick={() => setManager(name)}>
+            <ToggleGroupItem key={name} value={name}>
               {name}
-            </button>
+            </ToggleGroupItem>
           ))}
-        </div>
+        </ToggleGroup>
       )}
       <div className="install-command">
         <code>
@@ -370,7 +383,7 @@ export function OnThisPage() {
     };
   }, [sections]);
   return sections.length > 1 ? (
-    <nav className="outline" aria-label="On this page">
+    <nav className="page-outline" aria-label="On this page">
       <h2>
         <ListTree aria-hidden="true" />
         On this page
