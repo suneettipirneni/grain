@@ -56,7 +56,8 @@
       "entry": "../../../packages/react/src/index.d.ts",
       "entry_points": [
         { "path": "./model", "file": "../../../packages/react/src/model.d.ts" },
-        { "path": "./preload", "file": "../../../packages/react/src/preload.d.ts" }
+        { "path": "./preload", "file": "../../../packages/react/src/preload.d.ts" },
+        { "path": "./stream", "file": "../../../packages/react/src/stream.d.ts" }
       ]
     },
     {
