@@ -520,6 +520,44 @@ mod tests {
     }
 
     #[test]
+    fn batched_declaration_entries_keep_their_own_exports() {
+        let dir = tempfile::tempdir().unwrap();
+        let root = dir.path();
+        let mut options = options(root);
+        fs::write(
+            &options.manifest,
+            r#"{"name":"entry-batches","version":"1.0.0"}"#,
+        )
+        .unwrap();
+        fs::write(root.join("index.d.ts"), "export * from './item0';").unwrap();
+        options.entry_points = (0..67)
+            .map(|i| {
+                let file = root.join(format!("item{i}.d.ts"));
+                fs::write(&file, format!("export declare const value{i}: number;")).unwrap();
+                crate::TypeScriptEntry {
+                    route: grain_model::EntryPoint {
+                        path: format!("./item{i}"),
+                        conditions: vec![],
+                    },
+                    file,
+                }
+            })
+            .collect();
+        let package = TypeScriptExtractor.extract(&options).unwrap().package;
+        for (i, entry) in options.entry_points.iter().enumerate() {
+            let paths: Vec<_> = package
+                .exports
+                .iter()
+                .filter(|item| {
+                    !item.path.is_empty() && item.entry_point.as_ref() == Some(&entry.route)
+                })
+                .map(|item| item.path.join("."))
+                .collect();
+            assert_eq!(paths, [format!("value{i}")]);
+        }
+    }
+
+    #[test]
     fn one_shot_bridge_accepts_large_entry_point_lists() {
         let dir = tempfile::tempdir().unwrap();
         let root = dir.path();

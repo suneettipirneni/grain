@@ -135,6 +135,7 @@ function openNativeCompiler({ root, data }, inputs) {
 
 function cachedChecker(checker, kind, api, aliasFlag) {
   const symbols = new WeakMap();
+  const moduleExports = new WeakMap();
   const declaredTypes = new WeakMap();
   const properties = new WeakMap();
   const aliases = new WeakMap();
@@ -208,12 +209,20 @@ function cachedChecker(checker, kind, api, aliasFlag) {
   }
   return {
     independentBinding: node => node.kind === kind.PropertySignature && simpleInterfaces.has(node.parent),
-    prepareFile(file, rollup) {
-      if (prepared.has(file)) return;
-      prepared.add(file);
+    prepareEntries(files, rollup) {
+      // Many packages expose hundreds of tiny declaration files. Resolve
+      // their module boundaries together before visiting individual exports.
+      const roots = checker.getSymbolOfSourceFile(files.map(file => file.fileName));
+      files.forEach((file, i) => symbols.set(file, roots[i]));
+      prepare(roots.filter(Boolean), moduleExports, symbol => checker.getExportsOfModule.gen(symbol));
+      this.prepareFile(files, rollup);
+    },
+    prepareFile(input, rollup) {
+      if (prepared.has(input)) return;
+      const files = Array.isArray(input) ? input.filter(file => !prepared.has(file)) : [input];
       const locations = [];
       const owners = [];
-      const declarationsOnly = file.isDeclarationFile && !rollup;
+      let declarationsOnly;
       function visit(node) {
         if (declarationsOnly && node.kind === kind.ImportDeclaration) return;
         // A uniquely named property in a single, unmerged declaration
@@ -235,7 +244,11 @@ function cachedChecker(checker, kind, api, aliasFlag) {
             && (node.parent?.name === node || node.parent?.moduleSpecifier === node)) locations.push(node);
         node.forEachChild(visit);
       }
-      visit(file);
+      for (const file of files) {
+        prepared.add(file);
+        declarationsOnly = file.isDeclarationFile && !rollup;
+        visit(file);
+      }
       resolveLocations(locations);
       const ambiguous = [];
       for (const owner of owners) {
@@ -247,10 +260,10 @@ function cachedChecker(checker, kind, api, aliasFlag) {
       resolveLocations(ambiguous);
       // Exported classes and interfaces with an extends clause need the same
       // two checker queries for inherited members. Batch across those siblings.
-      const derived = file.isDeclarationFile ? file.statements.filter(node =>
+      const derived = files.flatMap(file => file.isDeclarationFile ? file.statements.filter(node =>
         (node.kind === kind.InterfaceDeclaration || node.kind === kind.ClassDeclaration)
         && node.heritageClauses?.some(clause => clause.token === kind.ExtendsKeyword)
-        && node.getModifiers()?.some(modifier => modifier.kind === kind.ExportKeyword)) : [];
+        && node.getModifiers()?.some(modifier => modifier.kind === kind.ExportKeyword)) : []);
       for (let start = 0; start < derived.length; start += 64) {
         const nodes = derived.slice(start, start + 64);
         if (nodes.length > 1) for (const node of nodes) siblings.set(node, nodes);
@@ -267,7 +280,7 @@ function cachedChecker(checker, kind, api, aliasFlag) {
       if (!aliases.has(symbol)) aliases.set(symbol, checker.getAliasedSymbol(symbol));
       return aliases.get(symbol);
     },
-    getExportsOfModule: memo(checker.getExportsOfModule),
+    getExportsOfModule: memo(checker.getExportsOfModule, moduleExports),
     getFullyQualifiedName: memo(checker.getFullyQualifiedName),
     getTypeAtLocation: memo(checker.getTypeAtLocation, declaredTypes),
     getPropertiesOfType: memo(checker.getPropertiesOfType, properties),

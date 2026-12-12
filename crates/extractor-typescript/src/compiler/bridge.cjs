@@ -374,6 +374,14 @@ function extract(args, ts, retained = true, prose) {
       },
     });
   }
+  if (additional.length >= 16 && checker.prepareEntries) {
+    const entries = [...new Set(additional.map(route => route.file))];
+    for (let start = 0; start < entries.length; start += 64) {
+      const files = entries.slice(start, start + 64).map(path => program.getSourceFile(path))
+        .filter(file => file?.isDeclarationFile);
+      if (files.length) checker.prepareEntries(files, rollup === "true");
+    }
+  }
   collectExports(file, 0);
   for (let index = 0; index < additional.length; index++) {
     collectExports(program.getSourceFile(additional[index].file), index + 1);
