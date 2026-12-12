@@ -19,6 +19,31 @@ pnpm build
 pnpm conformance
 ```
 
+## Run a project
+
+Save your settings in `grain.json` at the project root. For a TypeScript package that declares its entry point in `package.json`, start with this file.
+
+```json
+{
+  "input": { "language": "typescript", "manifest": "./package.json" },
+  "outputs": {
+    "model": { "path": "./dist/api.json", "minimum": "public" },
+    "markdown": { "path": "./dist/reference" }
+  }
+}
+```
+
+Run `grain` from the project root or a subdirectory after building the declarations. Grain finds the nearest `grain.json`, links the API, and writes both outputs relative to the config file. Use `grain --config path/to/other.json` to select another project. See [project configuration](docs/configuration.md) for workspaces, mixed languages, inheritance, and API reports.
+
+To try a [working example](examples/extensions/python/grain.json) from this checkout with Python 3 installed, run the following commands.
+
+```sh
+cd examples/extensions/python
+cargo run -p grain-cli
+```
+
+## Individual commands
+
 Extract Rust with the feature set your users build against. The default is the package’s default features.
 
 Rust extraction reuses compiler artifacts in Cargo's target directory under `grain-rustdoc`. Cargo tracks compiler input changes; use `--fresh` for an isolated compiler build.
@@ -64,13 +89,15 @@ Use `grain registry npm 'zod@4.1.12'`, `grain registry cargo semver`, or `grain 
 
 ## Language extensions
 
-Use `grain run` with an external extractor to add a language without rebuilding Grain. Extensions can return packages and dependency graphs to the same linker, reports, and documentation tools used by the built-in adapters. The [extension guide](docs/extensions.md) covers the protocol and includes a runnable Python example.
+Use `grain` with an external extractor to add a language without rebuilding Grain. Extensions can return packages and dependency graphs to the same linker, reports, and documentation tools used by the built-in adapters. The [extension guide](docs/extensions.md) covers the protocol and includes a runnable Python example.
 
 JavaScript and Rust parsers can add project-specific documentation and events before Grain links and renders the model. See [custom documentation parsers](docs/doc-parsers.md).
 
 ## Monorepos
 
-Set `input.language` to `typescript-workspace` to discover packages through npm or pnpm and write one linked API reference. Grain detects the package manager and uses its lockfile. Use `inputs` for individually configured packages or mixed-language projects. See the [workspace configuration guide](docs/configuration.md#javascript-workspaces).
+For independent package builds, put `{ "projects": ["packages/*"] }` in the root `grain.json` and a `grain.json` in each participating package. Run `grain` at the root to build them all, `grain --list` to see the selected configs, or `grain --filter ui` to run just the UI package. Inside a package, `grain` runs its local config. See [shared settings and package overrides](docs/configuration.md#multiple-projects).
+
+For one linked API reference across packages, set `input.language` to [`typescript-workspace`](docs/configuration.md#javascript-workspaces) to discover packages through npm or pnpm and use its lockfile. Use `inputs` for individually configured packages or mixed-language projects.
 
 ## Consumers and outputs
 
@@ -88,7 +115,6 @@ The [format guide](docs/format.md) describes the JSON contract. Consumers can im
 - `grain yaml` generates DocFX Universal Reference files and a navigation file.
 - `grain report` writes a package API report. Supply `--baseline` to check an approved file or add `--update` to replace it. Use `--output` to retain a separate candidate when a check fails.
 - `grain rollup` flattens TypeScript declarations. Use `--minimum public`, `beta`, `alpha`, or `internal` to select the release surface,, `--bundle @scope/*` to include selected dependency declarations, and `--omit-trimming-comments` to omit release exclusion comments.
-- `grain run --config grain.json` reads an optional `extends` chain. Input and output paths are relative to the configuration file that declared them. See the [configuration example](docs/configuration.md).
 
 ## Experimental site consumer
 

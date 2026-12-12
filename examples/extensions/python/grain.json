@@ -11,6 +11,7 @@
   },
   "outputs": {
     "model": { "path": "../../../.grain/python-extension/example.api.json" },
+    "markdown": { "path": "../../../.grain/python-extension/docs" },
     "reports": [{ "path": "../../../.grain/python-extension/example.api.md" }]
   }
 }

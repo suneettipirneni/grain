@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
-import { cpSync, mkdirSync, symlinkSync, writeFileSync } from "node:fs";
+import { execFileSync } from "node:child_process";
+import { cpSync, existsSync, mkdirSync, symlinkSync, writeFileSync } from "node:fs";
 import { basename, join } from "node:path";
 import { createCrawler } from "@graindocs/crawler";
 
@@ -55,6 +56,27 @@ function discovered(env, manager) {
 }
 
 export const checks = {
+  "grain-projects": env => {
+    const cwd = env.path("projects/packages");
+    mkdirSync(cwd, { recursive: true });
+    env.write("projects/grain.json", {
+      projects: ["packages/*"],
+      models: ["model.json"],
+      outputs: { model: { path: "${projectDir}/api.json" } },
+    });
+    env.write("projects/model.json", { format_version: 1, packages: [] });
+    for (const name of ["ui", "core"]) {
+      mkdirSync(join(cwd, name));
+      env.write(`projects/packages/${name}/grain.json`, { extends: "../../grain.json" });
+    }
+    const run = (...args) => execFileSync(env.bin, args, { cwd, encoding: "utf8", stdio: "pipe" });
+    assert.match(run("--list"), /core[\\/]grain\.json\s+.*ui[\\/]grain\.json/);
+    assert.throws(() => run("--filter", "missing"), /no project matches/);
+    run("--filter", "ui");
+    assert.ok(!existsSync(join(cwd, "core/api.json")));
+    run();
+    assert.deepEqual(env.json("projects/packages/core/api.json"), env.json("projects/packages/ui/api.json"));
+  },
   "npm-workspace-discovery": env => discovered(env, "npm"),
   "pnpm-workspace-discovery": env => discovered(env, "pnpm"),
   "workspace-subpath-discovery": env => {

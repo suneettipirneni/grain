@@ -12,37 +12,24 @@ use grain_core::{
 };
 use grain_extractor_rust::RustExtractor;
 use grain_model::{ApiModel, DependencyGraph, Severity};
-use grain_resolver::CargoOptions;
 
 use files::{read, write, write_json};
 use options::{Cli, Command, LinkArgs};
 
 fn main() -> Result<()> {
-    match Cli::parse().command {
+    let cli = Cli::parse();
+    match cli.command.unwrap_or(Command::Run(cli.project)) {
         Command::Build(args) => site::build(&args, false)?,
         Command::Check(args) => site::build(&args, true)?,
         Command::Dev { site, port } => site::dev(site, port)?,
-        Command::Run { config, update } => config::run(&config, update)?,
+        Command::Run(args) => config::run(args)?,
         Command::Registry(args) => registry::run(args)?,
         Command::Extract {
             rust,
             output,
             graph,
         } => {
-            let extraction = RustExtractor.extract(&grain_extractor_rust::RustOptions {
-                cargo: CargoOptions {
-                    manifest: rust.manifest_path,
-                    toolchain: Some(rust.toolchain),
-                    locked: !rust.unlocked,
-                    offline: rust.offline,
-                    features: rust.features,
-                    all_features: rust.all_features,
-                    no_default_features: rust.no_default_features,
-                    target: rust.target,
-                },
-                package: rust.package,
-                fresh: rust.fresh,
-            })?;
+            let extraction = RustExtractor.extract(&rust.into_options()?)?;
             if let Some(graph) = graph {
                 write_json(Some(&graph), &extraction.dependencies)?;
             }
@@ -148,19 +135,8 @@ fn main() -> Result<()> {
             }
             link(&mut linked, &graph, &options)?;
             outputs::read_messages(messages.as_deref())?.apply(&mut linked);
-            let failed =
-                linked
-                    .packages
-                    .iter()
-                    .flat_map(|pkg| &pkg.diagnostics)
-                    .any(|diagnostic| {
-                        diagnostic.severity == Severity::Error
-                            || deny_warnings && diagnostic.severity == Severity::Warning
-                    });
             write_json(output.as_deref(), &linked)?;
-            if failed {
-                bail!("Grain reported diagnostics above the allowed severity");
-            }
+            check_diagnostics(&linked, deny_warnings)?;
         }
         Command::Rollup {
             manifest,
@@ -246,6 +222,21 @@ fn main() -> Result<()> {
             } else {
                 write(output.as_deref(), report.as_bytes())?;
             }
+        }
+    }
+    Ok(())
+}
+
+fn check_diagnostics(model: &ApiModel, deny_warnings: bool) -> Result<()> {
+    for diagnostic in model.packages.iter().flat_map(|pkg| &pkg.diagnostics) {
+        if diagnostic.severity == Severity::Error
+            || deny_warnings && diagnostic.severity == Severity::Warning
+        {
+            bail!(
+                "Grain reported diagnostics above the allowed severity ({}: {})",
+                diagnostic.code,
+                diagnostic.message
+            );
         }
     }
     Ok(())

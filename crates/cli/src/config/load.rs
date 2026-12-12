@@ -3,18 +3,40 @@ use std::{
     path::{Path, PathBuf},
 };
 
-use anyhow::{Context, Result, ensure};
+use anyhow::{Context, Result, bail, ensure};
 use serde::de::DeserializeOwned;
 use serde_json::Value;
 
 use crate::files::read;
 
+pub(super) fn discover(start: &Path) -> Result<PathBuf> {
+    for directory in start.ancestors() {
+        let path = directory.join("grain.json");
+        // A broken symlink should fail here instead of selecting a parent project.
+        match path.symlink_metadata() {
+            Ok(_) => {
+                ensure!(path.is_file(), "expected a file at {}", path.display());
+                return Ok(path);
+            }
+            Err(error) if error.kind() == std::io::ErrorKind::NotFound => {}
+            Err(error) => return Err(error).with_context(|| format!("inspect {}", path.display())),
+        }
+        if directory.join(".git").try_exists()? {
+            break;
+        }
+    }
+    bail!(
+        "no grain.json found searching upward from {}. Create grain.json or pass --config <FILE>",
+        start.display()
+    )
+}
+
 pub(super) fn read_config<T: DeserializeOwned>(path: &Path) -> Result<T> {
-    let input = load(path, &mut BTreeSet::new())?;
+    let input = load(path, &mut BTreeSet::new(), None)?;
     serde_json::from_value(input).with_context(|| format!("validate {}", path.display()))
 }
 
-fn load(path: &Path, active: &mut BTreeSet<PathBuf>) -> Result<Value> {
+fn load(path: &Path, active: &mut BTreeSet<PathBuf>, project: Option<&Path>) -> Result<Value> {
     let path = path
         .canonicalize()
         .with_context(|| format!("locate config {}", path.display()))?;
@@ -31,12 +53,23 @@ fn load(path: &Path, active: &mut BTreeSet<PathBuf>) -> Result<Value> {
         .as_object_mut()
         .context("configuration must be a JSON object")?;
     let extends = object.remove("extends");
-    resolve_paths(&mut input, directory);
+    // Inheriting workspace settings must never schedule sibling projects.
+    if project.is_some() {
+        object.remove("projects");
+    }
+    let project = project.unwrap_or(directory);
+    resolve_paths(
+        &mut input,
+        Base {
+            file: directory,
+            project,
+        },
+    );
     let mut inherited = if let Some(extends) = extends {
         let parent = extends
             .as_str()
             .context("extends must be a relative or absolute configuration path")?;
-        load(&directory.join(parent), active)?
+        load(&directory.join(parent), active, Some(project))?
     } else {
         Value::Object(Default::default())
     };
@@ -45,7 +78,13 @@ fn load(path: &Path, active: &mut BTreeSet<PathBuf>) -> Result<Value> {
     Ok(inherited)
 }
 
-fn resolve_paths(input: &mut Value, base: &Path) {
+#[derive(Clone, Copy)]
+struct Base<'a> {
+    file: &'a Path,
+    project: &'a Path,
+}
+
+fn resolve_paths(input: &mut Value, base: Base<'_>) {
     if let Some(site) = input.get_mut("site") {
         for key in ["content", "output"] {
             if let Some(path) = site.get_mut(key) {
@@ -101,7 +140,7 @@ fn resolve_paths(input: &mut Value, base: &Path) {
     }
 }
 
-fn resolve_input(input: &mut Value, base: &Path) {
+fn resolve_input(input: &mut Value, base: Base<'_>) {
     for key in [
         "manifest",
         "entry",
@@ -124,10 +163,11 @@ fn resolve_input(input: &mut Value, base: &Path) {
     resolve_command(input, base);
 }
 
-fn resolve_doc_parser(parser: &mut Value, base: &Path) {
+fn resolve_doc_parser(parser: &mut Value, base: Base<'_>) {
     if let Some(module) = parser.get_mut("module")
         && module.as_str().is_some_and(|name| {
-            name.starts_with("./")
+            name.starts_with("${projectDir}/")
+                || name.starts_with("./")
                 || name.starts_with("../")
                 || name.starts_with(".\\")
                 || name.starts_with("..\\")
@@ -141,19 +181,23 @@ fn resolve_doc_parser(parser: &mut Value, base: &Path) {
     resolve_command(parser, base);
 }
 
-fn resolve_command(input: &mut Value, base: &Path) {
+fn resolve_command(input: &mut Value, base: Base<'_>) {
     if let Some(command) = input.get_mut("command")
-        && command
-            .as_str()
-            .is_some_and(|word| grain_extension::is_program_path(Path::new(word)))
+        && command.as_str().is_some_and(|word| {
+            word.starts_with("${projectDir}/") || grain_extension::is_program_path(Path::new(word))
+        })
     {
         resolve(command, base);
     }
 }
 
-fn resolve(node: &mut Value, base: &Path) {
+fn resolve(node: &mut Value, base: Base<'_>) {
     if let Some(path) = node.as_str() {
-        *node = base.join(path).to_string_lossy().into_owned().into();
+        let resolved = match Path::new(path).strip_prefix("${projectDir}") {
+            Ok(relative) => base.project.join(relative),
+            Err(_) => base.file.join(path),
+        };
+        *node = resolved.to_string_lossy().into_owned().into();
     }
 }
 
