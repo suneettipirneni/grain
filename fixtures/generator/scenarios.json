@@ -1,0 +1,17 @@
+{
+  "format_version": 1,
+  "markdown": { "content": "docs", "production_pages": 4, "preview_pages": 5, "base": "/docs/" },
+  "api_baselines": {
+    "typescript": "../typescript-docs",
+    "rust": "../rust-api",
+    "status": "Existing extraction fixtures; API-to-site integration belongs to M2."
+  },
+  "dependency_change": {
+    "origin": "npm:example-sdk@1.0.0",
+    "before": { "dependency": "npm:example-core@1.0.0", "exports": ["connect"] },
+    "after": { "dependency": "npm:example-core@2.0.0", "exports": ["createConnection"] },
+    "guide_reference": "{@link npm:example-core#connect}",
+    "expectation": "Resolve connect under the before graph. Report the removed reference under the after graph; never silently link to v1 or latest.",
+    "status": "Contract fixture for M2/M4, not a claimed implemented site capability."
+  }
+}

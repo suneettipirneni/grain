@@ -1,0 +1,45 @@
+{
+  "name": "@grain/server",
+  "version": "0.1.0",
+  "type": "module",
+  "exports": {
+    ".": {
+      "types": "./src/index.d.ts",
+      "default": "./src/index.mjs"
+    },
+    "./next": {
+      "types": "./src/next.d.ts",
+      "default": "./src/next.mjs"
+    },
+    "./hono": {
+      "types": "./src/hono.d.ts",
+      "default": "./src/hono.mjs"
+    },
+    "./cloudflare": {
+      "types": "./src/cloudflare.d.ts",
+      "default": "./src/cloudflare.mjs"
+    },
+    "./publish": {
+      "types": "./src/publish.d.ts",
+      "default": "./src/publish.mjs"
+    },
+    "./node": {
+      "types": "./src/node.d.ts",
+      "default": "./src/node.mjs"
+    }
+  },
+  "files": [
+    "src"
+  ],
+  "sideEffects": false,
+  "scripts": {
+    "test": "node --test"
+  },
+  "dependencies": {
+    "@grain/model": "workspace:^"
+  },
+  "devDependencies": {
+    "@grain/client": "workspace:*",
+    "hono": "^4.0.0"
+  }
+}

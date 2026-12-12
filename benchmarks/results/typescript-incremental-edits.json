@@ -1,0 +1,228 @@
+{
+  "binary_sha256": "820ff04939b7e9cc515e59adf3f89d9866e973508c8771b5c0a555f33f08bfda",
+  "diagnostic_memory": false,
+  "method": "Unique edits in isolated copies; every result byte-matched to fresh extraction; timings exclude linking and writing. Memory is sampled at request boundaries without forced GC. Memory runs use a separate Rust client for fresh-reference extraction so its allocations are excluded from the measured session tree.",
+  "local_edit": {
+    "samples": [
+      {
+        "edit": {
+          "compiler_reused": true,
+          "ms": 1005.4825830000001,
+          "reused": false,
+          "sha256": "ae26f91af96cd91b35ea8e7a436c56135cfda2243e1b5877b1a3c1393d31f404"
+        },
+        "unchanged": {
+          "compiler_reused": true,
+          "ms": 44.905709,
+          "reused": true,
+          "sha256": "ae26f91af96cd91b35ea8e7a436c56135cfda2243e1b5877b1a3c1393d31f404"
+        },
+        "fresh": {
+          "compiler_reused": false,
+          "ms": 1083.373417,
+          "reused": false,
+          "sha256": "ae26f91af96cd91b35ea8e7a436c56135cfda2243e1b5877b1a3c1393d31f404"
+        }
+      },
+      {
+        "edit": {
+          "compiler_reused": true,
+          "ms": 1020.902416,
+          "reused": false,
+          "sha256": "14548c357ff5eb9f857aadd7e0e332eb17a4f2a6e08074fee3eb3db1a477c610"
+        },
+        "unchanged": {
+          "compiler_reused": true,
+          "ms": 44.222958999999996,
+          "reused": true,
+          "sha256": "14548c357ff5eb9f857aadd7e0e332eb17a4f2a6e08074fee3eb3db1a477c610"
+        },
+        "fresh": {
+          "compiler_reused": false,
+          "ms": 1061.431084,
+          "reused": false,
+          "sha256": "14548c357ff5eb9f857aadd7e0e332eb17a4f2a6e08074fee3eb3db1a477c610"
+        }
+      },
+      {
+        "edit": {
+          "compiler_reused": true,
+          "ms": 1018.740917,
+          "reused": false,
+          "sha256": "e9d66270a9bbbfe650ac5176a45800ef68552a7006092d0f4351235423f73951"
+        },
+        "unchanged": {
+          "compiler_reused": true,
+          "ms": 44.103334000000004,
+          "reused": true,
+          "sha256": "e9d66270a9bbbfe650ac5176a45800ef68552a7006092d0f4351235423f73951"
+        },
+        "fresh": {
+          "compiler_reused": false,
+          "ms": 1065.50475,
+          "reused": false,
+          "sha256": "e9d66270a9bbbfe650ac5176a45800ef68552a7006092d0f4351235423f73951"
+        }
+      },
+      {
+        "edit": {
+          "compiler_reused": true,
+          "ms": 1008.2695829999999,
+          "reused": false,
+          "sha256": "9f6eba70b2d5292d831491ac04e2a2d70d883afcd63d60d7e047c9c45e9ab8ae"
+        },
+        "unchanged": {
+          "compiler_reused": true,
+          "ms": 44.034417,
+          "reused": true,
+          "sha256": "9f6eba70b2d5292d831491ac04e2a2d70d883afcd63d60d7e047c9c45e9ab8ae"
+        },
+        "fresh": {
+          "compiler_reused": false,
+          "ms": 1061.3135,
+          "reused": false,
+          "sha256": "9f6eba70b2d5292d831491ac04e2a2d70d883afcd63d60d7e047c9c45e9ab8ae"
+        }
+      },
+      {
+        "edit": {
+          "compiler_reused": true,
+          "ms": 997.597,
+          "reused": false,
+          "sha256": "4dbb24c62cbf2fe070f0d39250ddd8d16c2f6dbe0670f50d89664970343aa753"
+        },
+        "unchanged": {
+          "compiler_reused": true,
+          "ms": 44.071375,
+          "reused": true,
+          "sha256": "4dbb24c62cbf2fe070f0d39250ddd8d16c2f6dbe0670f50d89664970343aa753"
+        },
+        "fresh": {
+          "compiler_reused": false,
+          "ms": 1052.370333,
+          "reused": false,
+          "sha256": "4dbb24c62cbf2fe070f0d39250ddd8d16c2f6dbe0670f50d89664970343aa753"
+        }
+      }
+    ],
+    "median_ms": {
+      "edit": 1008.2695829999999,
+      "unchanged": 44.103334000000004,
+      "fresh": 1061.431084
+    },
+    "all_fresh_parity": true,
+    "compiler_descendants_reaped": null
+  },
+  "dependency_edit": {
+    "samples": [
+      {
+        "edit": {
+          "compiler_reused": true,
+          "ms": 1414.4955000000002,
+          "reused": false,
+          "sha256": "50fe2478d6f158be187cc419dee0dd11efa362f7e2d68503169d70fe841c9f84"
+        },
+        "unchanged": {
+          "compiler_reused": true,
+          "ms": 66.868625,
+          "reused": true,
+          "sha256": "50fe2478d6f158be187cc419dee0dd11efa362f7e2d68503169d70fe841c9f84"
+        },
+        "fresh": {
+          "compiler_reused": false,
+          "ms": 1368.955541,
+          "reused": false,
+          "sha256": "50fe2478d6f158be187cc419dee0dd11efa362f7e2d68503169d70fe841c9f84"
+        }
+      },
+      {
+        "edit": {
+          "compiler_reused": true,
+          "ms": 1422.1453749999998,
+          "reused": false,
+          "sha256": "ed9a0b680cfe94624523a4240193bdd74870c1afd5994815046e1a0036b54909"
+        },
+        "unchanged": {
+          "compiler_reused": true,
+          "ms": 67.314834,
+          "reused": true,
+          "sha256": "ed9a0b680cfe94624523a4240193bdd74870c1afd5994815046e1a0036b54909"
+        },
+        "fresh": {
+          "compiler_reused": false,
+          "ms": 1403.947375,
+          "reused": false,
+          "sha256": "ed9a0b680cfe94624523a4240193bdd74870c1afd5994815046e1a0036b54909"
+        }
+      },
+      {
+        "edit": {
+          "compiler_reused": true,
+          "ms": 1451.6257910000002,
+          "reused": false,
+          "sha256": "a200995111a84a8b7f06a43a58c9348235f8b4a0c12228438209d34cdf6eda02"
+        },
+        "unchanged": {
+          "compiler_reused": true,
+          "ms": 65.852542,
+          "reused": true,
+          "sha256": "a200995111a84a8b7f06a43a58c9348235f8b4a0c12228438209d34cdf6eda02"
+        },
+        "fresh": {
+          "compiler_reused": false,
+          "ms": 1391.3985420000001,
+          "reused": false,
+          "sha256": "a200995111a84a8b7f06a43a58c9348235f8b4a0c12228438209d34cdf6eda02"
+        }
+      },
+      {
+        "edit": {
+          "compiler_reused": true,
+          "ms": 1398.2277920000001,
+          "reused": false,
+          "sha256": "e16b51943212b95033c220cb095e29af1f59fad73aa3e39060aeb2efee64cbe5"
+        },
+        "unchanged": {
+          "compiler_reused": true,
+          "ms": 65.06770900000001,
+          "reused": true,
+          "sha256": "e16b51943212b95033c220cb095e29af1f59fad73aa3e39060aeb2efee64cbe5"
+        },
+        "fresh": {
+          "compiler_reused": false,
+          "ms": 1391.145791,
+          "reused": false,
+          "sha256": "e16b51943212b95033c220cb095e29af1f59fad73aa3e39060aeb2efee64cbe5"
+        }
+      },
+      {
+        "edit": {
+          "compiler_reused": true,
+          "ms": 1415.747542,
+          "reused": false,
+          "sha256": "ec291d7840c52c4bce835ad742521066578ce2642360f7b9ea2d9c8e2ebdf55d"
+        },
+        "unchanged": {
+          "compiler_reused": true,
+          "ms": 64.64491699999999,
+          "reused": true,
+          "sha256": "ec291d7840c52c4bce835ad742521066578ce2642360f7b9ea2d9c8e2ebdf55d"
+        },
+        "fresh": {
+          "compiler_reused": false,
+          "ms": 1371.421875,
+          "reused": false,
+          "sha256": "ec291d7840c52c4bce835ad742521066578ce2642360f7b9ea2d9c8e2ebdf55d"
+        }
+      }
+    ],
+    "median_ms": {
+      "edit": 1415.747542,
+      "unchanged": 65.852542,
+      "fresh": 1391.145791
+    },
+    "all_fresh_parity": true,
+    "compiler_descendants_reaped": null
+  },
+  "original_inputs_unchanged": true
+}

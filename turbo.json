@@ -1,0 +1,34 @@
+{
+  "$schema": "https://turbo.build/schema.json",
+  "globalDependencies": [
+    "Cargo.toml",
+    "Cargo.lock",
+    "crates/**",
+    "fixtures/**"
+  ],
+  "tasks": {
+    "build": {
+      "cache": false
+    },
+    "test": {
+      "dependsOn": [
+        "build"
+      ],
+      "cache": false
+    },
+    "conformance": {
+      "dependsOn": [
+        "build"
+      ],
+      "cache": false
+    }
+  },
+  "globalPassThroughEnv": [
+    "CARGO_HOME",
+    "CARGO_NET_OFFLINE",
+    "CARGO_TARGET_DIR",
+    "RUSTUP_HOME",
+    "GRAIN_BIN",
+    "GRAIN_TYPESCRIPT"
+  ]
+}

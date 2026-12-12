@@ -1,0 +1,21 @@
+# Grain feature conformance
+
+The catalog in `features.mjs` gives stable IDs to individual behaviors. The `api-extractor` profile tracks documented Microsoft API Extractor capabilities, including its documentation companion. The `grain` profile covers the Rust adapter, package manager resolution, the portable consumer packages, and cross-language behavior.
+
+```sh
+pnpm conformance
+pnpm conformance -- --profile api-extractor
+node packages/conformance/suite.mjs --json --minimum 90
+```
+
+Build the workspace before running the Node command directly. The suite uses `target/debug/grain` and the workspace’s pinned TypeScript Go compiler by default. Set `GRAIN_BIN` for a different binary or `GRAIN_TYPESCRIPT` for a different compatible TypeScript compiler installation. The Sphinx check uses Python 3.9 or later and the bundled HTML fixture defined in the check.
+
+| Status | Evidence |
+| --- | --- |
+| Verified | The feature’s executable check passed against the current build. |
+| Failed | The check ran and encountered an assertion or setup error. |
+| Unverified | The catalog includes the feature and it has no executable check. |
+
+The percentage is verified entries divided by all entries in the selected profile. Entries count equally. Coverage measures the catalog’s fixture behavior. To add a feature, add its catalog entry and a check under the matching domain in `checks/`. Include both successful behavior and failure cases when they express the feature contract.
+
+The suite exits nonzero when an attached check fails or when the score is lower than `--minimum`. Use `--json` for stable IDs, results, and percentages in CI.

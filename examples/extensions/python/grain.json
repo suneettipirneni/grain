@@ -1,0 +1,16 @@
+{
+  "input": {
+    "language": "extension",
+    "command": "python3",
+    "args": ["extract.py"],
+    "options": {
+      "entry": "example.pyi",
+      "name": "grain-python-example",
+      "version": "1.0.0"
+    }
+  },
+  "outputs": {
+    "model": { "path": "../../../.grain/python-extension/example.api.json" },
+    "reports": [{ "path": "../../../.grain/python-extension/example.api.md" }]
+  }
+}

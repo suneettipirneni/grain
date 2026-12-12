@@ -1,0 +1,4 @@
+[project]
+name = "grain-widget"
+version = "2.3.4"
+requires-python = ">=3.11"

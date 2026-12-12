@@ -1,0 +1,6 @@
+{
+  "name": "@peer/runtime",
+  "version": "4.0.0",
+  "type": "module",
+  "types": "./index.d.ts"
+}

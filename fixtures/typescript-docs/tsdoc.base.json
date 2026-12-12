@@ -1,0 +1,6 @@
+{
+  "tagDefinitions": [
+    { "tagName": "@platform", "syntaxKind": "block", "allowMultiple": false },
+    { "tagName": "@glyph", "syntaxKind": "inline", "allowMultiple": true }
+  ]
+}

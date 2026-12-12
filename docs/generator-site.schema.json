@@ -1,0 +1,65 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Grain site settings (the site object in grain.json)",
+  "type": "object",
+  "additionalProperties": false,
+  "properties": {
+    "title": {
+      "type": "string",
+      "minLength": 1,
+      "default": "Documentation"
+    },
+    "content": {
+      "type": "string",
+      "minLength": 1,
+      "default": "docs"
+    },
+    "output": {
+      "type": "string",
+      "minLength": 1,
+      "default": "dist/docs"
+    },
+    "base": {
+      "type": "string",
+      "pattern": "^/?([A-Za-z0-9_-]+/)*[A-Za-z0-9_-]*/?$",
+      "default": "/"
+    },
+    "url": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "description": "HTTP(S) origin without credentials, path, query, or fragment. Use base for the hosting path."
+    },
+    "api": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "minimum": {
+          "type": "string",
+          "enum": [
+            "internal",
+            "alpha",
+            "beta",
+            "public"
+          ],
+          "default": "public"
+        },
+        "package": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "description": "Exact package coordinate supplying the default dependency context for guides."
+        },
+        "source_urls": {
+          "type": "object",
+          "additionalProperties": {
+            "type": "string"
+          },
+          "description": "Exact package coordinate to HTTP(S) template containing {path} and optionally {line}."
+        }
+      }
+    }
+  }
+}

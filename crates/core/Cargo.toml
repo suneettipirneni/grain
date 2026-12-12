@@ -1,0 +1,13 @@
+[package]
+name = "grain-core"
+version.workspace = true
+edition.workspace = true
+
+[dependencies]
+anyhow.workspace = true
+grain-model.workspace = true
+pulldown-cmark.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+tempfile.workspace = true
+unicode-ident = "1"

@@ -1,0 +1,5 @@
+{
+  "name": "@grain/widget",
+  "version": "2.3.4",
+  "types": "./dist/index.d.ts"
+}

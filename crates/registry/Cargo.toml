@@ -1,0 +1,18 @@
+[package]
+name = "grain-registry"
+version.workspace = true
+edition.workspace = true
+
+[dependencies]
+anyhow.workspace = true
+flate2.workspace = true
+grain-core.workspace = true
+grain-model.workspace = true
+grain-resolver.workspace = true
+grain-extractor-python.workspace = true
+grain-extractor-rust.workspace = true
+grain-extractor-typescript.workspace = true
+semver.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+tempfile.workspace = true

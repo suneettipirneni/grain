@@ -1,0 +1,157 @@
+{
+  "package": "typescript@5.9.3",
+  "compiler": "typescript@7.1.1-rc",
+  "description": "Initial Node sampling profile, inclusive of time blocked in native transport; not a Go CPU profile. Instrumented run, separate from benchmark timings.",
+  "top_self_samples": [
+    {
+      "function": "read",
+      "file": "",
+      "line": 0,
+      "sampled_ms": 858.753
+    },
+    {
+      "function": "apiRequest",
+      "file": "transportClient.js",
+      "line": 15,
+      "sampled_ms": 59.002
+    },
+    {
+      "function": "extract",
+      "file": "bridge.cjs",
+      "line": 39,
+      "sampled_ms": 56.374
+    },
+    {
+      "function": "writeBuffer",
+      "file": "",
+      "line": 0,
+      "sampled_ms": 47.168
+    },
+    {
+      "function": "(garbage collector)",
+      "file": "",
+      "line": 0,
+      "sampled_ms": 35.334
+    },
+    {
+      "function": "",
+      "file": "",
+      "line": 0,
+      "sampled_ms": 33.752
+    },
+    {
+      "function": "readByte",
+      "file": "syncChannel.js",
+      "line": 434,
+      "sampled_ms": 20.79
+    },
+    {
+      "function": "(program)",
+      "file": "",
+      "line": 0,
+      "sampled_ms": 14.999
+    },
+    {
+      "function": "semanticType",
+      "file": "semantic-types.cjs",
+      "line": 3,
+      "sampled_ms": 14.917
+    },
+    {
+      "function": "",
+      "file": "profile.cjs",
+      "line": 11,
+      "sampled_ms": 14.459
+    },
+    {
+      "function": "",
+      "file": "bridge.cjs",
+      "line": 223,
+      "sampled_ms": 12.871
+    },
+    {
+      "function": "visit",
+      "file": "semantic-types.cjs",
+      "line": 7,
+      "sampled_ms": 11.501
+    },
+    {
+      "function": "collect",
+      "file": "bridge.cjs",
+      "line": 174,
+      "sampled_ms": 11.5
+    },
+    {
+      "function": "compileSourceTextModule",
+      "file": "utils",
+      "line": 317,
+      "sampled_ms": 10.458
+    },
+    {
+      "function": "readBin",
+      "file": "syncChannel.js",
+      "line": 403,
+      "sampled_ms": 10.249
+    },
+    {
+      "function": "readFileUtf8",
+      "file": "",
+      "line": 0,
+      "sampled_ms": 9.875
+    },
+    {
+      "function": "getOrCreateRecord",
+      "file": "sourceFileCache.js",
+      "line": 71,
+      "sampled_ms": 9.124
+    },
+    {
+      "function": "retainRecordForSnapshot",
+      "file": "sourceFileCache.js",
+      "line": 167,
+      "sampled_ms": 9.083
+    },
+    {
+      "function": "scan",
+      "file": "scanner.js",
+      "line": 1311,
+      "sampled_ms": 8.833
+    },
+    {
+      "function": "get kind",
+      "file": "node.infrastructure.js",
+      "line": 67,
+      "sampled_ms": 8.791
+    },
+    {
+      "function": "visit",
+      "file": "signature-types.cjs",
+      "line": 16,
+      "sampled_ms": 8.543
+    },
+    {
+      "function": "normalizeString",
+      "file": "node:path",
+      "line": 92,
+      "sampled_ms": 8.292
+    },
+    {
+      "function": "relative",
+      "file": "source.cjs",
+      "line": 16,
+      "sampled_ms": 8.25
+    },
+    {
+      "function": "referencesOf",
+      "file": "bridge.cjs",
+      "line": 214,
+      "sampled_ms": 7.083
+    },
+    {
+      "function": "now",
+      "file": "",
+      "line": 0,
+      "sampled_ms": 7.041
+    }
+  ]
+}

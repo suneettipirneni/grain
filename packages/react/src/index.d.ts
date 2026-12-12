@@ -1,0 +1,53 @@
+import type { GrainClient, PackageCoordinate } from "@grain/client";
+import type { CrawlOptions } from "@grain/crawler";
+import type { PackageId, Reference, Symbol, SymbolId } from "@grain/model";
+import type { ApiNavigation, ApiSymbolView, HrefFor } from "./views.js";
+
+export { createGrainClient } from "@grain/client";
+export type { GrainClient } from "@grain/client";
+export type {
+  ApiDocNode, ApiDocumentationView, ApiLink, ApiNavigation, ApiParameterView,
+  ApiSignatureView, ApiSymbolView, ApiTypeLink, ApiTypeView, HrefFor,
+} from "./views.js";
+
+export function useApiPackages(client: GrainClient): readonly PackageId[];
+/** Scoped navigation is limited to this declaration family and its reference targets. */
+export function useApiRoute(client: GrainClient, id: PackageCoordinate, path: readonly string[]):
+  Awaited<ReturnType<GrainClient["openRoute"]>>;
+export function useApiOverview(client: GrainClient, id: PackageCoordinate):
+  Awaited<ReturnType<GrainClient["openOverview"]>>;
+export function useApiNavigation(
+  client: GrainClient,
+  id: PackageCoordinate,
+  options?: CrawlOptions & { path?: readonly string[] },
+): ApiNavigation;
+export function useApiSymbol(
+  client: GrainClient,
+  pkgId: PackageCoordinate,
+  id?: SymbolId,
+  hrefFor?: HrefFor,
+): ApiSymbolView | undefined;
+export function useApiReference(client: GrainClient, origin: PackageCoordinate, reference?: Reference): Symbol | undefined;
+
+declare const apiSymbolReference: unique symbol;
+declare const preloadedApiQuery: unique symbol;
+export interface ApiSymbolReference {
+  readonly [apiSymbolReference]: true;
+}
+export interface ApiQueryData {
+  navigation: ApiNavigation;
+  symbol?: ApiSymbolReference;
+}
+export interface PreloadedApiQuery {
+  readonly [preloadedApiQuery]: true;
+}
+export interface ApiView<T> {
+  select(symbol: ApiSymbolView): T;
+}
+export function loadApiQuery(
+  client: GrainClient,
+  options: CrawlOptions & { package: PackageCoordinate; path?: readonly string[]; symbol?: SymbolId },
+): PreloadedApiQuery;
+export function usePreloadedApiQuery(query: PreloadedApiQuery): ApiQueryData;
+export function defineApiView<T>(select: (symbol: ApiSymbolView) => T): ApiView<T>;
+export function useApiView<T>(view: ApiView<T>, reference?: ApiSymbolReference, hrefFor?: HrefFor): T | undefined;

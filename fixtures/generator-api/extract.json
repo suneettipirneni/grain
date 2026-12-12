@@ -1,0 +1,7 @@
+{
+  "extends": "grain.json",
+  "outputs": {
+    "model": { "path": "model.json" },
+    "graph": "graph.json"
+  }
+}

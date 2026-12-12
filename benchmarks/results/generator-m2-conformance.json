@@ -1,0 +1,646 @@
+{
+  "profile": "all",
+  "verified": 106,
+  "failed": 0,
+  "unverified": 0,
+  "total": 106,
+  "percentage": 100,
+  "features": [
+    {
+      "id": "api-site-source-extraction",
+      "profile": "generator",
+      "description": "Publish Rust and TypeScript APIs with linked signatures, overloads, inheritance, release filtering, and guide links",
+      "status": "verified"
+    },
+    {
+      "id": "api-site-compiler-free-parity",
+      "profile": "generator",
+      "description": "Imported models publish the same API pages and search data with no compiler tools on PATH",
+      "status": "verified"
+    },
+    {
+      "id": "api-site-authored-diagnostics",
+      "profile": "generator",
+      "description": "Diagnose included guide references and ambiguous overloads at their source; recover after corrections",
+      "status": "verified"
+    },
+    {
+      "id": "api-site-missing-toolchain",
+      "profile": "generator",
+      "description": "Explain extraction failures and the pre-extracted-model alternative",
+      "status": "verified"
+    },
+    {
+      "id": "api-site-watch-models",
+      "profile": "generator",
+      "description": "Preview imported model additions and deletions with failure recovery and stale-route removal",
+      "status": "verified"
+    },
+    {
+      "id": "api-site-watch-source",
+      "profile": "generator",
+      "description": "Preview TypeScript declaration edits and recover unresolved guide references when a symbol appears",
+      "status": "verified"
+    },
+    {
+      "id": "markdown-preview-recovery",
+      "profile": "generator",
+      "description": "Preview additions, deletions, and configuration edits; retain the last successful generation after errors and recover",
+      "status": "verified"
+    },
+    {
+      "id": "markdown-static-site",
+      "profile": "generator",
+      "description": "Build portable HTML with base-path links, bundled local search, and draft filtering",
+      "status": "verified"
+    },
+    {
+      "id": "markdown-config-inheritance",
+      "profile": "generator",
+      "description": "Resolve inherited site paths relative to their declaring configuration",
+      "status": "verified"
+    },
+    {
+      "id": "markdown-source-diagnostics",
+      "profile": "generator",
+      "description": "Report broken included links at their original source and recover when a target appears",
+      "status": "verified"
+    },
+    {
+      "id": "markdown-output-ownership",
+      "profile": "generator",
+      "description": "Remove stale generated pages while preserving unrelated and externally modified output",
+      "status": "verified"
+    },
+    {
+      "id": "portable-doc-model",
+      "profile": "api-extractor",
+      "description": "Versioned JSON carries package identity, signatures, docs, source, and reference targets",
+      "status": "verified"
+    },
+    {
+      "id": "entry-point-exports",
+      "profile": "api-extractor",
+      "description": "Trace an entry point across modules and renamed re-exports",
+      "status": "verified"
+    },
+    {
+      "id": "typescript-entry-point",
+      "profile": "api-extractor",
+      "description": "Extract emitted .d.ts through the TypeScript compiler with exports and hidden types",
+      "status": "verified"
+    },
+    {
+      "id": "typescript-go-default",
+      "profile": "grain",
+      "description": "Prefer the Go compiler for local extraction and resolve its standard-library declarations",
+      "status": "verified"
+    },
+    {
+      "id": "typescript-merged-release-kinds",
+      "profile": "grain",
+      "description": "Keep an exported class visible when its merged helper interface is explicitly internal",
+      "status": "verified"
+    },
+    {
+      "id": "overloads",
+      "profile": "api-extractor",
+      "description": "Keep overloads separate and select a particular overload in a documentation reference",
+      "status": "verified"
+    },
+    {
+      "id": "declaration-merging",
+      "profile": "api-extractor",
+      "description": "Disambiguate merged TypeScript declarations and preserve their members",
+      "status": "verified"
+    },
+    {
+      "id": "type-signatures",
+      "profile": "api-extractor",
+      "description": "Serialize structured parameters, generic defaults or bounds, and return types",
+      "status": "verified"
+    },
+    {
+      "id": "contextual-type-links",
+      "profile": "api-extractor",
+      "description": "Link references within parameter and return types, aliases, fields, generic bounds and defaults, and inheritance or where clauses",
+      "status": "verified"
+    },
+    {
+      "id": "consumer-type-drilldown",
+      "profile": "grain",
+      "description": "Resolve span-level type links, including references to local generic declarations, in typed consumers and Markdown",
+      "status": "verified"
+    },
+    {
+      "id": "merged-type-drilldown",
+      "profile": "grain",
+      "description": "Link a merged type to its primary declaration and traverse all declaration parts",
+      "status": "verified"
+    },
+    {
+      "id": "source-locations",
+      "profile": "api-extractor",
+      "description": "Serialize portable relative source spans",
+      "status": "verified"
+    },
+    {
+      "id": "declaration-maps",
+      "profile": "api-extractor",
+      "description": "Map declarations and diagnostics back to original TypeScript source via declaration maps",
+      "status": "verified"
+    },
+    {
+      "id": "structured-docs",
+      "profile": "api-extractor",
+      "description": "Capture summaries, remarks, parameters, type parameters, returns, and multiple examples",
+      "status": "verified"
+    },
+    {
+      "id": "deprecation",
+      "profile": "api-extractor",
+      "description": "Capture native and documentation deprecation messages",
+      "status": "verified"
+    },
+    {
+      "id": "report-output",
+      "profile": "api-extractor",
+      "description": "Generate human-reviewable reports listing exported signatures",
+      "status": "verified"
+    },
+    {
+      "id": "report-baseline",
+      "profile": "api-extractor",
+      "description": "Update approved reports locally and fail verification on unapproved changes",
+      "status": "verified"
+    },
+    {
+      "id": "report-preapproval",
+      "profile": "api-extractor",
+      "description": "Exclude preapproved internal declarations from review and diagnose misplaced preapproval",
+      "status": "verified"
+    },
+    {
+      "id": "review-documentation-presence",
+      "profile": "api-extractor",
+      "description": "Report missing documentation without diffing editorial changes",
+      "status": "verified"
+    },
+    {
+      "id": "accessor-documentation",
+      "profile": "api-extractor",
+      "description": "Model a getter and setter as one property and diagnose documentation on the setter",
+      "status": "verified"
+    },
+    {
+      "id": "report-variants",
+      "profile": "api-extractor",
+      "description": "Generate public, beta, alpha, and complete API report variants",
+      "status": "verified"
+    },
+    {
+      "id": "forgotten-exports",
+      "profile": "api-extractor",
+      "description": "Diagnose hidden API dependencies and optionally show them in the report",
+      "status": "verified"
+    },
+    {
+      "id": "release-compatibility",
+      "profile": "api-extractor",
+      "description": "Diagnose a broadly released declaration that depends on a more restricted declaration",
+      "status": "verified"
+    },
+    {
+      "id": "release-validation",
+      "profile": "api-extractor",
+      "description": "Validate missing, repeated, conflicting, implicit, internal-name, and misplaced release tags",
+      "status": "verified"
+    },
+    {
+      "id": "local-doc-links",
+      "profile": "api-extractor",
+      "description": "Resolve documentation references to exact local API items",
+      "status": "verified"
+    },
+    {
+      "id": "configured-symbol-links",
+      "profile": "grain",
+      "description": "Override URLs for any symbol reference in full models, fragments, and rendered docs while retaining declaration targets",
+      "status": "verified"
+    },
+    {
+      "id": "external-doc-links",
+      "profile": "api-extractor",
+      "description": "Resolve package links by dependency version, including a linked package root",
+      "status": "verified"
+    },
+    {
+      "id": "inherit-doc",
+      "profile": "api-extractor",
+      "description": "Copy arbitrary symbol documentation including chains, external targets, and cyclic diagnostics",
+      "status": "verified"
+    },
+    {
+      "id": "message-policy",
+      "profile": "api-extractor",
+      "description": "Configure suppression and severity by diagnostic code",
+      "status": "verified"
+    },
+    {
+      "id": "report-message-routing",
+      "profile": "api-extractor",
+      "description": "Route compiler, extractor, and doc diagnostics independently into or out of API reports",
+      "status": "verified"
+    },
+    {
+      "id": "typescript-config",
+      "profile": "api-extractor",
+      "description": "Use inherited tsconfig options and honor skipLibCheck and project paths",
+      "status": "verified"
+    },
+    {
+      "id": "extractor-config",
+      "profile": "api-extractor",
+      "description": "Support inheritable portable extractor settings for entries, outputs, and diagnostics",
+      "status": "verified"
+    },
+    {
+      "id": "dts-rollup",
+      "profile": "api-extractor",
+      "description": "Build a type-checkable single declaration file from a multi-module entry point",
+      "status": "verified"
+    },
+    {
+      "id": "dts-release-rollups",
+      "profile": "api-extractor",
+      "description": "Generate type-checkable untrimmed, alpha, beta, and public declaration rollups",
+      "status": "verified"
+    },
+    {
+      "id": "dts-trimming-comments",
+      "profile": "api-extractor",
+      "description": "Annotate declarations removed by release tier and allow the output to omit those comments",
+      "status": "verified"
+    },
+    {
+      "id": "dts-bundling",
+      "profile": "api-extractor",
+      "description": "Inline selected packages and keep peer or unbundled imports external in rollups",
+      "status": "verified"
+    },
+    {
+      "id": "dts-collision-handling",
+      "profile": "api-extractor",
+      "description": "Rename colliding declarations and private aliases while preserving public names",
+      "status": "verified"
+    },
+    {
+      "id": "dts-module-forms",
+      "profile": "api-extractor",
+      "description": "Preserve default, named, type-only, namespace, star, and CommonJS assignment forms in rollups",
+      "status": "verified"
+    },
+    {
+      "id": "doc-model-variants",
+      "profile": "api-extractor",
+      "description": "Generate release-filtered portable doc models with configurable referenced private symbols",
+      "status": "verified"
+    },
+    {
+      "id": "documentation-metadata",
+      "profile": "api-extractor",
+      "description": "Publish a metadata file advertising doc syntax, extractor version, and format",
+      "status": "verified"
+    },
+    {
+      "id": "universal-reference-yaml",
+      "profile": "api-extractor",
+      "description": "Export DocFX Universal Reference YAML and navigation from portable models",
+      "status": "verified"
+    },
+    {
+      "id": "markdown-documenter",
+      "profile": "api-extractor",
+      "description": "Generate linked Markdown reference pages from a directory of portable models",
+      "status": "verified"
+    },
+    {
+      "id": "custom-doc-tags",
+      "profile": "api-extractor",
+      "description": "Honor custom TSDoc tags and report malformed and unknown tags",
+      "status": "verified"
+    },
+    {
+      "id": "tsdoc-package-config",
+      "profile": "api-extractor",
+      "description": "Read TSDoc config files shipped in a package outside its JavaScript exports",
+      "status": "verified"
+    },
+    {
+      "id": "rustdoc-input",
+      "profile": "grain",
+      "description": "Run rustdoc and extract actual Cargo source with compiler-selected features",
+      "status": "verified"
+    },
+    {
+      "id": "rust-members",
+      "profile": "grain",
+      "description": "Extract trait items, enum variants, struct members, and trait implementations",
+      "status": "verified"
+    },
+    {
+      "id": "rust-associated-types",
+      "profile": "grain",
+      "description": "Follow a trait projection to its associated type and navigate concrete implementation bindings",
+      "status": "verified"
+    },
+    {
+      "id": "rust-blanket-implementations",
+      "profile": "grain",
+      "description": "Distinguish blanket implementations from auto-trait implementations and preserve their bounds and links",
+      "status": "verified"
+    },
+    {
+      "id": "rust-stability",
+      "profile": "grain",
+      "description": "Preserve Rust ABI, unsafe, const, lifetimes, where clauses, cfg, and compiler stability metadata",
+      "status": "verified"
+    },
+    {
+      "id": "cargo-resolution",
+      "profile": "grain",
+      "description": "Resolve renamed Cargo dependencies to the exact package and version",
+      "status": "verified"
+    },
+    {
+      "id": "npm-resolution",
+      "profile": "grain",
+      "description": "Resolve npm workspace dependencies from a lockfile without installing packages",
+      "status": "verified"
+    },
+    {
+      "id": "pnpm-resolution",
+      "profile": "grain",
+      "description": "Resolve pnpm workspace dependencies from a lockfile without installing packages",
+      "status": "verified"
+    },
+    {
+      "id": "npm-workspace-discovery",
+      "profile": "grain",
+      "description": "Auto-detect npm and render a linked TypeScript workspace from package manager metadata",
+      "status": "verified"
+    },
+    {
+      "id": "pnpm-workspace-discovery",
+      "profile": "grain",
+      "description": "Auto-detect pnpm and render a linked TypeScript workspace from package manager metadata",
+      "status": "verified"
+    },
+    {
+      "id": "workspace-subpath-discovery",
+      "profile": "grain",
+      "description": "Discover conditional exports and declaration patterns even when a workspace package has no root entry",
+      "status": "verified"
+    },
+    {
+      "id": "workspace-package-selection",
+      "profile": "grain",
+      "description": "Select packages by name and diagnose or explicitly skip missing declarations",
+      "status": "verified"
+    },
+    {
+      "id": "multiple-project-inputs",
+      "profile": "grain",
+      "description": "Link configured package inputs together and target rollups by package",
+      "status": "verified"
+    },
+    {
+      "id": "uv-resolution",
+      "profile": "grain",
+      "description": "Resolve uv workspace dependencies from lock metadata without syncing an environment",
+      "status": "verified"
+    },
+    {
+      "id": "resolution-ambiguity",
+      "profile": "grain",
+      "description": "Reject ambiguous dependency versions unless a reference specifies one",
+      "status": "verified"
+    },
+    {
+      "id": "cross-language-links",
+      "profile": "grain",
+      "description": "Resolve Rust and TypeScript links both ways, using a real package manager graph",
+      "status": "verified"
+    },
+    {
+      "id": "foreign-manager-links",
+      "profile": "grain",
+      "description": "Link against actual pnpm and uv resolutions, including a portable model written by an independent producer",
+      "status": "verified"
+    },
+    {
+      "id": "external-reexports",
+      "profile": "grain",
+      "description": "Resolve a Cargo re-export into another package's exported symbol",
+      "status": "verified"
+    },
+    {
+      "id": "dependency-relinking",
+      "profile": "grain",
+      "description": "Refresh existing references and inherited docs when the dependency graph changes",
+      "status": "verified"
+    },
+    {
+      "id": "language-extension-pipeline",
+      "profile": "grain",
+      "description": "Run an external language extractor and link its packages into the standard documentation pipeline",
+      "status": "verified"
+    },
+    {
+      "id": "language-extension-errors",
+      "profile": "grain",
+      "description": "Reject failed, invalid, and incompatible extension responses while preserving existing output",
+      "status": "verified"
+    },
+    {
+      "id": "documentation-parser-pipeline",
+      "profile": "grain",
+      "description": "Run custom documentation modules in order and link their new events and document nodes",
+      "status": "verified"
+    },
+    {
+      "id": "documentation-parser-errors",
+      "profile": "grain",
+      "description": "Reject a failed parser before replacing output artifacts",
+      "status": "verified"
+    },
+    {
+      "id": "transitive-wildcard-exports",
+      "profile": "grain",
+      "description": "Expand chained wildcard and named re-exports with shadowing and cycle detection",
+      "status": "verified"
+    },
+    {
+      "id": "contextual-trim-reachability",
+      "profile": "grain",
+      "description": "Retain declarations reachable through contextual types when trimming with references",
+      "status": "verified"
+    },
+    {
+      "id": "structured-document-tree",
+      "profile": "grain",
+      "description": "Represent documentation as a tree with resolved inline cross-package links",
+      "status": "verified"
+    },
+    {
+      "id": "declaration-excerpt-links",
+      "profile": "grain",
+      "description": "Render exact inline links within complete Rust and TypeScript declaration excerpts",
+      "status": "verified"
+    },
+    {
+      "id": "typed-event-navigation",
+      "profile": "grain",
+      "description": "Navigate typed event maps from their emitter and preserve descriptions from JSDoc",
+      "status": "verified"
+    },
+    {
+      "id": "conditional-entry-points",
+      "profile": "grain",
+      "description": "Browse import paths and conditional variants with shared declaration identities",
+      "status": "verified"
+    },
+    {
+      "id": "entry-point-link-ambiguity",
+      "profile": "grain",
+      "description": "Resolve scoped references across languages and preserve ambiguity between competing variants",
+      "status": "verified"
+    },
+    {
+      "id": "inherited-member-signatures",
+      "profile": "grain",
+      "description": "Link inherited views to original declarations and compiler-instantiated types",
+      "status": "verified"
+    },
+    {
+      "id": "structured-default-values",
+      "profile": "grain",
+      "description": "Preserve explicit parameter defaults and their provenance",
+      "status": "verified"
+    },
+    {
+      "id": "event-payload-types",
+      "profile": "grain",
+      "description": "Expose event payloads with named, optional, and variadic linked parameters",
+      "status": "verified"
+    },
+    {
+      "id": "sphinx-documentation-import",
+      "profile": "grain",
+      "description": "Import Sphinx overloads, linked signatures, field lists, and version annotations",
+      "status": "verified"
+    },
+    {
+      "id": "consumer-parse",
+      "profile": "grain",
+      "description": "Read a serialized model in the public JS consumer and reject incompatible input",
+      "status": "verified"
+    },
+    {
+      "id": "consumer-crawl",
+      "profile": "grain",
+      "description": "Build API navigation and follow cross-language links using the public crawler package",
+      "status": "verified"
+    },
+    {
+      "id": "fragmented-package-navigation",
+      "profile": "grain",
+      "description": "Load a package table of contents from metadata alone, then fetch only the requested declaration chunk",
+      "status": "verified"
+    },
+    {
+      "id": "fragmented-reexports",
+      "profile": "grain",
+      "description": "Navigate dependency re-exports from package indexes and render their declarations and overloads on demand",
+      "status": "verified"
+    },
+    {
+      "id": "typescript-bundled-reexports",
+      "profile": "grain",
+      "description": "Resolve public namespace aliases and preserve distinct accessor identities across bundled declarations",
+      "status": "verified"
+    },
+    {
+      "id": "compact-fragment-index",
+      "profile": "grain",
+      "description": "Prefer a compact package index and retain identical navigation for older fragment readers",
+      "status": "verified"
+    },
+    {
+      "id": "declaration-aware-chunks",
+      "profile": "grain",
+      "description": "Load a declaration with its members and preserve unrelated chunks when a family changes",
+      "status": "verified"
+    },
+    {
+      "id": "route-fragment-indexes",
+      "profile": "grain",
+      "description": "Load a scoped declaration index with members, references and aliases without opening the canonical index",
+      "status": "verified"
+    },
+    {
+      "id": "overview-fragment-indexes",
+      "profile": "grain",
+      "description": "Load root navigation and entry points with release and condition parity from a compact package overview",
+      "status": "verified"
+    },
+    {
+      "id": "cloudflare-worker-hosting",
+      "profile": "grain",
+      "description": "Serve native fragments with a Cloudflare R2 binding and standard client",
+      "status": "verified"
+    },
+    {
+      "id": "cloudflare-edge-cache",
+      "profile": "grain",
+      "description": "Serve immutable fragments from the Cloudflare Cache API while reading the current manifest from R2",
+      "status": "verified"
+    },
+    {
+      "id": "incremental-api-publishing",
+      "profile": "grain",
+      "description": "Push changed API fragments and reconcile them with an atomic manifest update",
+      "status": "verified"
+    },
+    {
+      "id": "react-consumer-hooks",
+      "profile": "grain",
+      "description": "Render and navigate model-driven API docs using React hooks and caller-defined routes",
+      "status": "verified"
+    },
+    {
+      "id": "hosted-react-client",
+      "profile": "grain",
+      "description": "Discover fragments from a server URL and stream React views with on-demand declaration chunks",
+      "status": "verified"
+    },
+    {
+      "id": "react-server-client-handoff",
+      "profile": "grain",
+      "description": "Render from a local Grain handler and reuse prefetched artifacts in React after a serialized handoff",
+      "status": "verified"
+    },
+    {
+      "id": "react-preloaded-views",
+      "profile": "grain",
+      "description": "Preload navigation and declaration data and read component-defined views through Suspense",
+      "status": "verified"
+    },
+    {
+      "id": "deterministic-output",
+      "profile": "grain",
+      "description": "Produce byte-identical models across independent extractions and model input orders",
+      "status": "verified"
+    }
+  ]
+}

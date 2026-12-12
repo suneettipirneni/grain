@@ -1,0 +1,60 @@
+# Custom documentation parsers
+
+A parser can interpret project-specific comments, add structured event payloads, or replace parts of the document tree. Grain runs the parsers in configuration order after extraction and model loading. It then resolves any new references and writes the usual JSON, fragment, and rendered outputs.
+
+```json
+{
+  "input": { "language": "typescript", "manifest": "./package.json" },
+  "doc_parsers": [
+    { "module": "./parsers/events.mjs", "options": { "tag": "listener" } },
+    { "command": "./target/release/notice-parser", "options": { "tag": "notice" } }
+  ],
+  "outputs": { "fragments": { "path": "./dist/api" } }
+}
+```
+
+The same configuration works with any Grain input, including Rust and workspaces. To process existing Grain models, omit `input` and set `"models": ["./package.api.json"]`. Supply the original dependency graph through `graphs` if the parser needs Grain to resolve new dependency references.
+
+## JavaScript
+
+Set `module` to a relative file path, an absolute file path, or an installed package specifier. A module exports a default function that returns the updated model. The function may be asynchronous. CommonJS can assign the function to `module.exports`.
+
+```js
+export default function parse({ model, root, options }) {
+  for (const pkg of model.packages) {
+    for (const symbol of pkg.symbols) {
+      // Inspect symbol.documentation.markdown or its parsed sections.
+    }
+  }
+  return model;
+}
+```
+
+The [JavaScript event parser](../examples/extensions/doc-parser/events.mjs) converts `@listener changed payload Payload` into a named event with a linked `Payload` argument. The tag name is configurable. It uses byte offsets for type links, including when a type contains non-ASCII characters.
+
+## Rust
+
+Build a binary that depends on `grain-extension` and pass your parser to `serve_doc_parser`. Its request is typed and contains a `grain_model::ApiModel`. Set `command` to the compiled binary path. Use `args` for literal command arguments.
+
+```rust
+use grain_extension::serve_doc_parser;
+
+fn main() -> anyhow::Result<()> {
+    serve_doc_parser(|request| {
+        let mut model = request.model;
+        // Update model.packages and return the model.
+        Ok(model)
+    })
+}
+```
+
+The [Rust notice parser](../crates/extension/examples/notice_parser.rs) turns `@notice` sections into admonitions. Build it with `cargo build -p grain-extension --example notice_parser` and use `./target/debug/examples/notice_parser` as the command in a configuration at the workspace root.
+
+## Parser contract
+
+- Each stage receives `protocol_version`, `model_format_version`, `root`, `options`, and the current `model`. Both versions are currently `1`. JavaScript modules return the model directly. Executables receive the JSON request on standard input and return the [extension response envelope](extensions.md#implement-protocol-1) on standard output. Send diagnostic logs to standard error.
+- Relative module and command paths resolve from the config file that declares them. The parser’s working directory defaults to that directory and can be set with `root`. Bare module specifiers resolve from the parser’s working directory. Bare command names resolve on `PATH`.
+- Keep existing package identities and use stable symbol IDs. When adding links, supply a symbol path or target ID in the corresponding reference. When updating inherited comments in an existing linked model, use `documentation.authored` if present so the changes survive relinking.
+- A parser runs with the invoking user’s permissions. A failure or invalid response stops the run before artifacts are written.
+
+See the [portable model format](format.md) for document nodes, events, and type references.

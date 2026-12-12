@@ -1,0 +1,64 @@
+diff --git a/apps/website/src/util/fetchGrainDoc.ts b/apps/website/src/util/fetchGrainDoc.ts
+--- a/apps/website/src/util/fetchGrainDoc.ts
++++ b/apps/website/src/util/fetchGrainDoc.ts
+@@ -1,14 +1,54 @@
++import { cache } from 'react';
++import { createDiscordDocsClient } from './grainAdapter.mjs';
++
++function createClient(url: string, sourceBase: string | undefined) {
++	return createDiscordDocsClient(url, {
++		sourceBase,
++		fetch: (input, init) => fetch(input, { ...init, cache: 'no-store' }),
++	});
++}
++
++let snapshot: {
++	url: string;
++	sourceBase: string | undefined;
++	expires: number;
++	client: ReturnType<typeof createClient>;
++} | undefined;
++
++const grainClient = cache((url: string, sourceBase: string | undefined) => {
++	const lifetime = Number(process.env.GRAIN_CACHE_MS ?? 30_000);
++	if (!Number.isFinite(lifetime) || lifetime <= 0) return createClient(url, sourceBase);
++	const now = Date.now();
++	if (snapshot?.url !== url || snapshot.sourceBase !== sourceBase || snapshot.expires <= now) {
++		snapshot = { url, sourceBase, expires: now + lifetime, client: createClient(url, sourceBase) };
++	}
++	return snapshot.client;
++});
++
+ const slug = /^[a-z0-9][a-z0-9._+-]*$/i;
+ const jsonFile = /^[a-z0-9][a-z0-9._$+-]*\.api\.json$/i;
+ 
++async function fetchBucketDoc<T>(bucket: string, packageName: string, file: string): Promise<T | undefined> {
++	const url = new URL(`${packageName}/${file}`, bucket.replace(/\/?$/, '/'));
++	const response = await fetch(url, { cache: 'no-store' });
++	if (response.status === 404) return undefined;
++	if (!response.ok) throw new Error(`Grain documentation returned HTTP ${response.status} for ${packageName}/${file}`);
++	return (await response.json()) as T;
++}
++
+ export async function fetchGrainDoc<T = unknown>(packageName: string, file: string): Promise<T | undefined> {
+ 	if (!slug.test(packageName) || !jsonFile.test(file)) return undefined;
+ 
++	const prepared = process.env.GRAIN_PROJECTED_DOCS_URL;
++	if (prepared) {
++		const result = await fetchBucketDoc<T>(prepared, packageName, file);
++		if (result !== undefined) return result;
++	}
++	const server = process.env.GRAIN_SERVER_URL;
++	if (server) {
++		const result = await grainClient(server, process.env.GRAIN_SOURCE_BASE_URL).read(packageName, file);
++		if (result !== undefined) return result as T;
++	}
+ 	const bucket = process.env.GRAIN_DOCS_BUCKET_URL;
+-	if (!bucket) return undefined;
+-	const url = new URL(`${packageName}/${file}`, bucket.replace(/\/?$/, '/'));
+-	const response = await fetch(url, { cache: 'no-store' });
+-	if (response.status === 404) return undefined;
+-	if (!response.ok) throw new Error(`Grain documentation returned HTTP ${response.status} for ${packageName}/${file}`);
+-	return (await response.json()) as T;
++	return bucket ? fetchBucketDoc<T>(bucket, packageName, file) : undefined;
+ }

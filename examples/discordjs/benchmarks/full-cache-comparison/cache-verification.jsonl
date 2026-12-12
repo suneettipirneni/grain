@@ -1,0 +1,4 @@
+{"arm":"upstream-off","firstReads":2,"repeatedReads":2,"afterResetReads":2}
+{"arm":"grain-off","firstReads":6,"repeatedReads":6,"afterResetReads":6}
+{"arm":"upstream-on","firstReads":2,"repeatedReads":0,"afterResetReads":2}
+{"arm":"grain-on","firstReads":6,"repeatedReads":0,"afterResetReads":6}

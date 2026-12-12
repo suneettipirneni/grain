@@ -1,0 +1,44 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<title>Discord.js browser benchmark</title>
+<main>
+  <output id="results">Measuring page loads…</output>
+  <div id="frames"></div>
+</main>
+<script type="module">
+  const frames = document.querySelector("#frames");
+  const output = document.querySelector("#results");
+  const version = new URL(location.href).searchParams.get("version") ?? "14.16.3";
+  const median = values => values.sort((a, b) => a - b)[Math.floor(values.length / 2)];
+  const results = {};
+  for (const name of ["Client", "Message", "Guild"]) {
+    const samples = [];
+    for (let sample = 0; sample <= 7; sample++) {
+      const frame = document.createElement("iframe");
+      frame.title = "Discord.js reference under test";
+      frame.style.cssText = "display:block;width:100%;height:720px;border:0";
+      const done = new Promise(resolve => frame.addEventListener("load", resolve, { once: true }));
+      frame.src = new URL(`/docs/packages/discord.js/${encodeURIComponent(version)}/${name}:Class?benchmark=${sample}`, location.origin).href;
+      frames.replaceChildren(frame);
+      await done;
+      const page = frame.contentWindow;
+      if (page.document.querySelector("h1")?.textContent !== `class ${name}`) {
+        output.textContent = `Could not open ${name} at ${page.location.href}. Expected ${frame.src}.`;
+        output.dataset.state = "error";
+        throw new Error(output.textContent);
+      }
+      const [timing] = page.performance.getEntriesByType("navigation");
+      const paint = page.performance.getEntriesByName("first-contentful-paint")[0]?.startTime;
+      if (sample) samples.push({ load: timing.loadEventEnd, ttfb: timing.responseStart, paint });
+    }
+    results[name] = {
+      load: median(samples.map(sample => sample.load)),
+      ttfb: median(samples.map(sample => sample.ttfb)),
+      firstPaint: median(samples.flatMap(sample => sample.paint ?? [])),
+    };
+  }
+  output.textContent = JSON.stringify(results);
+  output.dataset.state = "done";
+</script>
+</html>

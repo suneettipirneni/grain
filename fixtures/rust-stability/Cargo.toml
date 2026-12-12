@@ -1,0 +1,9 @@
+[package]
+name = "grain-rust-stability"
+version = "1.0.0"
+edition = "2024"
+
+[features]
+extra = []
+
+[workspace]

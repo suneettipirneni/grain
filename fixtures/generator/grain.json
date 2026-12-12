@@ -1,0 +1,9 @@
+{
+  "site": {
+    "title": "Grain",
+    "content": "./docs",
+    "output": "../../.grain/generator-fixture",
+    "base": "/docs/",
+    "url": "https://docs.example.com"
+  }
+}

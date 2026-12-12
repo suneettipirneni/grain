@@ -1,0 +1,21 @@
+[package]
+name = "grain"
+version.workspace = true
+edition.workspace = true
+
+[dependencies]
+anyhow.workspace = true
+clap.workspace = true
+grain-core.workspace = true
+grain-extension.workspace = true
+grain-model.workspace = true
+grain-resolver.workspace = true
+grain-extractor-python.workspace = true
+grain-extractor-rust.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+tempfile.workspace = true
+grain-extractor-typescript.workspace = true
+grain-registry.workspace = true
+grain-site.workspace = true
+grain-build.workspace = true

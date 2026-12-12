@@ -1,0 +1,712 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Grain API Model v1",
+  "type": "object",
+  "required": [
+    "format_version",
+    "packages"
+  ],
+  "properties": {
+    "format_version": {
+      "const": 1
+    },
+    "packages": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/package"
+      }
+    }
+  },
+  "$defs": {
+    "packageId": {
+      "type": "object",
+      "required": [
+        "ecosystem",
+        "name",
+        "version"
+      ],
+      "properties": {
+        "ecosystem": {
+          "type": "string",
+          "pattern": "^[a-z][a-z0-9-]*$"
+        },
+        "name": {
+          "type": "string"
+        },
+        "version": {
+          "type": "string"
+        }
+      }
+    },
+    "packageSelector": {
+      "type": "object",
+      "required": [
+        "name"
+      ],
+      "properties": {
+        "name": {
+          "type": "string"
+        },
+        "ecosystem": {
+          "type": "string",
+          "pattern": "^[a-z][a-z0-9-]*$"
+        },
+        "version": {
+          "type": "string"
+        }
+      }
+    },
+    "reference": {
+      "type": "object",
+      "properties": {
+        "package": {
+          "$ref": "#/$defs/packageSelector"
+        },
+        "path": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "kind": {
+          "type": "string"
+        },
+        "overload": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "target": {
+          "type": "string"
+        },
+        "url": {
+          "type": "string"
+        },
+        "link_url": {
+          "type": "string"
+        },
+        "absolute": {
+          "type": "boolean"
+        },
+        "entry_point": {
+          "$ref": "#/$defs/entryPoint"
+        }
+      }
+    },
+    "source": {
+      "type": "object",
+      "required": [
+        "file",
+        "start",
+        "end"
+      ],
+      "properties": {
+        "url": {
+          "type": "string"
+        },
+        "file": {
+          "type": "string"
+        },
+        "start": {
+          "type": "array",
+          "minItems": 2,
+          "maxItems": 2,
+          "items": {
+            "type": "integer",
+            "minimum": 0
+          }
+        },
+        "end": {
+          "type": "array",
+          "minItems": 2,
+          "maxItems": 2,
+          "items": {
+            "type": "integer",
+            "minimum": 0
+          }
+        }
+      }
+    },
+    "parameter": {
+      "type": "object",
+      "required": [
+        "name",
+        "type_text"
+      ],
+      "properties": {
+        "name": {
+          "type": "string"
+        },
+        "type_text": {
+          "type": "string"
+        },
+        "optional": {
+          "type": "boolean"
+        },
+        "variadic": {
+          "type": "boolean"
+        },
+        "type": {
+          "$ref": "#/$defs/typeExpression"
+        },
+        "default": {
+          "$ref": "#/$defs/defaultValue"
+        }
+      }
+    },
+    "signature": {
+      "type": "object",
+      "required": [
+        "text"
+      ],
+      "properties": {
+        "text": {
+          "type": "string"
+        },
+        "excerpt_references": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/typeReference"
+          }
+        },
+        "parameters": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/parameter"
+          }
+        },
+        "type_parameters": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "result": {
+          "type": "string"
+        },
+        "references": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/reference"
+          }
+        },
+        "result_type": {
+          "$ref": "#/$defs/typeExpression"
+        },
+        "declared_type": {
+          "$ref": "#/$defs/typeExpression"
+        },
+        "generics": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/genericParameter"
+          }
+        },
+        "constraints": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/typeExpression"
+          }
+        },
+        "heritage": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/heritage"
+          }
+        }
+      }
+    },
+    "section": {
+      "type": "object",
+      "required": [
+        "kind",
+        "markdown"
+      ],
+      "properties": {
+        "kind": {
+          "type": "string"
+        },
+        "markdown": {
+          "type": "string"
+        },
+        "name": {
+          "type": "string"
+        }
+      }
+    },
+    "link": {
+      "type": "object",
+      "required": [
+        "label",
+        "reference"
+      ],
+      "properties": {
+        "label": {
+          "type": "string"
+        },
+        "private": {
+          "type": "boolean"
+        },
+        "reference": {
+          "$ref": "#/$defs/reference"
+        }
+      }
+    },
+    "docNode": {
+      "type": "object",
+      "required": [
+        "kind"
+      ],
+      "properties": {
+        "kind": {
+          "type": "string"
+        },
+        "text": {
+          "type": "string"
+        },
+        "children": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/docNode"
+          }
+        },
+        "reference": {
+          "$ref": "#/$defs/reference"
+        },
+        "attributes": {
+          "type": "object"
+        }
+      }
+    },
+    "documentation": {
+      "type": "object",
+      "required": [
+        "markdown",
+        "summary"
+      ],
+      "properties": {
+        "markdown": {
+          "type": "string"
+        },
+        "summary": {
+          "type": "string"
+        },
+        "content": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/docNode"
+          }
+        },
+        "modifiers": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "sections": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/section"
+          }
+        },
+        "links": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/link"
+          }
+        },
+        "inherit": {
+          "$ref": "#/$defs/reference"
+        },
+        "authored": {
+          "$ref": "#/$defs/documentation"
+        }
+      }
+    },
+    "deprecation": {
+      "type": "object",
+      "required": [
+        "since",
+        "note"
+      ],
+      "properties": {
+        "since": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "note": {
+          "type": [
+            "string",
+            "null"
+          ]
+        }
+      }
+    },
+    "relation": {
+      "type": "object",
+      "required": [
+        "kind",
+        "target"
+      ],
+      "properties": {
+        "kind": {
+          "type": "string"
+        },
+        "target": {
+          "$ref": "#/$defs/reference"
+        }
+      }
+    },
+    "symbol": {
+      "type": "object",
+      "required": [
+        "id",
+        "name",
+        "kind",
+        "path",
+        "visibility",
+        "release",
+        "signature",
+        "documentation"
+      ],
+      "properties": {
+        "id": {
+          "type": "string"
+        },
+        "name": {
+          "type": "string"
+        },
+        "kind": {
+          "type": "string"
+        },
+        "path": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "visibility": {
+          "enum": [
+            "private",
+            "package",
+            "protected",
+            "public"
+          ]
+        },
+        "release": {
+          "enum": [
+            "internal",
+            "alpha",
+            "beta",
+            "public"
+          ]
+        },
+        "signature": {
+          "$ref": "#/$defs/signature"
+        },
+        "documentation": {
+          "$ref": "#/$defs/documentation"
+        },
+        "overload": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "hidden": {
+          "type": "boolean"
+        },
+        "parent": {
+          "type": "string"
+        },
+        "deprecation": {
+          "$ref": "#/$defs/deprecation"
+        },
+        "source": {
+          "$ref": "#/$defs/source"
+        },
+        "relations": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/relation"
+          }
+        },
+        "extensions": {
+          "type": "object"
+        },
+        "inherited_members": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/inheritedMember"
+          }
+        },
+        "events": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/event"
+          }
+        }
+      }
+    },
+    "export": {
+      "type": "object",
+      "required": [
+        "path",
+        "target"
+      ],
+      "properties": {
+        "path": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "target": {
+          "$ref": "#/$defs/reference"
+        },
+        "type_only": {
+          "type": "boolean"
+        },
+        "glob": {
+          "type": "boolean"
+        },
+        "generated": {
+          "type": "boolean"
+        },
+        "release": {
+          "enum": [
+            "internal",
+            "alpha",
+            "beta",
+            "public"
+          ]
+        },
+        "documentation": {
+          "$ref": "#/$defs/documentation"
+        },
+        "entry_point": {
+          "$ref": "#/$defs/entryPoint"
+        }
+      }
+    },
+    "diagnostic": {
+      "type": "object",
+      "required": [
+        "code",
+        "severity",
+        "message"
+      ],
+      "properties": {
+        "code": {
+          "type": "string"
+        },
+        "severity": {
+          "enum": [
+            "info",
+            "warning",
+            "error"
+          ]
+        },
+        "message": {
+          "type": "string"
+        },
+        "symbol": {
+          "type": "string"
+        },
+        "source": {
+          "$ref": "#/$defs/source"
+        }
+      }
+    },
+    "package": {
+      "type": "object",
+      "required": [
+        "id",
+        "language",
+        "symbols",
+        "exports"
+      ],
+      "properties": {
+        "id": {
+          "$ref": "#/$defs/packageId"
+        },
+        "language": {
+          "type": "string"
+        },
+        "symbols": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/symbol"
+          }
+        },
+        "exports": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/export"
+          }
+        },
+        "diagnostics": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/diagnostic"
+          }
+        },
+        "extensions": {
+          "type": "object"
+        }
+      }
+    },
+    "typeReference": {
+      "type": "object",
+      "required": [
+        "spelling",
+        "reference"
+      ],
+      "properties": {
+        "spelling": {
+          "type": "string"
+        },
+        "reference": {
+          "$ref": "#/$defs/reference"
+        },
+        "span": {
+          "type": "array",
+          "minItems": 2,
+          "maxItems": 2,
+          "items": {
+            "type": "integer",
+            "minimum": 0
+          }
+        }
+      }
+    },
+    "typeExpression": {
+      "type": "object",
+      "required": [
+        "text"
+      ],
+      "properties": {
+        "text": {
+          "type": "string"
+        },
+        "references": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/typeReference"
+          }
+        }
+      }
+    },
+    "genericParameter": {
+      "type": "object",
+      "required": [
+        "name",
+        "kind",
+        "declaration"
+      ],
+      "properties": {
+        "name": {
+          "type": "string"
+        },
+        "kind": {
+          "type": "string"
+        },
+        "declaration": {
+          "type": "string"
+        },
+        "binding": {
+          "type": "string"
+        },
+        "bounds": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/typeExpression"
+          }
+        },
+        "default": {
+          "$ref": "#/$defs/typeExpression"
+        }
+      }
+    },
+    "heritage": {
+      "type": "object",
+      "required": [
+        "kind",
+        "type"
+      ],
+      "properties": {
+        "kind": {
+          "type": "string"
+        },
+        "type": {
+          "$ref": "#/$defs/typeExpression"
+        }
+      }
+    },
+    "entryPoint": {
+      "type": "object",
+      "required": [
+        "path"
+      ],
+      "properties": {
+        "path": {
+          "type": "string"
+        },
+        "conditions": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "inheritedMember": {
+      "type": "object",
+      "required": [
+        "target"
+      ],
+      "properties": {
+        "target": {
+          "$ref": "#/$defs/reference"
+        },
+        "signature": {
+          "$ref": "#/$defs/signature"
+        }
+      }
+    },
+    "event": {
+      "type": "object",
+      "required": [
+        "name"
+      ],
+      "properties": {
+        "name": {
+          "type": "string"
+        },
+        "target": {
+          "$ref": "#/$defs/reference"
+        },
+        "parameters": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/parameter"
+          }
+        }
+      }
+    },
+    "defaultValue": {
+      "type": "object",
+      "required": [
+        "text",
+        "origin"
+      ],
+      "properties": {
+        "text": {
+          "type": "string"
+        },
+        "origin": {
+          "type": "string"
+        }
+      }
+    }
+  }
+}

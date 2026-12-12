@@ -1,0 +1,3804 @@
+{
+  "comparison": "Same release session binary and inputs, toggling GRAIN_EXPERIMENTAL_PROSE_REUSE. Timings exclude output writing. Memory uses a separate diagnostic run with fresh-reference work excluded from the measured tree.",
+  "live_structural_edit_profiles": {
+    "local": {
+      "samples": [
+        {
+          "ts.session_validate": 40.78125,
+          "ts.program_and_diagnostics": 120.67970799999989,
+          "ts.traversal": 640.4542080000003,
+          "ts.input_discovery": 6.209332999999788,
+          "ts.materialize_output": 0.1457909999999174,
+          "ts.serialize": 54.424957999999606,
+          "ts.convert": 49.252708
+        },
+        {
+          "ts.session_validate": 49.82491600000003,
+          "ts.program_and_diagnostics": 134.65554199999997,
+          "ts.traversal": 663.2790409999998,
+          "ts.input_discovery": 6.2708330000004935,
+          "ts.materialize_output": 0.17045799999959854,
+          "ts.serialize": 47.850124999999935,
+          "ts.convert": 49.154666999999996
+        },
+        {
+          "ts.session_validate": 47.22320899999977,
+          "ts.program_and_diagnostics": 132.31966599999942,
+          "ts.traversal": 668.4596659999997,
+          "ts.input_discovery": 6.466874999999163,
+          "ts.materialize_output": 0.1615830000000642,
+          "ts.serialize": 50.668791999999485,
+          "ts.convert": 47.791124999999994
+        }
+      ],
+      "median_ms": {
+        "ts.convert": 49.154666999999996,
+        "ts.input_discovery": 6.2708330000004935,
+        "ts.materialize_output": 0.1615830000000642,
+        "ts.program_and_diagnostics": 132.31966599999942,
+        "ts.serialize": 50.668791999999485,
+        "ts.session_validate": 47.22320899999977,
+        "ts.traversal": 663.2790409999998
+      }
+    },
+    "dependency": {
+      "samples": [
+        {
+          "ts.session_validate": 45.435249999999996,
+          "ts.program_and_diagnostics": 349.9431669999999,
+          "ts.traversal": 788.807875,
+          "ts.input_discovery": 24.153709000000163,
+          "ts.materialize_output": 0.4461670000000595,
+          "ts.serialize": 71.73337500000025,
+          "ts.convert": 43.383584000000006
+        },
+        {
+          "ts.session_validate": 48.69300000000021,
+          "ts.program_and_diagnostics": 372.2485000000006,
+          "ts.traversal": 825.8912090000003,
+          "ts.input_discovery": 24.74870799999917,
+          "ts.materialize_output": 0.4654999999993379,
+          "ts.serialize": 72.48079099999995,
+          "ts.convert": 42.828875000000004
+        },
+        {
+          "ts.session_validate": 51.92870799999946,
+          "ts.program_and_diagnostics": 350.1401249999999,
+          "ts.traversal": 772.5632919999989,
+          "ts.input_discovery": 25.58537499999875,
+          "ts.materialize_output": 0.43620799999916926,
+          "ts.serialize": 69.26637499999924,
+          "ts.convert": 41.3885
+        }
+      ],
+      "median_ms": {
+        "ts.convert": 42.828875000000004,
+        "ts.input_discovery": 24.74870799999917,
+        "ts.materialize_output": 0.4461670000000595,
+        "ts.program_and_diagnostics": 350.1401249999999,
+        "ts.serialize": 71.73337500000025,
+        "ts.session_validate": 48.69300000000021,
+        "ts.traversal": 788.807875
+      }
+    },
+    "binary_sha256": "820ff04939b7e9cc515e59adf3f89d9866e973508c8771b5c0a555f33f08bfda"
+  },
+  "prototype_profiles": {
+    "local": {
+      "samples": [
+        {
+          "ts.session_validate": 40.53562500000021,
+          "ts.program_and_diagnostics": 131.5690830000001,
+          "ts.prose_proof": 2.149541999999883,
+          "ts.prose_edits": 1,
+          "ts.decode": 70.656666,
+          "ts.convert": 64.2245
+        },
+        {
+          "ts.session_validate": 44.560709000000315,
+          "ts.program_and_diagnostics": 125.15104099999962,
+          "ts.prose_proof": 1.7776659999999538,
+          "ts.prose_edits": 1,
+          "ts.decode": 52.232958,
+          "ts.convert": 49.304791
+        }
+      ],
+      "median_ms": {
+        "ts.convert": 56.7646455,
+        "ts.decode": 61.444812,
+        "ts.program_and_diagnostics": 128.36006199999986,
+        "ts.prose_proof": 1.9636039999999184,
+        "ts.session_validate": 42.54816700000026
+      }
+    },
+    "dependency": {
+      "samples": [
+        {
+          "ts.session_validate": 44.91383299999984,
+          "ts.program_and_diagnostics": 356.2914169999999,
+          "ts.traversal": 774.7488749999998,
+          "ts.input_discovery": 25.69058300000006,
+          "ts.materialize_output": 0.46508399999993344,
+          "ts.serialize": 70.64016700000002,
+          "ts.decode": 120.79745899999999,
+          "ts.convert": 42.681125
+        },
+        {
+          "ts.session_validate": 52.2652079999998,
+          "ts.program_and_diagnostics": 355.212125,
+          "ts.traversal": 783.8434159999997,
+          "ts.input_discovery": 29.03833399999985,
+          "ts.materialize_output": 0.45279200000004494,
+          "ts.serialize": 58.57887500000015,
+          "ts.decode": 107.348042,
+          "ts.convert": 40.11975
+        }
+      ],
+      "median_ms": {
+        "ts.convert": 41.4004375,
+        "ts.decode": 114.0727505,
+        "ts.input_discovery": 27.364458499999955,
+        "ts.materialize_output": 0.4589379999999892,
+        "ts.program_and_diagnostics": 355.75177099999996,
+        "ts.serialize": 64.60952100000009,
+        "ts.session_validate": 48.58952049999982,
+        "ts.traversal": 779.2961454999997
+      }
+    },
+    "binary_sha256": "2a445de5098ac0bd6d3a8393d2e1e229662f905940c2a6ca7463a059e94c50bc"
+  },
+  "timing": {
+    "disabled": {
+      "binary_sha256": "978a451de202d054b242456d1ad99a84039be5cf58b107aeebe6be6cbd70ff4a",
+      "diagnostic_memory": false,
+      "prose_workload": true,
+      "prose_reuse_enabled": false,
+      "method": "Unique edits in isolated copies; every result byte-matched to fresh extraction; timings exclude linking and writing. Memory is sampled at 50 ms intervals and request boundaries without forced GC. Memory runs use a separate Rust client for fresh-reference extraction so its allocations are excluded from the measured session tree.",
+      "local_edit": {
+        "samples": [
+          {
+            "edit": {
+              "compiler_reused": true,
+              "ms": 983.33225,
+              "reused": false,
+              "sha256": "21a87a95fe06432db1d844199b338c572ed6598f1f6e25ccfc6ddcc9819e16ba"
+            },
+            "unchanged": {
+              "compiler_reused": true,
+              "ms": 39.246708,
+              "reused": true,
+              "sha256": "21a87a95fe06432db1d844199b338c572ed6598f1f6e25ccfc6ddcc9819e16ba"
+            },
+            "fresh": {
+              "compiler_reused": false,
+              "ms": 1058.274417,
+              "reused": false,
+              "sha256": "21a87a95fe06432db1d844199b338c572ed6598f1f6e25ccfc6ddcc9819e16ba"
+            }
+          },
+          {
+            "edit": {
+              "compiler_reused": true,
+              "ms": 992.691708,
+              "reused": false,
+              "sha256": "9ee2f4f438c7acba268d30deba71a26aa724fc131d8cd29d66d2f49bd9004a43"
+            },
+            "unchanged": {
+              "compiler_reused": true,
+              "ms": 39.428375,
+              "reused": true,
+              "sha256": "9ee2f4f438c7acba268d30deba71a26aa724fc131d8cd29d66d2f49bd9004a43"
+            },
+            "fresh": {
+              "compiler_reused": false,
+              "ms": 1245.4257499999999,
+              "reused": false,
+              "sha256": "9ee2f4f438c7acba268d30deba71a26aa724fc131d8cd29d66d2f49bd9004a43"
+            }
+          },
+          {
+            "edit": {
+              "compiler_reused": true,
+              "ms": 944.1515830000001,
+              "reused": false,
+              "sha256": "889c303d8a393072a7525c325651944f1fbf32d37fc1061339b351840eda8812"
+            },
+            "unchanged": {
+              "compiler_reused": true,
+              "ms": 39.982709,
+              "reused": true,
+              "sha256": "889c303d8a393072a7525c325651944f1fbf32d37fc1061339b351840eda8812"
+            },
+            "fresh": {
+              "compiler_reused": false,
+              "ms": 1044.091292,
+              "reused": false,
+              "sha256": "889c303d8a393072a7525c325651944f1fbf32d37fc1061339b351840eda8812"
+            }
+          },
+          {
+            "edit": {
+              "compiler_reused": true,
+              "ms": 979.114792,
+              "reused": false,
+              "sha256": "79c6c5468fe497ef9029c45b87f0a9387089816875c373673bd7f402c9e1f39e"
+            },
+            "unchanged": {
+              "compiler_reused": true,
+              "ms": 40.654208999999994,
+              "reused": true,
+              "sha256": "79c6c5468fe497ef9029c45b87f0a9387089816875c373673bd7f402c9e1f39e"
+            },
+            "fresh": {
+              "compiler_reused": false,
+              "ms": 1055.466667,
+              "reused": false,
+              "sha256": "79c6c5468fe497ef9029c45b87f0a9387089816875c373673bd7f402c9e1f39e"
+            }
+          },
+          {
+            "edit": {
+              "compiler_reused": true,
+              "ms": 1067.693542,
+              "reused": false,
+              "sha256": "7f9601b0ae40c6cd9505e32bcc7c8d3adb9e4bf6b34990bfa440d01961566678"
+            },
+            "unchanged": {
+              "compiler_reused": true,
+              "ms": 41.878541,
+              "reused": true,
+              "sha256": "7f9601b0ae40c6cd9505e32bcc7c8d3adb9e4bf6b34990bfa440d01961566678"
+            },
+            "fresh": {
+              "compiler_reused": false,
+              "ms": 1048.3387500000001,
+              "reused": false,
+              "sha256": "7f9601b0ae40c6cd9505e32bcc7c8d3adb9e4bf6b34990bfa440d01961566678"
+            }
+          }
+        ],
+        "median_ms": {
+          "edit": 983.33225,
+          "unchanged": 39.982709,
+          "fresh": 1055.466667
+        },
+        "all_fresh_parity": true,
+        "compiler_descendants_reaped": null
+      },
+      "dependency_edit": {
+        "samples": [
+          {
+            "edit": {
+              "compiler_reused": true,
+              "ms": 1424.607833,
+              "reused": false,
+              "sha256": "50fe2478d6f158be187cc419dee0dd11efa362f7e2d68503169d70fe841c9f84"
+            },
+            "unchanged": {
+              "compiler_reused": true,
+              "ms": 57.981084,
+              "reused": true,
+              "sha256": "50fe2478d6f158be187cc419dee0dd11efa362f7e2d68503169d70fe841c9f84"
+            },
+            "fresh": {
+              "compiler_reused": false,
+              "ms": 1376.894375,
+              "reused": false,
+              "sha256": "50fe2478d6f158be187cc419dee0dd11efa362f7e2d68503169d70fe841c9f84"
+            }
+          },
+          {
+            "edit": {
+              "compiler_reused": true,
+              "ms": 1379.369709,
+              "reused": false,
+              "sha256": "ed9a0b680cfe94624523a4240193bdd74870c1afd5994815046e1a0036b54909"
+            },
+            "unchanged": {
+              "compiler_reused": true,
+              "ms": 59.608041,
+              "reused": true,
+              "sha256": "ed9a0b680cfe94624523a4240193bdd74870c1afd5994815046e1a0036b54909"
+            },
+            "fresh": {
+              "compiler_reused": false,
+              "ms": 1390.0075410000002,
+              "reused": false,
+              "sha256": "ed9a0b680cfe94624523a4240193bdd74870c1afd5994815046e1a0036b54909"
+            }
+          },
+          {
+            "edit": {
+              "compiler_reused": true,
+              "ms": 1447.1387499999998,
+              "reused": false,
+              "sha256": "a200995111a84a8b7f06a43a58c9348235f8b4a0c12228438209d34cdf6eda02"
+            },
+            "unchanged": {
+              "compiler_reused": true,
+              "ms": 57.065333,
+              "reused": true,
+              "sha256": "a200995111a84a8b7f06a43a58c9348235f8b4a0c12228438209d34cdf6eda02"
+            },
+            "fresh": {
+              "compiler_reused": false,
+              "ms": 1374.5690829999999,
+              "reused": false,
+              "sha256": "a200995111a84a8b7f06a43a58c9348235f8b4a0c12228438209d34cdf6eda02"
+            }
+          },
+          {
+            "edit": {
+              "compiler_reused": true,
+              "ms": 1404.3675420000002,
+              "reused": false,
+              "sha256": "e16b51943212b95033c220cb095e29af1f59fad73aa3e39060aeb2efee64cbe5"
+            },
+            "unchanged": {
+              "compiler_reused": true,
+              "ms": 56.229,
+              "reused": true,
+              "sha256": "e16b51943212b95033c220cb095e29af1f59fad73aa3e39060aeb2efee64cbe5"
+            },
+            "fresh": {
+              "compiler_reused": false,
+              "ms": 1370.6316250000002,
+              "reused": false,
+              "sha256": "e16b51943212b95033c220cb095e29af1f59fad73aa3e39060aeb2efee64cbe5"
+            }
+          },
+          {
+            "edit": {
+              "compiler_reused": true,
+              "ms": 1388.020417,
+              "reused": false,
+              "sha256": "ec291d7840c52c4bce835ad742521066578ce2642360f7b9ea2d9c8e2ebdf55d"
+            },
+            "unchanged": {
+              "compiler_reused": true,
+              "ms": 58.331167,
+              "reused": true,
+              "sha256": "ec291d7840c52c4bce835ad742521066578ce2642360f7b9ea2d9c8e2ebdf55d"
+            },
+            "fresh": {
+              "compiler_reused": false,
+              "ms": 1379.224708,
+              "reused": false,
+              "sha256": "ec291d7840c52c4bce835ad742521066578ce2642360f7b9ea2d9c8e2ebdf55d"
+            }
+          }
+        ],
+        "median_ms": {
+          "edit": 1404.3675420000002,
+          "unchanged": 57.981084,
+          "fresh": 1376.894375
+        },
+        "all_fresh_parity": true,
+        "compiler_descendants_reaped": null
+      },
+      "original_inputs_unchanged": true
+    },
+    "enabled": {
+      "binary_sha256": "978a451de202d054b242456d1ad99a84039be5cf58b107aeebe6be6cbd70ff4a",
+      "diagnostic_memory": false,
+      "prose_workload": true,
+      "prose_reuse_enabled": true,
+      "method": "Unique edits in isolated copies; every result byte-matched to fresh extraction; timings exclude linking and writing. Memory is sampled at 50 ms intervals and request boundaries without forced GC. Memory runs use a separate Rust client for fresh-reference extraction so its allocations are excluded from the measured session tree.",
+      "local_edit": {
+        "samples": [
+          {
+            "edit": {
+              "compiler_reused": true,
+              "ms": 319.852292,
+              "reused": false,
+              "sha256": "21a87a95fe06432db1d844199b338c572ed6598f1f6e25ccfc6ddcc9819e16ba"
+            },
+            "unchanged": {
+              "compiler_reused": true,
+              "ms": 39.70725,
+              "reused": true,
+              "sha256": "21a87a95fe06432db1d844199b338c572ed6598f1f6e25ccfc6ddcc9819e16ba"
+            },
+            "fresh": {
+              "compiler_reused": false,
+              "ms": 1054.9070000000002,
+              "reused": false,
+              "sha256": "21a87a95fe06432db1d844199b338c572ed6598f1f6e25ccfc6ddcc9819e16ba"
+            }
+          },
+          {
+            "edit": {
+              "compiler_reused": true,
+              "ms": 344.15441699999997,
+              "reused": false,
+              "sha256": "9ee2f4f438c7acba268d30deba71a26aa724fc131d8cd29d66d2f49bd9004a43"
+            },
+            "unchanged": {
+              "compiler_reused": true,
+              "ms": 44.014584,
+              "reused": true,
+              "sha256": "9ee2f4f438c7acba268d30deba71a26aa724fc131d8cd29d66d2f49bd9004a43"
+            },
+            "fresh": {
+              "compiler_reused": false,
+              "ms": 1044.362959,
+              "reused": false,
+              "sha256": "9ee2f4f438c7acba268d30deba71a26aa724fc131d8cd29d66d2f49bd9004a43"
+            }
+          },
+          {
+            "edit": {
+              "compiler_reused": true,
+              "ms": 347.033708,
+              "reused": false,
+              "sha256": "889c303d8a393072a7525c325651944f1fbf32d37fc1061339b351840eda8812"
+            },
+            "unchanged": {
+              "compiler_reused": true,
+              "ms": 39.538292000000006,
+              "reused": true,
+              "sha256": "889c303d8a393072a7525c325651944f1fbf32d37fc1061339b351840eda8812"
+            },
+            "fresh": {
+              "compiler_reused": false,
+              "ms": 1095.081209,
+              "reused": false,
+              "sha256": "889c303d8a393072a7525c325651944f1fbf32d37fc1061339b351840eda8812"
+            }
+          },
+          {
+            "edit": {
+              "compiler_reused": true,
+              "ms": 343.101167,
+              "reused": false,
+              "sha256": "79c6c5468fe497ef9029c45b87f0a9387089816875c373673bd7f402c9e1f39e"
+            },
+            "unchanged": {
+              "compiler_reused": true,
+              "ms": 39.453542,
+              "reused": true,
+              "sha256": "79c6c5468fe497ef9029c45b87f0a9387089816875c373673bd7f402c9e1f39e"
+            },
+            "fresh": {
+              "compiler_reused": false,
+              "ms": 1041.955375,
+              "reused": false,
+              "sha256": "79c6c5468fe497ef9029c45b87f0a9387089816875c373673bd7f402c9e1f39e"
+            }
+          },
+          {
+            "edit": {
+              "compiler_reused": true,
+              "ms": 324.172334,
+              "reused": false,
+              "sha256": "7f9601b0ae40c6cd9505e32bcc7c8d3adb9e4bf6b34990bfa440d01961566678"
+            },
+            "unchanged": {
+              "compiler_reused": true,
+              "ms": 38.696459000000004,
+              "reused": true,
+              "sha256": "7f9601b0ae40c6cd9505e32bcc7c8d3adb9e4bf6b34990bfa440d01961566678"
+            },
+            "fresh": {
+              "compiler_reused": false,
+              "ms": 1041.3197499999999,
+              "reused": false,
+              "sha256": "7f9601b0ae40c6cd9505e32bcc7c8d3adb9e4bf6b34990bfa440d01961566678"
+            }
+          }
+        ],
+        "median_ms": {
+          "edit": 343.101167,
+          "unchanged": 39.538292000000006,
+          "fresh": 1044.362959
+        },
+        "all_fresh_parity": true,
+        "compiler_descendants_reaped": null
+      },
+      "dependency_edit": {
+        "samples": [
+          {
+            "edit": {
+              "compiler_reused": true,
+              "ms": 1426.9771250000001,
+              "reused": false,
+              "sha256": "50fe2478d6f158be187cc419dee0dd11efa362f7e2d68503169d70fe841c9f84"
+            },
+            "unchanged": {
+              "compiler_reused": true,
+              "ms": 58.707792000000005,
+              "reused": true,
+              "sha256": "50fe2478d6f158be187cc419dee0dd11efa362f7e2d68503169d70fe841c9f84"
+            },
+            "fresh": {
+              "compiler_reused": false,
+              "ms": 1358.601792,
+              "reused": false,
+              "sha256": "50fe2478d6f158be187cc419dee0dd11efa362f7e2d68503169d70fe841c9f84"
+            }
+          },
+          {
+            "edit": {
+              "compiler_reused": true,
+              "ms": 1425.5179170000001,
+              "reused": false,
+              "sha256": "ed9a0b680cfe94624523a4240193bdd74870c1afd5994815046e1a0036b54909"
+            },
+            "unchanged": {
+              "compiler_reused": true,
+              "ms": 58.059208,
+              "reused": true,
+              "sha256": "ed9a0b680cfe94624523a4240193bdd74870c1afd5994815046e1a0036b54909"
+            },
+            "fresh": {
+              "compiler_reused": false,
+              "ms": 1385.022958,
+              "reused": false,
+              "sha256": "ed9a0b680cfe94624523a4240193bdd74870c1afd5994815046e1a0036b54909"
+            }
+          },
+          {
+            "edit": {
+              "compiler_reused": true,
+              "ms": 1376.041334,
+              "reused": false,
+              "sha256": "a200995111a84a8b7f06a43a58c9348235f8b4a0c12228438209d34cdf6eda02"
+            },
+            "unchanged": {
+              "compiler_reused": true,
+              "ms": 57.181957999999995,
+              "reused": true,
+              "sha256": "a200995111a84a8b7f06a43a58c9348235f8b4a0c12228438209d34cdf6eda02"
+            },
+            "fresh": {
+              "compiler_reused": false,
+              "ms": 1373.869042,
+              "reused": false,
+              "sha256": "a200995111a84a8b7f06a43a58c9348235f8b4a0c12228438209d34cdf6eda02"
+            }
+          },
+          {
+            "edit": {
+              "compiler_reused": true,
+              "ms": 1639.027,
+              "reused": false,
+              "sha256": "e16b51943212b95033c220cb095e29af1f59fad73aa3e39060aeb2efee64cbe5"
+            },
+            "unchanged": {
+              "compiler_reused": true,
+              "ms": 63.58066699999999,
+              "reused": true,
+              "sha256": "e16b51943212b95033c220cb095e29af1f59fad73aa3e39060aeb2efee64cbe5"
+            },
+            "fresh": {
+              "compiler_reused": false,
+              "ms": 1698.8512500000002,
+              "reused": false,
+              "sha256": "e16b51943212b95033c220cb095e29af1f59fad73aa3e39060aeb2efee64cbe5"
+            }
+          },
+          {
+            "edit": {
+              "compiler_reused": true,
+              "ms": 1696.930083,
+              "reused": false,
+              "sha256": "ec291d7840c52c4bce835ad742521066578ce2642360f7b9ea2d9c8e2ebdf55d"
+            },
+            "unchanged": {
+              "compiler_reused": true,
+              "ms": 57.150375000000004,
+              "reused": true,
+              "sha256": "ec291d7840c52c4bce835ad742521066578ce2642360f7b9ea2d9c8e2ebdf55d"
+            },
+            "fresh": {
+              "compiler_reused": false,
+              "ms": 1435.450208,
+              "reused": false,
+              "sha256": "ec291d7840c52c4bce835ad742521066578ce2642360f7b9ea2d9c8e2ebdf55d"
+            }
+          }
+        ],
+        "median_ms": {
+          "edit": 1426.9771250000001,
+          "unchanged": 58.059208,
+          "fresh": 1385.022958
+        },
+        "all_fresh_parity": true,
+        "compiler_descendants_reaped": null
+      },
+      "original_inputs_unchanged": true
+    }
+  },
+  "memory": {
+    "disabled": {
+      "samples": {
+        "binary_sha256": "978a451de202d054b242456d1ad99a84039be5cf58b107aeebe6be6cbd70ff4a",
+        "diagnostic_memory": true,
+        "prose_workload": true,
+        "prose_reuse_enabled": false,
+        "method": "Unique edits in isolated copies; every result byte-matched to fresh extraction; timings exclude linking and writing. Memory is sampled at 50 ms intervals and request boundaries without forced GC. Memory runs use a separate Rust client for fresh-reference extraction so its allocations are excluded from the measured session tree.",
+        "local_edit": {
+          "samples": [
+            {
+              "edit": {
+                "compiler_reused": true,
+                "ms": 999.280458,
+                "reused": false,
+                "sha256": "21a87a95fe06432db1d844199b338c572ed6598f1f6e25ccfc6ddcc9819e16ba",
+                "processes": [
+                  {
+                    "pid": 90891,
+                    "rss_bytes": 147865600,
+                    "command": "/workspace/grain/target/release/examples/session"
+                  },
+                  {
+                    "pid": 90894,
+                    "rss_bytes": 302989312,
+                    "command": "node"
+                  },
+                  {
+                    "pid": 90895,
+                    "rss_bytes": 156778496,
+                    "command": "/workspace/grain/node_modules/.pnpm/@typescript+typescript-darwin-arm64@7.1.1-rc/node_modules/@typescript/typescript-darwin-arm64/lib/tsc"
+                  }
+                ],
+                "tree_rss_bytes": 607633408,
+                "sampled_peak_tree_rss_bytes": 607633408
+              },
+              "unchanged": {
+                "compiler_reused": true,
+                "ms": 39.457,
+                "reused": true,
+                "sha256": "21a87a95fe06432db1d844199b338c572ed6598f1f6e25ccfc6ddcc9819e16ba"
+              },
+              "fresh": {
+                "compiler_reused": false,
+                "ms": 1324.486333,
+                "reused": false,
+                "sha256": "21a87a95fe06432db1d844199b338c572ed6598f1f6e25ccfc6ddcc9819e16ba"
+              }
+            },
+            {
+              "edit": {
+                "compiler_reused": true,
+                "ms": 1391.670292,
+                "reused": false,
+                "sha256": "9ee2f4f438c7acba268d30deba71a26aa724fc131d8cd29d66d2f49bd9004a43",
+                "processes": [
+                  {
+                    "pid": 90891,
+                    "rss_bytes": 150618112,
+                    "command": "/workspace/grain/target/release/examples/session"
+                  },
+                  {
+                    "pid": 90894,
+                    "rss_bytes": 305397760,
+                    "command": "node"
+                  },
+                  {
+                    "pid": 90895,
+                    "rss_bytes": 162742272,
+                    "command": "/workspace/grain/node_modules/.pnpm/@typescript+typescript-darwin-arm64@7.1.1-rc/node_modules/@typescript/typescript-darwin-arm64/lib/tsc"
+                  }
+                ],
+                "tree_rss_bytes": 618758144,
+                "sampled_peak_tree_rss_bytes": 631750656
+              },
+              "unchanged": {
+                "compiler_reused": true,
+                "ms": 39.242332999999995,
+                "reused": true,
+                "sha256": "9ee2f4f438c7acba268d30deba71a26aa724fc131d8cd29d66d2f49bd9004a43"
+              },
+              "fresh": {
+                "compiler_reused": false,
+                "ms": 1044.723958,
+                "reused": false,
+                "sha256": "9ee2f4f438c7acba268d30deba71a26aa724fc131d8cd29d66d2f49bd9004a43"
+              }
+            },
+            {
+              "edit": {
+                "compiler_reused": true,
+                "ms": 1013.666291,
+                "reused": false,
+                "sha256": "889c303d8a393072a7525c325651944f1fbf32d37fc1061339b351840eda8812",
+                "processes": [
+                  {
+                    "pid": 90891,
+                    "rss_bytes": 163184640,
+                    "command": "/workspace/grain/target/release/examples/session"
+                  },
+                  {
+                    "pid": 90894,
+                    "rss_bytes": 305938432,
+                    "command": "node"
+                  },
+                  {
+                    "pid": 90895,
+                    "rss_bytes": 162840576,
+                    "command": "/workspace/grain/node_modules/.pnpm/@typescript+typescript-darwin-arm64@7.1.1-rc/node_modules/@typescript/typescript-darwin-arm64/lib/tsc"
+                  }
+                ],
+                "tree_rss_bytes": 631963648,
+                "sampled_peak_tree_rss_bytes": 636452864
+              },
+              "unchanged": {
+                "compiler_reused": true,
+                "ms": 39.686333,
+                "reused": true,
+                "sha256": "889c303d8a393072a7525c325651944f1fbf32d37fc1061339b351840eda8812"
+              },
+              "fresh": {
+                "compiler_reused": false,
+                "ms": 1052.379708,
+                "reused": false,
+                "sha256": "889c303d8a393072a7525c325651944f1fbf32d37fc1061339b351840eda8812"
+              }
+            },
+            {
+              "edit": {
+                "compiler_reused": true,
+                "ms": 1043.784209,
+                "reused": false,
+                "sha256": "79c6c5468fe497ef9029c45b87f0a9387089816875c373673bd7f402c9e1f39e",
+                "processes": [
+                  {
+                    "pid": 90891,
+                    "rss_bytes": 175636480,
+                    "command": "/workspace/grain/target/release/examples/session"
+                  },
+                  {
+                    "pid": 90894,
+                    "rss_bytes": 306003968,
+                    "command": "node"
+                  },
+                  {
+                    "pid": 90895,
+                    "rss_bytes": 162889728,
+                    "command": "/workspace/grain/node_modules/.pnpm/@typescript+typescript-darwin-arm64@7.1.1-rc/node_modules/@typescript/typescript-darwin-arm64/lib/tsc"
+                  }
+                ],
+                "tree_rss_bytes": 644530176,
+                "sampled_peak_tree_rss_bytes": 648462336
+              },
+              "unchanged": {
+                "compiler_reused": true,
+                "ms": 39.62175,
+                "reused": true,
+                "sha256": "79c6c5468fe497ef9029c45b87f0a9387089816875c373673bd7f402c9e1f39e"
+              },
+              "fresh": {
+                "compiler_reused": false,
+                "ms": 1052.3464170000002,
+                "reused": false,
+                "sha256": "79c6c5468fe497ef9029c45b87f0a9387089816875c373673bd7f402c9e1f39e"
+              }
+            },
+            {
+              "edit": {
+                "compiler_reused": true,
+                "ms": 1019.832209,
+                "reused": false,
+                "sha256": "7f9601b0ae40c6cd9505e32bcc7c8d3adb9e4bf6b34990bfa440d01961566678",
+                "processes": [
+                  {
+                    "pid": 90891,
+                    "rss_bytes": 188088320,
+                    "command": "/workspace/grain/target/release/examples/session"
+                  },
+                  {
+                    "pid": 90894,
+                    "rss_bytes": 306298880,
+                    "command": "node"
+                  },
+                  {
+                    "pid": 90895,
+                    "rss_bytes": 163004416,
+                    "command": "/workspace/grain/node_modules/.pnpm/@typescript+typescript-darwin-arm64@7.1.1-rc/node_modules/@typescript/typescript-darwin-arm64/lib/tsc"
+                  }
+                ],
+                "tree_rss_bytes": 657391616,
+                "sampled_peak_tree_rss_bytes": 661929984
+              },
+              "unchanged": {
+                "compiler_reused": true,
+                "ms": 38.968834,
+                "reused": true,
+                "sha256": "7f9601b0ae40c6cd9505e32bcc7c8d3adb9e4bf6b34990bfa440d01961566678"
+              },
+              "fresh": {
+                "compiler_reused": false,
+                "ms": 1066.732791,
+                "reused": false,
+                "sha256": "7f9601b0ae40c6cd9505e32bcc7c8d3adb9e4bf6b34990bfa440d01961566678"
+              }
+            },
+            {
+              "edit": {
+                "compiler_reused": true,
+                "ms": 1017.2907499999999,
+                "reused": false,
+                "sha256": "ae33f1a6c41daae53a67bbe1900fa0b34454d6f0bd6282dca28b6ce0e639c72a",
+                "processes": [
+                  {
+                    "pid": 90891,
+                    "rss_bytes": 200523776,
+                    "command": "/workspace/grain/target/release/examples/session"
+                  },
+                  {
+                    "pid": 90894,
+                    "rss_bytes": 306298880,
+                    "command": "node"
+                  },
+                  {
+                    "pid": 90895,
+                    "rss_bytes": 166002688,
+                    "command": "/workspace/grain/node_modules/.pnpm/@typescript+typescript-darwin-arm64@7.1.1-rc/node_modules/@typescript/typescript-darwin-arm64/lib/tsc"
+                  }
+                ],
+                "tree_rss_bytes": 672825344,
+                "sampled_peak_tree_rss_bytes": 675741696
+              },
+              "unchanged": {
+                "compiler_reused": true,
+                "ms": 38.876084,
+                "reused": true,
+                "sha256": "ae33f1a6c41daae53a67bbe1900fa0b34454d6f0bd6282dca28b6ce0e639c72a"
+              },
+              "fresh": {
+                "compiler_reused": false,
+                "ms": 1037.895542,
+                "reused": false,
+                "sha256": "ae33f1a6c41daae53a67bbe1900fa0b34454d6f0bd6282dca28b6ce0e639c72a"
+              }
+            },
+            {
+              "edit": {
+                "compiler_reused": true,
+                "ms": 964.184958,
+                "reused": false,
+                "sha256": "422d3f45cafe9fb33fdfd870f7e80c761f0a1ee4d6a6f326d2a9d6c3493807d8",
+                "processes": [
+                  {
+                    "pid": 90891,
+                    "rss_bytes": 212959232,
+                    "command": "/workspace/grain/target/release/examples/session"
+                  },
+                  {
+                    "pid": 90894,
+                    "rss_bytes": 306348032,
+                    "command": "node"
+                  },
+                  {
+                    "pid": 90895,
+                    "rss_bytes": 166068224,
+                    "command": "/workspace/grain/node_modules/.pnpm/@typescript+typescript-darwin-arm64@7.1.1-rc/node_modules/@typescript/typescript-darwin-arm64/lib/tsc"
+                  }
+                ],
+                "tree_rss_bytes": 685375488,
+                "sampled_peak_tree_rss_bytes": 690421760
+              },
+              "unchanged": {
+                "compiler_reused": true,
+                "ms": 38.700334000000005,
+                "reused": true,
+                "sha256": "422d3f45cafe9fb33fdfd870f7e80c761f0a1ee4d6a6f326d2a9d6c3493807d8"
+              },
+              "fresh": {
+                "compiler_reused": false,
+                "ms": 1044.807959,
+                "reused": false,
+                "sha256": "422d3f45cafe9fb33fdfd870f7e80c761f0a1ee4d6a6f326d2a9d6c3493807d8"
+              }
+            },
+            {
+              "edit": {
+                "compiler_reused": true,
+                "ms": 968.5019580000001,
+                "reused": false,
+                "sha256": "c0cd65ebb24cb8fa69eeb6a44aa6d803eb26f2e5ad6ba586d9143432acaad43f",
+                "processes": [
+                  {
+                    "pid": 90891,
+                    "rss_bytes": 225394688,
+                    "command": "/workspace/grain/target/release/examples/session"
+                  },
+                  {
+                    "pid": 90894,
+                    "rss_bytes": 306348032,
+                    "command": "node"
+                  },
+                  {
+                    "pid": 90895,
+                    "rss_bytes": 166100992,
+                    "command": "/workspace/grain/node_modules/.pnpm/@typescript+typescript-darwin-arm64@7.1.1-rc/node_modules/@typescript/typescript-darwin-arm64/lib/tsc"
+                  }
+                ],
+                "tree_rss_bytes": 697843712,
+                "sampled_peak_tree_rss_bytes": 702971904
+              },
+              "unchanged": {
+                "compiler_reused": true,
+                "ms": 38.720375000000004,
+                "reused": true,
+                "sha256": "c0cd65ebb24cb8fa69eeb6a44aa6d803eb26f2e5ad6ba586d9143432acaad43f"
+              },
+              "fresh": {
+                "compiler_reused": false,
+                "ms": 1054.424083,
+                "reused": false,
+                "sha256": "c0cd65ebb24cb8fa69eeb6a44aa6d803eb26f2e5ad6ba586d9143432acaad43f"
+              }
+            },
+            {
+              "edit": {
+                "compiler_reused": true,
+                "ms": 1007.6560000000001,
+                "reused": false,
+                "sha256": "4f40c3bfc43b58e06df8d814a0a68d6fdb0f73e5fd0107dd88f0afc6a24261cc",
+                "processes": [
+                  {
+                    "pid": 90891,
+                    "rss_bytes": 237830144,
+                    "command": "/workspace/grain/target/release/examples/session"
+                  },
+                  {
+                    "pid": 90894,
+                    "rss_bytes": 306364416,
+                    "command": "node"
+                  },
+                  {
+                    "pid": 90895,
+                    "rss_bytes": 166232064,
+                    "command": "/workspace/grain/node_modules/.pnpm/@typescript+typescript-darwin-arm64@7.1.1-rc/node_modules/@typescript/typescript-darwin-arm64/lib/tsc"
+                  }
+                ],
+                "tree_rss_bytes": 710426624,
+                "sampled_peak_tree_rss_bytes": 715472896
+              },
+              "unchanged": {
+                "compiler_reused": true,
+                "ms": 38.624582999999994,
+                "reused": true,
+                "sha256": "4f40c3bfc43b58e06df8d814a0a68d6fdb0f73e5fd0107dd88f0afc6a24261cc"
+              },
+              "fresh": {
+                "compiler_reused": false,
+                "ms": 1053.793625,
+                "reused": false,
+                "sha256": "4f40c3bfc43b58e06df8d814a0a68d6fdb0f73e5fd0107dd88f0afc6a24261cc"
+              }
+            },
+            {
+              "edit": {
+                "compiler_reused": true,
+                "ms": 1008.872042,
+                "reused": false,
+                "sha256": "28dab3603c2a177537205ed9badb9b955fe570a7df889747b8d6b379603fb4e4",
+                "processes": [
+                  {
+                    "pid": 90891,
+                    "rss_bytes": 224706560,
+                    "command": "/workspace/grain/target/release/examples/session"
+                  },
+                  {
+                    "pid": 90894,
+                    "rss_bytes": 306429952,
+                    "command": "node"
+                  },
+                  {
+                    "pid": 90895,
+                    "rss_bytes": 166330368,
+                    "command": "/workspace/grain/node_modules/.pnpm/@typescript+typescript-darwin-arm64@7.1.1-rc/node_modules/@typescript/typescript-darwin-arm64/lib/tsc"
+                  }
+                ],
+                "tree_rss_bytes": 697466880,
+                "sampled_peak_tree_rss_bytes": 728088576
+              },
+              "unchanged": {
+                "compiler_reused": true,
+                "ms": 38.832041,
+                "reused": true,
+                "sha256": "28dab3603c2a177537205ed9badb9b955fe570a7df889747b8d6b379603fb4e4"
+              },
+              "fresh": {
+                "compiler_reused": false,
+                "ms": 1049.757917,
+                "reused": false,
+                "sha256": "28dab3603c2a177537205ed9badb9b955fe570a7df889747b8d6b379603fb4e4"
+              }
+            },
+            {
+              "edit": {
+                "compiler_reused": true,
+                "ms": 1003.711583,
+                "reused": false,
+                "sha256": "8cd24af9864083b5f1bf4aab01988dcaa014b8b29e0e4a3159eb50c80acb69bd",
+                "processes": [
+                  {
+                    "pid": 90891,
+                    "rss_bytes": 237142016,
+                    "command": "/workspace/grain/target/release/examples/session"
+                  },
+                  {
+                    "pid": 90894,
+                    "rss_bytes": 306446336,
+                    "command": "node"
+                  },
+                  {
+                    "pid": 90895,
+                    "rss_bytes": 166363136,
+                    "command": "/workspace/grain/node_modules/.pnpm/@typescript+typescript-darwin-arm64@7.1.1-rc/node_modules/@typescript/typescript-darwin-arm64/lib/tsc"
+                  }
+                ],
+                "tree_rss_bytes": 709951488,
+                "sampled_peak_tree_rss_bytes": 715046912
+              },
+              "unchanged": {
+                "compiler_reused": true,
+                "ms": 38.686208,
+                "reused": true,
+                "sha256": "8cd24af9864083b5f1bf4aab01988dcaa014b8b29e0e4a3159eb50c80acb69bd"
+              },
+              "fresh": {
+                "compiler_reused": false,
+                "ms": 1046.298334,
+                "reused": false,
+                "sha256": "8cd24af9864083b5f1bf4aab01988dcaa014b8b29e0e4a3159eb50c80acb69bd"
+              }
+            },
+            {
+              "edit": {
+                "compiler_reused": true,
+                "ms": 1007.4627920000001,
+                "reused": false,
+                "sha256": "a89013ae2f1f9d293d1663ecee2ae324f60765953769b466a0b72151b0f69579",
+                "processes": [
+                  {
+                    "pid": 90891,
+                    "rss_bytes": 249577472,
+                    "command": "/workspace/grain/target/release/examples/session"
+                  },
+                  {
+                    "pid": 90894,
+                    "rss_bytes": 306462720,
+                    "command": "node"
+                  },
+                  {
+                    "pid": 90895,
+                    "rss_bytes": 166412288,
+                    "command": "/workspace/grain/node_modules/.pnpm/@typescript+typescript-darwin-arm64@7.1.1-rc/node_modules/@typescript/typescript-darwin-arm64/lib/tsc"
+                  }
+                ],
+                "tree_rss_bytes": 722452480,
+                "sampled_peak_tree_rss_bytes": 727564288
+              },
+              "unchanged": {
+                "compiler_reused": true,
+                "ms": 38.726834000000004,
+                "reused": true,
+                "sha256": "a89013ae2f1f9d293d1663ecee2ae324f60765953769b466a0b72151b0f69579"
+              },
+              "fresh": {
+                "compiler_reused": false,
+                "ms": 1050.3046250000002,
+                "reused": false,
+                "sha256": "a89013ae2f1f9d293d1663ecee2ae324f60765953769b466a0b72151b0f69579"
+              }
+            },
+            {
+              "edit": {
+                "compiler_reused": true,
+                "ms": 1082.9652919999999,
+                "reused": false,
+                "sha256": "ddab2fc4fc944e165d702346c2f497b18da058e6179af33f35ece499bdf261da",
+                "processes": [
+                  {
+                    "pid": 90891,
+                    "rss_bytes": 263372800,
+                    "command": "/workspace/grain/target/release/examples/session"
+                  },
+                  {
+                    "pid": 90894,
+                    "rss_bytes": 306495488,
+                    "command": "node"
+                  },
+                  {
+                    "pid": 90895,
+                    "rss_bytes": 166510592,
+                    "command": "/workspace/grain/node_modules/.pnpm/@typescript+typescript-darwin-arm64@7.1.1-rc/node_modules/@typescript/typescript-darwin-arm64/lib/tsc"
+                  }
+                ],
+                "tree_rss_bytes": 736378880,
+                "sampled_peak_tree_rss_bytes": 740081664
+              },
+              "unchanged": {
+                "compiler_reused": true,
+                "ms": 57.502125,
+                "reused": true,
+                "sha256": "ddab2fc4fc944e165d702346c2f497b18da058e6179af33f35ece499bdf261da"
+              },
+              "fresh": {
+                "compiler_reused": false,
+                "ms": 1050.637,
+                "reused": false,
+                "sha256": "ddab2fc4fc944e165d702346c2f497b18da058e6179af33f35ece499bdf261da"
+              }
+            },
+            {
+              "edit": {
+                "compiler_reused": true,
+                "ms": 1013.907208,
+                "reused": false,
+                "sha256": "89e333c4fc103f13efc4de9576a4c0645025fdecc18aa444fa76455bb8cf57d6",
+                "processes": [
+                  {
+                    "pid": 90891,
+                    "rss_bytes": 275824640,
+                    "command": "/workspace/grain/target/release/examples/session"
+                  },
+                  {
+                    "pid": 90894,
+                    "rss_bytes": 306528256,
+                    "command": "node"
+                  },
+                  {
+                    "pid": 90895,
+                    "rss_bytes": 175276032,
+                    "command": "/workspace/grain/node_modules/.pnpm/@typescript+typescript-darwin-arm64@7.1.1-rc/node_modules/@typescript/typescript-darwin-arm64/lib/tsc"
+                  }
+                ],
+                "tree_rss_bytes": 757628928,
+                "sampled_peak_tree_rss_bytes": 762052608
+              },
+              "unchanged": {
+                "compiler_reused": true,
+                "ms": 38.754,
+                "reused": true,
+                "sha256": "89e333c4fc103f13efc4de9576a4c0645025fdecc18aa444fa76455bb8cf57d6"
+              },
+              "fresh": {
+                "compiler_reused": false,
+                "ms": 1073.718959,
+                "reused": false,
+                "sha256": "89e333c4fc103f13efc4de9576a4c0645025fdecc18aa444fa76455bb8cf57d6"
+              }
+            },
+            {
+              "edit": {
+                "compiler_reused": true,
+                "ms": 1002.011875,
+                "reused": false,
+                "sha256": "aa732b8e573f52a0fb53271e16db0ef0a5c8c85558064c2e4795e3f00efd5574",
+                "processes": [
+                  {
+                    "pid": 90891,
+                    "rss_bytes": 288260096,
+                    "command": "/workspace/grain/target/release/examples/session"
+                  },
+                  {
+                    "pid": 90894,
+                    "rss_bytes": 306544640,
+                    "command": "node"
+                  },
+                  {
+                    "pid": 90895,
+                    "rss_bytes": 175341568,
+                    "command": "/workspace/grain/node_modules/.pnpm/@typescript+typescript-darwin-arm64@7.1.1-rc/node_modules/@typescript/typescript-darwin-arm64/lib/tsc"
+                  }
+                ],
+                "tree_rss_bytes": 770146304,
+                "sampled_peak_tree_rss_bytes": 774995968
+              },
+              "unchanged": {
+                "compiler_reused": true,
+                "ms": 42.752709,
+                "reused": true,
+                "sha256": "aa732b8e573f52a0fb53271e16db0ef0a5c8c85558064c2e4795e3f00efd5574"
+              },
+              "fresh": {
+                "compiler_reused": false,
+                "ms": 1082.812375,
+                "reused": false,
+                "sha256": "aa732b8e573f52a0fb53271e16db0ef0a5c8c85558064c2e4795e3f00efd5574"
+              }
+            },
+            {
+              "edit": {
+                "compiler_reused": true,
+                "ms": 1005.632375,
+                "reused": false,
+                "sha256": "71a808ebf886216d0ea67af1517e921cc6751dbedac4a343c524bcc2473f9636",
+                "processes": [
+                  {
+                    "pid": 90891,
+                    "rss_bytes": 300695552,
+                    "command": "/workspace/grain/target/release/examples/session"
+                  },
+                  {
+                    "pid": 90894,
+                    "rss_bytes": 306593792,
+                    "command": "node"
+                  },
+                  {
+                    "pid": 90895,
+                    "rss_bytes": 175357952,
+                    "command": "/workspace/grain/node_modules/.pnpm/@typescript+typescript-darwin-arm64@7.1.1-rc/node_modules/@typescript/typescript-darwin-arm64/lib/tsc"
+                  }
+                ],
+                "tree_rss_bytes": 782647296,
+                "sampled_peak_tree_rss_bytes": 787709952
+              },
+              "unchanged": {
+                "compiler_reused": true,
+                "ms": 38.857957999999996,
+                "reused": true,
+                "sha256": "71a808ebf886216d0ea67af1517e921cc6751dbedac4a343c524bcc2473f9636"
+              },
+              "fresh": {
+                "compiler_reused": false,
+                "ms": 1046.908542,
+                "reused": false,
+                "sha256": "71a808ebf886216d0ea67af1517e921cc6751dbedac4a343c524bcc2473f9636"
+              }
+            },
+            {
+              "edit": {
+                "compiler_reused": true,
+                "ms": 957.538417,
+                "reused": false,
+                "sha256": "e0b48caae7de561cefd2a133cb82fa66f42accb3abf7099454aa366b56e12322",
+                "processes": [
+                  {
+                    "pid": 90891,
+                    "rss_bytes": 313131008,
+                    "command": "/workspace/grain/target/release/examples/session"
+                  },
+                  {
+                    "pid": 90894,
+                    "rss_bytes": 306610176,
+                    "command": "node"
+                  },
+                  {
+                    "pid": 90895,
+                    "rss_bytes": 175439872,
+                    "command": "/workspace/grain/node_modules/.pnpm/@typescript+typescript-darwin-arm64@7.1.1-rc/node_modules/@typescript/typescript-darwin-arm64/lib/tsc"
+                  }
+                ],
+                "tree_rss_bytes": 795181056,
+                "sampled_peak_tree_rss_bytes": 800276480
+              },
+              "unchanged": {
+                "compiler_reused": true,
+                "ms": 38.695625,
+                "reused": true,
+                "sha256": "e0b48caae7de561cefd2a133cb82fa66f42accb3abf7099454aa366b56e12322"
+              },
+              "fresh": {
+                "compiler_reused": false,
+                "ms": 1054.3725,
+                "reused": false,
+                "sha256": "e0b48caae7de561cefd2a133cb82fa66f42accb3abf7099454aa366b56e12322"
+              }
+            },
+            {
+              "edit": {
+                "compiler_reused": true,
+                "ms": 1002.6253750000001,
+                "reused": false,
+                "sha256": "bf754f40a0e0cc2f45a57523c43bcdb0403bed694ceb564de9e1b230939369df",
+                "processes": [
+                  {
+                    "pid": 90891,
+                    "rss_bytes": 325566464,
+                    "command": "/workspace/grain/target/release/examples/session"
+                  },
+                  {
+                    "pid": 90894,
+                    "rss_bytes": 306610176,
+                    "command": "node"
+                  },
+                  {
+                    "pid": 90895,
+                    "rss_bytes": 175472640,
+                    "command": "/workspace/grain/node_modules/.pnpm/@typescript+typescript-darwin-arm64@7.1.1-rc/node_modules/@typescript/typescript-darwin-arm64/lib/tsc"
+                  }
+                ],
+                "tree_rss_bytes": 807649280,
+                "sampled_peak_tree_rss_bytes": 812580864
+              },
+              "unchanged": {
+                "compiler_reused": true,
+                "ms": 41.013584,
+                "reused": true,
+                "sha256": "bf754f40a0e0cc2f45a57523c43bcdb0403bed694ceb564de9e1b230939369df"
+              },
+              "fresh": {
+                "compiler_reused": false,
+                "ms": 1047.0109169999998,
+                "reused": false,
+                "sha256": "bf754f40a0e0cc2f45a57523c43bcdb0403bed694ceb564de9e1b230939369df"
+              }
+            },
+            {
+              "edit": {
+                "compiler_reused": true,
+                "ms": 1008.3705000000001,
+                "reused": false,
+                "sha256": "0520a478b4a2b7d537d65258aa5b3e8b3cffbca24a81375d72e6604be8010ea6",
+                "processes": [
+                  {
+                    "pid": 90891,
+                    "rss_bytes": 338001920,
+                    "command": "/workspace/grain/target/release/examples/session"
+                  },
+                  {
+                    "pid": 90894,
+                    "rss_bytes": 307314688,
+                    "command": "node"
+                  },
+                  {
+                    "pid": 90895,
+                    "rss_bytes": 175505408,
+                    "command": "/workspace/grain/node_modules/.pnpm/@typescript+typescript-darwin-arm64@7.1.1-rc/node_modules/@typescript/typescript-darwin-arm64/lib/tsc"
+                  }
+                ],
+                "tree_rss_bytes": 820822016,
+                "sampled_peak_tree_rss_bytes": 825245696
+              },
+              "unchanged": {
+                "compiler_reused": true,
+                "ms": 39.445750000000004,
+                "reused": true,
+                "sha256": "0520a478b4a2b7d537d65258aa5b3e8b3cffbca24a81375d72e6604be8010ea6"
+              },
+              "fresh": {
+                "compiler_reused": false,
+                "ms": 1066.666042,
+                "reused": false,
+                "sha256": "0520a478b4a2b7d537d65258aa5b3e8b3cffbca24a81375d72e6604be8010ea6"
+              }
+            },
+            {
+              "edit": {
+                "compiler_reused": true,
+                "ms": 1029.8962920000001,
+                "reused": false,
+                "sha256": "d45737febfe5275560cbf23cff901b1b84b80e27a0204c074e86eff238fa34b9",
+                "processes": [
+                  {
+                    "pid": 90891,
+                    "rss_bytes": 350437376,
+                    "command": "/workspace/grain/target/release/examples/session"
+                  },
+                  {
+                    "pid": 90894,
+                    "rss_bytes": 307183616,
+                    "command": "node"
+                  },
+                  {
+                    "pid": 90895,
+                    "rss_bytes": 175570944,
+                    "command": "/workspace/grain/node_modules/.pnpm/@typescript+typescript-darwin-arm64@7.1.1-rc/node_modules/@typescript/typescript-darwin-arm64/lib/tsc"
+                  }
+                ],
+                "tree_rss_bytes": 833191936,
+                "sampled_peak_tree_rss_bytes": 838451200
+              },
+              "unchanged": {
+                "compiler_reused": true,
+                "ms": 38.880916,
+                "reused": true,
+                "sha256": "d45737febfe5275560cbf23cff901b1b84b80e27a0204c074e86eff238fa34b9"
+              },
+              "fresh": {
+                "compiler_reused": false,
+                "ms": 1058.750458,
+                "reused": false,
+                "sha256": "d45737febfe5275560cbf23cff901b1b84b80e27a0204c074e86eff238fa34b9"
+              }
+            },
+            {
+              "edit": {
+                "compiler_reused": true,
+                "ms": 1014.005625,
+                "reused": false,
+                "sha256": "5700f1b4d3e7c3b89c51aa8082436d08a1a619ff6fabe4309148c6d42a771b24",
+                "processes": [
+                  {
+                    "pid": 90891,
+                    "rss_bytes": 362872832,
+                    "command": "/workspace/grain/target/release/examples/session"
+                  },
+                  {
+                    "pid": 90894,
+                    "rss_bytes": 307347456,
+                    "command": "node"
+                  },
+                  {
+                    "pid": 90895,
+                    "rss_bytes": 175620096,
+                    "command": "/workspace/grain/node_modules/.pnpm/@typescript+typescript-darwin-arm64@7.1.1-rc/node_modules/@typescript/typescript-darwin-arm64/lib/tsc"
+                  }
+                ],
+                "tree_rss_bytes": 845840384,
+                "sampled_peak_tree_rss_bytes": 850575360
+              },
+              "unchanged": {
+                "compiler_reused": true,
+                "ms": 38.762333000000005,
+                "reused": true,
+                "sha256": "5700f1b4d3e7c3b89c51aa8082436d08a1a619ff6fabe4309148c6d42a771b24"
+              },
+              "fresh": {
+                "compiler_reused": false,
+                "ms": 1052.976709,
+                "reused": false,
+                "sha256": "5700f1b4d3e7c3b89c51aa8082436d08a1a619ff6fabe4309148c6d42a771b24"
+              }
+            },
+            {
+              "edit": {
+                "compiler_reused": true,
+                "ms": 1008.482292,
+                "reused": false,
+                "sha256": "39beb4433081dc57e94a52aae77635fe957676676dab7cdc9a8ece0adb056d3d",
+                "processes": [
+                  {
+                    "pid": 90891,
+                    "rss_bytes": 375308288,
+                    "command": "/workspace/grain/target/release/examples/session"
+                  },
+                  {
+                    "pid": 90894,
+                    "rss_bytes": 307347456,
+                    "command": "node"
+                  },
+                  {
+                    "pid": 90895,
+                    "rss_bytes": 175636480,
+                    "command": "/workspace/grain/node_modules/.pnpm/@typescript+typescript-darwin-arm64@7.1.1-rc/node_modules/@typescript/typescript-darwin-arm64/lib/tsc"
+                  }
+                ],
+                "tree_rss_bytes": 858292224,
+                "sampled_peak_tree_rss_bytes": 863453184
+              },
+              "unchanged": {
+                "compiler_reused": true,
+                "ms": 39.523334,
+                "reused": true,
+                "sha256": "39beb4433081dc57e94a52aae77635fe957676676dab7cdc9a8ece0adb056d3d"
+              },
+              "fresh": {
+                "compiler_reused": false,
+                "ms": 1065.9407919999999,
+                "reused": false,
+                "sha256": "39beb4433081dc57e94a52aae77635fe957676676dab7cdc9a8ece0adb056d3d"
+              }
+            },
+            {
+              "edit": {
+                "compiler_reused": true,
+                "ms": 998.0047920000001,
+                "reused": false,
+                "sha256": "e5b1f1638f4ca8c7ac45ae280467db21257123352aaf2373fede5c1b217ea95f",
+                "processes": [
+                  {
+                    "pid": 90891,
+                    "rss_bytes": 387743744,
+                    "command": "/workspace/grain/target/release/examples/session"
+                  },
+                  {
+                    "pid": 90894,
+                    "rss_bytes": 307347456,
+                    "command": "node"
+                  },
+                  {
+                    "pid": 90895,
+                    "rss_bytes": 175669248,
+                    "command": "/workspace/grain/node_modules/.pnpm/@typescript+typescript-darwin-arm64@7.1.1-rc/node_modules/@typescript/typescript-darwin-arm64/lib/tsc"
+                  }
+                ],
+                "tree_rss_bytes": 870760448,
+                "sampled_peak_tree_rss_bytes": 875905024
+              },
+              "unchanged": {
+                "compiler_reused": true,
+                "ms": 40.4105,
+                "reused": true,
+                "sha256": "e5b1f1638f4ca8c7ac45ae280467db21257123352aaf2373fede5c1b217ea95f"
+              },
+              "fresh": {
+                "compiler_reused": false,
+                "ms": 1065.288,
+                "reused": false,
+                "sha256": "e5b1f1638f4ca8c7ac45ae280467db21257123352aaf2373fede5c1b217ea95f"
+              }
+            },
+            {
+              "edit": {
+                "compiler_reused": true,
+                "ms": 1060.172833,
+                "reused": false,
+                "sha256": "e932753231b06c744a73ed20763c608ee551235726a9ed6099fd32c2dfa4fa22",
+                "processes": [
+                  {
+                    "pid": 90891,
+                    "rss_bytes": 400179200,
+                    "command": "/workspace/grain/target/release/examples/session"
+                  },
+                  {
+                    "pid": 90894,
+                    "rss_bytes": 307658752,
+                    "command": "node"
+                  },
+                  {
+                    "pid": 90895,
+                    "rss_bytes": 175702016,
+                    "command": "/workspace/grain/node_modules/.pnpm/@typescript+typescript-darwin-arm64@7.1.1-rc/node_modules/@typescript/typescript-darwin-arm64/lib/tsc"
+                  }
+                ],
+                "tree_rss_bytes": 883539968,
+                "sampled_peak_tree_rss_bytes": 887275520
+              },
+              "unchanged": {
+                "compiler_reused": true,
+                "ms": 41.637208,
+                "reused": true,
+                "sha256": "e932753231b06c744a73ed20763c608ee551235726a9ed6099fd32c2dfa4fa22"
+              },
+              "fresh": {
+                "compiler_reused": false,
+                "ms": 1047.592458,
+                "reused": false,
+                "sha256": "e932753231b06c744a73ed20763c608ee551235726a9ed6099fd32c2dfa4fa22"
+              }
+            },
+            {
+              "edit": {
+                "compiler_reused": true,
+                "ms": 1165.749916,
+                "reused": false,
+                "sha256": "903a50b1cb9b52e7b028679794a07e747bdad225905b62452d5dc435a781dc58",
+                "processes": [
+                  {
+                    "pid": 90891,
+                    "rss_bytes": 412614656,
+                    "command": "/workspace/grain/target/release/examples/session"
+                  },
+                  {
+                    "pid": 90894,
+                    "rss_bytes": 307068928,
+                    "command": "node"
+                  },
+                  {
+                    "pid": 90895,
+                    "rss_bytes": 175751168,
+                    "command": "/workspace/grain/node_modules/.pnpm/@typescript+typescript-darwin-arm64@7.1.1-rc/node_modules/@typescript/typescript-darwin-arm64/lib/tsc"
+                  }
+                ],
+                "tree_rss_bytes": 895434752,
+                "sampled_peak_tree_rss_bytes": 901169152
+              },
+              "unchanged": {
+                "compiler_reused": true,
+                "ms": 38.838416,
+                "reused": true,
+                "sha256": "903a50b1cb9b52e7b028679794a07e747bdad225905b62452d5dc435a781dc58"
+              },
+              "fresh": {
+                "compiler_reused": false,
+                "ms": 1057.6012910000002,
+                "reused": false,
+                "sha256": "903a50b1cb9b52e7b028679794a07e747bdad225905b62452d5dc435a781dc58"
+              }
+            },
+            {
+              "edit": {
+                "compiler_reused": true,
+                "ms": 1030.430167,
+                "reused": false,
+                "sha256": "25cf73d55f2407a6690de2e9149c5e11a241d772daeb056cb667a1e4b82572b0",
+                "processes": [
+                  {
+                    "pid": 90891,
+                    "rss_bytes": 425050112,
+                    "command": "/workspace/grain/target/release/examples/session"
+                  },
+                  {
+                    "pid": 90894,
+                    "rss_bytes": 307167232,
+                    "command": "node"
+                  },
+                  {
+                    "pid": 90895,
+                    "rss_bytes": 175767552,
+                    "command": "/workspace/grain/node_modules/.pnpm/@typescript+typescript-darwin-arm64@7.1.1-rc/node_modules/@typescript/typescript-darwin-arm64/lib/tsc"
+                  }
+                ],
+                "tree_rss_bytes": 907984896,
+                "sampled_peak_tree_rss_bytes": 911130624
+              },
+              "unchanged": {
+                "compiler_reused": true,
+                "ms": 38.731333,
+                "reused": true,
+                "sha256": "25cf73d55f2407a6690de2e9149c5e11a241d772daeb056cb667a1e4b82572b0"
+              },
+              "fresh": {
+                "compiler_reused": false,
+                "ms": 1072.8711250000001,
+                "reused": false,
+                "sha256": "25cf73d55f2407a6690de2e9149c5e11a241d772daeb056cb667a1e4b82572b0"
+              }
+            },
+            {
+              "edit": {
+                "compiler_reused": true,
+                "ms": 1019.6397919999999,
+                "reused": false,
+                "sha256": "fe78404b3d0d68e6c13753d180ffc15baf3639d8204befaaf218221510778e96",
+                "processes": [
+                  {
+                    "pid": 90891,
+                    "rss_bytes": 437485568,
+                    "command": "/workspace/grain/target/release/examples/session"
+                  },
+                  {
+                    "pid": 90894,
+                    "rss_bytes": 307216384,
+                    "command": "node"
+                  },
+                  {
+                    "pid": 90895,
+                    "rss_bytes": 175800320,
+                    "command": "/workspace/grain/node_modules/.pnpm/@typescript+typescript-darwin-arm64@7.1.1-rc/node_modules/@typescript/typescript-darwin-arm64/lib/tsc"
+                  }
+                ],
+                "tree_rss_bytes": 920502272,
+                "sampled_peak_tree_rss_bytes": 925384704
+              },
+              "unchanged": {
+                "compiler_reused": true,
+                "ms": 40.324292,
+                "reused": true,
+                "sha256": "fe78404b3d0d68e6c13753d180ffc15baf3639d8204befaaf218221510778e96"
+              },
+              "fresh": {
+                "compiler_reused": false,
+                "ms": 1065.154333,
+                "reused": false,
+                "sha256": "fe78404b3d0d68e6c13753d180ffc15baf3639d8204befaaf218221510778e96"
+              }
+            },
+            {
+              "edit": {
+                "compiler_reused": true,
+                "ms": 1053.161625,
+                "reused": false,
+                "sha256": "5fd13f2a4c7bb0310857a76dd258570b5c278203d99d0fa07fdd08fba9cbff1d",
+                "processes": [
+                  {
+                    "pid": 90891,
+                    "rss_bytes": 449921024,
+                    "command": "/workspace/grain/target/release/examples/session"
+                  },
+                  {
+                    "pid": 90894,
+                    "rss_bytes": 307625984,
+                    "command": "node"
+                  },
+                  {
+                    "pid": 90895,
+                    "rss_bytes": 175833088,
+                    "command": "/workspace/grain/node_modules/.pnpm/@typescript+typescript-darwin-arm64@7.1.1-rc/node_modules/@typescript/typescript-darwin-arm64/lib/tsc"
+                  }
+                ],
+                "tree_rss_bytes": 933380096,
+                "sampled_peak_tree_rss_bytes": 937885696
+              },
+              "unchanged": {
+                "compiler_reused": true,
+                "ms": 41.690290999999995,
+                "reused": true,
+                "sha256": "5fd13f2a4c7bb0310857a76dd258570b5c278203d99d0fa07fdd08fba9cbff1d"
+              },
+              "fresh": {
+                "compiler_reused": false,
+                "ms": 1091.7509169999998,
+                "reused": false,
+                "sha256": "5fd13f2a4c7bb0310857a76dd258570b5c278203d99d0fa07fdd08fba9cbff1d"
+              }
+            },
+            {
+              "edit": {
+                "compiler_reused": true,
+                "ms": 1018.221334,
+                "reused": false,
+                "sha256": "f4d89ab59d58574e124d9c77215a55c98a8e7a1d9b22a0396f944ce4c01f6154",
+                "processes": [
+                  {
+                    "pid": 90891,
+                    "rss_bytes": 462356480,
+                    "command": "/workspace/grain/target/release/examples/session"
+                  },
+                  {
+                    "pid": 90894,
+                    "rss_bytes": 307625984,
+                    "command": "node"
+                  },
+                  {
+                    "pid": 90895,
+                    "rss_bytes": 175865856,
+                    "command": "/workspace/grain/node_modules/.pnpm/@typescript+typescript-darwin-arm64@7.1.1-rc/node_modules/@typescript/typescript-darwin-arm64/lib/tsc"
+                  }
+                ],
+                "tree_rss_bytes": 945848320,
+                "sampled_peak_tree_rss_bytes": 950763520
+              },
+              "unchanged": {
+                "compiler_reused": true,
+                "ms": 38.7045,
+                "reused": true,
+                "sha256": "f4d89ab59d58574e124d9c77215a55c98a8e7a1d9b22a0396f944ce4c01f6154"
+              },
+              "fresh": {
+                "compiler_reused": false,
+                "ms": 1056.000708,
+                "reused": false,
+                "sha256": "f4d89ab59d58574e124d9c77215a55c98a8e7a1d9b22a0396f944ce4c01f6154"
+              }
+            },
+            {
+              "edit": {
+                "compiler_reused": true,
+                "ms": 1007.9555829999999,
+                "reused": false,
+                "sha256": "190187681ca828f3448d82bf2f813f27304808d4e9334b9e1d7dd006b7b84bb8",
+                "processes": [
+                  {
+                    "pid": 90891,
+                    "rss_bytes": 474791936,
+                    "command": "/workspace/grain/target/release/examples/session"
+                  },
+                  {
+                    "pid": 90894,
+                    "rss_bytes": 307625984,
+                    "command": "node"
+                  },
+                  {
+                    "pid": 90895,
+                    "rss_bytes": 175915008,
+                    "command": "/workspace/grain/node_modules/.pnpm/@typescript+typescript-darwin-arm64@7.1.1-rc/node_modules/@typescript/typescript-darwin-arm64/lib/tsc"
+                  }
+                ],
+                "tree_rss_bytes": 958332928,
+                "sampled_peak_tree_rss_bytes": 963461120
+              },
+              "unchanged": {
+                "compiler_reused": true,
+                "ms": 38.6885,
+                "reused": true,
+                "sha256": "190187681ca828f3448d82bf2f813f27304808d4e9334b9e1d7dd006b7b84bb8"
+              },
+              "fresh": {
+                "compiler_reused": false,
+                "ms": 1052.028583,
+                "reused": false,
+                "sha256": "190187681ca828f3448d82bf2f813f27304808d4e9334b9e1d7dd006b7b84bb8"
+              }
+            },
+            {
+              "edit": {
+                "compiler_reused": true,
+                "ms": 1012.410458,
+                "reused": false,
+                "sha256": "474c8e0e5a0bad2108ad77abd5701dbc31f66c8032042943215a0e00f06d0ce0",
+                "processes": [
+                  {
+                    "pid": 90891,
+                    "rss_bytes": 487227392,
+                    "command": "/workspace/grain/target/release/examples/session"
+                  },
+                  {
+                    "pid": 90894,
+                    "rss_bytes": 307625984,
+                    "command": "node"
+                  },
+                  {
+                    "pid": 90895,
+                    "rss_bytes": 175996928,
+                    "command": "/workspace/grain/node_modules/.pnpm/@typescript+typescript-darwin-arm64@7.1.1-rc/node_modules/@typescript/typescript-darwin-arm64/lib/tsc"
+                  }
+                ],
+                "tree_rss_bytes": 970850304,
+                "sampled_peak_tree_rss_bytes": 975994880
+              },
+              "unchanged": {
+                "compiler_reused": true,
+                "ms": 40.4365,
+                "reused": true,
+                "sha256": "474c8e0e5a0bad2108ad77abd5701dbc31f66c8032042943215a0e00f06d0ce0"
+              },
+              "fresh": {
+                "compiler_reused": false,
+                "ms": 1060.3409589999999,
+                "reused": false,
+                "sha256": "474c8e0e5a0bad2108ad77abd5701dbc31f66c8032042943215a0e00f06d0ce0"
+              }
+            },
+            {
+              "edit": {
+                "compiler_reused": false,
+                "ms": 1290.607292,
+                "reused": false,
+                "sha256": "3ee9acf8f384d1cf11f715a663d6b55a0bfedf8ce9a5f6b5527ef26273af8cf5",
+                "processes": [
+                  {
+                    "pid": 90891,
+                    "rss_bytes": 509394944,
+                    "command": "/workspace/grain/target/release/examples/session"
+                  },
+                  {
+                    "pid": 91521,
+                    "rss_bytes": 293322752,
+                    "command": "node"
+                  },
+                  {
+                    "pid": 91523,
+                    "rss_bytes": 143458304,
+                    "command": "/workspace/grain/node_modules/.pnpm/@typescript+typescript-darwin-arm64@7.1.1-rc/node_modules/@typescript/typescript-darwin-arm64/lib/tsc"
+                  }
+                ],
+                "tree_rss_bytes": 946176000,
+                "sampled_peak_tree_rss_bytes": 970850304
+              },
+              "unchanged": {
+                "compiler_reused": true,
+                "ms": 39.835583,
+                "reused": true,
+                "sha256": "3ee9acf8f384d1cf11f715a663d6b55a0bfedf8ce9a5f6b5527ef26273af8cf5"
+              },
+              "fresh": {
+                "compiler_reused": false,
+                "ms": 1042.9735,
+                "reused": false,
+                "sha256": "3ee9acf8f384d1cf11f715a663d6b55a0bfedf8ce9a5f6b5527ef26273af8cf5"
+              }
+            },
+            {
+              "edit": {
+                "compiler_reused": true,
+                "ms": 1007.1030830000001,
+                "reused": false,
+                "sha256": "4e6ef314845733cb709750c344e749e6af3fc4a8f92b5906cc9f8fd97012be57",
+                "processes": [
+                  {
+                    "pid": 90891,
+                    "rss_bytes": 521814016,
+                    "command": "/workspace/grain/target/release/examples/session"
+                  },
+                  {
+                    "pid": 91521,
+                    "rss_bytes": 348028928,
+                    "command": "node"
+                  },
+                  {
+                    "pid": 91523,
+                    "rss_bytes": 157253632,
+                    "command": "/workspace/grain/node_modules/.pnpm/@typescript+typescript-darwin-arm64@7.1.1-rc/node_modules/@typescript/typescript-darwin-arm64/lib/tsc"
+                  }
+                ],
+                "tree_rss_bytes": 1027096576,
+                "sampled_peak_tree_rss_bytes": 1027096576
+              },
+              "unchanged": {
+                "compiler_reused": true,
+                "ms": 39.078042,
+                "reused": true,
+                "sha256": "4e6ef314845733cb709750c344e749e6af3fc4a8f92b5906cc9f8fd97012be57"
+              },
+              "fresh": {
+                "compiler_reused": false,
+                "ms": 1072.634375,
+                "reused": false,
+                "sha256": "4e6ef314845733cb709750c344e749e6af3fc4a8f92b5906cc9f8fd97012be57"
+              }
+            },
+            {
+              "edit": {
+                "compiler_reused": true,
+                "ms": 1025.742292,
+                "reused": false,
+                "sha256": "4e39b84b3e04c0eea6d3ba763a4a75851cbae6e125c9bf2a0ae6fa4414b51f36",
+                "processes": [
+                  {
+                    "pid": 90891,
+                    "rss_bytes": 526729216,
+                    "command": "/workspace/grain/target/release/examples/session"
+                  },
+                  {
+                    "pid": 91521,
+                    "rss_bytes": 406487040,
+                    "command": "node"
+                  },
+                  {
+                    "pid": 91523,
+                    "rss_bytes": 161824768,
+                    "command": "/workspace/grain/node_modules/.pnpm/@typescript+typescript-darwin-arm64@7.1.1-rc/node_modules/@typescript/typescript-darwin-arm64/lib/tsc"
+                  }
+                ],
+                "tree_rss_bytes": 1095041024,
+                "sampled_peak_tree_rss_bytes": 1095041024
+              },
+              "unchanged": {
+                "compiler_reused": true,
+                "ms": 39.53475,
+                "reused": true,
+                "sha256": "4e39b84b3e04c0eea6d3ba763a4a75851cbae6e125c9bf2a0ae6fa4414b51f36"
+              },
+              "fresh": {
+                "compiler_reused": false,
+                "ms": 1069.443667,
+                "reused": false,
+                "sha256": "4e39b84b3e04c0eea6d3ba763a4a75851cbae6e125c9bf2a0ae6fa4414b51f36"
+              }
+            },
+            {
+              "edit": {
+                "compiler_reused": true,
+                "ms": 1024.286292,
+                "reused": false,
+                "sha256": "a7e1b165135961c97566a05c550d5d3306420ac13d3e278f6b22eef30d204968",
+                "processes": [
+                  {
+                    "pid": 90891,
+                    "rss_bytes": 531644416,
+                    "command": "/workspace/grain/target/release/examples/session"
+                  },
+                  {
+                    "pid": 91521,
+                    "rss_bytes": 406700032,
+                    "command": "node"
+                  },
+                  {
+                    "pid": 91523,
+                    "rss_bytes": 162021376,
+                    "command": "/workspace/grain/node_modules/.pnpm/@typescript+typescript-darwin-arm64@7.1.1-rc/node_modules/@typescript/typescript-darwin-arm64/lib/tsc"
+                  }
+                ],
+                "tree_rss_bytes": 1100365824,
+                "sampled_peak_tree_rss_bytes": 1112850432
+              },
+              "unchanged": {
+                "compiler_reused": true,
+                "ms": 39.420917,
+                "reused": true,
+                "sha256": "a7e1b165135961c97566a05c550d5d3306420ac13d3e278f6b22eef30d204968"
+              },
+              "fresh": {
+                "compiler_reused": false,
+                "ms": 1058.45125,
+                "reused": false,
+                "sha256": "a7e1b165135961c97566a05c550d5d3306420ac13d3e278f6b22eef30d204968"
+              }
+            },
+            {
+              "edit": {
+                "compiler_reused": true,
+                "ms": 1003.921917,
+                "reused": false,
+                "sha256": "f41e5493ce93514d2cb2fd2a0c173a65fb8513ceb1e3678752d983f2203ce2fa",
+                "processes": [
+                  {
+                    "pid": 90891,
+                    "rss_bytes": 533446656,
+                    "command": "/workspace/grain/target/release/examples/session"
+                  },
+                  {
+                    "pid": 91521,
+                    "rss_bytes": 406781952,
+                    "command": "node"
+                  },
+                  {
+                    "pid": 91523,
+                    "rss_bytes": 164708352,
+                    "command": "/workspace/grain/node_modules/.pnpm/@typescript+typescript-darwin-arm64@7.1.1-rc/node_modules/@typescript/typescript-darwin-arm64/lib/tsc"
+                  }
+                ],
+                "tree_rss_bytes": 1104936960,
+                "sampled_peak_tree_rss_bytes": 1120550912
+              },
+              "unchanged": {
+                "compiler_reused": true,
+                "ms": 39.553334,
+                "reused": true,
+                "sha256": "f41e5493ce93514d2cb2fd2a0c173a65fb8513ceb1e3678752d983f2203ce2fa"
+              },
+              "fresh": {
+                "compiler_reused": false,
+                "ms": 1045.4762500000002,
+                "reused": false,
+                "sha256": "f41e5493ce93514d2cb2fd2a0c173a65fb8513ceb1e3678752d983f2203ce2fa"
+              }
+            },
+            {
+              "edit": {
+                "compiler_reused": true,
+                "ms": 965.457666,
+                "reused": false,
+                "sha256": "400a2f66f55a9f78f373e21201f5d8bdc2e6c9e8decf862c7e70bf8c75fe3049",
+                "processes": [
+                  {
+                    "pid": 90891,
+                    "rss_bytes": 533446656,
+                    "command": "/workspace/grain/target/release/examples/session"
+                  },
+                  {
+                    "pid": 91521,
+                    "rss_bytes": 406831104,
+                    "command": "node"
+                  },
+                  {
+                    "pid": 91523,
+                    "rss_bytes": 164773888,
+                    "command": "/workspace/grain/node_modules/.pnpm/@typescript+typescript-darwin-arm64@7.1.1-rc/node_modules/@typescript/typescript-darwin-arm64/lib/tsc"
+                  }
+                ],
+                "tree_rss_bytes": 1105051648,
+                "sampled_peak_tree_rss_bytes": 1122533376
+              },
+              "unchanged": {
+                "compiler_reused": true,
+                "ms": 39.105875,
+                "reused": true,
+                "sha256": "400a2f66f55a9f78f373e21201f5d8bdc2e6c9e8decf862c7e70bf8c75fe3049"
+              },
+              "fresh": {
+                "compiler_reused": false,
+                "ms": 1046.0699579999998,
+                "reused": false,
+                "sha256": "400a2f66f55a9f78f373e21201f5d8bdc2e6c9e8decf862c7e70bf8c75fe3049"
+              }
+            },
+            {
+              "edit": {
+                "compiler_reused": true,
+                "ms": 959.105959,
+                "reused": false,
+                "sha256": "679420cf56188326795a87229d28b0d67eed419e7c706e008fe76353b49ce34a",
+                "processes": [
+                  {
+                    "pid": 90891,
+                    "rss_bytes": 538361856,
+                    "command": "/workspace/grain/target/release/examples/session"
+                  },
+                  {
+                    "pid": 91521,
+                    "rss_bytes": 406831104,
+                    "command": "node"
+                  },
+                  {
+                    "pid": 91523,
+                    "rss_bytes": 164872192,
+                    "command": "/workspace/grain/node_modules/.pnpm/@typescript+typescript-darwin-arm64@7.1.1-rc/node_modules/@typescript/typescript-darwin-arm64/lib/tsc"
+                  }
+                ],
+                "tree_rss_bytes": 1110065152,
+                "sampled_peak_tree_rss_bytes": 1122664448
+              },
+              "unchanged": {
+                "compiler_reused": true,
+                "ms": 38.729791999999996,
+                "reused": true,
+                "sha256": "679420cf56188326795a87229d28b0d67eed419e7c706e008fe76353b49ce34a"
+              },
+              "fresh": {
+                "compiler_reused": false,
+                "ms": 1448.930042,
+                "reused": false,
+                "sha256": "679420cf56188326795a87229d28b0d67eed419e7c706e008fe76353b49ce34a"
+              }
+            },
+            {
+              "edit": {
+                "compiler_reused": true,
+                "ms": 1056.705917,
+                "reused": false,
+                "sha256": "4b19b8038a2474b8c5e210c832bec7321ae14eb65c40407c3bfa732fbb87f5ef",
+                "processes": [
+                  {
+                    "pid": 90891,
+                    "rss_bytes": 503824384,
+                    "command": "/workspace/grain/target/release/examples/session"
+                  },
+                  {
+                    "pid": 91521,
+                    "rss_bytes": 394674176,
+                    "command": "node"
+                  },
+                  {
+                    "pid": 91523,
+                    "rss_bytes": 162381824,
+                    "command": "/workspace/grain/node_modules/.pnpm/@typescript+typescript-darwin-arm64@7.1.1-rc/node_modules/@typescript/typescript-darwin-arm64/lib/tsc"
+                  }
+                ],
+                "tree_rss_bytes": 1060880384,
+                "sampled_peak_tree_rss_bytes": 1060880384
+              },
+              "unchanged": {
+                "compiler_reused": true,
+                "ms": 38.403833,
+                "reused": true,
+                "sha256": "4b19b8038a2474b8c5e210c832bec7321ae14eb65c40407c3bfa732fbb87f5ef"
+              },
+              "fresh": {
+                "compiler_reused": false,
+                "ms": 1059.798875,
+                "reused": false,
+                "sha256": "4b19b8038a2474b8c5e210c832bec7321ae14eb65c40407c3bfa732fbb87f5ef"
+              }
+            },
+            {
+              "edit": {
+                "compiler_reused": true,
+                "ms": 1013.2650000000001,
+                "reused": false,
+                "sha256": "d59e9a3e7a6bfcc1c6c35620a865c50ae05ed4957faf993de77855188a8b98fd",
+                "processes": [
+                  {
+                    "pid": 90891,
+                    "rss_bytes": 509788160,
+                    "command": "/workspace/grain/target/release/examples/session"
+                  },
+                  {
+                    "pid": 91521,
+                    "rss_bytes": 394723328,
+                    "command": "node"
+                  },
+                  {
+                    "pid": 91523,
+                    "rss_bytes": 163954688,
+                    "command": "/workspace/grain/node_modules/.pnpm/@typescript+typescript-darwin-arm64@7.1.1-rc/node_modules/@typescript/typescript-darwin-arm64/lib/tsc"
+                  }
+                ],
+                "tree_rss_bytes": 1068466176,
+                "sampled_peak_tree_rss_bytes": 1078886400
+              },
+              "unchanged": {
+                "compiler_reused": true,
+                "ms": 39.041458,
+                "reused": true,
+                "sha256": "d59e9a3e7a6bfcc1c6c35620a865c50ae05ed4957faf993de77855188a8b98fd"
+              },
+              "fresh": {
+                "compiler_reused": false,
+                "ms": 1041.630416,
+                "reused": false,
+                "sha256": "d59e9a3e7a6bfcc1c6c35620a865c50ae05ed4957faf993de77855188a8b98fd"
+              }
+            }
+          ],
+          "median_ms": {
+            "edit": 1012.8377290000001,
+            "unchanged": 39.05975,
+            "fresh": 1054.3982915000001
+          },
+          "all_fresh_parity": true,
+          "compiler_descendants_reaped": true
+        },
+        "original_inputs_unchanged": true
+      },
+      "summary_mib": {
+        "request_boundary": {
+          "median": 800.625,
+          "max": 1058.640625
+        },
+        "sampled_peak": {
+          "median": 805.390625,
+          "max": 1070.65625
+        }
+      }
+    },
+    "enabled": {
+      "samples": {
+        "binary_sha256": "978a451de202d054b242456d1ad99a84039be5cf58b107aeebe6be6cbd70ff4a",
+        "diagnostic_memory": true,
+        "prose_workload": true,
+        "prose_reuse_enabled": true,
+        "method": "Unique edits in isolated copies; every result byte-matched to fresh extraction; timings exclude linking and writing. Memory is sampled at 50 ms intervals and request boundaries without forced GC. Memory runs use a separate Rust client for fresh-reference extraction so its allocations are excluded from the measured session tree.",
+        "local_edit": {
+          "samples": [
+            {
+              "edit": {
+                "compiler_reused": true,
+                "ms": 330.438209,
+                "reused": false,
+                "sha256": "21a87a95fe06432db1d844199b338c572ed6598f1f6e25ccfc6ddcc9819e16ba",
+                "processes": [
+                  {
+                    "pid": 91709,
+                    "rss_bytes": 147619840,
+                    "command": "/workspace/grain/target/release/examples/session"
+                  },
+                  {
+                    "pid": 91712,
+                    "rss_bytes": 295239680,
+                    "command": "node"
+                  },
+                  {
+                    "pid": 91714,
+                    "rss_bytes": 144965632,
+                    "command": "/workspace/grain/node_modules/.pnpm/@typescript+typescript-darwin-arm64@7.1.1-rc/node_modules/@typescript/typescript-darwin-arm64/lib/tsc"
+                  }
+                ],
+                "tree_rss_bytes": 587825152,
+                "sampled_peak_tree_rss_bytes": 587825152
+              },
+              "unchanged": {
+                "compiler_reused": true,
+                "ms": 40.497541999999996,
+                "reused": true,
+                "sha256": "21a87a95fe06432db1d844199b338c572ed6598f1f6e25ccfc6ddcc9819e16ba"
+              },
+              "fresh": {
+                "compiler_reused": false,
+                "ms": 1212.711084,
+                "reused": false,
+                "sha256": "21a87a95fe06432db1d844199b338c572ed6598f1f6e25ccfc6ddcc9819e16ba"
+              }
+            },
+            {
+              "edit": {
+                "compiler_reused": true,
+                "ms": 457.01204099999995,
+                "reused": false,
+                "sha256": "9ee2f4f438c7acba268d30deba71a26aa724fc131d8cd29d66d2f49bd9004a43",
+                "processes": [
+                  {
+                    "pid": 91709,
+                    "rss_bytes": 150421504,
+                    "command": "/workspace/grain/target/release/examples/session"
+                  },
+                  {
+                    "pid": 91712,
+                    "rss_bytes": 300253184,
+                    "command": "node"
+                  },
+                  {
+                    "pid": 91714,
+                    "rss_bytes": 147406848,
+                    "command": "/workspace/grain/node_modules/.pnpm/@typescript+typescript-darwin-arm64@7.1.1-rc/node_modules/@typescript/typescript-darwin-arm64/lib/tsc"
+                  }
+                ],
+                "tree_rss_bytes": 598081536,
+                "sampled_peak_tree_rss_bytes": 598081536
+              },
+              "unchanged": {
+                "compiler_reused": true,
+                "ms": 50.299541000000005,
+                "reused": true,
+                "sha256": "9ee2f4f438c7acba268d30deba71a26aa724fc131d8cd29d66d2f49bd9004a43"
+              },
+              "fresh": {
+                "compiler_reused": false,
+                "ms": 1311.6976249999998,
+                "reused": false,
+                "sha256": "9ee2f4f438c7acba268d30deba71a26aa724fc131d8cd29d66d2f49bd9004a43"
+              }
+            },
+            {
+              "edit": {
+                "compiler_reused": true,
+                "ms": 384.652625,
+                "reused": false,
+                "sha256": "889c303d8a393072a7525c325651944f1fbf32d37fc1061339b351840eda8812",
+                "processes": [
+                  {
+                    "pid": 91709,
+                    "rss_bytes": 162955264,
+                    "command": "/workspace/grain/target/release/examples/session"
+                  },
+                  {
+                    "pid": 91712,
+                    "rss_bytes": 305315840,
+                    "command": "node"
+                  },
+                  {
+                    "pid": 91714,
+                    "rss_bytes": 147488768,
+                    "command": "/workspace/grain/node_modules/.pnpm/@typescript+typescript-darwin-arm64@7.1.1-rc/node_modules/@typescript/typescript-darwin-arm64/lib/tsc"
+                  }
+                ],
+                "tree_rss_bytes": 615759872,
+                "sampled_peak_tree_rss_bytes": 615759872
+              },
+              "unchanged": {
+                "compiler_reused": true,
+                "ms": 44.255625,
+                "reused": true,
+                "sha256": "889c303d8a393072a7525c325651944f1fbf32d37fc1061339b351840eda8812"
+              },
+              "fresh": {
+                "compiler_reused": false,
+                "ms": 1053.164041,
+                "reused": false,
+                "sha256": "889c303d8a393072a7525c325651944f1fbf32d37fc1061339b351840eda8812"
+              }
+            },
+            {
+              "edit": {
+                "compiler_reused": true,
+                "ms": 360.916917,
+                "reused": false,
+                "sha256": "79c6c5468fe497ef9029c45b87f0a9387089816875c373673bd7f402c9e1f39e",
+                "processes": [
+                  {
+                    "pid": 91709,
+                    "rss_bytes": 175456256,
+                    "command": "/workspace/grain/target/release/examples/session"
+                  },
+                  {
+                    "pid": 91712,
+                    "rss_bytes": 303923200,
+                    "command": "node"
+                  },
+                  {
+                    "pid": 91714,
+                    "rss_bytes": 147554304,
+                    "command": "/workspace/grain/node_modules/.pnpm/@typescript+typescript-darwin-arm64@7.1.1-rc/node_modules/@typescript/typescript-darwin-arm64/lib/tsc"
+                  }
+                ],
+                "tree_rss_bytes": 626933760,
+                "sampled_peak_tree_rss_bytes": 626933760
+              },
+              "unchanged": {
+                "compiler_reused": true,
+                "ms": 39.415334,
+                "reused": true,
+                "sha256": "79c6c5468fe497ef9029c45b87f0a9387089816875c373673bd7f402c9e1f39e"
+              },
+              "fresh": {
+                "compiler_reused": false,
+                "ms": 1034.927833,
+                "reused": false,
+                "sha256": "79c6c5468fe497ef9029c45b87f0a9387089816875c373673bd7f402c9e1f39e"
+              }
+            },
+            {
+              "edit": {
+                "compiler_reused": true,
+                "ms": 328.690625,
+                "reused": false,
+                "sha256": "7f9601b0ae40c6cd9505e32bcc7c8d3adb9e4bf6b34990bfa440d01961566678",
+                "processes": [
+                  {
+                    "pid": 91709,
+                    "rss_bytes": 187908096,
+                    "command": "/workspace/grain/target/release/examples/session"
+                  },
+                  {
+                    "pid": 91712,
+                    "rss_bytes": 305594368,
+                    "command": "node"
+                  },
+                  {
+                    "pid": 91714,
+                    "rss_bytes": 147668992,
+                    "command": "/workspace/grain/node_modules/.pnpm/@typescript+typescript-darwin-arm64@7.1.1-rc/node_modules/@typescript/typescript-darwin-arm64/lib/tsc"
+                  }
+                ],
+                "tree_rss_bytes": 641171456,
+                "sampled_peak_tree_rss_bytes": 641171456
+              },
+              "unchanged": {
+                "compiler_reused": true,
+                "ms": 39.0375,
+                "reused": true,
+                "sha256": "7f9601b0ae40c6cd9505e32bcc7c8d3adb9e4bf6b34990bfa440d01961566678"
+              },
+              "fresh": {
+                "compiler_reused": false,
+                "ms": 1047.668667,
+                "reused": false,
+                "sha256": "7f9601b0ae40c6cd9505e32bcc7c8d3adb9e4bf6b34990bfa440d01961566678"
+              }
+            },
+            {
+              "edit": {
+                "compiler_reused": true,
+                "ms": 324.263917,
+                "reused": false,
+                "sha256": "ae33f1a6c41daae53a67bbe1900fa0b34454d6f0bd6282dca28b6ce0e639c72a",
+                "processes": [
+                  {
+                    "pid": 91709,
+                    "rss_bytes": 200343552,
+                    "command": "/workspace/grain/target/release/examples/session"
+                  },
+                  {
+                    "pid": 91712,
+                    "rss_bytes": 307265536,
+                    "command": "node"
+                  },
+                  {
+                    "pid": 91714,
+                    "rss_bytes": 147718144,
+                    "command": "/workspace/grain/node_modules/.pnpm/@typescript+typescript-darwin-arm64@7.1.1-rc/node_modules/@typescript/typescript-darwin-arm64/lib/tsc"
+                  }
+                ],
+                "tree_rss_bytes": 655327232,
+                "sampled_peak_tree_rss_bytes": 655327232
+              },
+              "unchanged": {
+                "compiler_reused": true,
+                "ms": 38.331916,
+                "reused": true,
+                "sha256": "ae33f1a6c41daae53a67bbe1900fa0b34454d6f0bd6282dca28b6ce0e639c72a"
+              },
+              "fresh": {
+                "compiler_reused": false,
+                "ms": 1162.102042,
+                "reused": false,
+                "sha256": "ae33f1a6c41daae53a67bbe1900fa0b34454d6f0bd6282dca28b6ce0e639c72a"
+              }
+            },
+            {
+              "edit": {
+                "compiler_reused": true,
+                "ms": 392.88404199999997,
+                "reused": false,
+                "sha256": "422d3f45cafe9fb33fdfd870f7e80c761f0a1ee4d6a6f326d2a9d6c3493807d8",
+                "processes": [
+                  {
+                    "pid": 91709,
+                    "rss_bytes": 212779008,
+                    "command": "/workspace/grain/target/release/examples/session"
+                  },
+                  {
+                    "pid": 91712,
+                    "rss_bytes": 304037888,
+                    "command": "node"
+                  },
+                  {
+                    "pid": 91714,
+                    "rss_bytes": 147750912,
+                    "command": "/workspace/grain/node_modules/.pnpm/@typescript+typescript-darwin-arm64@7.1.1-rc/node_modules/@typescript/typescript-darwin-arm64/lib/tsc"
+                  }
+                ],
+                "tree_rss_bytes": 664567808,
+                "sampled_peak_tree_rss_bytes": 664567808
+              },
+              "unchanged": {
+                "compiler_reused": true,
+                "ms": 38.554083000000006,
+                "reused": true,
+                "sha256": "422d3f45cafe9fb33fdfd870f7e80c761f0a1ee4d6a6f326d2a9d6c3493807d8"
+              },
+              "fresh": {
+                "compiler_reused": false,
+                "ms": 1042.956667,
+                "reused": false,
+                "sha256": "422d3f45cafe9fb33fdfd870f7e80c761f0a1ee4d6a6f326d2a9d6c3493807d8"
+              }
+            },
+            {
+              "edit": {
+                "compiler_reused": true,
+                "ms": 324.19658400000003,
+                "reused": false,
+                "sha256": "c0cd65ebb24cb8fa69eeb6a44aa6d803eb26f2e5ad6ba586d9143432acaad43f",
+                "processes": [
+                  {
+                    "pid": 91709,
+                    "rss_bytes": 225214464,
+                    "command": "/workspace/grain/target/release/examples/session"
+                  },
+                  {
+                    "pid": 91712,
+                    "rss_bytes": 305725440,
+                    "command": "node"
+                  },
+                  {
+                    "pid": 91714,
+                    "rss_bytes": 147800064,
+                    "command": "/workspace/grain/node_modules/.pnpm/@typescript+typescript-darwin-arm64@7.1.1-rc/node_modules/@typescript/typescript-darwin-arm64/lib/tsc"
+                  }
+                ],
+                "tree_rss_bytes": 678739968,
+                "sampled_peak_tree_rss_bytes": 678739968
+              },
+              "unchanged": {
+                "compiler_reused": true,
+                "ms": 38.245959000000006,
+                "reused": true,
+                "sha256": "c0cd65ebb24cb8fa69eeb6a44aa6d803eb26f2e5ad6ba586d9143432acaad43f"
+              },
+              "fresh": {
+                "compiler_reused": false,
+                "ms": 1092.555875,
+                "reused": false,
+                "sha256": "c0cd65ebb24cb8fa69eeb6a44aa6d803eb26f2e5ad6ba586d9143432acaad43f"
+              }
+            },
+            {
+              "edit": {
+                "compiler_reused": true,
+                "ms": 348.97304099999997,
+                "reused": false,
+                "sha256": "4f40c3bfc43b58e06df8d814a0a68d6fdb0f73e5fd0107dd88f0afc6a24261cc",
+                "processes": [
+                  {
+                    "pid": 91709,
+                    "rss_bytes": 237649920,
+                    "command": "/workspace/grain/target/release/examples/session"
+                  },
+                  {
+                    "pid": 91712,
+                    "rss_bytes": 307412992,
+                    "command": "node"
+                  },
+                  {
+                    "pid": 91714,
+                    "rss_bytes": 147832832,
+                    "command": "/workspace/grain/node_modules/.pnpm/@typescript+typescript-darwin-arm64@7.1.1-rc/node_modules/@typescript/typescript-darwin-arm64/lib/tsc"
+                  }
+                ],
+                "tree_rss_bytes": 692895744,
+                "sampled_peak_tree_rss_bytes": 692895744
+              },
+              "unchanged": {
+                "compiler_reused": true,
+                "ms": 38.333292,
+                "reused": true,
+                "sha256": "4f40c3bfc43b58e06df8d814a0a68d6fdb0f73e5fd0107dd88f0afc6a24261cc"
+              },
+              "fresh": {
+                "compiler_reused": false,
+                "ms": 1088.3018749999999,
+                "reused": false,
+                "sha256": "4f40c3bfc43b58e06df8d814a0a68d6fdb0f73e5fd0107dd88f0afc6a24261cc"
+              }
+            },
+            {
+              "edit": {
+                "compiler_reused": true,
+                "ms": 329.423666,
+                "reused": false,
+                "sha256": "28dab3603c2a177537205ed9badb9b955fe570a7df889747b8d6b379603fb4e4",
+                "processes": [
+                  {
+                    "pid": 91709,
+                    "rss_bytes": 250085376,
+                    "command": "/workspace/grain/target/release/examples/session"
+                  },
+                  {
+                    "pid": 91712,
+                    "rss_bytes": 304087040,
+                    "command": "node"
+                  },
+                  {
+                    "pid": 91714,
+                    "rss_bytes": 147865600,
+                    "command": "/workspace/grain/node_modules/.pnpm/@typescript+typescript-darwin-arm64@7.1.1-rc/node_modules/@typescript/typescript-darwin-arm64/lib/tsc"
+                  }
+                ],
+                "tree_rss_bytes": 702038016,
+                "sampled_peak_tree_rss_bytes": 702038016
+              },
+              "unchanged": {
+                "compiler_reused": true,
+                "ms": 38.068958,
+                "reused": true,
+                "sha256": "28dab3603c2a177537205ed9badb9b955fe570a7df889747b8d6b379603fb4e4"
+              },
+              "fresh": {
+                "compiler_reused": false,
+                "ms": 1056.438209,
+                "reused": false,
+                "sha256": "28dab3603c2a177537205ed9badb9b955fe570a7df889747b8d6b379603fb4e4"
+              }
+            },
+            {
+              "edit": {
+                "compiler_reused": true,
+                "ms": 352.570292,
+                "reused": false,
+                "sha256": "8cd24af9864083b5f1bf4aab01988dcaa014b8b29e0e4a3159eb50c80acb69bd",
+                "processes": [
+                  {
+                    "pid": 91709,
+                    "rss_bytes": 262520832,
+                    "command": "/workspace/grain/target/release/examples/session"
+                  },
+                  {
+                    "pid": 91712,
+                    "rss_bytes": 305774592,
+                    "command": "node"
+                  },
+                  {
+                    "pid": 91714,
+                    "rss_bytes": 147931136,
+                    "command": "/workspace/grain/node_modules/.pnpm/@typescript+typescript-darwin-arm64@7.1.1-rc/node_modules/@typescript/typescript-darwin-arm64/lib/tsc"
+                  }
+                ],
+                "tree_rss_bytes": 716226560,
+                "sampled_peak_tree_rss_bytes": 716226560
+              },
+              "unchanged": {
+                "compiler_reused": true,
+                "ms": 38.485917,
+                "reused": true,
+                "sha256": "8cd24af9864083b5f1bf4aab01988dcaa014b8b29e0e4a3159eb50c80acb69bd"
+              },
+              "fresh": {
+                "compiler_reused": false,
+                "ms": 1044.781958,
+                "reused": false,
+                "sha256": "8cd24af9864083b5f1bf4aab01988dcaa014b8b29e0e4a3159eb50c80acb69bd"
+              }
+            },
+            {
+              "edit": {
+                "compiler_reused": true,
+                "ms": 320.668333,
+                "reused": false,
+                "sha256": "a89013ae2f1f9d293d1663ecee2ae324f60765953769b466a0b72151b0f69579",
+                "processes": [
+                  {
+                    "pid": 91709,
+                    "rss_bytes": 274956288,
+                    "command": "/workspace/grain/target/release/examples/session"
+                  },
+                  {
+                    "pid": 91712,
+                    "rss_bytes": 307445760,
+                    "command": "node"
+                  },
+                  {
+                    "pid": 91714,
+                    "rss_bytes": 147963904,
+                    "command": "/workspace/grain/node_modules/.pnpm/@typescript+typescript-darwin-arm64@7.1.1-rc/node_modules/@typescript/typescript-darwin-arm64/lib/tsc"
+                  }
+                ],
+                "tree_rss_bytes": 730365952,
+                "sampled_peak_tree_rss_bytes": 730365952
+              },
+              "unchanged": {
+                "compiler_reused": true,
+                "ms": 38.587416,
+                "reused": true,
+                "sha256": "a89013ae2f1f9d293d1663ecee2ae324f60765953769b466a0b72151b0f69579"
+              },
+              "fresh": {
+                "compiler_reused": false,
+                "ms": 1062.295583,
+                "reused": false,
+                "sha256": "a89013ae2f1f9d293d1663ecee2ae324f60765953769b466a0b72151b0f69579"
+              }
+            },
+            {
+              "edit": {
+                "compiler_reused": true,
+                "ms": 344.638708,
+                "reused": false,
+                "sha256": "ddab2fc4fc944e165d702346c2f497b18da058e6179af33f35ece499bdf261da",
+                "processes": [
+                  {
+                    "pid": 91709,
+                    "rss_bytes": 250183680,
+                    "command": "/workspace/grain/target/release/examples/session"
+                  },
+                  {
+                    "pid": 91712,
+                    "rss_bytes": 309116928,
+                    "command": "node"
+                  },
+                  {
+                    "pid": 91714,
+                    "rss_bytes": 147963904,
+                    "command": "/workspace/grain/node_modules/.pnpm/@typescript+typescript-darwin-arm64@7.1.1-rc/node_modules/@typescript/typescript-darwin-arm64/lib/tsc"
+                  }
+                ],
+                "tree_rss_bytes": 707264512,
+                "sampled_peak_tree_rss_bytes": 732037120
+              },
+              "unchanged": {
+                "compiler_reused": true,
+                "ms": 38.393709,
+                "reused": true,
+                "sha256": "ddab2fc4fc944e165d702346c2f497b18da058e6179af33f35ece499bdf261da"
+              },
+              "fresh": {
+                "compiler_reused": false,
+                "ms": 1154.560417,
+                "reused": false,
+                "sha256": "ddab2fc4fc944e165d702346c2f497b18da058e6179af33f35ece499bdf261da"
+              }
+            },
+            {
+              "edit": {
+                "compiler_reused": true,
+                "ms": 403.50912500000004,
+                "reused": false,
+                "sha256": "89e333c4fc103f13efc4de9576a4c0645025fdecc18aa444fa76455bb8cf57d6",
+                "processes": [
+                  {
+                    "pid": 91709,
+                    "rss_bytes": 262635520,
+                    "command": "/workspace/grain/target/release/examples/session"
+                  },
+                  {
+                    "pid": 91712,
+                    "rss_bytes": 304021504,
+                    "command": "node"
+                  },
+                  {
+                    "pid": 91714,
+                    "rss_bytes": 147980288,
+                    "command": "/workspace/grain/node_modules/.pnpm/@typescript+typescript-darwin-arm64@7.1.1-rc/node_modules/@typescript/typescript-darwin-arm64/lib/tsc"
+                  }
+                ],
+                "tree_rss_bytes": 714637312,
+                "sampled_peak_tree_rss_bytes": 714637312
+              },
+              "unchanged": {
+                "compiler_reused": true,
+                "ms": 38.633375,
+                "reused": true,
+                "sha256": "89e333c4fc103f13efc4de9576a4c0645025fdecc18aa444fa76455bb8cf57d6"
+              },
+              "fresh": {
+                "compiler_reused": false,
+                "ms": 1096.0377079999998,
+                "reused": false,
+                "sha256": "89e333c4fc103f13efc4de9576a4c0645025fdecc18aa444fa76455bb8cf57d6"
+              }
+            },
+            {
+              "edit": {
+                "compiler_reused": true,
+                "ms": 347.126792,
+                "reused": false,
+                "sha256": "aa732b8e573f52a0fb53271e16db0ef0a5c8c85558064c2e4795e3f00efd5574",
+                "processes": [
+                  {
+                    "pid": 91709,
+                    "rss_bytes": 275070976,
+                    "command": "/workspace/grain/target/release/examples/session"
+                  },
+                  {
+                    "pid": 91712,
+                    "rss_bytes": 305692672,
+                    "command": "node"
+                  },
+                  {
+                    "pid": 91714,
+                    "rss_bytes": 148029440,
+                    "command": "/workspace/grain/node_modules/.pnpm/@typescript+typescript-darwin-arm64@7.1.1-rc/node_modules/@typescript/typescript-darwin-arm64/lib/tsc"
+                  }
+                ],
+                "tree_rss_bytes": 728793088,
+                "sampled_peak_tree_rss_bytes": 728793088
+              },
+              "unchanged": {
+                "compiler_reused": true,
+                "ms": 39.386292000000005,
+                "reused": true,
+                "sha256": "aa732b8e573f52a0fb53271e16db0ef0a5c8c85558064c2e4795e3f00efd5574"
+              },
+              "fresh": {
+                "compiler_reused": false,
+                "ms": 1155.05325,
+                "reused": false,
+                "sha256": "aa732b8e573f52a0fb53271e16db0ef0a5c8c85558064c2e4795e3f00efd5574"
+              }
+            },
+            {
+              "edit": {
+                "compiler_reused": true,
+                "ms": 352.239833,
+                "reused": false,
+                "sha256": "71a808ebf886216d0ea67af1517e921cc6751dbedac4a343c524bcc2473f9636",
+                "processes": [
+                  {
+                    "pid": 91709,
+                    "rss_bytes": 287506432,
+                    "command": "/workspace/grain/target/release/examples/session"
+                  },
+                  {
+                    "pid": 91712,
+                    "rss_bytes": 307363840,
+                    "command": "node"
+                  },
+                  {
+                    "pid": 91714,
+                    "rss_bytes": 148586496,
+                    "command": "/workspace/grain/node_modules/.pnpm/@typescript+typescript-darwin-arm64@7.1.1-rc/node_modules/@typescript/typescript-darwin-arm64/lib/tsc"
+                  }
+                ],
+                "tree_rss_bytes": 743456768,
+                "sampled_peak_tree_rss_bytes": 743456768
+              },
+              "unchanged": {
+                "compiler_reused": true,
+                "ms": 41.231042,
+                "reused": true,
+                "sha256": "71a808ebf886216d0ea67af1517e921cc6751dbedac4a343c524bcc2473f9636"
+              },
+              "fresh": {
+                "compiler_reused": false,
+                "ms": 1148.266958,
+                "reused": false,
+                "sha256": "71a808ebf886216d0ea67af1517e921cc6751dbedac4a343c524bcc2473f9636"
+              }
+            },
+            {
+              "edit": {
+                "compiler_reused": true,
+                "ms": 374.422084,
+                "reused": false,
+                "sha256": "e0b48caae7de561cefd2a133cb82fa66f42accb3abf7099454aa366b56e12322",
+                "processes": [
+                  {
+                    "pid": 91709,
+                    "rss_bytes": 299941888,
+                    "command": "/workspace/grain/target/release/examples/session"
+                  },
+                  {
+                    "pid": 91712,
+                    "rss_bytes": 304070656,
+                    "command": "node"
+                  },
+                  {
+                    "pid": 91714,
+                    "rss_bytes": 148602880,
+                    "command": "/workspace/grain/node_modules/.pnpm/@typescript+typescript-darwin-arm64@7.1.1-rc/node_modules/@typescript/typescript-darwin-arm64/lib/tsc"
+                  }
+                ],
+                "tree_rss_bytes": 752615424,
+                "sampled_peak_tree_rss_bytes": 752615424
+              },
+              "unchanged": {
+                "compiler_reused": true,
+                "ms": 44.751917,
+                "reused": true,
+                "sha256": "e0b48caae7de561cefd2a133cb82fa66f42accb3abf7099454aa366b56e12322"
+              },
+              "fresh": {
+                "compiler_reused": false,
+                "ms": 1124.270333,
+                "reused": false,
+                "sha256": "e0b48caae7de561cefd2a133cb82fa66f42accb3abf7099454aa366b56e12322"
+              }
+            },
+            {
+              "edit": {
+                "compiler_reused": true,
+                "ms": 326.636583,
+                "reused": false,
+                "sha256": "bf754f40a0e0cc2f45a57523c43bcdb0403bed694ceb564de9e1b230939369df",
+                "processes": [
+                  {
+                    "pid": 91709,
+                    "rss_bytes": 312377344,
+                    "command": "/workspace/grain/target/release/examples/session"
+                  },
+                  {
+                    "pid": 91712,
+                    "rss_bytes": 305741824,
+                    "command": "node"
+                  },
+                  {
+                    "pid": 91714,
+                    "rss_bytes": 148652032,
+                    "command": "/workspace/grain/node_modules/.pnpm/@typescript+typescript-darwin-arm64@7.1.1-rc/node_modules/@typescript/typescript-darwin-arm64/lib/tsc"
+                  }
+                ],
+                "tree_rss_bytes": 766771200,
+                "sampled_peak_tree_rss_bytes": 766771200
+              },
+              "unchanged": {
+                "compiler_reused": true,
+                "ms": 38.157333,
+                "reused": true,
+                "sha256": "bf754f40a0e0cc2f45a57523c43bcdb0403bed694ceb564de9e1b230939369df"
+              },
+              "fresh": {
+                "compiler_reused": false,
+                "ms": 1095.503667,
+                "reused": false,
+                "sha256": "bf754f40a0e0cc2f45a57523c43bcdb0403bed694ceb564de9e1b230939369df"
+              }
+            },
+            {
+              "edit": {
+                "compiler_reused": true,
+                "ms": 413.79029099999997,
+                "reused": false,
+                "sha256": "0520a478b4a2b7d537d65258aa5b3e8b3cffbca24a81375d72e6604be8010ea6",
+                "processes": [
+                  {
+                    "pid": 91709,
+                    "rss_bytes": 324812800,
+                    "command": "/workspace/grain/target/release/examples/session"
+                  },
+                  {
+                    "pid": 91712,
+                    "rss_bytes": 307412992,
+                    "command": "node"
+                  },
+                  {
+                    "pid": 91714,
+                    "rss_bytes": 148668416,
+                    "command": "/workspace/grain/node_modules/.pnpm/@typescript+typescript-darwin-arm64@7.1.1-rc/node_modules/@typescript/typescript-darwin-arm64/lib/tsc"
+                  }
+                ],
+                "tree_rss_bytes": 780894208,
+                "sampled_peak_tree_rss_bytes": 780894208
+              },
+              "unchanged": {
+                "compiler_reused": true,
+                "ms": 44.086709,
+                "reused": true,
+                "sha256": "0520a478b4a2b7d537d65258aa5b3e8b3cffbca24a81375d72e6604be8010ea6"
+              },
+              "fresh": {
+                "compiler_reused": false,
+                "ms": 1137.256042,
+                "reused": false,
+                "sha256": "0520a478b4a2b7d537d65258aa5b3e8b3cffbca24a81375d72e6604be8010ea6"
+              }
+            },
+            {
+              "edit": {
+                "compiler_reused": true,
+                "ms": 338.938875,
+                "reused": false,
+                "sha256": "d45737febfe5275560cbf23cff901b1b84b80e27a0204c074e86eff238fa34b9",
+                "processes": [
+                  {
+                    "pid": 91709,
+                    "rss_bytes": 337248256,
+                    "command": "/workspace/grain/target/release/examples/session"
+                  },
+                  {
+                    "pid": 91712,
+                    "rss_bytes": 309624832,
+                    "command": "node"
+                  },
+                  {
+                    "pid": 91714,
+                    "rss_bytes": 161857536,
+                    "command": "/workspace/grain/node_modules/.pnpm/@typescript+typescript-darwin-arm64@7.1.1-rc/node_modules/@typescript/typescript-darwin-arm64/lib/tsc"
+                  }
+                ],
+                "tree_rss_bytes": 808730624,
+                "sampled_peak_tree_rss_bytes": 808730624
+              },
+              "unchanged": {
+                "compiler_reused": true,
+                "ms": 53.53425,
+                "reused": true,
+                "sha256": "d45737febfe5275560cbf23cff901b1b84b80e27a0204c074e86eff238fa34b9"
+              },
+              "fresh": {
+                "compiler_reused": false,
+                "ms": 1089.590875,
+                "reused": false,
+                "sha256": "d45737febfe5275560cbf23cff901b1b84b80e27a0204c074e86eff238fa34b9"
+              }
+            },
+            {
+              "edit": {
+                "compiler_reused": true,
+                "ms": 338.07862500000005,
+                "reused": false,
+                "sha256": "5700f1b4d3e7c3b89c51aa8082436d08a1a619ff6fabe4309148c6d42a771b24",
+                "processes": [
+                  {
+                    "pid": 91709,
+                    "rss_bytes": 349683712,
+                    "command": "/workspace/grain/target/release/examples/session"
+                  },
+                  {
+                    "pid": 91712,
+                    "rss_bytes": 306282496,
+                    "command": "node"
+                  },
+                  {
+                    "pid": 91714,
+                    "rss_bytes": 162381824,
+                    "command": "/workspace/grain/node_modules/.pnpm/@typescript+typescript-darwin-arm64@7.1.1-rc/node_modules/@typescript/typescript-darwin-arm64/lib/tsc"
+                  }
+                ],
+                "tree_rss_bytes": 818348032,
+                "sampled_peak_tree_rss_bytes": 818348032
+              },
+              "unchanged": {
+                "compiler_reused": true,
+                "ms": 59.052,
+                "reused": true,
+                "sha256": "5700f1b4d3e7c3b89c51aa8082436d08a1a619ff6fabe4309148c6d42a771b24"
+              },
+              "fresh": {
+                "compiler_reused": false,
+                "ms": 1057.08,
+                "reused": false,
+                "sha256": "5700f1b4d3e7c3b89c51aa8082436d08a1a619ff6fabe4309148c6d42a771b24"
+              }
+            },
+            {
+              "edit": {
+                "compiler_reused": true,
+                "ms": 341.845,
+                "reused": false,
+                "sha256": "39beb4433081dc57e94a52aae77635fe957676676dab7cdc9a8ece0adb056d3d",
+                "processes": [
+                  {
+                    "pid": 91709,
+                    "rss_bytes": 362119168,
+                    "command": "/workspace/grain/target/release/examples/session"
+                  },
+                  {
+                    "pid": 91712,
+                    "rss_bytes": 307953664,
+                    "command": "node"
+                  },
+                  {
+                    "pid": 91714,
+                    "rss_bytes": 162381824,
+                    "command": "/workspace/grain/node_modules/.pnpm/@typescript+typescript-darwin-arm64@7.1.1-rc/node_modules/@typescript/typescript-darwin-arm64/lib/tsc"
+                  }
+                ],
+                "tree_rss_bytes": 832454656,
+                "sampled_peak_tree_rss_bytes": 832454656
+              },
+              "unchanged": {
+                "compiler_reused": true,
+                "ms": 41.646292,
+                "reused": true,
+                "sha256": "39beb4433081dc57e94a52aae77635fe957676676dab7cdc9a8ece0adb056d3d"
+              },
+              "fresh": {
+                "compiler_reused": false,
+                "ms": 1033.85975,
+                "reused": false,
+                "sha256": "39beb4433081dc57e94a52aae77635fe957676676dab7cdc9a8ece0adb056d3d"
+              }
+            },
+            {
+              "edit": {
+                "compiler_reused": true,
+                "ms": 326.11225,
+                "reused": false,
+                "sha256": "e5b1f1638f4ca8c7ac45ae280467db21257123352aaf2373fede5c1b217ea95f",
+                "processes": [
+                  {
+                    "pid": 91709,
+                    "rss_bytes": 374554624,
+                    "command": "/workspace/grain/target/release/examples/session"
+                  },
+                  {
+                    "pid": 91712,
+                    "rss_bytes": 309624832,
+                    "command": "node"
+                  },
+                  {
+                    "pid": 91714,
+                    "rss_bytes": 163446784,
+                    "command": "/workspace/grain/node_modules/.pnpm/@typescript+typescript-darwin-arm64@7.1.1-rc/node_modules/@typescript/typescript-darwin-arm64/lib/tsc"
+                  }
+                ],
+                "tree_rss_bytes": 847626240,
+                "sampled_peak_tree_rss_bytes": 847626240
+              },
+              "unchanged": {
+                "compiler_reused": true,
+                "ms": 38.25075,
+                "reused": true,
+                "sha256": "e5b1f1638f4ca8c7ac45ae280467db21257123352aaf2373fede5c1b217ea95f"
+              },
+              "fresh": {
+                "compiler_reused": false,
+                "ms": 1045.856,
+                "reused": false,
+                "sha256": "e5b1f1638f4ca8c7ac45ae280467db21257123352aaf2373fede5c1b217ea95f"
+              }
+            },
+            {
+              "edit": {
+                "compiler_reused": true,
+                "ms": 343.076375,
+                "reused": false,
+                "sha256": "e932753231b06c744a73ed20763c608ee551235726a9ed6099fd32c2dfa4fa22",
+                "processes": [
+                  {
+                    "pid": 91709,
+                    "rss_bytes": 386990080,
+                    "command": "/workspace/grain/target/release/examples/session"
+                  },
+                  {
+                    "pid": 91712,
+                    "rss_bytes": 304611328,
+                    "command": "node"
+                  },
+                  {
+                    "pid": 91714,
+                    "rss_bytes": 163463168,
+                    "command": "/workspace/grain/node_modules/.pnpm/@typescript+typescript-darwin-arm64@7.1.1-rc/node_modules/@typescript/typescript-darwin-arm64/lib/tsc"
+                  }
+                ],
+                "tree_rss_bytes": 855064576,
+                "sampled_peak_tree_rss_bytes": 855064576
+              },
+              "unchanged": {
+                "compiler_reused": true,
+                "ms": 38.600291,
+                "reused": true,
+                "sha256": "e932753231b06c744a73ed20763c608ee551235726a9ed6099fd32c2dfa4fa22"
+              },
+              "fresh": {
+                "compiler_reused": false,
+                "ms": 1100.741791,
+                "reused": false,
+                "sha256": "e932753231b06c744a73ed20763c608ee551235726a9ed6099fd32c2dfa4fa22"
+              }
+            },
+            {
+              "edit": {
+                "compiler_reused": true,
+                "ms": 378.35400000000004,
+                "reused": false,
+                "sha256": "903a50b1cb9b52e7b028679794a07e747bdad225905b62452d5dc435a781dc58",
+                "processes": [
+                  {
+                    "pid": 91709,
+                    "rss_bytes": 357302272,
+                    "command": "/workspace/grain/target/release/examples/session"
+                  },
+                  {
+                    "pid": 91712,
+                    "rss_bytes": 306282496,
+                    "command": "node"
+                  },
+                  {
+                    "pid": 91714,
+                    "rss_bytes": 163495936,
+                    "command": "/workspace/grain/node_modules/.pnpm/@typescript+typescript-darwin-arm64@7.1.1-rc/node_modules/@typescript/typescript-darwin-arm64/lib/tsc"
+                  }
+                ],
+                "tree_rss_bytes": 827080704,
+                "sampled_peak_tree_rss_bytes": 856768512
+              },
+              "unchanged": {
+                "compiler_reused": true,
+                "ms": 38.687625000000004,
+                "reused": true,
+                "sha256": "903a50b1cb9b52e7b028679794a07e747bdad225905b62452d5dc435a781dc58"
+              },
+              "fresh": {
+                "compiler_reused": false,
+                "ms": 1041.615666,
+                "reused": false,
+                "sha256": "903a50b1cb9b52e7b028679794a07e747bdad225905b62452d5dc435a781dc58"
+              }
+            },
+            {
+              "edit": {
+                "compiler_reused": true,
+                "ms": 325.533458,
+                "reused": false,
+                "sha256": "25cf73d55f2407a6690de2e9149c5e11a241d772daeb056cb667a1e4b82572b0",
+                "processes": [
+                  {
+                    "pid": 91709,
+                    "rss_bytes": 371539968,
+                    "command": "/workspace/grain/target/release/examples/session"
+                  },
+                  {
+                    "pid": 91712,
+                    "rss_bytes": 307953664,
+                    "command": "node"
+                  },
+                  {
+                    "pid": 91714,
+                    "rss_bytes": 163577856,
+                    "command": "/workspace/grain/node_modules/.pnpm/@typescript+typescript-darwin-arm64@7.1.1-rc/node_modules/@typescript/typescript-darwin-arm64/lib/tsc"
+                  }
+                ],
+                "tree_rss_bytes": 843071488,
+                "sampled_peak_tree_rss_bytes": 843071488
+              },
+              "unchanged": {
+                "compiler_reused": true,
+                "ms": 38.272583,
+                "reused": true,
+                "sha256": "25cf73d55f2407a6690de2e9149c5e11a241d772daeb056cb667a1e4b82572b0"
+              },
+              "fresh": {
+                "compiler_reused": false,
+                "ms": 1043.4552079999999,
+                "reused": false,
+                "sha256": "25cf73d55f2407a6690de2e9149c5e11a241d772daeb056cb667a1e4b82572b0"
+              }
+            },
+            {
+              "edit": {
+                "compiler_reused": true,
+                "ms": 323.277625,
+                "reused": false,
+                "sha256": "fe78404b3d0d68e6c13753d180ffc15baf3639d8204befaaf218221510778e96",
+                "processes": [
+                  {
+                    "pid": 91709,
+                    "rss_bytes": 383975424,
+                    "command": "/workspace/grain/target/release/examples/session"
+                  },
+                  {
+                    "pid": 91712,
+                    "rss_bytes": 309624832,
+                    "command": "node"
+                  },
+                  {
+                    "pid": 91714,
+                    "rss_bytes": 163610624,
+                    "command": "/workspace/grain/node_modules/.pnpm/@typescript+typescript-darwin-arm64@7.1.1-rc/node_modules/@typescript/typescript-darwin-arm64/lib/tsc"
+                  }
+                ],
+                "tree_rss_bytes": 857210880,
+                "sampled_peak_tree_rss_bytes": 857210880
+              },
+              "unchanged": {
+                "compiler_reused": true,
+                "ms": 38.358834,
+                "reused": true,
+                "sha256": "fe78404b3d0d68e6c13753d180ffc15baf3639d8204befaaf218221510778e96"
+              },
+              "fresh": {
+                "compiler_reused": false,
+                "ms": 1055.0327909999999,
+                "reused": false,
+                "sha256": "fe78404b3d0d68e6c13753d180ffc15baf3639d8204befaaf218221510778e96"
+              }
+            },
+            {
+              "edit": {
+                "compiler_reused": true,
+                "ms": 344.303083,
+                "reused": false,
+                "sha256": "5fd13f2a4c7bb0310857a76dd258570b5c278203d99d0fa07fdd08fba9cbff1d",
+                "processes": [
+                  {
+                    "pid": 91709,
+                    "rss_bytes": 396410880,
+                    "command": "/workspace/grain/target/release/examples/session"
+                  },
+                  {
+                    "pid": 91712,
+                    "rss_bytes": 306282496,
+                    "command": "node"
+                  },
+                  {
+                    "pid": 91714,
+                    "rss_bytes": 163643392,
+                    "command": "/workspace/grain/node_modules/.pnpm/@typescript+typescript-darwin-arm64@7.1.1-rc/node_modules/@typescript/typescript-darwin-arm64/lib/tsc"
+                  }
+                ],
+                "tree_rss_bytes": 866336768,
+                "sampled_peak_tree_rss_bytes": 866336768
+              },
+              "unchanged": {
+                "compiler_reused": true,
+                "ms": 38.094,
+                "reused": true,
+                "sha256": "5fd13f2a4c7bb0310857a76dd258570b5c278203d99d0fa07fdd08fba9cbff1d"
+              },
+              "fresh": {
+                "compiler_reused": false,
+                "ms": 1095.641292,
+                "reused": false,
+                "sha256": "5fd13f2a4c7bb0310857a76dd258570b5c278203d99d0fa07fdd08fba9cbff1d"
+              }
+            },
+            {
+              "edit": {
+                "compiler_reused": true,
+                "ms": 344.811667,
+                "reused": false,
+                "sha256": "f4d89ab59d58574e124d9c77215a55c98a8e7a1d9b22a0396f944ce4c01f6154",
+                "processes": [
+                  {
+                    "pid": 91709,
+                    "rss_bytes": 408846336,
+                    "command": "/workspace/grain/target/release/examples/session"
+                  },
+                  {
+                    "pid": 91712,
+                    "rss_bytes": 307953664,
+                    "command": "node"
+                  },
+                  {
+                    "pid": 91714,
+                    "rss_bytes": 163659776,
+                    "command": "/workspace/grain/node_modules/.pnpm/@typescript+typescript-darwin-arm64@7.1.1-rc/node_modules/@typescript/typescript-darwin-arm64/lib/tsc"
+                  }
+                ],
+                "tree_rss_bytes": 880459776,
+                "sampled_peak_tree_rss_bytes": 880459776
+              },
+              "unchanged": {
+                "compiler_reused": true,
+                "ms": 38.471958,
+                "reused": true,
+                "sha256": "f4d89ab59d58574e124d9c77215a55c98a8e7a1d9b22a0396f944ce4c01f6154"
+              },
+              "fresh": {
+                "compiler_reused": false,
+                "ms": 1049.06225,
+                "reused": false,
+                "sha256": "f4d89ab59d58574e124d9c77215a55c98a8e7a1d9b22a0396f944ce4c01f6154"
+              }
+            },
+            {
+              "edit": {
+                "compiler_reused": true,
+                "ms": 324.80841599999997,
+                "reused": false,
+                "sha256": "190187681ca828f3448d82bf2f813f27304808d4e9334b9e1d7dd006b7b84bb8",
+                "processes": [
+                  {
+                    "pid": 91709,
+                    "rss_bytes": 421281792,
+                    "command": "/workspace/grain/target/release/examples/session"
+                  },
+                  {
+                    "pid": 91712,
+                    "rss_bytes": 309624832,
+                    "command": "node"
+                  },
+                  {
+                    "pid": 91714,
+                    "rss_bytes": 163708928,
+                    "command": "/workspace/grain/node_modules/.pnpm/@typescript+typescript-darwin-arm64@7.1.1-rc/node_modules/@typescript/typescript-darwin-arm64/lib/tsc"
+                  }
+                ],
+                "tree_rss_bytes": 894615552,
+                "sampled_peak_tree_rss_bytes": 894615552
+              },
+              "unchanged": {
+                "compiler_reused": true,
+                "ms": 42.186875,
+                "reused": true,
+                "sha256": "190187681ca828f3448d82bf2f813f27304808d4e9334b9e1d7dd006b7b84bb8"
+              },
+              "fresh": {
+                "compiler_reused": false,
+                "ms": 1049.008292,
+                "reused": false,
+                "sha256": "190187681ca828f3448d82bf2f813f27304808d4e9334b9e1d7dd006b7b84bb8"
+              }
+            },
+            {
+              "edit": {
+                "compiler_reused": true,
+                "ms": 351.598084,
+                "reused": false,
+                "sha256": "474c8e0e5a0bad2108ad77abd5701dbc31f66c8032042943215a0e00f06d0ce0",
+                "processes": [
+                  {
+                    "pid": 91709,
+                    "rss_bytes": 349257728,
+                    "command": "/workspace/grain/target/release/examples/session"
+                  },
+                  {
+                    "pid": 91712,
+                    "rss_bytes": 304644096,
+                    "command": "node"
+                  },
+                  {
+                    "pid": 91714,
+                    "rss_bytes": 163725312,
+                    "command": "/workspace/grain/node_modules/.pnpm/@typescript+typescript-darwin-arm64@7.1.1-rc/node_modules/@typescript/typescript-darwin-arm64/lib/tsc"
+                  }
+                ],
+                "tree_rss_bytes": 817627136,
+                "sampled_peak_tree_rss_bytes": 896303104
+              },
+              "unchanged": {
+                "compiler_reused": true,
+                "ms": 42.260082999999995,
+                "reused": true,
+                "sha256": "474c8e0e5a0bad2108ad77abd5701dbc31f66c8032042943215a0e00f06d0ce0"
+              },
+              "fresh": {
+                "compiler_reused": false,
+                "ms": 1048.442459,
+                "reused": false,
+                "sha256": "474c8e0e5a0bad2108ad77abd5701dbc31f66c8032042943215a0e00f06d0ce0"
+              }
+            },
+            {
+              "edit": {
+                "compiler_reused": false,
+                "ms": 1232.464583,
+                "reused": false,
+                "sha256": "3ee9acf8f384d1cf11f715a663d6b55a0bfedf8ce9a5f6b5527ef26273af8cf5",
+                "processes": [
+                  {
+                    "pid": 91709,
+                    "rss_bytes": 371441664,
+                    "command": "/workspace/grain/target/release/examples/session"
+                  },
+                  {
+                    "pid": 92132,
+                    "rss_bytes": 294240256,
+                    "command": "node"
+                  },
+                  {
+                    "pid": 92134,
+                    "rss_bytes": 137773056,
+                    "command": "/workspace/grain/node_modules/.pnpm/@typescript+typescript-darwin-arm64@7.1.1-rc/node_modules/@typescript/typescript-darwin-arm64/lib/tsc"
+                  }
+                ],
+                "tree_rss_bytes": 803454976,
+                "sampled_peak_tree_rss_bytes": 817627136
+              },
+              "unchanged": {
+                "compiler_reused": true,
+                "ms": 39.728959,
+                "reused": true,
+                "sha256": "3ee9acf8f384d1cf11f715a663d6b55a0bfedf8ce9a5f6b5527ef26273af8cf5"
+              },
+              "fresh": {
+                "compiler_reused": false,
+                "ms": 1041.575125,
+                "reused": false,
+                "sha256": "3ee9acf8f384d1cf11f715a663d6b55a0bfedf8ce9a5f6b5527ef26273af8cf5"
+              }
+            },
+            {
+              "edit": {
+                "compiler_reused": true,
+                "ms": 328.034333,
+                "reused": false,
+                "sha256": "4e6ef314845733cb709750c344e749e6af3fc4a8f92b5906cc9f8fd97012be57",
+                "processes": [
+                  {
+                    "pid": 91709,
+                    "rss_bytes": 383860736,
+                    "command": "/workspace/grain/target/release/examples/session"
+                  },
+                  {
+                    "pid": 92132,
+                    "rss_bytes": 296845312,
+                    "command": "node"
+                  },
+                  {
+                    "pid": 92134,
+                    "rss_bytes": 147488768,
+                    "command": "/workspace/grain/node_modules/.pnpm/@typescript+typescript-darwin-arm64@7.1.1-rc/node_modules/@typescript/typescript-darwin-arm64/lib/tsc"
+                  }
+                ],
+                "tree_rss_bytes": 828194816,
+                "sampled_peak_tree_rss_bytes": 828194816
+              },
+              "unchanged": {
+                "compiler_reused": true,
+                "ms": 39.506417,
+                "reused": true,
+                "sha256": "4e6ef314845733cb709750c344e749e6af3fc4a8f92b5906cc9f8fd97012be57"
+              },
+              "fresh": {
+                "compiler_reused": false,
+                "ms": 1042.855167,
+                "reused": false,
+                "sha256": "4e6ef314845733cb709750c344e749e6af3fc4a8f92b5906cc9f8fd97012be57"
+              }
+            },
+            {
+              "edit": {
+                "compiler_reused": true,
+                "ms": 328.094583,
+                "reused": false,
+                "sha256": "4e39b84b3e04c0eea6d3ba763a4a75851cbae6e125c9bf2a0ae6fa4414b51f36",
+                "processes": [
+                  {
+                    "pid": 91709,
+                    "rss_bytes": 388775936,
+                    "command": "/workspace/grain/target/release/examples/session"
+                  },
+                  {
+                    "pid": 92132,
+                    "rss_bytes": 298893312,
+                    "command": "node"
+                  },
+                  {
+                    "pid": 92134,
+                    "rss_bytes": 150077440,
+                    "command": "/workspace/grain/node_modules/.pnpm/@typescript+typescript-darwin-arm64@7.1.1-rc/node_modules/@typescript/typescript-darwin-arm64/lib/tsc"
+                  }
+                ],
+                "tree_rss_bytes": 837746688,
+                "sampled_peak_tree_rss_bytes": 837746688
+              },
+              "unchanged": {
+                "compiler_reused": true,
+                "ms": 38.822084,
+                "reused": true,
+                "sha256": "4e39b84b3e04c0eea6d3ba763a4a75851cbae6e125c9bf2a0ae6fa4414b51f36"
+              },
+              "fresh": {
+                "compiler_reused": false,
+                "ms": 1044.6835,
+                "reused": false,
+                "sha256": "4e39b84b3e04c0eea6d3ba763a4a75851cbae6e125c9bf2a0ae6fa4414b51f36"
+              }
+            },
+            {
+              "edit": {
+                "compiler_reused": true,
+                "ms": 324.139875,
+                "reused": false,
+                "sha256": "a7e1b165135961c97566a05c550d5d3306420ac13d3e278f6b22eef30d204968",
+                "processes": [
+                  {
+                    "pid": 91709,
+                    "rss_bytes": 393691136,
+                    "command": "/workspace/grain/target/release/examples/session"
+                  },
+                  {
+                    "pid": 92132,
+                    "rss_bytes": 300564480,
+                    "command": "node"
+                  },
+                  {
+                    "pid": 92134,
+                    "rss_bytes": 150159360,
+                    "command": "/workspace/grain/node_modules/.pnpm/@typescript+typescript-darwin-arm64@7.1.1-rc/node_modules/@typescript/typescript-darwin-arm64/lib/tsc"
+                  }
+                ],
+                "tree_rss_bytes": 844414976,
+                "sampled_peak_tree_rss_bytes": 844414976
+              },
+              "unchanged": {
+                "compiler_reused": true,
+                "ms": 38.703250000000004,
+                "reused": true,
+                "sha256": "a7e1b165135961c97566a05c550d5d3306420ac13d3e278f6b22eef30d204968"
+              },
+              "fresh": {
+                "compiler_reused": false,
+                "ms": 1039.8749169999999,
+                "reused": false,
+                "sha256": "a7e1b165135961c97566a05c550d5d3306420ac13d3e278f6b22eef30d204968"
+              }
+            },
+            {
+              "edit": {
+                "compiler_reused": true,
+                "ms": 332.821084,
+                "reused": false,
+                "sha256": "f41e5493ce93514d2cb2fd2a0c173a65fb8513ceb1e3678752d983f2203ce2fa",
+                "processes": [
+                  {
+                    "pid": 91709,
+                    "rss_bytes": 290095104,
+                    "command": "/workspace/grain/target/release/examples/session"
+                  },
+                  {
+                    "pid": 92132,
+                    "rss_bytes": 302252032,
+                    "command": "node"
+                  },
+                  {
+                    "pid": 92134,
+                    "rss_bytes": 150192128,
+                    "command": "/workspace/grain/node_modules/.pnpm/@typescript+typescript-darwin-arm64@7.1.1-rc/node_modules/@typescript/typescript-darwin-arm64/lib/tsc"
+                  }
+                ],
+                "tree_rss_bytes": 742539264,
+                "sampled_peak_tree_rss_bytes": 846135296
+              },
+              "unchanged": {
+                "compiler_reused": true,
+                "ms": 39.114916,
+                "reused": true,
+                "sha256": "f41e5493ce93514d2cb2fd2a0c173a65fb8513ceb1e3678752d983f2203ce2fa"
+              },
+              "fresh": {
+                "compiler_reused": false,
+                "ms": 1039.481875,
+                "reused": false,
+                "sha256": "f41e5493ce93514d2cb2fd2a0c173a65fb8513ceb1e3678752d983f2203ce2fa"
+              }
+            },
+            {
+              "edit": {
+                "compiler_reused": true,
+                "ms": 324.661333,
+                "reused": false,
+                "sha256": "400a2f66f55a9f78f373e21201f5d8bdc2e6c9e8decf862c7e70bf8c75fe3049",
+                "processes": [
+                  {
+                    "pid": 91709,
+                    "rss_bytes": 302497792,
+                    "command": "/workspace/grain/target/release/examples/session"
+                  },
+                  {
+                    "pid": 92132,
+                    "rss_bytes": 302448640,
+                    "command": "node"
+                  },
+                  {
+                    "pid": 92134,
+                    "rss_bytes": 150568960,
+                    "command": "/workspace/grain/node_modules/.pnpm/@typescript+typescript-darwin-arm64@7.1.1-rc/node_modules/@typescript/typescript-darwin-arm64/lib/tsc"
+                  }
+                ],
+                "tree_rss_bytes": 755515392,
+                "sampled_peak_tree_rss_bytes": 755515392
+              },
+              "unchanged": {
+                "compiler_reused": true,
+                "ms": 38.095125,
+                "reused": true,
+                "sha256": "400a2f66f55a9f78f373e21201f5d8bdc2e6c9e8decf862c7e70bf8c75fe3049"
+              },
+              "fresh": {
+                "compiler_reused": false,
+                "ms": 1049.297709,
+                "reused": false,
+                "sha256": "400a2f66f55a9f78f373e21201f5d8bdc2e6c9e8decf862c7e70bf8c75fe3049"
+              }
+            },
+            {
+              "edit": {
+                "compiler_reused": true,
+                "ms": 395.733333,
+                "reused": false,
+                "sha256": "679420cf56188326795a87229d28b0d67eed419e7c706e008fe76353b49ce34a",
+                "processes": [
+                  {
+                    "pid": 91709,
+                    "rss_bytes": 314900480,
+                    "command": "/workspace/grain/target/release/examples/session"
+                  },
+                  {
+                    "pid": 92132,
+                    "rss_bytes": 304119808,
+                    "command": "node"
+                  },
+                  {
+                    "pid": 92134,
+                    "rss_bytes": 150945792,
+                    "command": "/workspace/grain/node_modules/.pnpm/@typescript+typescript-darwin-arm64@7.1.1-rc/node_modules/@typescript/typescript-darwin-arm64/lib/tsc"
+                  }
+                ],
+                "tree_rss_bytes": 769966080,
+                "sampled_peak_tree_rss_bytes": 769966080
+              },
+              "unchanged": {
+                "compiler_reused": true,
+                "ms": 39.896,
+                "reused": true,
+                "sha256": "679420cf56188326795a87229d28b0d67eed419e7c706e008fe76353b49ce34a"
+              },
+              "fresh": {
+                "compiler_reused": false,
+                "ms": 1188.615709,
+                "reused": false,
+                "sha256": "679420cf56188326795a87229d28b0d67eed419e7c706e008fe76353b49ce34a"
+              }
+            },
+            {
+              "edit": {
+                "compiler_reused": true,
+                "ms": 416.08495899999997,
+                "reused": false,
+                "sha256": "4b19b8038a2474b8c5e210c832bec7321ae14eb65c40407c3bfa732fbb87f5ef",
+                "processes": [
+                  {
+                    "pid": 91709,
+                    "rss_bytes": 328384512,
+                    "command": "/workspace/grain/target/release/examples/session"
+                  },
+                  {
+                    "pid": 92132,
+                    "rss_bytes": 305807360,
+                    "command": "node"
+                  },
+                  {
+                    "pid": 92134,
+                    "rss_bytes": 151142400,
+                    "command": "/workspace/grain/node_modules/.pnpm/@typescript+typescript-darwin-arm64@7.1.1-rc/node_modules/@typescript/typescript-darwin-arm64/lib/tsc"
+                  }
+                ],
+                "tree_rss_bytes": 785334272,
+                "sampled_peak_tree_rss_bytes": 785334272
+              },
+              "unchanged": {
+                "compiler_reused": true,
+                "ms": 48.455292,
+                "reused": true,
+                "sha256": "4b19b8038a2474b8c5e210c832bec7321ae14eb65c40407c3bfa732fbb87f5ef"
+              },
+              "fresh": {
+                "compiler_reused": false,
+                "ms": 1322.734375,
+                "reused": false,
+                "sha256": "4b19b8038a2474b8c5e210c832bec7321ae14eb65c40407c3bfa732fbb87f5ef"
+              }
+            },
+            {
+              "edit": {
+                "compiler_reused": true,
+                "ms": 358.6045,
+                "reused": false,
+                "sha256": "d59e9a3e7a6bfcc1c6c35620a865c50ae05ed4957faf993de77855188a8b98fd",
+                "processes": [
+                  {
+                    "pid": 91709,
+                    "rss_bytes": 340787200,
+                    "command": "/workspace/grain/target/release/examples/session"
+                  },
+                  {
+                    "pid": 92132,
+                    "rss_bytes": 302481408,
+                    "command": "node"
+                  },
+                  {
+                    "pid": 92134,
+                    "rss_bytes": 151306240,
+                    "command": "/workspace/grain/node_modules/.pnpm/@typescript+typescript-darwin-arm64@7.1.1-rc/node_modules/@typescript/typescript-darwin-arm64/lib/tsc"
+                  }
+                ],
+                "tree_rss_bytes": 794574848,
+                "sampled_peak_tree_rss_bytes": 794574848
+              },
+              "unchanged": {
+                "compiler_reused": true,
+                "ms": 42.357583,
+                "reused": true,
+                "sha256": "d59e9a3e7a6bfcc1c6c35620a865c50ae05ed4957faf993de77855188a8b98fd"
+              },
+              "fresh": {
+                "compiler_reused": false,
+                "ms": 1057.221125,
+                "reused": false,
+                "sha256": "d59e9a3e7a6bfcc1c6c35620a865c50ae05ed4957faf993de77855188a8b98fd"
+              }
+            }
+          ],
+          "median_ms": {
+            "edit": 343.689729,
+            "unchanged": 38.929792,
+            "fresh": 1056.7591045
+          },
+          "all_fresh_parity": true,
+          "compiler_descendants_reaped": true
+        },
+        "original_inputs_unchanged": true
+      },
+      "summary_mib": {
+        "request_boundary": {
+          "median": 732.7734375,
+          "max": 853.171875
+        },
+        "sampled_peak": {
+          "median": 739.5078125,
+          "max": 854.78125
+        }
+      }
+    }
+  },
+  "validation": {
+    "rust_tests_passed": 49,
+    "conformance_verified": 115,
+    "conformance_total": 115,
+    "workspace_clippy": "passed",
+    "formatting": "passed",
+    "cross_mode_memory_hash_parity": true
+  }
+}

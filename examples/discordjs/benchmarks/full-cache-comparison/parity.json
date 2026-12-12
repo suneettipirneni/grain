@@ -1,0 +1,23 @@
+[
+  {
+    "page": "Client",
+    "cacheParity": true,
+    "missingUpstreamAnchors": [],
+    "extraGrainAnchors": [
+      "cacheSweep",
+      "invalidated"
+    ]
+  },
+  {
+    "page": "Message",
+    "cacheParity": true,
+    "missingUpstreamAnchors": [],
+    "extraGrainAnchors": []
+  },
+  {
+    "page": "Guild",
+    "cacheParity": true,
+    "missingUpstreamAnchors": [],
+    "extraGrainAnchors": []
+  }
+]

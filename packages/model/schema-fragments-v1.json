@@ -1,0 +1,121 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Grain fragmented API model v1",
+  "oneOf": [
+    { "$ref": "#/$defs/manifest" },
+    { "$ref": "#/$defs/packageMeta" },
+    { "$ref": "#/$defs/compactPackageIndex" },
+    { "$ref": "#/$defs/chunk" }
+  ],
+  "$defs": {
+    "manifest": {
+      "type": "object",
+      "required": ["fragment_version", "format_version", "packages"],
+      "properties": {
+        "fragment_version": { "const": 1 },
+        "format_version": { "const": 1 },
+        "packages": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": ["id", "meta"],
+            "properties": {
+              "id": { "$ref": "schema-v1.json#/$defs/packageId" },
+              "meta": { "$ref": "#/$defs/packagePath" },
+              "index": { "$ref": "#/$defs/packagePath" },
+              "overview": { "$ref": "#/$defs/packagePath" },
+              "routes": {
+                "type": "object", "maxProperties": 96,
+                "additionalProperties": { "$ref": "#/$defs/packagePath" }
+              },
+              "prefetch": {
+                "type": "object",
+                "required": ["chunks", "routes"],
+                "properties": {
+                  "chunks": { "type": "array", "maxItems": 384, "items": { "$ref": "#/$defs/chunkPath" } },
+                  "routes": {
+                    "type": "object", "maxProperties": 96,
+                    "additionalProperties": { "type": "array", "maxItems": 4, "items": { "$ref": "#/$defs/ordinal" } }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "packagePath": { "type": "string", "pattern": "^packages/[a-f0-9]{16}-[0-9]+\\.json$" },
+    "chunkPath": { "type": "string", "pattern": "^chunks/[a-f0-9]{16}-[0-9]+\\.json$" },
+    "compactPackageIndex": {
+      "type": "object",
+      "required": ["index_version", "id", "language", "strings", "symbols", "exports", "chunks"],
+      "properties": {
+        "index_version": { "const": 1 },
+        "id": { "$ref": "schema-v1.json#/$defs/packageId" },
+        "language": { "type": "string" },
+        "strings": { "type": "array", "items": { "type": "string" } },
+        "symbols": { "type": "array", "items": { "$ref": "#/$defs/compactSymbolSummary" } },
+        "exports": {
+          "type": "array",
+          "items": { "oneOf": [{ "type": "integer" }, { "$ref": "schema-v1.json#/$defs/export" }] }
+        },
+        "chunks": { "$ref": "#/$defs/packageMeta/properties/chunks" },
+        "diagnostics": { "$ref": "#/$defs/packageMeta/properties/diagnostics" },
+        "extensions": { "$ref": "#/$defs/packageMeta/properties/extensions" }
+      }
+    },
+    "ordinal": { "type": "integer", "minimum": 0 },
+    "compactSymbolSummary": {
+      "type": "array",
+      "minItems": 8,
+      "maxItems": 8,
+      "prefixItems": [
+        { "type": "string" },
+        { "$ref": "#/$defs/ordinal" },
+        { "$ref": "#/$defs/ordinal" },
+        { "type": "array", "items": { "$ref": "#/$defs/ordinal" } },
+        { "oneOf": [{ "type": "null" }, { "type": "string" }, { "$ref": "#/$defs/ordinal" }] },
+        { "type": "integer", "minimum": 0, "maximum": 63 },
+        { "oneOf": [{ "type": "null" }, { "$ref": "#/$defs/ordinal" }] },
+        { "$ref": "#/$defs/ordinal" }
+      ]
+    },
+    "packageMeta": {
+      "type": "object",
+      "required": ["id", "language", "exports", "symbols", "chunks"],
+      "properties": {
+        "index_version": false,
+        "id": { "$ref": "schema-v1.json#/$defs/packageId" },
+        "language": { "type": "string" },
+        "exports": { "type": "array", "items": { "$ref": "schema-v1.json#/$defs/export" } },
+        "symbols": { "type": "array", "items": { "$ref": "#/$defs/symbolSummary" } },
+        "chunks": {
+          "type": "array",
+          "items": { "$ref": "#/$defs/chunkPath" }
+        },
+        "diagnostics": { "type": "array", "items": { "$ref": "schema-v1.json#/$defs/diagnostic" } },
+        "extensions": { "type": "object" }
+      }
+    },
+    "symbolSummary": {
+      "type": "object",
+      "required": ["id", "name", "kind", "path", "visibility", "release", "chunk"],
+      "properties": {
+        "id": { "type": "string" },
+        "name": { "type": "string" },
+        "kind": { "type": "string" },
+        "path": { "type": "array", "items": { "type": "string" } },
+        "parent": { "type": "string" },
+        "visibility": { "enum": ["private", "package", "protected", "public"] },
+        "release": { "enum": ["internal", "alpha", "beta", "public"] },
+        "hidden": { "type": "boolean" },
+        "overload": { "type": "integer", "minimum": 0 },
+        "chunk": { "type": "integer", "minimum": 0 }
+      }
+    },
+    "chunk": {
+      "type": "array",
+      "items": { "$ref": "schema-v1.json#/$defs/symbol" }
+    }
+  }
+}

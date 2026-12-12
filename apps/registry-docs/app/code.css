@@ -1,0 +1,375 @@
+.code-block,
+.type-preview pre {
+  color: var(--ink);
+  background: var(--code-surface);
+}
+.code-block {
+  min-width: 0;
+  margin-block: 12px;
+  border-radius: var(--control-radius);
+  overflow: hidden;
+}
+.signature .code-block {
+  margin: 0;
+}
+.code-toolbar {
+  min-height: 34px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 4px 10px 0 16px;
+  color: var(--muted);
+  font-size: 0.78rem;
+}
+.code-toolbar > span:first-child,
+.copy-button {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+.code-toolbar > span:first-child {
+  min-width: 0;
+  font: 0.78rem/1.55 var(--mono);
+  overflow-wrap: anywhere;
+}
+.copy-button,
+.ts-mark {
+  flex: none;
+}
+.ts-mark {
+  font:
+    650 10px "Inter Variable",
+    sans-serif;
+  line-height: 18px;
+  letter-spacing: -0.04em;
+  border-radius: 3px;
+  width: 18px;
+  background: #2867ae;
+  color: #fff;
+  text-align: center;
+}
+.code-toolbar svg,
+.copy-button svg {
+  width: 15px;
+  height: 15px;
+}
+.copy-button {
+  min-height: var(--control-height);
+  padding: 2px 5px;
+  border-radius: 5px;
+  color: var(--muted);
+  font-size: 0.76rem;
+  font-weight: 500;
+}
+.copy-button:hover {
+  background: var(--accent-tint);
+  color: var(--accent);
+}
+.code-scroll {
+  overflow: auto;
+  scrollbar-width: thin;
+}
+/* Local covers hide each edge hint when the reader reaches that end. */
+.signature .code-scroll,
+.type-preview pre {
+  --edge: color-mix(in srgb, var(--ink) 9%, transparent);
+  background-image:
+    linear-gradient(to right, var(--code-surface) 50%, transparent),
+    linear-gradient(to left, var(--code-surface) 50%, transparent),
+    linear-gradient(to right, var(--edge), transparent),
+    linear-gradient(to left, var(--edge), transparent);
+  background-position: left, right, left, right;
+  background-size:
+    24px 100%,
+    24px 100%,
+    12px 100%,
+    12px 100%;
+  background-repeat: no-repeat;
+  background-attachment: local, local, scroll, scroll;
+  scroll-padding-inline: 16px;
+}
+.code-scroll:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: -2px;
+}
+.code-block pre {
+  margin: 0;
+  padding: 14px 16px;
+  font: 0.875rem/1.7 var(--mono);
+  tab-size: 2;
+}
+.signature pre {
+  min-width: 100%;
+  width: max-content;
+  white-space: pre;
+}
+.code-block code {
+  font: inherit;
+}
+@media (min-width: 541px) {
+  .numbered {
+    display: block;
+    padding-left: 2.5em;
+    counter-reset: line;
+  }
+  .line-start::before {
+    counter-increment: line;
+    content: counter(line);
+    display: inline-block;
+    width: 1.4em;
+    margin-left: -2.8em;
+    margin-right: 1.4em;
+    color: light-dark(#696b79, #a0a4b4);
+    text-align: right;
+    user-select: none;
+  }
+}
+a.code-reference,
+code a,
+a:has(> code):not(.context-list a, .implementations a) {
+  text-decoration: underline dotted;
+  text-underline-offset: 0.26em;
+  text-decoration-thickness: 1.4px;
+  text-decoration-skip-ink: none;
+  overflow-wrap: anywhere;
+}
+a.code-reference {
+  color: var(--type-link);
+}
+code .code-reference span {
+  color: inherit !important;
+}
+a.code-reference:is(:hover, :focus-visible, [data-popup-open]) {
+  background: color-mix(in srgb, currentColor 13%, transparent);
+  border-radius: 3px;
+  text-decoration-style: solid;
+}
+.type-positioner {
+  z-index: 30;
+  max-width: calc(100vw - 28px);
+}
+.type-preview {
+  width: min(440px, 100vw - 28px);
+  background: var(--paper);
+  border: 1px solid var(--input-line);
+  border-radius: 9px;
+  box-shadow:
+    0 12px 42px #18152c24,
+    0 2px 6px #18152c0f;
+  overflow: auto;
+  max-height: min(460px, var(--available-height));
+}
+.preview-heading,
+.preview-footer,
+.preview-footer a,
+.preview-footer span {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.preview-heading {
+  padding: 15px 16px 12px;
+}
+.preview-heading strong {
+  font: var(--identifier-weight) 0.94rem/1.4 var(--mono);
+  letter-spacing: var(--identifier-tracking);
+  overflow-wrap: anywhere;
+}
+.type-preview pre {
+  margin: 0 12px;
+  border-radius: var(--control-radius);
+  padding: 12px;
+  font: 0.77rem/1.65 var(--mono);
+  white-space: pre;
+  max-height: 152px;
+  overflow: auto;
+  scrollbar-width: thin;
+}
+.type-preview p {
+  margin: 12px 16px;
+  font-size: 0.84rem;
+  line-height: 1.55;
+  color: var(--muted);
+}
+.preview-summary {
+  white-space: pre-line;
+  overflow-wrap: anywhere;
+}
+.preview-summary code {
+  color: var(--ink);
+  font-size: 0.91em;
+  padding: 1px 4px;
+  border-radius: 4px;
+  background: var(--canvas);
+}
+.preview-summary a {
+  font-weight: 520;
+  text-decoration: underline dotted;
+  text-underline-offset: 0.22em;
+}
+.preview-summary a code {
+  color: inherit;
+}
+.preview-summary a:hover {
+  text-decoration-style: solid;
+}
+.preview-footer {
+  margin-top: 12px;
+  padding: 10px 16px;
+  font-size: 0.75rem;
+  border-top: 1px solid var(--boundary);
+  color: var(--muted);
+  background: var(--canvas);
+}
+.preview-footer span {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.preview-footer a {
+  margin-left: auto;
+  white-space: nowrap;
+  font-weight: 560;
+  text-decoration: none;
+  gap: 3px;
+}
+.preview-footer svg {
+  width: 14px;
+  height: 14px;
+}
+
+@media (max-width: 760px) {
+  .signature .code-scroll {
+    /* The fade fits inside the source padding at either end of the line. */
+    mask-image: linear-gradient(to right, transparent, black 12px, black calc(100% - 12px), transparent);
+    overscroll-behavior-x: contain;
+  }
+}
+.preview-label {
+  display: flex;
+  gap: 7px;
+  align-items: baseline;
+  padding: 12px 16px 6px;
+  font-size: 0.8rem;
+  font-weight: 600;
+}
+.preview-label span {
+  font: 0.73rem var(--mono);
+  color: var(--muted);
+}
+.preview-summary + .preview-members .preview-label {
+  border-top: 1px solid var(--boundary);
+}
+.type-preview .scroll-list {
+  --item-height: 1.8rem;
+  max-height: 10.8rem;
+  padding: 0;
+  margin: 0 10px;
+  list-style: none;
+  color: var(--muted);
+  font: 0.79rem/var(--item-height) var(--mono);
+}
+.type-preview .preview-members li > a {
+  display: flex;
+  gap: 9px;
+  align-items: center;
+  padding-inline: 6px;
+  height: var(--item-height);
+  white-space: nowrap;
+  color: var(--ink);
+  text-decoration: none;
+  width: max-content;
+  min-width: 100%;
+  border-radius: 4px;
+}
+.preview-members li > a:is(:hover, :focus-visible) {
+  background: var(--accent-tint);
+}
+.preview-members .scroll-list {
+  overflow: auto;
+  overscroll-behavior: contain;
+}
+.preview-members code {
+  font: inherit;
+}
+.preview-members code strong {
+  font-weight: 550;
+  color: var(--ink);
+}
+
+.type-views {
+  display: inline-flex;
+  align-items: center;
+  color: var(--muted);
+  font: 0.75rem/1 var(--mono);
+  background: var(--canvas);
+  border-radius: var(--control-radius);
+}
+.type-views button {
+  display: grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  padding: 0;
+  background: none;
+  border: 0;
+  border-radius: inherit;
+  color: inherit;
+  cursor: pointer;
+}
+.type-views .type-level {
+  width: 22px;
+  font: inherit;
+  color: var(--accent);
+}
+.type-views button:enabled:hover {
+  background: var(--accent-tint);
+  color: var(--accent);
+}
+.type-views button:disabled {
+  color: var(--muted);
+  cursor: default;
+}
+.type-views button:disabled:not(.type-level) {
+  opacity: .45;
+}
+.type-views[aria-busy=true] button {
+  cursor: progress;
+}
+.type-notice {
+  display: block;
+  color: var(--muted);
+  font-size: .78rem;
+  margin-block: 0 6px;
+}
+@media (max-width: 760px) {
+  .type-views button {
+    width: 32px;
+    height: 32px;
+  }
+  .signature-heading:has(.type-views) {
+    column-gap: 4px;
+  }
+  .signature-heading:has(.type-views) .signature-tools {
+    flex: 1 1 36px;
+    justify-content: flex-end;
+  }
+  .signature-heading:has(.type-views) .source-file {
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    overflow: hidden;
+    direction: rtl;
+  }
+  .signature-heading:has(.type-views):has(.variants) .source-file {
+    display: none;
+  }
+}
+@media (max-width: 359px) {
+  .signature-heading:has(.type-views) .variants {
+    order: 1;
+    width: 100%;
+  }
+  .signature-heading:has(.type-views) .variants span {
+    display: inline;
+  }
+}

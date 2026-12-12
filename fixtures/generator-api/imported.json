@@ -1,0 +1,16 @@
+{
+  "site": {
+    "title": "Grain API guide",
+    "content": "docs",
+    "output": "../../.grain/generator-api-imported",
+    "base": "/manual/",
+    "api": {
+      "source_urls": {
+        "npm:@grain/site-typescript@1.0.0": "https://example.com/source/typescript/{path}#L{line}",
+        "cargo:grain-site-rust@0.1.0": "https://example.com/source/rust/{path}#L{line}"
+      }
+    }
+  },
+  "models": ["model.json"],
+  "graphs": ["graph.json"]
+}

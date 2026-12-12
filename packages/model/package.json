@@ -1,0 +1,23 @@
+{
+  "name": "@grain/model",
+  "version": "0.1.0",
+  "type": "module",
+  "exports": {
+    "./typescript": {
+      "types": "./src/typescript.d.ts",
+      "default": "./src/typescript.mjs"
+    },
+    ".": {
+      "types": "./src/index.d.ts",
+      "default": "./src/parse.mjs"
+    },
+    "./schema-v1.json": "./schema-v1.json",
+    "./schema-fragments-v1.json": "./schema-fragments-v1.json"
+  },
+  "files": [
+    "src",
+    "schema-v1.json",
+    "schema-fragments-v1.json"
+  ],
+  "sideEffects": false
+}

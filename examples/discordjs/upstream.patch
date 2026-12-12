@@ -1,0 +1,142 @@
+diff --git a/apps/website/src/util/fetchDependencies.ts b/apps/website/src/util/fetchDependencies.ts
+index 25f01de..ae91e1d 100644
+--- a/apps/website/src/util/fetchDependencies.ts
++++ b/apps/website/src/util/fetchDependencies.ts
+@@ -1,6 +1,7 @@
+ import { readFile } from 'node:fs/promises';
+ import { join } from 'node:path';
+ import { ENV } from './env';
++import { fetchGrainDoc } from './fetchGrainDoc';
+ 
+ export async function fetchDependencies({
+ 	packageName,
+@@ -9,6 +10,9 @@ export async function fetchDependencies({
+ 	readonly packageName: string;
+ 	readonly version: string;
+ }) {
++	const grain = await fetchGrainDoc<string[]>(packageName, `${version}.dependencies.api.json`);
++	if (grain !== undefined) return grain;
++
+ 	if (ENV.IS_LOCAL_DEV) {
+ 		try {
+ 			const fileContent = await readFile(
+diff --git a/apps/website/src/util/fetchEntryPoints.ts b/apps/website/src/util/fetchEntryPoints.ts
+index cc6b129..688e9fc 100644
+--- a/apps/website/src/util/fetchEntryPoints.ts
++++ b/apps/website/src/util/fetchEntryPoints.ts
+@@ -2,9 +2,13 @@ import { readFile } from 'node:fs/promises';
+ import { join } from 'node:path';
+ import { PACKAGES_WITH_ENTRY_POINTS } from './constants';
+ import { ENV } from './env';
++import { fetchGrainDoc } from './fetchGrainDoc';
+ 
+ export async function fetchEntryPoints(packageName: string, version: string): Promise<EntryPoint[] | null> {
+ 	const hasEntryPoint = PACKAGES_WITH_ENTRY_POINTS.includes(packageName);
++	const grain = await fetchGrainDoc<EntryPoint[]>(packageName, `${version}.entrypoints.api.json`);
++	if (grain !== undefined) return grain;
++
+ 
+ 	if (!hasEntryPoint) {
+ 		return [];
+diff --git a/apps/website/src/util/fetchGrainDoc.ts b/apps/website/src/util/fetchGrainDoc.ts
+new file mode 100644
+index 0000000..d331d63
+--- /dev/null
++++ b/apps/website/src/util/fetchGrainDoc.ts
+@@ -0,0 +1,14 @@
++const slug = /^[a-z0-9][a-z0-9._+-]*$/i;
++const jsonFile = /^[a-z0-9][a-z0-9._$+-]*\.api\.json$/i;
++
++export async function fetchGrainDoc<T = unknown>(packageName: string, file: string): Promise<T | undefined> {
++	if (!slug.test(packageName) || !jsonFile.test(file)) return undefined;
++
++	const bucket = process.env.GRAIN_DOCS_BUCKET_URL;
++	if (!bucket) return undefined;
++	const url = new URL(`${packageName}/${file}`, bucket.replace(/\/?$/, '/'));
++	const response = await fetch(url, { cache: 'no-store' });
++	if (response.status === 404) return undefined;
++	if (!response.ok) throw new Error(`Grain documentation returned HTTP ${response.status} for ${packageName}/${file}`);
++	return (await response.json()) as T;
++}
+diff --git a/apps/website/src/util/fetchLatestVersion.ts b/apps/website/src/util/fetchLatestVersion.ts
+index 15c7cb1..e40eabf 100644
+--- a/apps/website/src/util/fetchLatestVersion.ts
++++ b/apps/website/src/util/fetchLatestVersion.ts
+@@ -1,6 +1,7 @@
+ import { Cloudflare } from 'cloudflare';
+ import { PACKAGES_WITH_ENTRY_POINTS, DEFAULT_ENTRY_POINT } from '@/util/constants';
+ import { ENV } from '@/util/env';
++import { fetchGrainDoc } from './fetchGrainDoc';
+ 
+ const client = new Cloudflare({
+ 	apiToken: process.env.CF_D1_DOCS_API_KEY,
+@@ -8,6 +9,9 @@ const client = new Cloudflare({
+ 
+ export async function fetchLatestVersion(packageName: string): Promise<string> {
+ 	const hasEntryPoints = PACKAGES_WITH_ENTRY_POINTS.includes(packageName);
++	const grain = ENV.IS_LOCAL_DEV && await fetchGrainDoc<{ version: string }[]>(packageName, 'versions.api.json');
++	if (grain && grain[0]) return [grain[0].version, ...(hasEntryPoints ? DEFAULT_ENTRY_POINT : [])].join('/');
++
+ 
+ 	if (ENV.IS_LOCAL_DEV) {
+ 		if (hasEntryPoints) {
+diff --git a/apps/website/src/util/fetchNode.ts b/apps/website/src/util/fetchNode.ts
+index 0e72906..eaf8d40 100644
+--- a/apps/website/src/util/fetchNode.ts
++++ b/apps/website/src/util/fetchNode.ts
+@@ -2,6 +2,7 @@ import { readFile } from 'node:fs/promises';
+ import { join } from 'node:path';
+ import { PACKAGES_WITH_ENTRY_POINTS } from './constants';
+ import { ENV } from './env';
++import { fetchGrainDoc } from './fetchGrainDoc';
+ 
+ export async function fetchNode({
+ 	entryPoint,
+@@ -17,6 +18,9 @@ export async function fetchNode({
+ 	const hasEntryPoint = PACKAGES_WITH_ENTRY_POINTS.includes(packageName);
+ 	const normalizedEntryPoint = entryPoint ? `${entryPoint}.` : '';
+ 	const normalizeItem = item.replaceAll(':', '.').toLowerCase();
++	const grain = await fetchGrainDoc<any>(packageName, `${version}.${normalizedEntryPoint}${normalizeItem}.api.json`);
++	if (grain !== undefined) return grain;
++
+ 
+ 	if (ENV.IS_LOCAL_DEV) {
+ 		try {
+diff --git a/apps/website/src/util/fetchSitemap.ts b/apps/website/src/util/fetchSitemap.ts
+index cb3794d..29a03be 100644
+--- a/apps/website/src/util/fetchSitemap.ts
++++ b/apps/website/src/util/fetchSitemap.ts
+@@ -2,6 +2,7 @@ import { readFile } from 'node:fs/promises';
+ import { join } from 'node:path';
+ import { PACKAGES_WITH_ENTRY_POINTS } from './constants';
+ import { ENV } from './env';
++import { fetchGrainDoc } from './fetchGrainDoc';
+ 
+ export async function fetchSitemap({
+ 	entryPoint,
+@@ -14,6 +15,9 @@ export async function fetchSitemap({
+ }) {
+ 	const hasEntryPoint = PACKAGES_WITH_ENTRY_POINTS.includes(packageName);
+ 	const normalizedEntryPoint = entryPoint ? `${entryPoint}.` : '';
++	const grain = await fetchGrainDoc(packageName, `${version}.${normalizedEntryPoint}sitemap.api.json`);
++	if (grain !== undefined) return grain;
++
+ 
+ 	if (ENV.IS_LOCAL_DEV) {
+ 		try {
+diff --git a/apps/website/src/util/fetchVersions.ts b/apps/website/src/util/fetchVersions.ts
+index 7b4d241..4d6d2d1 100644
+--- a/apps/website/src/util/fetchVersions.ts
++++ b/apps/website/src/util/fetchVersions.ts
+@@ -1,7 +1,11 @@
+ import type Cloudflare from 'cloudflare';
+ import { ENV } from './env';
++import { fetchGrainDoc } from './fetchGrainDoc';
+ 
+ export async function fetchVersions(packageName: string) {
++	const grain = ENV.IS_LOCAL_DEV && await fetchGrainDoc<{ version: string }[]>(packageName, 'versions.api.json');
++	if (grain) return grain;
++
+ 	if (ENV.IS_LOCAL_DEV) {
+ 		return [{ version: 'main' }];
+ 	}

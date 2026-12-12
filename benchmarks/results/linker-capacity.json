@@ -1,0 +1,229 @@
+{
+  "description": "Unused vector element capacity only; excludes allocator overhead, string buffers and extension payloads. Same 16,914-symbol corpus before and after.",
+  "before": {
+    "docs.links": {
+      "vectors": 16914,
+      "elements": 1446,
+      "spare_bytes": 1141056
+    },
+    "docs.modifiers": {
+      "vectors": 16914,
+      "elements": 0,
+      "spare_bytes": 0
+    },
+    "docs.nodes": {
+      "vectors": 35007,
+      "elements": 18093,
+      "spare_bytes": 13537568
+    },
+    "docs.sections": {
+      "vectors": 16914,
+      "elements": 1973,
+      "spare_bytes": 369432
+    },
+    "export.path": {
+      "vectors": 17795,
+      "elements": 39117,
+      "spare_bytes": 843816
+    },
+    "generic.bounds": {
+      "vectors": 993,
+      "elements": 544,
+      "spare_bytes": 78336
+    },
+    "package.diagnostics": {
+      "vectors": 3,
+      "elements": 2736,
+      "spare_bytes": 94720
+    },
+    "package.exports": {
+      "vectors": 3,
+      "elements": 17795,
+      "spare_bytes": 5045064
+    },
+    "package.symbols": {
+      "vectors": 3,
+      "elements": 16914,
+      "spare_bytes": 8274960
+    },
+    "reference.path": {
+      "vectors": 185789,
+      "elements": 284712,
+      "spare_bytes": 10941792
+    },
+    "signature.constraints": {
+      "vectors": 31164,
+      "elements": 0,
+      "spare_bytes": 0
+    },
+    "signature.excerpt_references": {
+      "vectors": 31164,
+      "elements": 65930,
+      "spare_bytes": 18522720
+    },
+    "signature.generics": {
+      "vectors": 31164,
+      "elements": 993,
+      "spare_bytes": 430584
+    },
+    "signature.heritage": {
+      "vectors": 31164,
+      "elements": 1418,
+      "spare_bytes": 242352
+    },
+    "signature.parameters": {
+      "vectors": 31256,
+      "elements": 10888,
+      "spare_bytes": 2853952
+    },
+    "signature.references": {
+      "vectors": 31164,
+      "elements": 18790,
+      "spare_bytes": 5568000
+    },
+    "signature.type_parameters": {
+      "vectors": 31164,
+      "elements": 993,
+      "spare_bytes": 61512
+    },
+    "symbol.events": {
+      "vectors": 16914,
+      "elements": 92,
+      "spare_bytes": 14592
+    },
+    "symbol.inherited_members": {
+      "vectors": 16914,
+      "elements": 14250,
+      "spare_bytes": 3665872
+    },
+    "symbol.path": {
+      "vectors": 16914,
+      "elements": 39862,
+      "spare_bytes": 744048
+    },
+    "symbol.relations": {
+      "vectors": 16914,
+      "elements": 112,
+      "spare_bytes": 30240
+    },
+    "type.references": {
+      "vectors": 38458,
+      "elements": 65939,
+      "spare_bytes": 29225648
+    }
+  },
+  "after": {
+    "docs.links": {
+      "vectors": 16914,
+      "elements": 1446,
+      "spare_bytes": 1141056
+    },
+    "docs.modifiers": {
+      "vectors": 16914,
+      "elements": 0,
+      "spare_bytes": 0
+    },
+    "docs.nodes": {
+      "vectors": 35007,
+      "elements": 18093,
+      "spare_bytes": 0
+    },
+    "docs.sections": {
+      "vectors": 16914,
+      "elements": 1973,
+      "spare_bytes": 369432
+    },
+    "export.path": {
+      "vectors": 17795,
+      "elements": 39117,
+      "spare_bytes": 843816
+    },
+    "generic.bounds": {
+      "vectors": 993,
+      "elements": 544,
+      "spare_bytes": 78336
+    },
+    "package.diagnostics": {
+      "vectors": 3,
+      "elements": 2736,
+      "spare_bytes": 94720
+    },
+    "package.exports": {
+      "vectors": 3,
+      "elements": 17795,
+      "spare_bytes": 5045064
+    },
+    "package.symbols": {
+      "vectors": 3,
+      "elements": 16914,
+      "spare_bytes": 8274960
+    },
+    "reference.path": {
+      "vectors": 185789,
+      "elements": 284712,
+      "spare_bytes": 0
+    },
+    "signature.constraints": {
+      "vectors": 31164,
+      "elements": 0,
+      "spare_bytes": 0
+    },
+    "signature.excerpt_references": {
+      "vectors": 31164,
+      "elements": 65930,
+      "spare_bytes": 0
+    },
+    "signature.generics": {
+      "vectors": 31164,
+      "elements": 993,
+      "spare_bytes": 430584
+    },
+    "signature.heritage": {
+      "vectors": 31164,
+      "elements": 1418,
+      "spare_bytes": 242352
+    },
+    "signature.parameters": {
+      "vectors": 31256,
+      "elements": 10888,
+      "spare_bytes": 2853952
+    },
+    "signature.references": {
+      "vectors": 31164,
+      "elements": 18790,
+      "spare_bytes": 0
+    },
+    "signature.type_parameters": {
+      "vectors": 31164,
+      "elements": 993,
+      "spare_bytes": 61512
+    },
+    "symbol.events": {
+      "vectors": 16914,
+      "elements": 92,
+      "spare_bytes": 14592
+    },
+    "symbol.inherited_members": {
+      "vectors": 16914,
+      "elements": 14250,
+      "spare_bytes": 3665872
+    },
+    "symbol.path": {
+      "vectors": 16914,
+      "elements": 39862,
+      "spare_bytes": 744048
+    },
+    "symbol.relations": {
+      "vectors": 16914,
+      "elements": 112,
+      "spare_bytes": 30240
+    },
+    "type.references": {
+      "vectors": 38458,
+      "elements": 65939,
+      "spare_bytes": 0
+    }
+  },
+  "before_spare_bytes": 101686264,
+  "after_spare_bytes": 23890536
+}

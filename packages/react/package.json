@@ -1,0 +1,31 @@
+{
+  "name": "@grain/react",
+  "version": "0.1.0",
+  "type": "module",
+  "exports": {
+    ".": {
+      "types": "./src/index.d.ts",
+      "default": "./src/index.mjs"
+    },
+    "./model": {
+      "types": "./src/model.d.ts",
+      "default": "./src/model.mjs"
+    },
+    "./preload": {
+      "types": "./src/preload.d.ts",
+      "default": "./src/preload.mjs"
+    }
+  },
+  "dependencies": {
+    "@grain/crawler": "workspace:^",
+    "@grain/model": "workspace:^",
+    "@grain/client": "workspace:^"
+  },
+  "peerDependencies": {
+    "react": "^18.0.0 || ^19.0.0"
+  },
+  "files": [
+    "src"
+  ],
+  "sideEffects": false
+}

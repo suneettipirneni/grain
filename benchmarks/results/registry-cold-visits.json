@@ -1,0 +1,1281 @@
+{
+  "method": "Three alternating build pairs on loopback, release binaries and production Next. Fresh server, model, npm and Next fetch caches per cold sample. Each revisit uses a new browser context and the same server. Usable means a visible declaration signature. Browser measurements are milliseconds since navigation start. CLI data is from separate fresh profiled processes, one sample per build and package. Stage timings overlap. Darwin max RSS is the largest individual process, not simultaneous process-tree RSS. Live networks, external registry caches and OS file caches vary.",
+  "platform": "macOS-27.2.1-arm64-arm-64bit",
+  "node": "v24.22.3",
+  "npm": "11.19.1",
+  "binary_sha256": {
+    "before": "b828f929c7de1c49f9248506eaec934c4ed83cc860495a832c690a678ab33d76",
+    "after": "1617e58628525fbf1f0c711dd67549188b7aa71738e31a3c0feb23bf2c699229"
+  },
+  "browser_medians_ms": {
+    "/npm/discord-api-types/0.38.62?entry=.%2Fv10&symbol=RESTPutAPIApplicationCommandsResult": {
+      "before_cold": {
+        "usable": 4206,
+        "ttfb": 124,
+        "end": 4177
+      },
+      "before_warm": {
+        "usable": 234,
+        "ttfb": 9,
+        "end": 128
+      },
+      "after_cold": {
+        "usable": 3301,
+        "ttfb": 158,
+        "end": 3286
+      },
+      "after_warm": {
+        "usable": 235,
+        "ttfb": 9,
+        "end": 129
+      }
+    },
+    "/npm/lodash/4.18.1?symbol=LoDashStatic&symbol=toFinite": {
+      "before_cold": {
+        "usable": 3596,
+        "ttfb": 129,
+        "end": 3567
+      },
+      "before_warm": {
+        "usable": 78,
+        "ttfb": 8,
+        "end": 40
+      },
+      "after_cold": {
+        "usable": 3342,
+        "ttfb": 144,
+        "end": 3312
+      },
+      "after_warm": {
+        "usable": 76,
+        "ttfb": 8,
+        "end": 40
+      }
+    },
+    "/npm/@discordjs/core/2.7.0?symbol=Client": {
+      "before_cold": {
+        "usable": 4200,
+        "ttfb": 143,
+        "end": 4101
+      },
+      "before_warm": {
+        "usable": 251,
+        "ttfb": 8,
+        "end": 85
+      },
+      "after_cold": {
+        "usable": 3324,
+        "ttfb": 135,
+        "end": 3233
+      },
+      "after_warm": {
+        "usable": 248,
+        "ttfb": 9,
+        "end": 86
+      }
+    },
+    "/cargo/serde/1.0.230?symbol=Serialize&kind=trait": {
+      "before_cold": {
+        "usable": 1082,
+        "ttfb": 132,
+        "end": 1034
+      },
+      "before_warm": {
+        "usable": 162,
+        "ttfb": 9,
+        "end": 47
+      },
+      "after_cold": {
+        "usable": 805,
+        "ttfb": 131,
+        "end": 759
+      },
+      "after_warm": {
+        "usable": 158,
+        "ttfb": 9,
+        "end": 46
+      }
+    },
+    "/pypi/requests/2.32.5?symbol=PreparedRequest": {
+      "before_cold": {
+        "usable": 525,
+        "ttfb": 137,
+        "end": 492
+      },
+      "before_warm": {
+        "usable": 127,
+        "ttfb": 9,
+        "end": 31
+      },
+      "after_cold": {
+        "usable": 547,
+        "ttfb": 134,
+        "end": 515
+      },
+      "after_warm": {
+        "usable": 135,
+        "ttfb": 8,
+        "end": 35
+      }
+    }
+  },
+  "cli_profiles": {
+    "npm-discord-api-types@0.38.62": {
+      "before": {
+        "wall_s": 3.89,
+        "max_rss_mib": 357.3,
+        "stages": {
+          "ts.traversal": {
+            "ms": 1087.88
+          },
+          "ts.native.traversal": {
+            "requestCount": 4972,
+            "roundTripMs": 384.03,
+            "bytesSent": 2778735,
+            "bytesReceived": 44406343,
+            "serverTimeMs": 169.41,
+            "transportOverheadMs": 214.63,
+            "nodesMaterialized": 110233,
+            "sourceFilesFetched": 259,
+            "nodesFetched": 155157
+          },
+          "ts.decode": {
+            "ms": 60.61
+          },
+          "ts.compile_total": {
+            "ms": 1476.85
+          },
+          "ts.convert": {
+            "ms": 133.42
+          },
+          "link.total": {
+            "ms": 118.61
+          },
+          "json.write": {
+            "ms": 0.2
+          }
+        },
+        "registry_subprocesses": [
+          {
+            "command": "npm",
+            "wall_s": 0.66,
+            "max_rss_mib": 159.0
+          },
+          {
+            "command": "npm",
+            "wall_s": 0.2,
+            "max_rss_mib": 95.2
+          }
+        ],
+        "fragment_bytes": 56187303
+      },
+      "after": {
+        "wall_s": 2.9,
+        "max_rss_mib": 341.6,
+        "stages": {
+          "ts.traversal": {
+            "ms": 1052.94
+          },
+          "ts.native.traversal": {
+            "requestCount": 3459,
+            "roundTripMs": 350.26,
+            "bytesSent": 2853169,
+            "bytesReceived": 44481138,
+            "serverTimeMs": 168.09,
+            "transportOverheadMs": 182.17,
+            "nodesMaterialized": 110233,
+            "sourceFilesFetched": 259,
+            "nodesFetched": 155157
+          },
+          "ts.decode": {
+            "ms": 61.81
+          },
+          "ts.compile_total": {
+            "ms": 1448.7
+          },
+          "ts.convert": {
+            "ms": 116.14
+          },
+          "registry.acquire_extract": {
+            "ms": 2418.97
+          },
+          "link.total": {
+            "ms": 107.74
+          },
+          "registry.trim": {
+            "ms": 49.99
+          },
+          "fragments.write": {
+            "ms": 299.06
+          },
+          "json.write": {
+            "ms": 0.14
+          }
+        },
+        "registry_subprocesses": [
+          {
+            "command": "npm",
+            "wall_s": 0.65,
+            "max_rss_mib": 158.9
+          }
+        ],
+        "fragment_bytes": 52302219
+      },
+      "after_with_full_http_indexes": {
+        "wall_s": 3.58,
+        "max_rss_mib": 331.5,
+        "stages": {
+          "ts.traversal": {
+            "ms": 1039.13
+          },
+          "ts.native.traversal": {
+            "requestCount": 3459,
+            "roundTripMs": 359.35,
+            "bytesSent": 2853169,
+            "bytesReceived": 44481138,
+            "serverTimeMs": 168.04,
+            "transportOverheadMs": 191.31,
+            "nodesMaterialized": 110233,
+            "sourceFilesFetched": 259,
+            "nodesFetched": 155157
+          },
+          "ts.decode": {
+            "ms": 59.84
+          },
+          "ts.compile_total": {
+            "ms": 1427.13
+          },
+          "ts.convert": {
+            "ms": 116.07
+          },
+          "registry.acquire_extract": {
+            "ms": 2332.19
+          },
+          "link.total": {
+            "ms": 107.47
+          },
+          "registry.trim": {
+            "ms": 50.12
+          },
+          "fragments.write": {
+            "ms": 1068.37
+          },
+          "json.write": {
+            "ms": 0.16
+          }
+        },
+        "registry_subprocesses": [
+          {
+            "command": "npm",
+            "wall_s": 0.66,
+            "max_rss_mib": 159.2
+          }
+        ],
+        "fragment_bytes": 56187303
+      }
+    },
+    "npm-lodash@4.18.1": {
+      "before": {
+        "wall_s": 3.83,
+        "max_rss_mib": 345.9,
+        "stages": {
+          "ts.compile_total": {
+            "ms": 1222.61
+          },
+          "ts.traversal": {
+            "ms": 887.05
+          },
+          "ts.native.traversal": {
+            "requestCount": 2455,
+            "roundTripMs": 416.14,
+            "bytesSent": 1598143,
+            "bytesReceived": 86972413,
+            "serverTimeMs": 220.04,
+            "transportOverheadMs": 196.1,
+            "nodesMaterialized": 64847,
+            "sourceFilesFetched": 21,
+            "nodesFetched": 104168
+          },
+          "ts.decode": {
+            "ms": 55.03
+          },
+          "ts.convert": {
+            "ms": 66.26
+          },
+          "link.total": {
+            "ms": 100.86
+          },
+          "json.write": {
+            "ms": 0.2
+          }
+        },
+        "registry_subprocesses": [
+          {
+            "command": "npm",
+            "wall_s": 0.55,
+            "max_rss_mib": 130.2
+          },
+          {
+            "command": "npm",
+            "wall_s": 0.34,
+            "max_rss_mib": 101.8
+          },
+          {
+            "command": "npm",
+            "wall_s": 0.48,
+            "max_rss_mib": 114.0
+          },
+          {
+            "command": "npm",
+            "wall_s": 0.22,
+            "max_rss_mib": 95.8
+          }
+        ],
+        "fragment_bytes": 24581651
+      },
+      "after": {
+        "wall_s": 2.99,
+        "max_rss_mib": 306.0,
+        "stages": {
+          "ts.compile_total": {
+            "ms": 1213.99
+          },
+          "ts.traversal": {
+            "ms": 894.86
+          },
+          "ts.native.traversal": {
+            "requestCount": 2465,
+            "roundTripMs": 409.63,
+            "bytesSent": 1603747,
+            "bytesReceived": 86997363,
+            "serverTimeMs": 225.53,
+            "transportOverheadMs": 184.1,
+            "nodesMaterialized": 64847,
+            "sourceFilesFetched": 21,
+            "nodesFetched": 104168
+          },
+          "ts.decode": {
+            "ms": 53.51
+          },
+          "ts.convert": {
+            "ms": 57.76
+          },
+          "registry.acquire_extract": {
+            "ms": 2785.7
+          },
+          "link.total": {
+            "ms": 92.86
+          },
+          "registry.trim": {
+            "ms": 23.49
+          },
+          "fragments.write": {
+            "ms": 72.61
+          },
+          "json.write": {
+            "ms": 0.14
+          }
+        },
+        "registry_subprocesses": [
+          {
+            "command": "npm",
+            "wall_s": 0.53,
+            "max_rss_mib": 129.5
+          },
+          {
+            "command": "npm",
+            "wall_s": 0.35,
+            "max_rss_mib": 101.4
+          },
+          {
+            "command": "npm",
+            "wall_s": 0.36,
+            "max_rss_mib": 113.8
+          }
+        ],
+        "fragment_bytes": 22156881
+      }
+    },
+    "npm-@discordjs_core@2.7.0": {
+      "before": {
+        "wall_s": 4.17,
+        "max_rss_mib": 517.4,
+        "stages": {
+          "ts.traversal": {
+            "ms": 521.11
+          },
+          "ts.native.traversal": {
+            "requestCount": 4053,
+            "roundTripMs": 222.39,
+            "bytesSent": 1771696,
+            "bytesReceived": 20802355,
+            "serverTimeMs": 96.3,
+            "transportOverheadMs": 126.09,
+            "nodesMaterialized": 46624,
+            "sourceFilesFetched": 13,
+            "nodesFetched": 76114
+          },
+          "ts.decode": {
+            "ms": 44.26
+          },
+          "ts.compile_total": {
+            "ms": 963.01
+          },
+          "ts.convert": {
+            "ms": 32.64
+          },
+          "link.total": {
+            "ms": 34.37
+          },
+          "json.write": {
+            "ms": 0.17
+          }
+        },
+        "registry_subprocesses": [
+          {
+            "command": "npm",
+            "wall_s": 2.03,
+            "max_rss_mib": 259.2
+          },
+          {
+            "command": "npm",
+            "wall_s": 0.21,
+            "max_rss_mib": 96.1
+          }
+        ],
+        "fragment_bytes": 16177857
+      },
+      "after": {
+        "wall_s": 3.12,
+        "max_rss_mib": 371.4,
+        "stages": {
+          "ts.traversal": {
+            "ms": 514.71
+          },
+          "ts.native.traversal": {
+            "requestCount": 3087,
+            "roundTripMs": 213.04,
+            "bytesSent": 1813925,
+            "bytesReceived": 20846272,
+            "serverTimeMs": 97.71,
+            "transportOverheadMs": 115.33,
+            "nodesMaterialized": 46624,
+            "sourceFilesFetched": 13,
+            "nodesFetched": 76114
+          },
+          "ts.decode": {
+            "ms": 43.07
+          },
+          "ts.compile_total": {
+            "ms": 940.38
+          },
+          "ts.convert": {
+            "ms": 29.15
+          },
+          "registry.acquire_extract": {
+            "ms": 3014.78
+          },
+          "link.total": {
+            "ms": 29.68
+          },
+          "registry.trim": {
+            "ms": 4.05
+          },
+          "fragments.write": {
+            "ms": 67.06
+          },
+          "json.write": {
+            "ms": 0.17
+          }
+        },
+        "registry_subprocesses": [
+          {
+            "command": "npm",
+            "wall_s": 1.69,
+            "max_rss_mib": 371.4
+          },
+          {
+            "command": "npm",
+            "wall_s": 0.2,
+            "max_rss_mib": 96.4
+          }
+        ],
+        "fragment_bytes": 16172287
+      }
+    },
+    "cargo-serde@1.0.230": {
+      "before": {
+        "wall_s": 0.93,
+        "max_rss_mib": 212.8,
+        "stages": {
+          "link.total": {
+            "ms": 22.16
+          },
+          "json.write": {
+            "ms": 0.17
+          }
+        },
+        "registry_subprocesses": [
+          {
+            "command": "curl",
+            "wall_s": 0.12,
+            "max_rss_mib": 4.5
+          }
+        ],
+        "fragment_bytes": 30156651
+      },
+      "after": {
+        "wall_s": 0.6,
+        "max_rss_mib": 169.2,
+        "stages": {
+          "registry.acquire_extract": {
+            "ms": 436.59
+          },
+          "link.total": {
+            "ms": 21.41
+          },
+          "registry.trim": {
+            "ms": 26.03
+          },
+          "fragments.write": {
+            "ms": 99.4
+          },
+          "json.write": {
+            "ms": 0.14
+          }
+        },
+        "registry_subprocesses": [
+          {
+            "command": "curl",
+            "wall_s": 0.1,
+            "max_rss_mib": 4.5
+          }
+        ],
+        "fragment_bytes": 26970201
+      }
+    },
+    "pip-requests@2.32.5": {
+      "before": {
+        "wall_s": 0.37,
+        "max_rss_mib": 33.2,
+        "stages": {
+          "link.total": {
+            "ms": 1.38
+          },
+          "json.write": {
+            "ms": 0.15
+          }
+        },
+        "registry_subprocesses": [
+          {
+            "command": "curl",
+            "wall_s": 0.06,
+            "max_rss_mib": 4.4
+          },
+          {
+            "command": "curl",
+            "wall_s": 0.1,
+            "max_rss_mib": 4.5
+          }
+        ],
+        "fragment_bytes": 533012
+      },
+      "after": {
+        "wall_s": 0.27,
+        "max_rss_mib": 33.2,
+        "stages": {
+          "registry.acquire_extract": {
+            "ms": 262.38
+          },
+          "link.total": {
+            "ms": 1.3
+          },
+          "registry.trim": {
+            "ms": 0.36
+          },
+          "fragments.write": {
+            "ms": 10.15
+          },
+          "json.write": {
+            "ms": 0.15
+          }
+        },
+        "registry_subprocesses": [
+          {
+            "command": "curl",
+            "wall_s": 0.05,
+            "max_rss_mib": 4.3
+          },
+          {
+            "command": "curl",
+            "wall_s": 0.07,
+            "max_rss_mib": 4.4
+          }
+        ],
+        "fragment_bytes": 515923
+      }
+    }
+  },
+  "browser_samples": [
+    {
+      "round": 1,
+      "label": "before",
+      "u": "/npm/discord-api-types/0.38.62?entry=.%2Fv10&symbol=RESTPutAPIApplicationCommandsResult",
+      "state": "cold",
+      "generations": 1,
+      "usable": 4206,
+      "ttfb": 114,
+      "end": 4177,
+      "text": "export type RESTPutAPIApplicationCommandsResult = "
+    },
+    {
+      "round": 1,
+      "label": "before",
+      "u": "/npm/discord-api-types/0.38.62?entry=.%2Fv10&symbol=RESTPutAPIApplicationCommandsResult",
+      "state": "warm",
+      "generations": 1,
+      "usable": 235,
+      "ttfb": 9,
+      "end": 128,
+      "text": "export type RESTPutAPIApplicationCommandsResult = "
+    },
+    {
+      "round": 1,
+      "label": "before",
+      "u": "/npm/lodash/4.18.1?symbol=LoDashStatic&symbol=toFinite",
+      "state": "cold",
+      "generations": 1,
+      "usable": 3470,
+      "ttfb": 128,
+      "end": 3435,
+      "text": "toFinite(value: any): number;"
+    },
+    {
+      "round": 1,
+      "label": "before",
+      "u": "/npm/lodash/4.18.1?symbol=LoDashStatic&symbol=toFinite",
+      "state": "warm",
+      "generations": 1,
+      "usable": 78,
+      "ttfb": 8,
+      "end": 40,
+      "text": "toFinite(value: any): number;"
+    },
+    {
+      "round": 1,
+      "label": "before",
+      "u": "/npm/@discordjs/core/2.7.0?symbol=Client",
+      "state": "cold",
+      "generations": 1,
+      "usable": 4497,
+      "ttfb": 143,
+      "end": 4401,
+      "text": "declare class Client extends AsyncEventEmitter<Map"
+    },
+    {
+      "round": 1,
+      "label": "before",
+      "u": "/npm/@discordjs/core/2.7.0?symbol=Client",
+      "state": "warm",
+      "generations": 1,
+      "usable": 246,
+      "ttfb": 8,
+      "end": 85,
+      "text": "declare class Client extends AsyncEventEmitter<Map"
+    },
+    {
+      "round": 1,
+      "label": "before",
+      "u": "/cargo/serde/1.0.230?symbol=Serialize&kind=trait",
+      "state": "cold",
+      "generations": 1,
+      "usable": 1082,
+      "ttfb": 135,
+      "end": 1034,
+      "text": "trait Serialize"
+    },
+    {
+      "round": 1,
+      "label": "before",
+      "u": "/cargo/serde/1.0.230?symbol=Serialize&kind=trait",
+      "state": "warm",
+      "generations": 1,
+      "usable": 168,
+      "ttfb": 9,
+      "end": 51,
+      "text": "trait Serialize"
+    },
+    {
+      "round": 1,
+      "label": "before",
+      "u": "/pypi/requests/2.32.5?symbol=PreparedRequest",
+      "state": "cold",
+      "generations": 1,
+      "usable": 594,
+      "ttfb": 138,
+      "end": 561,
+      "text": "class PreparedRequest(RequestEncodingMixin, Reques"
+    },
+    {
+      "round": 1,
+      "label": "before",
+      "u": "/pypi/requests/2.32.5?symbol=PreparedRequest",
+      "state": "warm",
+      "generations": 1,
+      "usable": 125,
+      "ttfb": 9,
+      "end": 29,
+      "text": "class PreparedRequest(RequestEncodingMixin, Reques"
+    },
+    {
+      "round": 1,
+      "label": "after",
+      "u": "/npm/discord-api-types/0.38.62?entry=.%2Fv10&symbol=RESTPutAPIApplicationCommandsResult",
+      "state": "cold",
+      "generations": 1,
+      "usable": 3319,
+      "ttfb": 158,
+      "end": 3306,
+      "text": "export type RESTPutAPIApplicationCommandsResult = "
+    },
+    {
+      "round": 1,
+      "label": "after",
+      "u": "/npm/discord-api-types/0.38.62?entry=.%2Fv10&symbol=RESTPutAPIApplicationCommandsResult",
+      "state": "warm",
+      "generations": 1,
+      "usable": 164,
+      "ttfb": 9,
+      "end": 129,
+      "text": "export type RESTPutAPIApplicationCommandsResult = "
+    },
+    {
+      "round": 1,
+      "label": "after",
+      "u": "/npm/lodash/4.18.1?symbol=LoDashStatic&symbol=toFinite",
+      "state": "cold",
+      "generations": 1,
+      "usable": 3301,
+      "ttfb": 144,
+      "end": 3266,
+      "text": "toFinite(value: any): number;"
+    },
+    {
+      "round": 1,
+      "label": "after",
+      "u": "/npm/lodash/4.18.1?symbol=LoDashStatic&symbol=toFinite",
+      "state": "warm",
+      "generations": 1,
+      "usable": 77,
+      "ttfb": 8,
+      "end": 40,
+      "text": "toFinite(value: any): number;"
+    },
+    {
+      "round": 1,
+      "label": "after",
+      "u": "/npm/@discordjs/core/2.7.0?symbol=Client",
+      "state": "cold",
+      "generations": 1,
+      "usable": 3324,
+      "ttfb": 135,
+      "end": 3233,
+      "text": "declare class Client extends AsyncEventEmitter<Map"
+    },
+    {
+      "round": 1,
+      "label": "after",
+      "u": "/npm/@discordjs/core/2.7.0?symbol=Client",
+      "state": "warm",
+      "generations": 1,
+      "usable": 254,
+      "ttfb": 9,
+      "end": 99,
+      "text": "declare class Client extends AsyncEventEmitter<Map"
+    },
+    {
+      "round": 1,
+      "label": "after",
+      "u": "/cargo/serde/1.0.230?symbol=Serialize&kind=trait",
+      "state": "cold",
+      "generations": 1,
+      "usable": 805,
+      "ttfb": 131,
+      "end": 759,
+      "text": "trait Serialize"
+    },
+    {
+      "round": 1,
+      "label": "after",
+      "u": "/cargo/serde/1.0.230?symbol=Serialize&kind=trait",
+      "state": "warm",
+      "generations": 1,
+      "usable": 158,
+      "ttfb": 9,
+      "end": 46,
+      "text": "trait Serialize"
+    },
+    {
+      "round": 1,
+      "label": "after",
+      "u": "/pypi/requests/2.32.5?symbol=PreparedRequest",
+      "state": "cold",
+      "generations": 1,
+      "usable": 492,
+      "ttfb": 134,
+      "end": 460,
+      "text": "class PreparedRequest(RequestEncodingMixin, Reques"
+    },
+    {
+      "round": 1,
+      "label": "after",
+      "u": "/pypi/requests/2.32.5?symbol=PreparedRequest",
+      "state": "warm",
+      "generations": 1,
+      "usable": 135,
+      "ttfb": 8,
+      "end": 35,
+      "text": "class PreparedRequest(RequestEncodingMixin, Reques"
+    },
+    {
+      "round": 2,
+      "label": "after",
+      "u": "/npm/discord-api-types/0.38.62?entry=.%2Fv10&symbol=RESTPutAPIApplicationCommandsResult",
+      "state": "cold",
+      "generations": 1,
+      "usable": 3059,
+      "ttfb": 129,
+      "end": 3045,
+      "text": "export type RESTPutAPIApplicationCommandsResult = "
+    },
+    {
+      "round": 2,
+      "label": "after",
+      "u": "/npm/discord-api-types/0.38.62?entry=.%2Fv10&symbol=RESTPutAPIApplicationCommandsResult",
+      "state": "warm",
+      "generations": 1,
+      "usable": 235,
+      "ttfb": 9,
+      "end": 130,
+      "text": "export type RESTPutAPIApplicationCommandsResult = "
+    },
+    {
+      "round": 2,
+      "label": "after",
+      "u": "/npm/lodash/4.18.1?symbol=LoDashStatic&symbol=toFinite",
+      "state": "cold",
+      "generations": 1,
+      "usable": 3342,
+      "ttfb": 143,
+      "end": 3312,
+      "text": "toFinite(value: any): number;"
+    },
+    {
+      "round": 2,
+      "label": "after",
+      "u": "/npm/lodash/4.18.1?symbol=LoDashStatic&symbol=toFinite",
+      "state": "warm",
+      "generations": 1,
+      "usable": 75,
+      "ttfb": 8,
+      "end": 38,
+      "text": "toFinite(value: any): number;"
+    },
+    {
+      "round": 2,
+      "label": "after",
+      "u": "/npm/@discordjs/core/2.7.0?symbol=Client",
+      "state": "cold",
+      "generations": 1,
+      "usable": 3254,
+      "ttfb": 133,
+      "end": 3164,
+      "text": "declare class Client extends AsyncEventEmitter<Map"
+    },
+    {
+      "round": 2,
+      "label": "after",
+      "u": "/npm/@discordjs/core/2.7.0?symbol=Client",
+      "state": "warm",
+      "generations": 1,
+      "usable": 242,
+      "ttfb": 9,
+      "end": 86,
+      "text": "declare class Client extends AsyncEventEmitter<Map"
+    },
+    {
+      "round": 2,
+      "label": "after",
+      "u": "/cargo/serde/1.0.230?symbol=Serialize&kind=trait",
+      "state": "cold",
+      "generations": 1,
+      "usable": 797,
+      "ttfb": 131,
+      "end": 750,
+      "text": "trait Serialize"
+    },
+    {
+      "round": 2,
+      "label": "after",
+      "u": "/cargo/serde/1.0.230?symbol=Serialize&kind=trait",
+      "state": "warm",
+      "generations": 1,
+      "usable": 175,
+      "ttfb": 9,
+      "end": 50,
+      "text": "trait Serialize"
+    },
+    {
+      "round": 2,
+      "label": "after",
+      "u": "/pypi/requests/2.32.5?symbol=PreparedRequest",
+      "state": "cold",
+      "generations": 1,
+      "usable": 593,
+      "ttfb": 172,
+      "end": 556,
+      "text": "class PreparedRequest(RequestEncodingMixin, Reques"
+    },
+    {
+      "round": 2,
+      "label": "after",
+      "u": "/pypi/requests/2.32.5?symbol=PreparedRequest",
+      "state": "warm",
+      "generations": 1,
+      "usable": 141,
+      "ttfb": 8,
+      "end": 36,
+      "text": "class PreparedRequest(RequestEncodingMixin, Reques"
+    },
+    {
+      "round": 2,
+      "label": "before",
+      "u": "/npm/discord-api-types/0.38.62?entry=.%2Fv10&symbol=RESTPutAPIApplicationCommandsResult",
+      "state": "cold",
+      "generations": 1,
+      "usable": 5066,
+      "ttfb": 248,
+      "end": 5052,
+      "text": "export type RESTPutAPIApplicationCommandsResult = "
+    },
+    {
+      "round": 2,
+      "label": "before",
+      "u": "/npm/discord-api-types/0.38.62?entry=.%2Fv10&symbol=RESTPutAPIApplicationCommandsResult",
+      "state": "warm",
+      "generations": 1,
+      "usable": 234,
+      "ttfb": 8,
+      "end": 124,
+      "text": "export type RESTPutAPIApplicationCommandsResult = "
+    },
+    {
+      "round": 2,
+      "label": "before",
+      "u": "/npm/lodash/4.18.1?symbol=LoDashStatic&symbol=toFinite",
+      "state": "cold",
+      "generations": 1,
+      "usable": 3603,
+      "ttfb": 130,
+      "end": 3574,
+      "text": "toFinite(value: any): number;"
+    },
+    {
+      "round": 2,
+      "label": "before",
+      "u": "/npm/lodash/4.18.1?symbol=LoDashStatic&symbol=toFinite",
+      "state": "warm",
+      "generations": 1,
+      "usable": 151,
+      "ttfb": 8,
+      "end": 48,
+      "text": "toFinite(value: any): number;"
+    },
+    {
+      "round": 2,
+      "label": "before",
+      "u": "/npm/@discordjs/core/2.7.0?symbol=Client",
+      "state": "cold",
+      "generations": 1,
+      "usable": 4034,
+      "ttfb": 137,
+      "end": 3941,
+      "text": "declare class Client extends AsyncEventEmitter<Map"
+    },
+    {
+      "round": 2,
+      "label": "before",
+      "u": "/npm/@discordjs/core/2.7.0?symbol=Client",
+      "state": "warm",
+      "generations": 1,
+      "usable": 473,
+      "ttfb": 8,
+      "end": 105,
+      "text": "declare class Client extends AsyncEventEmitter<Map"
+    },
+    {
+      "round": 2,
+      "label": "before",
+      "u": "/cargo/serde/1.0.230?symbol=Serialize&kind=trait",
+      "state": "cold",
+      "generations": 1,
+      "usable": 1038,
+      "ttfb": 132,
+      "end": 992,
+      "text": "trait Serialize"
+    },
+    {
+      "round": 2,
+      "label": "before",
+      "u": "/cargo/serde/1.0.230?symbol=Serialize&kind=trait",
+      "state": "warm",
+      "generations": 1,
+      "usable": 162,
+      "ttfb": 9,
+      "end": 45,
+      "text": "trait Serialize"
+    },
+    {
+      "round": 2,
+      "label": "before",
+      "u": "/pypi/requests/2.32.5?symbol=PreparedRequest",
+      "state": "cold",
+      "generations": 1,
+      "usable": 461,
+      "ttfb": 134,
+      "end": 447,
+      "text": "class PreparedRequest(RequestEncodingMixin, Reques"
+    },
+    {
+      "round": 2,
+      "label": "before",
+      "u": "/pypi/requests/2.32.5?symbol=PreparedRequest",
+      "state": "warm",
+      "generations": 1,
+      "usable": 128,
+      "ttfb": 8,
+      "end": 37,
+      "text": "class PreparedRequest(RequestEncodingMixin, Reques"
+    },
+    {
+      "round": 3,
+      "label": "before",
+      "u": "/npm/discord-api-types/0.38.62?entry=.%2Fv10&symbol=RESTPutAPIApplicationCommandsResult",
+      "state": "cold",
+      "generations": 1,
+      "usable": 4047,
+      "ttfb": 124,
+      "end": 4033,
+      "text": "export type RESTPutAPIApplicationCommandsResult = "
+    },
+    {
+      "round": 3,
+      "label": "before",
+      "u": "/npm/discord-api-types/0.38.62?entry=.%2Fv10&symbol=RESTPutAPIApplicationCommandsResult",
+      "state": "warm",
+      "generations": 1,
+      "usable": 233,
+      "ttfb": 9,
+      "end": 129,
+      "text": "export type RESTPutAPIApplicationCommandsResult = "
+    },
+    {
+      "round": 3,
+      "label": "before",
+      "u": "/npm/lodash/4.18.1?symbol=LoDashStatic&symbol=toFinite",
+      "state": "cold",
+      "generations": 1,
+      "usable": 3596,
+      "ttfb": 129,
+      "end": 3567,
+      "text": "toFinite(value: any): number;"
+    },
+    {
+      "round": 3,
+      "label": "before",
+      "u": "/npm/lodash/4.18.1?symbol=LoDashStatic&symbol=toFinite",
+      "state": "warm",
+      "generations": 1,
+      "usable": 77,
+      "ttfb": 7,
+      "end": 39,
+      "text": "toFinite(value: any): number;"
+    },
+    {
+      "round": 3,
+      "label": "before",
+      "u": "/npm/@discordjs/core/2.7.0?symbol=Client",
+      "state": "cold",
+      "generations": 1,
+      "usable": 4200,
+      "ttfb": 145,
+      "end": 4101,
+      "text": "declare class Client extends AsyncEventEmitter<Map"
+    },
+    {
+      "round": 3,
+      "label": "before",
+      "u": "/npm/@discordjs/core/2.7.0?symbol=Client",
+      "state": "warm",
+      "generations": 1,
+      "usable": 251,
+      "ttfb": 8,
+      "end": 85,
+      "text": "declare class Client extends AsyncEventEmitter<Map"
+    },
+    {
+      "round": 3,
+      "label": "before",
+      "u": "/cargo/serde/1.0.230?symbol=Serialize&kind=trait",
+      "state": "cold",
+      "generations": 1,
+      "usable": 1092,
+      "ttfb": 93,
+      "end": 1045,
+      "text": "trait Serialize"
+    },
+    {
+      "round": 3,
+      "label": "before",
+      "u": "/cargo/serde/1.0.230?symbol=Serialize&kind=trait",
+      "state": "warm",
+      "generations": 1,
+      "usable": 160,
+      "ttfb": 9,
+      "end": 47,
+      "text": "trait Serialize"
+    },
+    {
+      "round": 3,
+      "label": "before",
+      "u": "/pypi/requests/2.32.5?symbol=PreparedRequest",
+      "state": "cold",
+      "generations": 1,
+      "usable": 525,
+      "ttfb": 137,
+      "end": 492,
+      "text": "class PreparedRequest(RequestEncodingMixin, Reques"
+    },
+    {
+      "round": 3,
+      "label": "before",
+      "u": "/pypi/requests/2.32.5?symbol=PreparedRequest",
+      "state": "warm",
+      "generations": 1,
+      "usable": 127,
+      "ttfb": 9,
+      "end": 31,
+      "text": "class PreparedRequest(RequestEncodingMixin, Reques"
+    },
+    {
+      "round": 3,
+      "label": "after",
+      "u": "/npm/discord-api-types/0.38.62?entry=.%2Fv10&symbol=RESTPutAPIApplicationCommandsResult",
+      "state": "cold",
+      "generations": 1,
+      "usable": 3301,
+      "ttfb": 299,
+      "end": 3286,
+      "text": "export type RESTPutAPIApplicationCommandsResult = "
+    },
+    {
+      "round": 3,
+      "label": "after",
+      "u": "/npm/discord-api-types/0.38.62?entry=.%2Fv10&symbol=RESTPutAPIApplicationCommandsResult",
+      "state": "warm",
+      "generations": 1,
+      "usable": 236,
+      "ttfb": 9,
+      "end": 129,
+      "text": "export type RESTPutAPIApplicationCommandsResult = "
+    },
+    {
+      "round": 3,
+      "label": "after",
+      "u": "/npm/lodash/4.18.1?symbol=LoDashStatic&symbol=toFinite",
+      "state": "cold",
+      "generations": 1,
+      "usable": 3364,
+      "ttfb": 150,
+      "end": 3333,
+      "text": "toFinite(value: any): number;"
+    },
+    {
+      "round": 3,
+      "label": "after",
+      "u": "/npm/lodash/4.18.1?symbol=LoDashStatic&symbol=toFinite",
+      "state": "warm",
+      "generations": 1,
+      "usable": 76,
+      "ttfb": 9,
+      "end": 40,
+      "text": "toFinite(value: any): number;"
+    },
+    {
+      "round": 3,
+      "label": "after",
+      "u": "/npm/@discordjs/core/2.7.0?symbol=Client",
+      "state": "cold",
+      "generations": 1,
+      "usable": 3476,
+      "ttfb": 163,
+      "end": 3383,
+      "text": "declare class Client extends AsyncEventEmitter<Map"
+    },
+    {
+      "round": 3,
+      "label": "after",
+      "u": "/npm/@discordjs/core/2.7.0?symbol=Client",
+      "state": "warm",
+      "generations": 1,
+      "usable": 248,
+      "ttfb": 8,
+      "end": 83,
+      "text": "declare class Client extends AsyncEventEmitter<Map"
+    },
+    {
+      "round": 3,
+      "label": "after",
+      "u": "/cargo/serde/1.0.230?symbol=Serialize&kind=trait",
+      "state": "cold",
+      "generations": 1,
+      "usable": 830,
+      "ttfb": 137,
+      "end": 783,
+      "text": "trait Serialize"
+    },
+    {
+      "round": 3,
+      "label": "after",
+      "u": "/cargo/serde/1.0.230?symbol=Serialize&kind=trait",
+      "state": "warm",
+      "generations": 1,
+      "usable": 158,
+      "ttfb": 9,
+      "end": 45,
+      "text": "trait Serialize"
+    },
+    {
+      "round": 3,
+      "label": "after",
+      "u": "/pypi/requests/2.32.5?symbol=PreparedRequest",
+      "state": "cold",
+      "generations": 1,
+      "usable": 547,
+      "ttfb": 133,
+      "end": 515,
+      "text": "class PreparedRequest(RequestEncodingMixin, Reques"
+    },
+    {
+      "round": 3,
+      "label": "after",
+      "u": "/pypi/requests/2.32.5?symbol=PreparedRequest",
+      "state": "warm",
+      "generations": 1,
+      "usable": 129,
+      "ttfb": 8,
+      "end": 34,
+      "text": "class PreparedRequest(RequestEncodingMixin, Reques"
+    }
+  ]
+}

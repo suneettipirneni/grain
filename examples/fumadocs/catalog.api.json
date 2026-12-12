@@ -1,0 +1,594 @@
+{
+  "format_version": 1,
+  "packages": [
+    {
+      "id": {
+        "ecosystem": "npm",
+        "name": "@example/catalog",
+        "version": "1.0.0"
+      },
+      "language": "typescript",
+      "symbols": [
+        {
+          "id": "npm:@example/catalog@1.0.0#:module",
+          "name": "@example/catalog",
+          "kind": "module",
+          "path": [],
+          "visibility": "public",
+          "release": "public",
+          "signature": {
+            "text": "package @example/catalog"
+          },
+          "documentation": {
+            "markdown": "",
+            "summary": ""
+          }
+        },
+        {
+          "id": "npm:@example/catalog@1.0.0#Book/title:property",
+          "name": "title",
+          "kind": "property",
+          "path": [
+            "Book",
+            "title"
+          ],
+          "parent": "npm:@example/catalog@1.0.0#Book:interface",
+          "visibility": "public",
+          "release": "public",
+          "signature": {
+            "text": "title: string;",
+            "excerpt_references": [
+              {
+                "spelling": "string",
+                "span": [
+                  7,
+                  13
+                ],
+                "reference": {
+                  "path": [
+                    "string"
+                  ],
+                  "kind": "builtin",
+                  "absolute": true
+                }
+              }
+            ],
+            "result": "string",
+            "declared_type": {
+              "text": "string",
+              "references": [
+                {
+                  "spelling": "string",
+                  "span": [
+                    0,
+                    6
+                  ],
+                  "reference": {
+                    "path": [
+                      "string"
+                    ],
+                    "kind": "builtin",
+                    "absolute": true
+                  }
+                }
+              ]
+            }
+          },
+          "documentation": {
+            "markdown": "Title printed on the cover.\n@public",
+            "summary": "Title printed on the cover.",
+            "content": [
+              {
+                "kind": "paragraph",
+                "children": [
+                  {
+                    "kind": "text",
+                    "text": "Title printed on the cover."
+                  }
+                ]
+              }
+            ]
+          },
+          "source": {
+            "file": "index.d.ts",
+            "start": [
+              8,
+              3
+            ],
+            "end": [
+              8,
+              17
+            ]
+          }
+        },
+        {
+          "id": "npm:@example/catalog@1.0.0#Book:interface",
+          "name": "Book",
+          "kind": "interface",
+          "path": [
+            "Book"
+          ],
+          "visibility": "public",
+          "release": "public",
+          "signature": {
+            "text": "export interface Book"
+          },
+          "documentation": {
+            "markdown": "A title in the library catalog.\n@public",
+            "summary": "A title in the library catalog.",
+            "content": [
+              {
+                "kind": "paragraph",
+                "children": [
+                  {
+                    "kind": "text",
+                    "text": "A title in the library catalog."
+                  }
+                ]
+              }
+            ]
+          },
+          "source": {
+            "file": "index.d.ts",
+            "start": [
+              4,
+              1
+            ],
+            "end": [
+              9,
+              2
+            ]
+          }
+        },
+        {
+          "id": "npm:@example/catalog@1.0.0#findBook:function~1",
+          "name": "findBook",
+          "kind": "function",
+          "path": [
+            "findBook"
+          ],
+          "visibility": "public",
+          "release": "public",
+          "overload": 1,
+          "signature": {
+            "text": "export declare function findBook(id: number): Book;",
+            "excerpt_references": [
+              {
+                "spelling": "number",
+                "span": [
+                  37,
+                  43
+                ],
+                "reference": {
+                  "path": [
+                    "number"
+                  ],
+                  "kind": "builtin",
+                  "absolute": true
+                }
+              },
+              {
+                "spelling": "Book",
+                "span": [
+                  46,
+                  50
+                ],
+                "reference": {
+                  "path": [
+                    "Book"
+                  ],
+                  "kind": "interface",
+                  "target": "npm:@example/catalog@1.0.0#Book:interface",
+                  "absolute": true
+                }
+              }
+            ],
+            "parameters": [
+              {
+                "name": "id",
+                "type_text": "number",
+                "type": {
+                  "text": "number",
+                  "references": [
+                    {
+                      "spelling": "number",
+                      "span": [
+                        0,
+                        6
+                      ],
+                      "reference": {
+                        "path": [
+                          "number"
+                        ],
+                        "kind": "builtin",
+                        "absolute": true
+                      }
+                    }
+                  ]
+                }
+              }
+            ],
+            "result": "Book",
+            "result_type": {
+              "text": "Book",
+              "references": [
+                {
+                  "spelling": "Book",
+                  "span": [
+                    0,
+                    4
+                  ],
+                  "reference": {
+                    "path": [
+                      "Book"
+                    ],
+                    "kind": "interface",
+                    "target": "npm:@example/catalog@1.0.0#Book:interface",
+                    "absolute": true
+                  }
+                }
+              ]
+            },
+            "references": [
+              {
+                "path": [
+                  "Book"
+                ],
+                "kind": "interface",
+                "target": "npm:@example/catalog@1.0.0#Book:interface",
+                "absolute": true
+              }
+            ]
+          },
+          "documentation": {
+            "markdown": "Find a book by its catalog number. See {@link Book} for the returned record.\n@public",
+            "summary": "Find a book by its catalog number. See {@link Book} for the returned record.",
+            "content": [
+              {
+                "kind": "paragraph",
+                "children": [
+                  {
+                    "kind": "text",
+                    "text": "Find a book by its catalog number. See "
+                  },
+                  {
+                    "kind": "link",
+                    "children": [
+                      {
+                        "kind": "text",
+                        "text": "Book"
+                      }
+                    ],
+                    "reference": {
+                      "path": [
+                        "Book"
+                      ],
+                      "target": "npm:@example/catalog@1.0.0#Book:interface"
+                    }
+                  },
+                  {
+                    "kind": "text",
+                    "text": " for the returned record."
+                  }
+                ]
+              }
+            ],
+            "links": [
+              {
+                "label": "Book",
+                "reference": {
+                  "path": [
+                    "Book"
+                  ],
+                  "target": "npm:@example/catalog@1.0.0#Book:interface"
+                }
+              }
+            ]
+          },
+          "source": {
+            "file": "index.d.ts",
+            "start": [
+              14,
+              1
+            ],
+            "end": [
+              14,
+              52
+            ]
+          }
+        },
+        {
+          "id": "npm:@example/catalog@1.0.0#findBook:function~2",
+          "name": "findBook",
+          "kind": "function",
+          "path": [
+            "findBook"
+          ],
+          "visibility": "public",
+          "release": "public",
+          "overload": 2,
+          "signature": {
+            "text": "export declare function findBook(isbn: string): Book;",
+            "excerpt_references": [
+              {
+                "spelling": "string",
+                "span": [
+                  39,
+                  45
+                ],
+                "reference": {
+                  "path": [
+                    "string"
+                  ],
+                  "kind": "builtin",
+                  "absolute": true
+                }
+              },
+              {
+                "spelling": "Book",
+                "span": [
+                  48,
+                  52
+                ],
+                "reference": {
+                  "path": [
+                    "Book"
+                  ],
+                  "kind": "interface",
+                  "target": "npm:@example/catalog@1.0.0#Book:interface",
+                  "absolute": true
+                }
+              }
+            ],
+            "parameters": [
+              {
+                "name": "isbn",
+                "type_text": "string",
+                "type": {
+                  "text": "string",
+                  "references": [
+                    {
+                      "spelling": "string",
+                      "span": [
+                        0,
+                        6
+                      ],
+                      "reference": {
+                        "path": [
+                          "string"
+                        ],
+                        "kind": "builtin",
+                        "absolute": true
+                      }
+                    }
+                  ]
+                }
+              }
+            ],
+            "result": "Book",
+            "result_type": {
+              "text": "Book",
+              "references": [
+                {
+                  "spelling": "Book",
+                  "span": [
+                    0,
+                    4
+                  ],
+                  "reference": {
+                    "path": [
+                      "Book"
+                    ],
+                    "kind": "interface",
+                    "target": "npm:@example/catalog@1.0.0#Book:interface",
+                    "absolute": true
+                  }
+                }
+              ]
+            },
+            "references": [
+              {
+                "path": [
+                  "Book"
+                ],
+                "kind": "interface",
+                "target": "npm:@example/catalog@1.0.0#Book:interface",
+                "absolute": true
+              }
+            ]
+          },
+          "documentation": {
+            "markdown": "Find a book by its ISBN.\n@example\n```ts\nconst paperback: Book = { title: \"Book\" };\n```\n@public",
+            "summary": "Find a book by its ISBN.",
+            "content": [
+              {
+                "kind": "paragraph",
+                "children": [
+                  {
+                    "kind": "text",
+                    "text": "Find a book by its ISBN."
+                  }
+                ]
+              },
+              {
+                "kind": "section",
+                "children": [
+                  {
+                    "kind": "code-block",
+                    "children": [
+                      {
+                        "kind": "text",
+                        "text": "const paperback: Book = { title: \"Book\" };\n"
+                      }
+                    ],
+                    "attributes": {
+                      "language": "ts"
+                    }
+                  }
+                ],
+                "attributes": {
+                  "role": "example"
+                }
+              }
+            ],
+            "sections": [
+              {
+                "kind": "example",
+                "markdown": "```ts\nconst paperback: Book = { title: \"Book\" };\n```"
+              }
+            ]
+          },
+          "source": {
+            "file": "index.d.ts",
+            "start": [
+              22,
+              1
+            ],
+            "end": [
+              22,
+              54
+            ]
+          }
+        }
+      ],
+      "exports": [
+        {
+          "path": [],
+          "target": {
+            "kind": "module",
+            "target": "npm:@example/catalog@1.0.0#:module",
+            "absolute": true
+          }
+        },
+        {
+          "path": [
+            "Book"
+          ],
+          "target": {
+            "path": [
+              "Book"
+            ],
+            "kind": "interface",
+            "target": "npm:@example/catalog@1.0.0#Book:interface",
+            "absolute": true
+          }
+        },
+        {
+          "path": [
+            "Book",
+            "title"
+          ],
+          "target": {
+            "path": [
+              "Book",
+              "title"
+            ],
+            "kind": "property",
+            "target": "npm:@example/catalog@1.0.0#Book/title:property",
+            "absolute": true
+          }
+        },
+        {
+          "path": [
+            "findBook"
+          ],
+          "target": {
+            "path": [
+              "findBook"
+            ],
+            "kind": "function",
+            "overload": 1,
+            "target": "npm:@example/catalog@1.0.0#findBook:function~1",
+            "absolute": true
+          }
+        },
+        {
+          "path": [
+            "findBook"
+          ],
+          "target": {
+            "path": [
+              "findBook"
+            ],
+            "kind": "function",
+            "overload": 2,
+            "target": "npm:@example/catalog@1.0.0#findBook:function~2",
+            "absolute": true
+          }
+        }
+      ]
+    },
+    {
+      "id": {
+        "ecosystem": "pypi",
+        "name": "catalog-tools",
+        "version": "1.0.0"
+      },
+      "language": "python",
+      "symbols": [
+        {
+          "id": "pypi:catalog-tools@1.0.0#normalize_title:function",
+          "name": "normalize_title",
+          "kind": "function",
+          "path": [
+            "normalize_title"
+          ],
+          "visibility": "public",
+          "release": "public",
+          "signature": {
+            "text": "def normalize_title(title: str) -> str:",
+            "parameters": [
+              {
+                "name": "title",
+                "type_text": "str",
+                "type": {
+                  "text": "str"
+                }
+              }
+            ],
+            "result": "str",
+            "result_type": {
+              "text": "str"
+            }
+          },
+          "documentation": {
+            "markdown": "Remove surrounding whitespace from a book title.",
+            "summary": "Remove surrounding whitespace from a book title.",
+            "content": [
+              {
+                "kind": "paragraph",
+                "children": [
+                  {
+                    "kind": "text",
+                    "text": "Remove surrounding whitespace from a book title."
+                  }
+                ]
+              }
+            ]
+          },
+          "source": {
+            "file": "catalog.py",
+            "start": [
+              3,
+              1
+            ],
+            "end": [
+              5,
+              25
+            ]
+          }
+        }
+      ],
+      "exports": [
+        {
+          "path": [
+            "normalize_title"
+          ],
+          "target": {
+            "target": "pypi:catalog-tools@1.0.0#normalize_title:function"
+          }
+        }
+      ]
+    }
+  ]
+}

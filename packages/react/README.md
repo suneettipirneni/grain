@@ -1,0 +1,150 @@
+# @grain/react
+
+## Connect to a Grain server
+
+With React 19, import from `@grain/react` and pass the URL where the server serves its artifacts. The hooks discover fragments and suspend while fetching the data required by the current view.
+
+```tsx
+"use client";
+
+import { Suspense } from "react";
+import { createGrainClient, useApiNavigation, useApiSymbol } from "@grain/react";
+import type { PackageId } from "@grain/model";
+
+const client = createGrainClient("https://docs.example.com/grain");
+
+function Declaration({ id, target }: { id: PackageId; target: string }) {
+  const view = useApiSymbol(client, id, target);
+  return view && <pre>{view.signature.signature.text}</pre>;
+}
+
+function PackageView({ id }: { id: PackageId }) {
+  const navigation = useApiNavigation(client, id);
+  const first = navigation.children.find(entry => entry.symbol)?.symbol;
+  return (
+    <section>
+      <h1>{navigation.package?.id.name}</h1>
+      <Suspense fallback={<div className="declaration-skeleton" role="status" aria-label="Loading declaration" />}>
+        {first && <Declaration id={id} target={first.id} />}
+      </Suspense>
+    </section>
+  );
+}
+
+export function ApiDocs({ id }: { id: PackageId }) {
+  return (
+    <Suspense fallback={<div className="package-skeleton" role="status" aria-label="Loading package" />}>
+      <PackageView id={id} />
+    </Suspense>
+  );
+}
+```
+
+Style the example skeletons to match your layout. Use `useApiPackages` for the package list and `useApiReference` to open a referenced declaration. See the [hosting guide](../../docs/hosting.md) for a compatible backend. Use an absolute base URL when server rendering, and keep the client instance stable across renders.
+
+## Open a page index
+
+`useApiRoute(client, packageId, ["Client"])` suspends on the client's page index and returns `{ package, scoped }`. Use this for a known public declaration path. The package view exposes `lookup`, `members`, `symbol`, and type/signature resolution. A scoped view contains the declaration family and its reference targets. Use `useApiOverview(client, packageId)` for a compact root sidebar, and `useApiNavigation` for the complete nested table of contents.
+
+Preload it on the server with `await client.openRoute(packageId, path)`, then hydrate the browser client with `client.dehydrate()`. Both sides share the standard fragment protocol and fallback behavior. See [page indexes](../../docs/fragments.md#page-indexes).
+
+## Preload a route and define component views
+
+Start loading before the component renders. Pass the opaque symbol reference to components, and declare which fields each component reads alongside its implementation. Navigation and views suspend independently and share the client’s declaration cache. [Fate view composition](https://fate.technology/guide/why-fate) · [Relay render-as-you-fetch](https://relay.dev/docs/guided-tour/rendering/queries/)
+
+```tsx
+"use client";
+
+import { defineApiView, useApiView, usePreloadedApiQuery } from "@grain/react";
+import type { ApiSymbolReference, PreloadedApiQuery } from "@grain/react";
+import { loadApiQuery } from "@grain/react/preload";
+import type { GrainClient } from "@grain/client";
+
+export function prepareRoute(client: GrainClient, packageId: string, symbolId: string) {
+  return loadApiQuery(client, { package: packageId, symbol: symbolId });
+}
+
+const summaryView = defineApiView(view => view.symbol.documentation.summary);
+
+function Summary({ reference }: { reference?: ApiSymbolReference }) {
+  return <p>{useApiView(summaryView, reference)}</p>;
+}
+
+export function ApiPage({ query }: { query: PreloadedApiQuery }) {
+  const { navigation, symbol } = usePreloadedApiQuery(query);
+  return <><h1>{navigation.package?.id.name}</h1><Summary reference={symbol} /></>;
+}
+```
+
+Call `prepareRoute` from a route loader or navigation event and render `ApiPage` inside Suspense. For a server-to-browser handoff, send the client’s dehydrated artifacts and recreate the query in the browser.
+
+## Server rendering
+
+In the server component, use `createGrainServerClient` from `@grain/client/server`. Await `grain.symbol(id, target)` to preload the declaration and its navigation data, then pass `grain.dehydrate()` as the `initialState` prop. The browser can render the same view from that data and load more declarations as the reader navigates. [Server client setup](../client/README.md#server-rendering)
+
+```tsx
+"use client";
+
+import { Suspense, useMemo } from "react";
+import { createGrainClient, useApiSymbol, type GrainClient } from "@grain/react";
+import type { GrainClientState } from "@grain/client";
+import type { PackageId } from "@grain/model";
+
+interface ReferenceProps {
+  baseUrl: string;
+  initialState: GrainClientState;
+  id: PackageId;
+  target: string;
+}
+
+export function Reference({ baseUrl, initialState, id, target }: ReferenceProps) {
+  const client = useMemo(() => createGrainClient(baseUrl, { initialState }), [baseUrl, initialState]);
+  return (
+    <Suspense fallback={<div className="declaration-skeleton" role="status" aria-label="Loading declaration" />}>
+      <Signature client={client} id={id} target={target} />
+    </Suspense>
+  );
+}
+
+function Signature({ client, id, target }: Pick<ReferenceProps, "id" | "target"> & { client: GrainClient }) {
+  const view = useApiSymbol(client, id, target);
+  return view && <pre>{view.signature.signature.text}</pre>;
+}
+```
+
+## Models already in memory
+
+Import from `@grain/react/model` when you already have a Grain model in memory. These hooks support React 18 and 19 and work with models from any Grain extractor.
+
+```tsx
+"use client";
+
+import { useApiNavigation, useApiSymbol, useGrain } from "@grain/react/model";
+import type { HrefFor } from "@grain/react/model";
+import type { ApiModel } from "@grain/model";
+
+const hrefFor: HrefFor = (_, symbol) => symbol && `/api/${encodeURIComponent(symbol.id)}`;
+
+export function SignaturePage({ model, packageId }: { model: ApiModel; packageId: string }) {
+  const crawler = useGrain(model);
+  const { matches } = useApiNavigation(crawler, packageId, { path: ["createClient"] });
+  const view = useApiSymbol(crawler, matches[0]?.symbol?.id, hrefFor);
+  if (!view) return null;
+
+  return (
+    <pre><code>{view.signature.excerpt.parts.map((part, index) => {
+      const [target] = part.targets;
+      return part.targets.length === 1 && target.href
+        ? <a key={index} href={target.href}>{part.text}</a>
+        : <span key={index}>{part.text}</span>;
+    })}</code></pre>
+  );
+}
+```
+
+- Share the crawler returned by `useGrain` across views. Give the hook the same model object until the data changes.
+- Use `useApiNavigation` with `entryPoint: { path: "./http-only" }` to browse a subpath. Add `conditions` to select a particular variant. The `matches` array preserves overloads and competing variants.
+- `useApiSymbol` includes the declaration, aliases, signature, documentation tree, inherited members, typed events, and relations. The `useApiSignature`, `useApiType`, and `useApiDocumentation` hooks can be used independently.
+- For documentation, render the `content` tree with your own node components. Use `documentation.markdown` if a producer only supplies Markdown. Treat raw HTML nodes as text unless your renderer sanitizes them.
+- For a reference with a URL, the hooks use that URL when your route callback supplies no usable destination. Unresolved and ambiguous references remain in the result, so a renderer can show plain text or offer a choice of targets.
+- Use `@grain/crawler` directly for route generation and model traversal outside React, including in React Server Components.

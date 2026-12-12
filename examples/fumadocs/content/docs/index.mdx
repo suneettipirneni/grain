@@ -1,0 +1,23 @@
+---
+title: Catalog handbook
+description: Look up a book by catalog number or ISBN, then normalize its title.
+---
+
+## Find a book
+
+Pass the printed ISBN to <ApiLink symbol="findBook" overload={2}>the ISBN overload</ApiLink>.
+Its return value is a <ApiLink symbol="Book" />.
+
+<ApiSignature symbol="findBook" overload={2} />
+
+```ts
+const book: Book = findBook("978-1-23456-789-0");
+```
+
+## Prepare a title in Python
+
+<ApiSummary package="catalog-tools" symbol="normalize_title" />
+
+<ApiSignature package="catalog-tools" symbol="normalize_title" />
+
+[Browse all declarations](/docs/api)

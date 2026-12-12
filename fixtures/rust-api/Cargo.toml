@@ -1,0 +1,12 @@
+[package]
+name = "grain-fixture"
+version = "1.2.3"
+edition = "2024"
+
+[workspace]
+
+[dependencies]
+renamed = { package = "fixture-dependency", path = "dependency" }
+
+[features]
+extra = []

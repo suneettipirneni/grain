@@ -1,0 +1,47 @@
+{
+  "browser": "159.0.8154.6",
+  "results": [
+    {
+      "check": "axe desktop",
+      "passed": true
+    },
+    {
+      "check": "copy preserves code text",
+      "passed": true
+    },
+    {
+      "check": "axe search dialog",
+      "passed": true
+    },
+    {
+      "check": "keyboard search, results, empty state, focus return",
+      "passed": true
+    },
+    {
+      "check": "no overflow 320px",
+      "passed": true,
+      "viewport": 320,
+      "width": 320,
+      "overflow": []
+    },
+    {
+      "check": "axe 320px",
+      "passed": true
+    },
+    {
+      "check": "no overflow 320px and 200% text",
+      "passed": true,
+      "viewport": 320,
+      "width": 320,
+      "overflow": []
+    },
+    {
+      "check": "no-JavaScript reading and nested navigation",
+      "passed": true
+    },
+    {
+      "check": "404 and browser runtime errors",
+      "passed": true
+    }
+  ]
+}

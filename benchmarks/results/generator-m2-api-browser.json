@@ -1,0 +1,53 @@
+{
+  "browser": "159.0.8154.6",
+  "results": [
+    {
+      "check": "axe linked TypeScript declaration",
+      "passed": true
+    },
+    {
+      "check": "guide-to-API navigation, Unicode signature spans, copy fidelity, source link",
+      "passed": true
+    },
+    {
+      "check": "API-to-guide link and overload selection",
+      "passed": true
+    },
+    {
+      "check": "axe Rust implementation",
+      "passed": true
+    },
+    {
+      "check": "specialized inherited members and Rust trait relationships",
+      "passed": true
+    },
+    {
+      "check": "axe unified API search",
+      "passed": true
+    },
+    {
+      "check": "alias search with package context and keyboard focus return",
+      "passed": true
+    },
+    {
+      "check": "API at 320px",
+      "passed": true,
+      "width": 320,
+      "viewport": 320
+    },
+    {
+      "check": "axe API at 320px",
+      "passed": true
+    },
+    {
+      "check": "API at 320px with 200% text",
+      "passed": true,
+      "width": 320,
+      "viewport": 320
+    },
+    {
+      "check": "no-JavaScript API reading and guide navigation",
+      "passed": true
+    }
+  ]
+}

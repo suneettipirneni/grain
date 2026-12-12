@@ -1,0 +1,15 @@
+[package]
+name = "grain-build"
+version.workspace = true
+edition.workspace = true
+
+[dependencies]
+anyhow.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+tempfile.workspace = true
+blake3 = "1.8"
+walkdir = "2.5"
+
+[dev-dependencies]
+tempfile.workspace = true

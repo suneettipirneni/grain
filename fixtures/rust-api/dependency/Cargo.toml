@@ -1,0 +1,5 @@
+[package]
+name = "fixture-dependency"
+version = "3.2.1"
+edition = "2024"
+

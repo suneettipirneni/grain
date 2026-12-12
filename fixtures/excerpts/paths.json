@@ -1,0 +1,7 @@
+[
+  {"language":"typescript","text":"const café: Book = lib.lookup('Book'); // Wrong\n/* No */ Book.title","names":["const","café","Book","lib.lookup","Book.title"]},
+  {"language":"python","text":"# Book\n冊 = lib.find(\"\"\"not.a.path\nBook\"\"\") // count","names":["冊","lib.find","count"]},
+  {"language":"rust","text":"let _: &'de Book = crate::catalog::get(r##\"Not::Book\"##); /* outer /* Book */ Skip */ Book","names":["let","_","Book","crate::catalog::get","Book"]},
+  {"language":"typescript","text":"😀 Book; `literal ${Book}`; \"unterminated Book","names":["Book"]},
+  {"language":"rust","text":"consume('é', '🦀', '\\n', &'_ Book);","names":["consume","Book"]}
+]

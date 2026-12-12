@@ -1,0 +1,46 @@
+diff --git a/apps/website/src/components/DocItem.tsx b/apps/website/src/components/DocItem.tsx
+--- a/apps/website/src/components/DocItem.tsx
++++ b/apps/website/src/components/DocItem.tsx
+@@ -74,6 +74,7 @@
+ 				<SyntaxHighlighter
+ 					className="min-w-max bg-[#f3f3f4] py-4 text-sm dark:bg-[#121214]"
+ 					code={node.sourceExcerpt}
++					links={node.sourceExcerptLinks}
+ 					lang="typescript"
+ 				/>
+ 			</Scrollbars>
+diff --git a/apps/website/src/components/SyntaxHighlighter.tsx b/apps/website/src/components/SyntaxHighlighter.tsx
+--- a/apps/website/src/components/SyntaxHighlighter.tsx
++++ b/apps/website/src/components/SyntaxHighlighter.tsx
+@@ -1,15 +1,30 @@
++import type { DecorationItem } from 'shiki';
+ import { codeToHtml } from '@/util/shiki.bundle';
++
++type SignatureLink = { start: number; end: number; href: string };
+ 
+ export async function SyntaxHighlighter({
+ 	lang,
+ 	code,
++	links,
+ 	className = '',
+ }: {
+ 	readonly className?: string;
+ 	readonly code: string;
+ 	readonly lang: string;
++	readonly links?: readonly SignatureLink[];
+ }) {
+-	const codeHTML = await codeToHtml(code.trim(), {
++	const decorations = links?.flatMap<DecorationItem>(({ start, end, href }) => {
++		if (!Number.isSafeInteger(start) || !Number.isSafeInteger(end) || start < 0 || end <= start || end > code.length) {
++			return [];
++		}
++		if (/[\\\p{White_Space}\p{Cc}]/u.test(href) || !/^(?:\/(?!\/)|#.|https?:\/\/[^/?#])/i.test(href)) return [];
++		return [{ start, end, tagName: 'a', alwaysWrap: true, properties: {
++			href, className: ['underline', 'decoration-dotted', 'underline-offset-4'],
++		} }];
++	});
++	const codeHTML = await codeToHtml(decorations?.length ? code : code.trim(), {
++		...(decorations?.length ? { decorations } : {}),
+ 		lang,
+ 		themes: {
+ 			light: 'github-light',

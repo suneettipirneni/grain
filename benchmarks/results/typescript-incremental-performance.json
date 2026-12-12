@@ -1,0 +1,434 @@
+{
+  "binary_sha256": "820ff04939b7e9cc515e59adf3f89d9866e973508c8771b5c0a555f33f08bfda",
+  "runs": 5,
+  "method": "Extraction API duration excludes output writing, linking and rendering; OS caches uncontrolled/warm. Cold means a new compiler worker, not cold filesystem caches.",
+  "memory_note": "Separate diagnostic request-boundary RSS; not peak RSS. No forced GC. Memory requests are not timing evidence.",
+  "workloads": [
+    {
+      "name": "discordjs",
+      "samples": [
+        {
+          "fresh": {
+            "compiler_reused": false,
+            "ms": 1271.242708,
+            "reused": false,
+            "sha256": "a518b4f645ed9223e3a030211666a6e3a02640d07b350345b88a76c3f046d190"
+          },
+          "session_cold": {
+            "compiler_reused": false,
+            "ms": 1745.638459,
+            "reused": false,
+            "sha256": "a518b4f645ed9223e3a030211666a6e3a02640d07b350345b88a76c3f046d190"
+          },
+          "unchanged": {
+            "compiler_reused": true,
+            "ms": 126.78437500000001,
+            "reused": true,
+            "sha256": "a518b4f645ed9223e3a030211666a6e3a02640d07b350345b88a76c3f046d190"
+          },
+          "session_refresh": {
+            "compiler_reused": true,
+            "ms": 1404.262291,
+            "reused": false,
+            "sha256": "a518b4f645ed9223e3a030211666a6e3a02640d07b350345b88a76c3f046d190"
+          }
+        },
+        {
+          "fresh": {
+            "compiler_reused": false,
+            "ms": 1268.73425,
+            "reused": false,
+            "sha256": "a518b4f645ed9223e3a030211666a6e3a02640d07b350345b88a76c3f046d190"
+          },
+          "session_cold": {
+            "compiler_reused": false,
+            "ms": 1709.0817920000002,
+            "reused": false,
+            "sha256": "a518b4f645ed9223e3a030211666a6e3a02640d07b350345b88a76c3f046d190"
+          },
+          "unchanged": {
+            "compiler_reused": true,
+            "ms": 131.54175,
+            "reused": true,
+            "sha256": "a518b4f645ed9223e3a030211666a6e3a02640d07b350345b88a76c3f046d190"
+          },
+          "session_refresh": {
+            "compiler_reused": true,
+            "ms": 1455.097333,
+            "reused": false,
+            "sha256": "a518b4f645ed9223e3a030211666a6e3a02640d07b350345b88a76c3f046d190"
+          }
+        },
+        {
+          "fresh": {
+            "compiler_reused": false,
+            "ms": 1320.8015,
+            "reused": false,
+            "sha256": "a518b4f645ed9223e3a030211666a6e3a02640d07b350345b88a76c3f046d190"
+          },
+          "session_cold": {
+            "compiler_reused": false,
+            "ms": 1787.935916,
+            "reused": false,
+            "sha256": "a518b4f645ed9223e3a030211666a6e3a02640d07b350345b88a76c3f046d190"
+          },
+          "unchanged": {
+            "compiler_reused": true,
+            "ms": 127.465709,
+            "reused": true,
+            "sha256": "a518b4f645ed9223e3a030211666a6e3a02640d07b350345b88a76c3f046d190"
+          },
+          "session_refresh": {
+            "compiler_reused": true,
+            "ms": 1401.6799170000002,
+            "reused": false,
+            "sha256": "a518b4f645ed9223e3a030211666a6e3a02640d07b350345b88a76c3f046d190"
+          }
+        },
+        {
+          "fresh": {
+            "compiler_reused": false,
+            "ms": 1310.438625,
+            "reused": false,
+            "sha256": "a518b4f645ed9223e3a030211666a6e3a02640d07b350345b88a76c3f046d190"
+          },
+          "session_cold": {
+            "compiler_reused": false,
+            "ms": 1651.8272920000002,
+            "reused": false,
+            "sha256": "a518b4f645ed9223e3a030211666a6e3a02640d07b350345b88a76c3f046d190"
+          },
+          "unchanged": {
+            "compiler_reused": true,
+            "ms": 127.53175,
+            "reused": true,
+            "sha256": "a518b4f645ed9223e3a030211666a6e3a02640d07b350345b88a76c3f046d190"
+          },
+          "session_refresh": {
+            "compiler_reused": true,
+            "ms": 1421.9113340000001,
+            "reused": false,
+            "sha256": "a518b4f645ed9223e3a030211666a6e3a02640d07b350345b88a76c3f046d190"
+          }
+        },
+        {
+          "fresh": {
+            "compiler_reused": false,
+            "ms": 1264.833291,
+            "reused": false,
+            "sha256": "a518b4f645ed9223e3a030211666a6e3a02640d07b350345b88a76c3f046d190"
+          },
+          "session_cold": {
+            "compiler_reused": false,
+            "ms": 1654.795709,
+            "reused": false,
+            "sha256": "a518b4f645ed9223e3a030211666a6e3a02640d07b350345b88a76c3f046d190"
+          },
+          "unchanged": {
+            "compiler_reused": true,
+            "ms": 127.414542,
+            "reused": true,
+            "sha256": "a518b4f645ed9223e3a030211666a6e3a02640d07b350345b88a76c3f046d190"
+          },
+          "session_refresh": {
+            "compiler_reused": true,
+            "ms": 1429.117792,
+            "reused": false,
+            "sha256": "a518b4f645ed9223e3a030211666a6e3a02640d07b350345b88a76c3f046d190"
+          }
+        }
+      ],
+      "sha256": "a518b4f645ed9223e3a030211666a6e3a02640d07b350345b88a76c3f046d190",
+      "median_ms": {
+        "fresh": 1271.242708,
+        "session_cold": 1709.0817920000002,
+        "unchanged": 127.465709,
+        "session_refresh": 1421.9113340000001
+      }
+    },
+    {
+      "name": "discord-api-types",
+      "samples": [
+        {
+          "fresh": {
+            "compiler_reused": false,
+            "ms": 748.9013329999999,
+            "reused": false,
+            "sha256": "01772c7f7ae1ebeeab54b3a75e60fccb7cde2d37b12d491d7c683f2d781695ca"
+          },
+          "session_cold": {
+            "compiler_reused": false,
+            "ms": 864.964667,
+            "reused": false,
+            "sha256": "01772c7f7ae1ebeeab54b3a75e60fccb7cde2d37b12d491d7c683f2d781695ca"
+          },
+          "unchanged": {
+            "compiler_reused": true,
+            "ms": 52.488167000000004,
+            "reused": true,
+            "sha256": "01772c7f7ae1ebeeab54b3a75e60fccb7cde2d37b12d491d7c683f2d781695ca"
+          },
+          "session_refresh": {
+            "compiler_reused": true,
+            "ms": 703.360042,
+            "reused": false,
+            "sha256": "01772c7f7ae1ebeeab54b3a75e60fccb7cde2d37b12d491d7c683f2d781695ca"
+          }
+        },
+        {
+          "fresh": {
+            "compiler_reused": false,
+            "ms": 720.207541,
+            "reused": false,
+            "sha256": "01772c7f7ae1ebeeab54b3a75e60fccb7cde2d37b12d491d7c683f2d781695ca"
+          },
+          "session_cold": {
+            "compiler_reused": false,
+            "ms": 868.8211660000001,
+            "reused": false,
+            "sha256": "01772c7f7ae1ebeeab54b3a75e60fccb7cde2d37b12d491d7c683f2d781695ca"
+          },
+          "unchanged": {
+            "compiler_reused": true,
+            "ms": 51.884625,
+            "reused": true,
+            "sha256": "01772c7f7ae1ebeeab54b3a75e60fccb7cde2d37b12d491d7c683f2d781695ca"
+          },
+          "session_refresh": {
+            "compiler_reused": true,
+            "ms": 694.825625,
+            "reused": false,
+            "sha256": "01772c7f7ae1ebeeab54b3a75e60fccb7cde2d37b12d491d7c683f2d781695ca"
+          }
+        },
+        {
+          "fresh": {
+            "compiler_reused": false,
+            "ms": 724.615625,
+            "reused": false,
+            "sha256": "01772c7f7ae1ebeeab54b3a75e60fccb7cde2d37b12d491d7c683f2d781695ca"
+          },
+          "session_cold": {
+            "compiler_reused": false,
+            "ms": 862.728917,
+            "reused": false,
+            "sha256": "01772c7f7ae1ebeeab54b3a75e60fccb7cde2d37b12d491d7c683f2d781695ca"
+          },
+          "unchanged": {
+            "compiler_reused": true,
+            "ms": 51.933833,
+            "reused": true,
+            "sha256": "01772c7f7ae1ebeeab54b3a75e60fccb7cde2d37b12d491d7c683f2d781695ca"
+          },
+          "session_refresh": {
+            "compiler_reused": true,
+            "ms": 709.171708,
+            "reused": false,
+            "sha256": "01772c7f7ae1ebeeab54b3a75e60fccb7cde2d37b12d491d7c683f2d781695ca"
+          }
+        },
+        {
+          "fresh": {
+            "compiler_reused": false,
+            "ms": 718.2761250000001,
+            "reused": false,
+            "sha256": "01772c7f7ae1ebeeab54b3a75e60fccb7cde2d37b12d491d7c683f2d781695ca"
+          },
+          "session_cold": {
+            "compiler_reused": false,
+            "ms": 871.4597080000001,
+            "reused": false,
+            "sha256": "01772c7f7ae1ebeeab54b3a75e60fccb7cde2d37b12d491d7c683f2d781695ca"
+          },
+          "unchanged": {
+            "compiler_reused": true,
+            "ms": 51.829459,
+            "reused": true,
+            "sha256": "01772c7f7ae1ebeeab54b3a75e60fccb7cde2d37b12d491d7c683f2d781695ca"
+          },
+          "session_refresh": {
+            "compiler_reused": true,
+            "ms": 698.184625,
+            "reused": false,
+            "sha256": "01772c7f7ae1ebeeab54b3a75e60fccb7cde2d37b12d491d7c683f2d781695ca"
+          }
+        },
+        {
+          "fresh": {
+            "compiler_reused": false,
+            "ms": 725.7459590000001,
+            "reused": false,
+            "sha256": "01772c7f7ae1ebeeab54b3a75e60fccb7cde2d37b12d491d7c683f2d781695ca"
+          },
+          "session_cold": {
+            "compiler_reused": false,
+            "ms": 867.372042,
+            "reused": false,
+            "sha256": "01772c7f7ae1ebeeab54b3a75e60fccb7cde2d37b12d491d7c683f2d781695ca"
+          },
+          "unchanged": {
+            "compiler_reused": true,
+            "ms": 52.029291,
+            "reused": true,
+            "sha256": "01772c7f7ae1ebeeab54b3a75e60fccb7cde2d37b12d491d7c683f2d781695ca"
+          },
+          "session_refresh": {
+            "compiler_reused": true,
+            "ms": 694.726542,
+            "reused": false,
+            "sha256": "01772c7f7ae1ebeeab54b3a75e60fccb7cde2d37b12d491d7c683f2d781695ca"
+          }
+        }
+      ],
+      "sha256": "01772c7f7ae1ebeeab54b3a75e60fccb7cde2d37b12d491d7c683f2d781695ca",
+      "median_ms": {
+        "fresh": 724.615625,
+        "session_cold": 867.372042,
+        "unchanged": 51.933833,
+        "session_refresh": 698.184625
+      }
+    },
+    {
+      "name": "typescript",
+      "samples": [
+        {
+          "fresh": {
+            "compiler_reused": false,
+            "ms": 1067.802834,
+            "reused": false,
+            "sha256": "008b8a3fe598bc5905050e19260cf00b77043dfcbd0b7efd6b539a01f46f9afe"
+          },
+          "session_cold": {
+            "compiler_reused": false,
+            "ms": 1226.0173750000001,
+            "reused": false,
+            "sha256": "008b8a3fe598bc5905050e19260cf00b77043dfcbd0b7efd6b539a01f46f9afe"
+          },
+          "unchanged": {
+            "compiler_reused": true,
+            "ms": 47.031833,
+            "reused": true,
+            "sha256": "008b8a3fe598bc5905050e19260cf00b77043dfcbd0b7efd6b539a01f46f9afe"
+          },
+          "session_refresh": {
+            "compiler_reused": true,
+            "ms": 1040.9910419999999,
+            "reused": false,
+            "sha256": "008b8a3fe598bc5905050e19260cf00b77043dfcbd0b7efd6b539a01f46f9afe"
+          }
+        },
+        {
+          "fresh": {
+            "compiler_reused": false,
+            "ms": 1122.900958,
+            "reused": false,
+            "sha256": "008b8a3fe598bc5905050e19260cf00b77043dfcbd0b7efd6b539a01f46f9afe"
+          },
+          "session_cold": {
+            "compiler_reused": false,
+            "ms": 1247.62025,
+            "reused": false,
+            "sha256": "008b8a3fe598bc5905050e19260cf00b77043dfcbd0b7efd6b539a01f46f9afe"
+          },
+          "unchanged": {
+            "compiler_reused": true,
+            "ms": 53.428334,
+            "reused": true,
+            "sha256": "008b8a3fe598bc5905050e19260cf00b77043dfcbd0b7efd6b539a01f46f9afe"
+          },
+          "session_refresh": {
+            "compiler_reused": true,
+            "ms": 1040.035167,
+            "reused": false,
+            "sha256": "008b8a3fe598bc5905050e19260cf00b77043dfcbd0b7efd6b539a01f46f9afe"
+          }
+        },
+        {
+          "fresh": {
+            "compiler_reused": false,
+            "ms": 1063.655125,
+            "reused": false,
+            "sha256": "008b8a3fe598bc5905050e19260cf00b77043dfcbd0b7efd6b539a01f46f9afe"
+          },
+          "session_cold": {
+            "compiler_reused": false,
+            "ms": 1241.6714579999998,
+            "reused": false,
+            "sha256": "008b8a3fe598bc5905050e19260cf00b77043dfcbd0b7efd6b539a01f46f9afe"
+          },
+          "unchanged": {
+            "compiler_reused": true,
+            "ms": 50.480375,
+            "reused": true,
+            "sha256": "008b8a3fe598bc5905050e19260cf00b77043dfcbd0b7efd6b539a01f46f9afe"
+          },
+          "session_refresh": {
+            "compiler_reused": true,
+            "ms": 1004.4881670000001,
+            "reused": false,
+            "sha256": "008b8a3fe598bc5905050e19260cf00b77043dfcbd0b7efd6b539a01f46f9afe"
+          }
+        },
+        {
+          "fresh": {
+            "compiler_reused": false,
+            "ms": 1064.9902499999998,
+            "reused": false,
+            "sha256": "008b8a3fe598bc5905050e19260cf00b77043dfcbd0b7efd6b539a01f46f9afe"
+          },
+          "session_cold": {
+            "compiler_reused": false,
+            "ms": 1270.969209,
+            "reused": false,
+            "sha256": "008b8a3fe598bc5905050e19260cf00b77043dfcbd0b7efd6b539a01f46f9afe"
+          },
+          "unchanged": {
+            "compiler_reused": true,
+            "ms": 50.031833,
+            "reused": true,
+            "sha256": "008b8a3fe598bc5905050e19260cf00b77043dfcbd0b7efd6b539a01f46f9afe"
+          },
+          "session_refresh": {
+            "compiler_reused": true,
+            "ms": 1010.695208,
+            "reused": false,
+            "sha256": "008b8a3fe598bc5905050e19260cf00b77043dfcbd0b7efd6b539a01f46f9afe"
+          }
+        },
+        {
+          "fresh": {
+            "compiler_reused": false,
+            "ms": 1066.384791,
+            "reused": false,
+            "sha256": "008b8a3fe598bc5905050e19260cf00b77043dfcbd0b7efd6b539a01f46f9afe"
+          },
+          "session_cold": {
+            "compiler_reused": false,
+            "ms": 1223.0279580000001,
+            "reused": false,
+            "sha256": "008b8a3fe598bc5905050e19260cf00b77043dfcbd0b7efd6b539a01f46f9afe"
+          },
+          "unchanged": {
+            "compiler_reused": true,
+            "ms": 49.440125,
+            "reused": true,
+            "sha256": "008b8a3fe598bc5905050e19260cf00b77043dfcbd0b7efd6b539a01f46f9afe"
+          },
+          "session_refresh": {
+            "compiler_reused": true,
+            "ms": 1004.618958,
+            "reused": false,
+            "sha256": "008b8a3fe598bc5905050e19260cf00b77043dfcbd0b7efd6b539a01f46f9afe"
+          }
+        }
+      ],
+      "sha256": "008b8a3fe598bc5905050e19260cf00b77043dfcbd0b7efd6b539a01f46f9afe",
+      "median_ms": {
+        "fresh": 1066.384791,
+        "session_cold": 1241.6714579999998,
+        "unchanged": 50.031833,
+        "session_refresh": 1010.695208
+      }
+    }
+  ]
+}

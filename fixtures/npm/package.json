@@ -1,0 +1,7 @@
+{
+  "name": "grain-npm-client",
+  "version": "1.0.0",
+  "private": true,
+  "workspaces": ["widget"],
+  "dependencies": { "@grain/widget": "2.3.4" }
+}

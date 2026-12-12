@@ -1,0 +1,11 @@
+{
+  "compilerOptions": {
+    "module": "NodeNext",
+    "moduleResolution": "NodeNext",
+    "skipLibCheck": true,
+    "paths": {
+      "@grain/support": ["./support/index.d.ts"],
+      "@peer/runtime": ["./peer/index.d.ts"]
+    }
+  }
+}

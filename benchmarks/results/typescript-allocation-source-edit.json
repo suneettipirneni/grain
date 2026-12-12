@@ -1,0 +1,1786 @@
+{
+  "method": "Isolated package copy; add one optional member to Node. Each sample is a fresh process, not incremental extraction.",
+  "source_package": "/workspace/discord.js/node_modules/.pnpm/typescript@5.9.3/node_modules/typescript",
+  "source_sha256": "e134052a6b1ded61693b4037f615dc72f14e2881e79c1ddbff6c514c8a516b05",
+  "edit": {
+    "find": "interface Node {",
+    "replace": "interface Node {\n        readonly grainBenchmarkEdit?: string;"
+  },
+  "states": {
+    "original": {
+      "platform": "macOS-27.2.1-arm64-arm-64bit",
+      "runs": 5,
+      "profile_runs": 1,
+      "binary_sha256": {
+        "before": "723f9cd8ba2132591b7f3b35d24340df8b4a00b444f275028ddb739603818e9a",
+        "after": "aeaf352b532010a19ac836b0e048f7564d230948c527718dc1a6ac2c19ce631b"
+      },
+      "method": "Fresh process per run, no Grain result cache; OS caches retained. Warmup followed by alternating before/after rounds. Profiling runs separate from timing runs.",
+      "memory": "OS maximum resident set size from /usr/bin/time; process peak, not summed concurrent process-tree memory.",
+      "extraction": {
+        "typescript": {
+          "first_observed": {
+            "before": {
+              "wall_ms": 1347.671375,
+              "peak_rss_bytes": 342736896
+            },
+            "after": {
+              "wall_ms": 1215.957584,
+              "peak_rss_bytes": 290930688
+            }
+          },
+          "samples": {
+            "before": [
+              {
+                "wall_ms": 1412.9259589999995,
+                "peak_rss_bytes": 337264640
+              },
+              {
+                "wall_ms": 1353.5393339999996,
+                "peak_rss_bytes": 337723392
+              },
+              {
+                "wall_ms": 1340.9070829999994,
+                "peak_rss_bytes": 326172672
+              },
+              {
+                "wall_ms": 1380.0151669999998,
+                "peak_rss_bytes": 336871424
+              },
+              {
+                "wall_ms": 1327.604291,
+                "peak_rss_bytes": 336904192
+              }
+            ],
+            "after": [
+              {
+                "wall_ms": 1220.0994170000001,
+                "peak_rss_bytes": 289832960
+              },
+              {
+                "wall_ms": 1217.4784589999997,
+                "peak_rss_bytes": 290160640
+              },
+              {
+                "wall_ms": 1252.8875410000016,
+                "peak_rss_bytes": 290340864
+              },
+              {
+                "wall_ms": 1260.4289169999988,
+                "peak_rss_bytes": 290340864
+              },
+              {
+                "wall_ms": 1194.172708,
+                "peak_rss_bytes": 291258368
+              }
+            ]
+          },
+          "median": {
+            "before": {
+              "wall_ms": 1353.5393339999996,
+              "peak_rss_bytes": 336904192
+            },
+            "after": {
+              "wall_ms": 1220.0994170000001,
+              "peak_rss_bytes": 290340864
+            }
+          },
+          "speedup": 1.1093680688153296,
+          "profiles": {
+            "before": [
+              {
+                "ms": 1.6589580000000002,
+                "stage": "ts.setup"
+              },
+              {
+                "ms": 1118.2165420000001,
+                "stage": "ts.bridge_process"
+              },
+              {
+                "stage": "ts.compiler_startup",
+                "ms": 39.351208
+              },
+              {
+                "stage": "ts.program_and_diagnostics",
+                "ms": 129.814458
+              },
+              {
+                "stage": "ts.native.program",
+                "requestCount": 3,
+                "roundTripMs": 128.334833,
+                "bytesSent": 522,
+                "bytesReceived": 689,
+                "serverTimeMs": 122.473,
+                "transportOverheadMs": 5.861833000000004,
+                "nodesMaterialized": 0,
+                "sourceFilesFetched": 0,
+                "nodesFetched": 0
+              },
+              {
+                "stage": "ts.traversal",
+                "ms": 842.888292
+              },
+              {
+                "stage": "ts.native.traversal",
+                "requestCount": 8907,
+                "roundTripMs": 409.7583339999916,
+                "bytesSent": 6700663,
+                "bytesReceived": 26711944,
+                "serverTimeMs": 167.29832899999866,
+                "transportOverheadMs": 242.46000499999292,
+                "nodesMaterialized": 58183,
+                "sourceFilesFetched": 9,
+                "nodesFetched": 86274
+              },
+              {
+                "stage": "ts.input_discovery",
+                "ms": 3.7147909999998774
+              },
+              {
+                "stage": "ts.serialize",
+                "ms": 49.65499999999997
+              },
+              {
+                "stage": "ts.prefetch.queried.Identifier",
+                "count": 18733
+              },
+              {
+                "stage": "ts.prefetch.queried.StringLiteral",
+                "count": 2
+              },
+              {
+                "stage": "ts.symbol_cache.misses",
+                "count": 17
+              },
+              {
+                "stage": "ts.prefetch.used.Identifier",
+                "count": 15371
+              },
+              {
+                "stage": "ts.prefetch.used.StringLiteral",
+                "count": 2
+              },
+              {
+                "stage": "ts.checker.prepareFile",
+                "calls": 6925,
+                "ms": 130.7055249999958
+              },
+              {
+                "stage": "ts.checker.getSymbolAtLocation",
+                "calls": 43076,
+                "ms": 10.924345000007179
+              },
+              {
+                "stage": "ts.checker.getExportsOfModule",
+                "calls": 7,
+                "ms": 8.33021000000008
+              },
+              {
+                "stage": "ts.checker.getAliasedSymbol",
+                "calls": 71,
+                "ms": 0.8483369999996171
+              },
+              {
+                "stage": "ts.checker.getTypeAtLocation",
+                "calls": 567,
+                "ms": 19.23209500000172
+              },
+              {
+                "stage": "ts.checker.getPropertiesOfType",
+                "calls": 567,
+                "ms": 69.35382299999918
+              },
+              {
+                "stage": "ts.checker.prepareTypes",
+                "calls": 6295,
+                "ms": 107.36022399999342
+              },
+              {
+                "stage": "ts.checker.getTypeOfSymbolAtLocation",
+                "calls": 12912,
+                "ms": 1.2852510000062125
+              },
+              {
+                "stage": "ts.checker.prepareSignatures",
+                "calls": 564,
+                "ms": 8.226321999998845
+              },
+              {
+                "stage": "ts.checker.prepareReturns",
+                "calls": 564,
+                "ms": 8.361763000000963
+              },
+              {
+                "stage": "ts.checker.typeToString",
+                "calls": 6119,
+                "ms": 176.03053300000295
+              },
+              {
+                "stage": "ts.checker.getSignaturesOfType",
+                "calls": 5271,
+                "ms": 0.4921969999981002
+              },
+              {
+                "stage": "ts.checker.getReturnTypeOfSignature",
+                "calls": 5164,
+                "ms": 0.5312789999975394
+              },
+              {
+                "stage": "ts.checker.getTypeArguments",
+                "calls": 723,
+                "ms": 2.6987539999994965
+              },
+              {
+                "stage": "ts.node_memory",
+                "rss": 336166912,
+                "heapTotal": 215449600,
+                "heapUsed": 100200152,
+                "external": 6620397,
+                "arrayBuffers": 48551795,
+                "peak_rss_bytes": 336166912
+              },
+              {
+                "ms": 59.401208,
+                "stage": "ts.decode"
+              },
+              {
+                "ms": 1180.120084,
+                "stage": "ts.compile_total"
+              },
+              {
+                "ms": 56.724834,
+                "stage": "ts.convert"
+              },
+              {
+                "ms": 7.444542,
+                "stage": "link.index"
+              },
+              {
+                "ms": 7.167167,
+                "stage": "link.exports"
+              },
+              {
+                "ms": 7.006875,
+                "stage": "link.references"
+              },
+              {
+                "ms": 0.825,
+                "stage": "link.inheritance"
+              },
+              {
+                "ms": 9.6845,
+                "stage": "link.sort"
+              },
+              {
+                "ms": 34.564541,
+                "stage": "link.total"
+              },
+              {
+                "ms": 78.298,
+                "stage": "json.write"
+              }
+            ],
+            "after": [
+              {
+                "ms": 1.9850839999999998,
+                "stage": "ts.setup"
+              },
+              {
+                "ms": 981.616583,
+                "stage": "ts.bridge_process"
+              },
+              {
+                "stage": "ts.compiler_startup",
+                "ms": 39.407584
+              },
+              {
+                "stage": "ts.program_and_diagnostics",
+                "ms": 121.51816699999999
+              },
+              {
+                "stage": "ts.native.program",
+                "requestCount": 3,
+                "roundTripMs": 120.08054200000001,
+                "bytesSent": 522,
+                "bytesReceived": 689,
+                "serverTimeMs": 114.45433299999999,
+                "transportOverheadMs": 5.626209000000017,
+                "nodesMaterialized": 0,
+                "sourceFilesFetched": 0,
+                "nodesFetched": 0
+              },
+              {
+                "stage": "ts.traversal",
+                "ms": 726.8848330000001
+              },
+              {
+                "stage": "ts.native.traversal",
+                "requestCount": 3659,
+                "roundTripMs": 307.2373450000015,
+                "bytesSent": 6917791,
+                "bytesReceived": 26929636,
+                "serverTimeMs": 158.95160900000118,
+                "transportOverheadMs": 148.28573600000027,
+                "nodesMaterialized": 58183,
+                "sourceFilesFetched": 9,
+                "nodesFetched": 86274
+              },
+              {
+                "stage": "ts.input_discovery",
+                "ms": 3.985708000000045
+              },
+              {
+                "stage": "ts.serialize",
+                "ms": 47.15924999999993
+              },
+              {
+                "stage": "ts.prefetch.queried.Identifier",
+                "count": 18733
+              },
+              {
+                "stage": "ts.prefetch.queried.StringLiteral",
+                "count": 2
+              },
+              {
+                "stage": "ts.symbol_cache.misses",
+                "count": 17
+              },
+              {
+                "stage": "ts.prefetch.used.Identifier",
+                "count": 15371
+              },
+              {
+                "stage": "ts.prefetch.used.StringLiteral",
+                "count": 2
+              },
+              {
+                "stage": "ts.checker.prepareFile",
+                "calls": 6925,
+                "ms": 116.89315899999619
+              },
+              {
+                "stage": "ts.checker.getSymbolAtLocation",
+                "calls": 43076,
+                "ms": 11.154503999997985
+              },
+              {
+                "stage": "ts.checker.getExportsOfModule",
+                "calls": 7,
+                "ms": 8.93329099999977
+              },
+              {
+                "stage": "ts.checker.getAliasedSymbol",
+                "calls": 71,
+                "ms": 0.9912489999999821
+              },
+              {
+                "stage": "ts.checker.getTypeAtLocation",
+                "calls": 567,
+                "ms": 20.452821000000426
+              },
+              {
+                "stage": "ts.checker.getPropertiesOfType",
+                "calls": 567,
+                "ms": 69.96794700000174
+              },
+              {
+                "stage": "ts.checker.prepareTypes",
+                "calls": 6295,
+                "ms": 122.38565900000049
+              },
+              {
+                "stage": "ts.checker.getTypeOfSymbolAtLocation",
+                "calls": 17280,
+                "ms": 1.6582469999988803
+              },
+              {
+                "stage": "ts.checker.prepareSignatures",
+                "calls": 564,
+                "ms": 7.994084000001692
+              },
+              {
+                "stage": "ts.checker.prepareReturns",
+                "calls": 564,
+                "ms": 6.41579999999874
+              },
+              {
+                "stage": "ts.checker.typeStrings",
+                "calls": 564,
+                "ms": 65.02232899999984
+              },
+              {
+                "stage": "ts.checker.getSignaturesOfType",
+                "calls": 5271,
+                "ms": 0.5557360000005929
+              },
+              {
+                "stage": "ts.checker.getReturnTypeOfSignature",
+                "calls": 10328,
+                "ms": 0.8250149999988139
+              },
+              {
+                "stage": "ts.checker.getTypeArguments",
+                "calls": 723,
+                "ms": 2.9733409999998344
+              },
+              {
+                "stage": "ts.checker.typeToString",
+                "calls": 307,
+                "ms": 8.782623000000285
+              },
+              {
+                "stage": "ts.node_memory",
+                "rss": 292470784,
+                "heapTotal": 208863232,
+                "heapUsed": 106127224,
+                "external": 16740368,
+                "arrayBuffers": 14785870,
+                "peak_rss_bytes": 292470784
+              },
+              {
+                "ms": 53.754458,
+                "stage": "ts.decode"
+              },
+              {
+                "ms": 1038.358625,
+                "stage": "ts.compile_total"
+              },
+              {
+                "ms": 50.657624999999996,
+                "stage": "ts.convert"
+              },
+              {
+                "ms": 6.971625,
+                "stage": "link.index"
+              },
+              {
+                "ms": 6.249875,
+                "stage": "link.exports"
+              },
+              {
+                "ms": 6.459083,
+                "stage": "link.references"
+              },
+              {
+                "ms": 0.758417,
+                "stage": "link.inheritance"
+              },
+              {
+                "ms": 9.681917,
+                "stage": "link.sort"
+              },
+              {
+                "ms": 32.641708,
+                "stage": "link.total"
+              },
+              {
+                "ms": 83.920375,
+                "stage": "json.write"
+              }
+            ]
+          },
+          "profile_samples": {
+            "before": [
+              [
+                {
+                  "ms": 1.6589580000000002,
+                  "stage": "ts.setup"
+                },
+                {
+                  "ms": 1118.2165420000001,
+                  "stage": "ts.bridge_process"
+                },
+                {
+                  "stage": "ts.compiler_startup",
+                  "ms": 39.351208
+                },
+                {
+                  "stage": "ts.program_and_diagnostics",
+                  "ms": 129.814458
+                },
+                {
+                  "stage": "ts.native.program",
+                  "requestCount": 3,
+                  "roundTripMs": 128.334833,
+                  "bytesSent": 522,
+                  "bytesReceived": 689,
+                  "serverTimeMs": 122.473,
+                  "transportOverheadMs": 5.861833000000004,
+                  "nodesMaterialized": 0,
+                  "sourceFilesFetched": 0,
+                  "nodesFetched": 0
+                },
+                {
+                  "stage": "ts.traversal",
+                  "ms": 842.888292
+                },
+                {
+                  "stage": "ts.native.traversal",
+                  "requestCount": 8907,
+                  "roundTripMs": 409.7583339999916,
+                  "bytesSent": 6700663,
+                  "bytesReceived": 26711944,
+                  "serverTimeMs": 167.29832899999866,
+                  "transportOverheadMs": 242.46000499999292,
+                  "nodesMaterialized": 58183,
+                  "sourceFilesFetched": 9,
+                  "nodesFetched": 86274
+                },
+                {
+                  "stage": "ts.input_discovery",
+                  "ms": 3.7147909999998774
+                },
+                {
+                  "stage": "ts.serialize",
+                  "ms": 49.65499999999997
+                },
+                {
+                  "stage": "ts.prefetch.queried.Identifier",
+                  "count": 18733
+                },
+                {
+                  "stage": "ts.prefetch.queried.StringLiteral",
+                  "count": 2
+                },
+                {
+                  "stage": "ts.symbol_cache.misses",
+                  "count": 17
+                },
+                {
+                  "stage": "ts.prefetch.used.Identifier",
+                  "count": 15371
+                },
+                {
+                  "stage": "ts.prefetch.used.StringLiteral",
+                  "count": 2
+                },
+                {
+                  "stage": "ts.checker.prepareFile",
+                  "calls": 6925,
+                  "ms": 130.7055249999958
+                },
+                {
+                  "stage": "ts.checker.getSymbolAtLocation",
+                  "calls": 43076,
+                  "ms": 10.924345000007179
+                },
+                {
+                  "stage": "ts.checker.getExportsOfModule",
+                  "calls": 7,
+                  "ms": 8.33021000000008
+                },
+                {
+                  "stage": "ts.checker.getAliasedSymbol",
+                  "calls": 71,
+                  "ms": 0.8483369999996171
+                },
+                {
+                  "stage": "ts.checker.getTypeAtLocation",
+                  "calls": 567,
+                  "ms": 19.23209500000172
+                },
+                {
+                  "stage": "ts.checker.getPropertiesOfType",
+                  "calls": 567,
+                  "ms": 69.35382299999918
+                },
+                {
+                  "stage": "ts.checker.prepareTypes",
+                  "calls": 6295,
+                  "ms": 107.36022399999342
+                },
+                {
+                  "stage": "ts.checker.getTypeOfSymbolAtLocation",
+                  "calls": 12912,
+                  "ms": 1.2852510000062125
+                },
+                {
+                  "stage": "ts.checker.prepareSignatures",
+                  "calls": 564,
+                  "ms": 8.226321999998845
+                },
+                {
+                  "stage": "ts.checker.prepareReturns",
+                  "calls": 564,
+                  "ms": 8.361763000000963
+                },
+                {
+                  "stage": "ts.checker.typeToString",
+                  "calls": 6119,
+                  "ms": 176.03053300000295
+                },
+                {
+                  "stage": "ts.checker.getSignaturesOfType",
+                  "calls": 5271,
+                  "ms": 0.4921969999981002
+                },
+                {
+                  "stage": "ts.checker.getReturnTypeOfSignature",
+                  "calls": 5164,
+                  "ms": 0.5312789999975394
+                },
+                {
+                  "stage": "ts.checker.getTypeArguments",
+                  "calls": 723,
+                  "ms": 2.6987539999994965
+                },
+                {
+                  "stage": "ts.node_memory",
+                  "rss": 336166912,
+                  "heapTotal": 215449600,
+                  "heapUsed": 100200152,
+                  "external": 6620397,
+                  "arrayBuffers": 48551795,
+                  "peak_rss_bytes": 336166912
+                },
+                {
+                  "ms": 59.401208,
+                  "stage": "ts.decode"
+                },
+                {
+                  "ms": 1180.120084,
+                  "stage": "ts.compile_total"
+                },
+                {
+                  "ms": 56.724834,
+                  "stage": "ts.convert"
+                },
+                {
+                  "ms": 7.444542,
+                  "stage": "link.index"
+                },
+                {
+                  "ms": 7.167167,
+                  "stage": "link.exports"
+                },
+                {
+                  "ms": 7.006875,
+                  "stage": "link.references"
+                },
+                {
+                  "ms": 0.825,
+                  "stage": "link.inheritance"
+                },
+                {
+                  "ms": 9.6845,
+                  "stage": "link.sort"
+                },
+                {
+                  "ms": 34.564541,
+                  "stage": "link.total"
+                },
+                {
+                  "ms": 78.298,
+                  "stage": "json.write"
+                }
+              ]
+            ],
+            "after": [
+              [
+                {
+                  "ms": 1.9850839999999998,
+                  "stage": "ts.setup"
+                },
+                {
+                  "ms": 981.616583,
+                  "stage": "ts.bridge_process"
+                },
+                {
+                  "stage": "ts.compiler_startup",
+                  "ms": 39.407584
+                },
+                {
+                  "stage": "ts.program_and_diagnostics",
+                  "ms": 121.51816699999999
+                },
+                {
+                  "stage": "ts.native.program",
+                  "requestCount": 3,
+                  "roundTripMs": 120.08054200000001,
+                  "bytesSent": 522,
+                  "bytesReceived": 689,
+                  "serverTimeMs": 114.45433299999999,
+                  "transportOverheadMs": 5.626209000000017,
+                  "nodesMaterialized": 0,
+                  "sourceFilesFetched": 0,
+                  "nodesFetched": 0
+                },
+                {
+                  "stage": "ts.traversal",
+                  "ms": 726.8848330000001
+                },
+                {
+                  "stage": "ts.native.traversal",
+                  "requestCount": 3659,
+                  "roundTripMs": 307.2373450000015,
+                  "bytesSent": 6917791,
+                  "bytesReceived": 26929636,
+                  "serverTimeMs": 158.95160900000118,
+                  "transportOverheadMs": 148.28573600000027,
+                  "nodesMaterialized": 58183,
+                  "sourceFilesFetched": 9,
+                  "nodesFetched": 86274
+                },
+                {
+                  "stage": "ts.input_discovery",
+                  "ms": 3.985708000000045
+                },
+                {
+                  "stage": "ts.serialize",
+                  "ms": 47.15924999999993
+                },
+                {
+                  "stage": "ts.prefetch.queried.Identifier",
+                  "count": 18733
+                },
+                {
+                  "stage": "ts.prefetch.queried.StringLiteral",
+                  "count": 2
+                },
+                {
+                  "stage": "ts.symbol_cache.misses",
+                  "count": 17
+                },
+                {
+                  "stage": "ts.prefetch.used.Identifier",
+                  "count": 15371
+                },
+                {
+                  "stage": "ts.prefetch.used.StringLiteral",
+                  "count": 2
+                },
+                {
+                  "stage": "ts.checker.prepareFile",
+                  "calls": 6925,
+                  "ms": 116.89315899999619
+                },
+                {
+                  "stage": "ts.checker.getSymbolAtLocation",
+                  "calls": 43076,
+                  "ms": 11.154503999997985
+                },
+                {
+                  "stage": "ts.checker.getExportsOfModule",
+                  "calls": 7,
+                  "ms": 8.93329099999977
+                },
+                {
+                  "stage": "ts.checker.getAliasedSymbol",
+                  "calls": 71,
+                  "ms": 0.9912489999999821
+                },
+                {
+                  "stage": "ts.checker.getTypeAtLocation",
+                  "calls": 567,
+                  "ms": 20.452821000000426
+                },
+                {
+                  "stage": "ts.checker.getPropertiesOfType",
+                  "calls": 567,
+                  "ms": 69.96794700000174
+                },
+                {
+                  "stage": "ts.checker.prepareTypes",
+                  "calls": 6295,
+                  "ms": 122.38565900000049
+                },
+                {
+                  "stage": "ts.checker.getTypeOfSymbolAtLocation",
+                  "calls": 17280,
+                  "ms": 1.6582469999988803
+                },
+                {
+                  "stage": "ts.checker.prepareSignatures",
+                  "calls": 564,
+                  "ms": 7.994084000001692
+                },
+                {
+                  "stage": "ts.checker.prepareReturns",
+                  "calls": 564,
+                  "ms": 6.41579999999874
+                },
+                {
+                  "stage": "ts.checker.typeStrings",
+                  "calls": 564,
+                  "ms": 65.02232899999984
+                },
+                {
+                  "stage": "ts.checker.getSignaturesOfType",
+                  "calls": 5271,
+                  "ms": 0.5557360000005929
+                },
+                {
+                  "stage": "ts.checker.getReturnTypeOfSignature",
+                  "calls": 10328,
+                  "ms": 0.8250149999988139
+                },
+                {
+                  "stage": "ts.checker.getTypeArguments",
+                  "calls": 723,
+                  "ms": 2.9733409999998344
+                },
+                {
+                  "stage": "ts.checker.typeToString",
+                  "calls": 307,
+                  "ms": 8.782623000000285
+                },
+                {
+                  "stage": "ts.node_memory",
+                  "rss": 292470784,
+                  "heapTotal": 208863232,
+                  "heapUsed": 106127224,
+                  "external": 16740368,
+                  "arrayBuffers": 14785870,
+                  "peak_rss_bytes": 292470784
+                },
+                {
+                  "ms": 53.754458,
+                  "stage": "ts.decode"
+                },
+                {
+                  "ms": 1038.358625,
+                  "stage": "ts.compile_total"
+                },
+                {
+                  "ms": 50.657624999999996,
+                  "stage": "ts.convert"
+                },
+                {
+                  "ms": 6.971625,
+                  "stage": "link.index"
+                },
+                {
+                  "ms": 6.249875,
+                  "stage": "link.exports"
+                },
+                {
+                  "ms": 6.459083,
+                  "stage": "link.references"
+                },
+                {
+                  "ms": 0.758417,
+                  "stage": "link.inheritance"
+                },
+                {
+                  "ms": 9.681917,
+                  "stage": "link.sort"
+                },
+                {
+                  "ms": 32.641708,
+                  "stage": "link.total"
+                },
+                {
+                  "ms": 83.920375,
+                  "stage": "json.write"
+                }
+              ]
+            ]
+          },
+          "output_sha256": "851c88b2f5d598d4b2ee2c565cd8e003fa26f58f861ffd54065cfd33859cf28b",
+          "output_bytes": 52925660,
+          "package": "typescript@5.9.3",
+          "workload": {
+            "name": "typescript",
+            "manifest": "/workspace/grain/.grain/ts-allocation/source-edit/package-xzos2njo/package.json",
+            "entry": "/workspace/grain/.grain/ts-allocation/source-edit/package-xzos2njo/lib/typescript.d.ts",
+            "typescript": "/workspace/grain/node_modules/.pnpm/typescript@7.1.1-rc/node_modules/typescript"
+          },
+          "manifest_sha256": "822ef7ca6452205657b6288b066481ecf508bfbf43455d715cf7d3ec457561e6",
+          "entry_sha256": "e134052a6b1ded61693b4037f615dc72f14e2881e79c1ddbff6c514c8a516b05",
+          "symbols": 6925,
+          "diagnostics": 130
+        }
+      },
+      "linking": {}
+    },
+    "edited": {
+      "platform": "macOS-27.2.1-arm64-arm-64bit",
+      "runs": 5,
+      "profile_runs": 1,
+      "binary_sha256": {
+        "before": "723f9cd8ba2132591b7f3b35d24340df8b4a00b444f275028ddb739603818e9a",
+        "after": "aeaf352b532010a19ac836b0e048f7564d230948c527718dc1a6ac2c19ce631b"
+      },
+      "method": "Fresh process per run, no Grain result cache; OS caches retained. Warmup followed by alternating before/after rounds. Profiling runs separate from timing runs.",
+      "memory": "OS maximum resident set size from /usr/bin/time; process peak, not summed concurrent process-tree memory.",
+      "extraction": {
+        "typescript": {
+          "first_observed": {
+            "before": {
+              "wall_ms": 1371.289125,
+              "peak_rss_bytes": 337788928
+            },
+            "after": {
+              "wall_ms": 1230.457291,
+              "peak_rss_bytes": 291422208
+            }
+          },
+          "samples": {
+            "before": [
+              {
+                "wall_ms": 1347.3532500000003,
+                "peak_rss_bytes": 338444288
+              },
+              {
+                "wall_ms": 1354.9320839999996,
+                "peak_rss_bytes": 338444288
+              },
+              {
+                "wall_ms": 1408.4894170000002,
+                "peak_rss_bytes": 338608128
+              },
+              {
+                "wall_ms": 1349.7857920000006,
+                "peak_rss_bytes": 337805312
+              },
+              {
+                "wall_ms": 1353.1788339999996,
+                "peak_rss_bytes": 337379328
+              }
+            ],
+            "after": [
+              {
+                "wall_ms": 1224.9080000000001,
+                "peak_rss_bytes": 291717120
+              },
+              {
+                "wall_ms": 1225.8404169999997,
+                "peak_rss_bytes": 292339712
+              },
+              {
+                "wall_ms": 1261.9466670000002,
+                "peak_rss_bytes": 291094528
+              },
+              {
+                "wall_ms": 1216.319875,
+                "peak_rss_bytes": 292110336
+              },
+              {
+                "wall_ms": 1257.1440419999983,
+                "peak_rss_bytes": 291618816
+              }
+            ]
+          },
+          "median": {
+            "before": {
+              "wall_ms": 1353.1788339999996,
+              "peak_rss_bytes": 338444288
+            },
+            "after": {
+              "wall_ms": 1225.8404169999997,
+              "peak_rss_bytes": 291717120
+            }
+          },
+          "speedup": 1.1038784618569155,
+          "profiles": {
+            "before": [
+              {
+                "ms": 2.0717909999999997,
+                "stage": "ts.setup"
+              },
+              {
+                "ms": 1202.302291,
+                "stage": "ts.bridge_process"
+              },
+              {
+                "stage": "ts.compiler_startup",
+                "ms": 43.349958
+              },
+              {
+                "stage": "ts.program_and_diagnostics",
+                "ms": 138.88054200000002
+              },
+              {
+                "stage": "ts.native.program",
+                "requestCount": 3,
+                "roundTripMs": 137.39758400000002,
+                "bytesSent": 522,
+                "bytesReceived": 689,
+                "serverTimeMs": 131.637874,
+                "transportOverheadMs": 5.7597100000000125,
+                "nodesMaterialized": 0,
+                "sourceFilesFetched": 0,
+                "nodesFetched": 0
+              },
+              {
+                "stage": "ts.traversal",
+                "ms": 905.6517089999999
+              },
+              {
+                "stage": "ts.native.traversal",
+                "requestCount": 9169,
+                "roundTripMs": 440.14690699999517,
+                "bytesSent": 6846286,
+                "bytesReceived": 26936222,
+                "serverTimeMs": 178.72658099999938,
+                "transportOverheadMs": 261.42032599999584,
+                "nodesMaterialized": 58189,
+                "sourceFilesFetched": 9,
+                "nodesFetched": 86280
+              },
+              {
+                "stage": "ts.input_discovery",
+                "ms": 4.0944580000000315
+              },
+              {
+                "stage": "ts.serialize",
+                "ms": 55.6105
+              },
+              {
+                "stage": "ts.prefetch.queried.Identifier",
+                "count": 18734
+              },
+              {
+                "stage": "ts.prefetch.queried.StringLiteral",
+                "count": 2
+              },
+              {
+                "stage": "ts.symbol_cache.misses",
+                "count": 17
+              },
+              {
+                "stage": "ts.prefetch.used.Identifier",
+                "count": 15372
+              },
+              {
+                "stage": "ts.prefetch.used.StringLiteral",
+                "count": 2
+              },
+              {
+                "stage": "ts.checker.prepareFile",
+                "calls": 6926,
+                "ms": 132.98343100000147
+              },
+              {
+                "stage": "ts.checker.getSymbolAtLocation",
+                "calls": 43346,
+                "ms": 11.716693999985978
+              },
+              {
+                "stage": "ts.checker.getExportsOfModule",
+                "calls": 7,
+                "ms": 9.11620599999992
+              },
+              {
+                "stage": "ts.checker.getAliasedSymbol",
+                "calls": 71,
+                "ms": 0.7922950000001947
+              },
+              {
+                "stage": "ts.checker.getTypeAtLocation",
+                "calls": 567,
+                "ms": 27.0070430000016
+              },
+              {
+                "stage": "ts.checker.getPropertiesOfType",
+                "calls": 567,
+                "ms": 75.98387100000065
+              },
+              {
+                "stage": "ts.checker.prepareTypes",
+                "calls": 6295,
+                "ms": 115.62319200000047
+              },
+              {
+                "stage": "ts.checker.getTypeOfSymbolAtLocation",
+                "calls": 13180,
+                "ms": 1.3302740000005997
+              },
+              {
+                "stage": "ts.checker.prepareSignatures",
+                "calls": 564,
+                "ms": 8.597698999999295
+              },
+              {
+                "stage": "ts.checker.prepareReturns",
+                "calls": 564,
+                "ms": 7.292379000001574
+              },
+              {
+                "stage": "ts.checker.typeToString",
+                "calls": 6381,
+                "ms": 194.2286899999994
+              },
+              {
+                "stage": "ts.checker.getSignaturesOfType",
+                "calls": 5271,
+                "ms": 0.4986269999993169
+              },
+              {
+                "stage": "ts.checker.getReturnTypeOfSignature",
+                "calls": 5164,
+                "ms": 0.5369220000010273
+              },
+              {
+                "stage": "ts.checker.getTypeArguments",
+                "calls": 723,
+                "ms": 2.683368000001508
+              },
+              {
+                "stage": "ts.node_memory",
+                "rss": 338657280,
+                "heapTotal": 216072192,
+                "heapUsed": 101728808,
+                "external": 6455581,
+                "arrayBuffers": 48941991,
+                "peak_rss_bytes": 338657280
+              },
+              {
+                "ms": 60.862208,
+                "stage": "ts.decode"
+              },
+              {
+                "ms": 1266.3235829999999,
+                "stage": "ts.compile_total"
+              },
+              {
+                "ms": 58.03,
+                "stage": "ts.convert"
+              },
+              {
+                "ms": 7.811375,
+                "stage": "link.index"
+              },
+              {
+                "ms": 7.261416,
+                "stage": "link.exports"
+              },
+              {
+                "ms": 7.4302090000000005,
+                "stage": "link.references"
+              },
+              {
+                "ms": 1.00875,
+                "stage": "link.inheritance"
+              },
+              {
+                "ms": 11.024583,
+                "stage": "link.sort"
+              },
+              {
+                "ms": 37.004084,
+                "stage": "link.total"
+              },
+              {
+                "ms": 77.328791,
+                "stage": "json.write"
+              }
+            ],
+            "after": [
+              {
+                "ms": 1.655583,
+                "stage": "ts.setup"
+              },
+              {
+                "ms": 983.593583,
+                "stage": "ts.bridge_process"
+              },
+              {
+                "stage": "ts.compiler_startup",
+                "ms": 35.369042
+              },
+              {
+                "stage": "ts.program_and_diagnostics",
+                "ms": 118.93366699999999
+              },
+              {
+                "stage": "ts.native.program",
+                "requestCount": 3,
+                "roundTripMs": 117.63258300000001,
+                "bytesSent": 522,
+                "bytesReceived": 689,
+                "serverTimeMs": 112.39308299999999,
+                "transportOverheadMs": 5.239500000000021,
+                "nodesMaterialized": 0,
+                "sourceFilesFetched": 0,
+                "nodesFetched": 0
+              },
+              {
+                "stage": "ts.traversal",
+                "ms": 730.6029589999999
+              },
+              {
+                "stage": "ts.native.traversal",
+                "requestCount": 3659,
+                "roundTripMs": 310.80651399999795,
+                "bytesSent": 7072846,
+                "bytesReceived": 27163346,
+                "serverTimeMs": 161.44827999999967,
+                "transportOverheadMs": 149.35823399999828,
+                "nodesMaterialized": 58189,
+                "sourceFilesFetched": 9,
+                "nodesFetched": 86280
+              },
+              {
+                "stage": "ts.input_discovery",
+                "ms": 3.8339999999999463
+              },
+              {
+                "stage": "ts.serialize",
+                "ms": 48.50574999999992
+              },
+              {
+                "stage": "ts.prefetch.queried.Identifier",
+                "count": 18734
+              },
+              {
+                "stage": "ts.prefetch.queried.StringLiteral",
+                "count": 2
+              },
+              {
+                "stage": "ts.symbol_cache.misses",
+                "count": 17
+              },
+              {
+                "stage": "ts.prefetch.used.Identifier",
+                "count": 15372
+              },
+              {
+                "stage": "ts.prefetch.used.StringLiteral",
+                "count": 2
+              },
+              {
+                "stage": "ts.checker.prepareFile",
+                "calls": 6926,
+                "ms": 123.07271700000223
+              },
+              {
+                "stage": "ts.checker.getSymbolAtLocation",
+                "calls": 43346,
+                "ms": 11.571975999991707
+              },
+              {
+                "stage": "ts.checker.getExportsOfModule",
+                "calls": 7,
+                "ms": 8.991667000000007
+              },
+              {
+                "stage": "ts.checker.getAliasedSymbol",
+                "calls": 71,
+                "ms": 0.868795999999918
+              },
+              {
+                "stage": "ts.checker.getTypeAtLocation",
+                "calls": 567,
+                "ms": 20.756776999998465
+              },
+              {
+                "stage": "ts.checker.getPropertiesOfType",
+                "calls": 567,
+                "ms": 75.44750799999991
+              },
+              {
+                "stage": "ts.checker.prepareTypes",
+                "calls": 6295,
+                "ms": 109.50089699999506
+              },
+              {
+                "stage": "ts.checker.getTypeOfSymbolAtLocation",
+                "calls": 17548,
+                "ms": 1.824718000001667
+              },
+              {
+                "stage": "ts.checker.prepareSignatures",
+                "calls": 564,
+                "ms": 9.354812000000322
+              },
+              {
+                "stage": "ts.checker.prepareReturns",
+                "calls": 564,
+                "ms": 7.750067000000399
+              },
+              {
+                "stage": "ts.checker.typeStrings",
+                "calls": 564,
+                "ms": 65.19702200000125
+              },
+              {
+                "stage": "ts.checker.getSignaturesOfType",
+                "calls": 5271,
+                "ms": 0.4881610000033447
+              },
+              {
+                "stage": "ts.checker.getReturnTypeOfSignature",
+                "calls": 10328,
+                "ms": 0.8622539999943797
+              },
+              {
+                "stage": "ts.checker.getTypeArguments",
+                "calls": 723,
+                "ms": 2.7497069999986934
+              },
+              {
+                "stage": "ts.checker.typeToString",
+                "calls": 307,
+                "ms": 8.493909000000144
+              },
+              {
+                "stage": "ts.node_memory",
+                "rss": 294502400,
+                "heapTotal": 208699392,
+                "heapUsed": 109573704,
+                "external": 18165303,
+                "arrayBuffers": 16210805,
+                "peak_rss_bytes": 294502400
+              },
+              {
+                "ms": 55.440917,
+                "stage": "ts.decode"
+              },
+              {
+                "ms": 1041.986833,
+                "stage": "ts.compile_total"
+              },
+              {
+                "ms": 54.159375000000004,
+                "stage": "ts.convert"
+              },
+              {
+                "ms": 7.629625,
+                "stage": "link.index"
+              },
+              {
+                "ms": 7.16975,
+                "stage": "link.exports"
+              },
+              {
+                "ms": 7.017042,
+                "stage": "link.references"
+              },
+              {
+                "ms": 0.859541,
+                "stage": "link.inheritance"
+              },
+              {
+                "ms": 9.725959,
+                "stage": "link.sort"
+              },
+              {
+                "ms": 34.822167,
+                "stage": "link.total"
+              },
+              {
+                "ms": 76.540833,
+                "stage": "json.write"
+              }
+            ]
+          },
+          "profile_samples": {
+            "before": [
+              [
+                {
+                  "ms": 2.0717909999999997,
+                  "stage": "ts.setup"
+                },
+                {
+                  "ms": 1202.302291,
+                  "stage": "ts.bridge_process"
+                },
+                {
+                  "stage": "ts.compiler_startup",
+                  "ms": 43.349958
+                },
+                {
+                  "stage": "ts.program_and_diagnostics",
+                  "ms": 138.88054200000002
+                },
+                {
+                  "stage": "ts.native.program",
+                  "requestCount": 3,
+                  "roundTripMs": 137.39758400000002,
+                  "bytesSent": 522,
+                  "bytesReceived": 689,
+                  "serverTimeMs": 131.637874,
+                  "transportOverheadMs": 5.7597100000000125,
+                  "nodesMaterialized": 0,
+                  "sourceFilesFetched": 0,
+                  "nodesFetched": 0
+                },
+                {
+                  "stage": "ts.traversal",
+                  "ms": 905.6517089999999
+                },
+                {
+                  "stage": "ts.native.traversal",
+                  "requestCount": 9169,
+                  "roundTripMs": 440.14690699999517,
+                  "bytesSent": 6846286,
+                  "bytesReceived": 26936222,
+                  "serverTimeMs": 178.72658099999938,
+                  "transportOverheadMs": 261.42032599999584,
+                  "nodesMaterialized": 58189,
+                  "sourceFilesFetched": 9,
+                  "nodesFetched": 86280
+                },
+                {
+                  "stage": "ts.input_discovery",
+                  "ms": 4.0944580000000315
+                },
+                {
+                  "stage": "ts.serialize",
+                  "ms": 55.6105
+                },
+                {
+                  "stage": "ts.prefetch.queried.Identifier",
+                  "count": 18734
+                },
+                {
+                  "stage": "ts.prefetch.queried.StringLiteral",
+                  "count": 2
+                },
+                {
+                  "stage": "ts.symbol_cache.misses",
+                  "count": 17
+                },
+                {
+                  "stage": "ts.prefetch.used.Identifier",
+                  "count": 15372
+                },
+                {
+                  "stage": "ts.prefetch.used.StringLiteral",
+                  "count": 2
+                },
+                {
+                  "stage": "ts.checker.prepareFile",
+                  "calls": 6926,
+                  "ms": 132.98343100000147
+                },
+                {
+                  "stage": "ts.checker.getSymbolAtLocation",
+                  "calls": 43346,
+                  "ms": 11.716693999985978
+                },
+                {
+                  "stage": "ts.checker.getExportsOfModule",
+                  "calls": 7,
+                  "ms": 9.11620599999992
+                },
+                {
+                  "stage": "ts.checker.getAliasedSymbol",
+                  "calls": 71,
+                  "ms": 0.7922950000001947
+                },
+                {
+                  "stage": "ts.checker.getTypeAtLocation",
+                  "calls": 567,
+                  "ms": 27.0070430000016
+                },
+                {
+                  "stage": "ts.checker.getPropertiesOfType",
+                  "calls": 567,
+                  "ms": 75.98387100000065
+                },
+                {
+                  "stage": "ts.checker.prepareTypes",
+                  "calls": 6295,
+                  "ms": 115.62319200000047
+                },
+                {
+                  "stage": "ts.checker.getTypeOfSymbolAtLocation",
+                  "calls": 13180,
+                  "ms": 1.3302740000005997
+                },
+                {
+                  "stage": "ts.checker.prepareSignatures",
+                  "calls": 564,
+                  "ms": 8.597698999999295
+                },
+                {
+                  "stage": "ts.checker.prepareReturns",
+                  "calls": 564,
+                  "ms": 7.292379000001574
+                },
+                {
+                  "stage": "ts.checker.typeToString",
+                  "calls": 6381,
+                  "ms": 194.2286899999994
+                },
+                {
+                  "stage": "ts.checker.getSignaturesOfType",
+                  "calls": 5271,
+                  "ms": 0.4986269999993169
+                },
+                {
+                  "stage": "ts.checker.getReturnTypeOfSignature",
+                  "calls": 5164,
+                  "ms": 0.5369220000010273
+                },
+                {
+                  "stage": "ts.checker.getTypeArguments",
+                  "calls": 723,
+                  "ms": 2.683368000001508
+                },
+                {
+                  "stage": "ts.node_memory",
+                  "rss": 338657280,
+                  "heapTotal": 216072192,
+                  "heapUsed": 101728808,
+                  "external": 6455581,
+                  "arrayBuffers": 48941991,
+                  "peak_rss_bytes": 338657280
+                },
+                {
+                  "ms": 60.862208,
+                  "stage": "ts.decode"
+                },
+                {
+                  "ms": 1266.3235829999999,
+                  "stage": "ts.compile_total"
+                },
+                {
+                  "ms": 58.03,
+                  "stage": "ts.convert"
+                },
+                {
+                  "ms": 7.811375,
+                  "stage": "link.index"
+                },
+                {
+                  "ms": 7.261416,
+                  "stage": "link.exports"
+                },
+                {
+                  "ms": 7.4302090000000005,
+                  "stage": "link.references"
+                },
+                {
+                  "ms": 1.00875,
+                  "stage": "link.inheritance"
+                },
+                {
+                  "ms": 11.024583,
+                  "stage": "link.sort"
+                },
+                {
+                  "ms": 37.004084,
+                  "stage": "link.total"
+                },
+                {
+                  "ms": 77.328791,
+                  "stage": "json.write"
+                }
+              ]
+            ],
+            "after": [
+              [
+                {
+                  "ms": 1.655583,
+                  "stage": "ts.setup"
+                },
+                {
+                  "ms": 983.593583,
+                  "stage": "ts.bridge_process"
+                },
+                {
+                  "stage": "ts.compiler_startup",
+                  "ms": 35.369042
+                },
+                {
+                  "stage": "ts.program_and_diagnostics",
+                  "ms": 118.93366699999999
+                },
+                {
+                  "stage": "ts.native.program",
+                  "requestCount": 3,
+                  "roundTripMs": 117.63258300000001,
+                  "bytesSent": 522,
+                  "bytesReceived": 689,
+                  "serverTimeMs": 112.39308299999999,
+                  "transportOverheadMs": 5.239500000000021,
+                  "nodesMaterialized": 0,
+                  "sourceFilesFetched": 0,
+                  "nodesFetched": 0
+                },
+                {
+                  "stage": "ts.traversal",
+                  "ms": 730.6029589999999
+                },
+                {
+                  "stage": "ts.native.traversal",
+                  "requestCount": 3659,
+                  "roundTripMs": 310.80651399999795,
+                  "bytesSent": 7072846,
+                  "bytesReceived": 27163346,
+                  "serverTimeMs": 161.44827999999967,
+                  "transportOverheadMs": 149.35823399999828,
+                  "nodesMaterialized": 58189,
+                  "sourceFilesFetched": 9,
+                  "nodesFetched": 86280
+                },
+                {
+                  "stage": "ts.input_discovery",
+                  "ms": 3.8339999999999463
+                },
+                {
+                  "stage": "ts.serialize",
+                  "ms": 48.50574999999992
+                },
+                {
+                  "stage": "ts.prefetch.queried.Identifier",
+                  "count": 18734
+                },
+                {
+                  "stage": "ts.prefetch.queried.StringLiteral",
+                  "count": 2
+                },
+                {
+                  "stage": "ts.symbol_cache.misses",
+                  "count": 17
+                },
+                {
+                  "stage": "ts.prefetch.used.Identifier",
+                  "count": 15372
+                },
+                {
+                  "stage": "ts.prefetch.used.StringLiteral",
+                  "count": 2
+                },
+                {
+                  "stage": "ts.checker.prepareFile",
+                  "calls": 6926,
+                  "ms": 123.07271700000223
+                },
+                {
+                  "stage": "ts.checker.getSymbolAtLocation",
+                  "calls": 43346,
+                  "ms": 11.571975999991707
+                },
+                {
+                  "stage": "ts.checker.getExportsOfModule",
+                  "calls": 7,
+                  "ms": 8.991667000000007
+                },
+                {
+                  "stage": "ts.checker.getAliasedSymbol",
+                  "calls": 71,
+                  "ms": 0.868795999999918
+                },
+                {
+                  "stage": "ts.checker.getTypeAtLocation",
+                  "calls": 567,
+                  "ms": 20.756776999998465
+                },
+                {
+                  "stage": "ts.checker.getPropertiesOfType",
+                  "calls": 567,
+                  "ms": 75.44750799999991
+                },
+                {
+                  "stage": "ts.checker.prepareTypes",
+                  "calls": 6295,
+                  "ms": 109.50089699999506
+                },
+                {
+                  "stage": "ts.checker.getTypeOfSymbolAtLocation",
+                  "calls": 17548,
+                  "ms": 1.824718000001667
+                },
+                {
+                  "stage": "ts.checker.prepareSignatures",
+                  "calls": 564,
+                  "ms": 9.354812000000322
+                },
+                {
+                  "stage": "ts.checker.prepareReturns",
+                  "calls": 564,
+                  "ms": 7.750067000000399
+                },
+                {
+                  "stage": "ts.checker.typeStrings",
+                  "calls": 564,
+                  "ms": 65.19702200000125
+                },
+                {
+                  "stage": "ts.checker.getSignaturesOfType",
+                  "calls": 5271,
+                  "ms": 0.4881610000033447
+                },
+                {
+                  "stage": "ts.checker.getReturnTypeOfSignature",
+                  "calls": 10328,
+                  "ms": 0.8622539999943797
+                },
+                {
+                  "stage": "ts.checker.getTypeArguments",
+                  "calls": 723,
+                  "ms": 2.7497069999986934
+                },
+                {
+                  "stage": "ts.checker.typeToString",
+                  "calls": 307,
+                  "ms": 8.493909000000144
+                },
+                {
+                  "stage": "ts.node_memory",
+                  "rss": 294502400,
+                  "heapTotal": 208699392,
+                  "heapUsed": 109573704,
+                  "external": 18165303,
+                  "arrayBuffers": 16210805,
+                  "peak_rss_bytes": 294502400
+                },
+                {
+                  "ms": 55.440917,
+                  "stage": "ts.decode"
+                },
+                {
+                  "ms": 1041.986833,
+                  "stage": "ts.compile_total"
+                },
+                {
+                  "ms": 54.159375000000004,
+                  "stage": "ts.convert"
+                },
+                {
+                  "ms": 7.629625,
+                  "stage": "link.index"
+                },
+                {
+                  "ms": 7.16975,
+                  "stage": "link.exports"
+                },
+                {
+                  "ms": 7.017042,
+                  "stage": "link.references"
+                },
+                {
+                  "ms": 0.859541,
+                  "stage": "link.inheritance"
+                },
+                {
+                  "ms": 9.725959,
+                  "stage": "link.sort"
+                },
+                {
+                  "ms": 34.822167,
+                  "stage": "link.total"
+                },
+                {
+                  "ms": 76.540833,
+                  "stage": "json.write"
+                }
+              ]
+            ]
+          },
+          "output_sha256": "0944f927ae33cee368fc2f5bd7d8dc5716fc649fdb124b5d0d8d5aeeb8ac1766",
+          "output_bytes": 53585519,
+          "package": "typescript@5.9.3",
+          "workload": {
+            "name": "typescript",
+            "manifest": "/workspace/grain/.grain/ts-allocation/source-edit/package-xzos2njo/package.json",
+            "entry": "/workspace/grain/.grain/ts-allocation/source-edit/package-xzos2njo/lib/typescript.d.ts",
+            "typescript": "/workspace/grain/node_modules/.pnpm/typescript@7.1.1-rc/node_modules/typescript"
+          },
+          "manifest_sha256": "822ef7ca6452205657b6288b066481ecf508bfbf43455d715cf7d3ec457561e6",
+          "entry_sha256": "eaff492b998e513c3cbfad081d4a6a8d3c139f836939ead78e84ae32bf421f6b",
+          "symbols": 6926,
+          "diagnostics": 130
+        }
+      },
+      "linking": {}
+    }
+  },
+  "edit_observed_in_both_variants": true,
+  "source_package_unchanged": true,
+  "memory_caveat": "The native API unreferences its Go child. Depending on child reaping timing, /usr/bin/time may omit that child from CLI resource accounting. Use per-process diagnostics for small compiler-dominated packages; this is not a simultaneous process-tree peak."
+}

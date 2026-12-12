@@ -1,0 +1,71 @@
+--- a/src/util/fetchGrainDoc.ts
++++ b/src/util/fetchGrainDoc.ts
+@@ -8,3 +8,3 @@
+ 		sourceBase,
+-		fetch: (input, init) => fetch(input, { ...init, cache: 'no-store' }),
++		fetch: (input, init) => fetch(input, { ...init, cache: 'no-store', headers: { ...Object.fromEntries(new Headers(init?.headers)), 'x-benchmark-arm': process.env.BENCHMARK_ARM ?? 'unknown' } }),
+ 	});
+@@ -32,8 +32,47 @@
+ 
++let bucketSnapshot: { expires: number; files: Map<string, Promise<unknown>> } | undefined;
++
++let observedEpoch = process.env.GRAIN_BENCHMARK_EPOCH;
++function synchronizeBenchmarkReset() {
++ const epoch = process.env.GRAIN_BENCHMARK_EPOCH;
++ if (observedEpoch !== epoch) {
++  snapshot = undefined;
++  bucketSnapshot = undefined;
++  observedEpoch = epoch;
++ }
++}
++
++export function resetBenchmarkCaches() {
++ process.env.GRAIN_BENCHMARK_EPOCH = String(Number(process.env.GRAIN_BENCHMARK_EPOCH ?? 0) + 1);
++ snapshot = undefined;
++ bucketSnapshot = undefined;
++}
++
++export function benchmarkState() {
++ return { memory: process.memoryUsage(), snapshot: Boolean(snapshot), bucketFiles: bucketSnapshot?.files.size ?? 0 };
++}
++
+ async function fetchBucketDoc<T>(bucket: string, packageName: string, file: string): Promise<T | undefined> {
+-	const url = new URL(`${packageName}/${file}`, bucket.replace(/\/?$/, '/'));
+-	const response = await fetch(url, { cache: 'no-store' });
+-	if (response.status === 404) return undefined;
+-	if (!response.ok) throw new Error(`Grain documentation returned HTTP ${response.status} for ${packageName}/${file}`);
+-	return (await response.json()) as T;
++ const url = new URL(`${packageName}/${file}`, bucket.replace(/\/?$/, '/'));
++ async function read() {
++  const response = await fetch(url, { cache: 'no-store', headers: { 'x-benchmark-arm': process.env.BENCHMARK_ARM ?? 'unknown' } });
++  if (response.status === 404) return undefined;
++  if (!response.ok) throw new Error(`Benchmark document returned HTTP ${response.status}`);
++  return response.json();
++ }
++ const lifetime = Number(process.env.GRAIN_CACHE_MS ?? 30_000);
++ if (!Number.isFinite(lifetime) || lifetime <= 0) return read();
++ const now = Date.now();
++ if (!bucketSnapshot || bucketSnapshot.expires <= now) {
++  bucketSnapshot = { expires: now + lifetime, files: new Map() };
++ }
++ const files = bucketSnapshot.files;
++ const key = url.href;
++ if (!files.has(key)) {
++  const pending = read();
++  files.set(key, pending);
++  if (files.size > 128) files.delete(files.keys().next().value!);
++  pending.catch(() => { if (files.get(key) === pending) files.delete(key); });
++ }
++ return files.get(key) as Promise<T | undefined>;
+ }
+@@ -41,2 +80,3 @@
+ export async function fetchGrainDoc<T = unknown>(packageName: string, file: string): Promise<T | undefined> {
++ synchronizeBenchmarkReset();
+ 	if (!slug.test(packageName) || !jsonFile.test(file)) return undefined;
+--- /dev/null
++++ b/src/app/api/benchmark-state/route.ts
+@@ -0,0 +1,4 @@
++import { benchmarkState, resetBenchmarkCaches } from '../../../util/fetchGrainDoc';
++export const dynamic = 'force-dynamic';
++export function GET() { return Response.json(benchmarkState()); }
++export function POST() { resetBenchmarkCaches(); return Response.json({ reset: true }); }

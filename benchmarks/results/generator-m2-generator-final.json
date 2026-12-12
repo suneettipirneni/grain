@@ -1,0 +1,76 @@
+{
+  "profile": "generator",
+  "verified": 11,
+  "failed": 0,
+  "unverified": 0,
+  "total": 11,
+  "percentage": 100,
+  "features": [
+    {
+      "id": "api-site-source-extraction",
+      "profile": "generator",
+      "description": "Publish Rust and TypeScript APIs with linked signatures, overloads, inheritance, release filtering, and guide links",
+      "status": "verified"
+    },
+    {
+      "id": "api-site-compiler-free-parity",
+      "profile": "generator",
+      "description": "Imported models publish the same API pages and search data with no compiler tools on PATH",
+      "status": "verified"
+    },
+    {
+      "id": "api-site-authored-diagnostics",
+      "profile": "generator",
+      "description": "Diagnose included guide references and ambiguous overloads at their source; recover after corrections",
+      "status": "verified"
+    },
+    {
+      "id": "api-site-missing-toolchain",
+      "profile": "generator",
+      "description": "Explain extraction failures and the pre-extracted-model alternative",
+      "status": "verified"
+    },
+    {
+      "id": "api-site-watch-models",
+      "profile": "generator",
+      "description": "Preview imported model additions and deletions with failure recovery and stale-route removal",
+      "status": "verified"
+    },
+    {
+      "id": "api-site-watch-source",
+      "profile": "generator",
+      "description": "Preview TypeScript declaration edits and recover unresolved guide references when a symbol appears",
+      "status": "verified"
+    },
+    {
+      "id": "markdown-preview-recovery",
+      "profile": "generator",
+      "description": "Preview additions, deletions, and configuration edits; retain the last successful generation after errors and recover",
+      "status": "verified"
+    },
+    {
+      "id": "markdown-static-site",
+      "profile": "generator",
+      "description": "Build portable HTML with base-path links, bundled local search, and draft filtering",
+      "status": "verified"
+    },
+    {
+      "id": "markdown-config-inheritance",
+      "profile": "generator",
+      "description": "Resolve inherited site paths relative to their declaring configuration",
+      "status": "verified"
+    },
+    {
+      "id": "markdown-source-diagnostics",
+      "profile": "generator",
+      "description": "Report broken included links at their original source and recover when a target appears",
+      "status": "verified"
+    },
+    {
+      "id": "markdown-output-ownership",
+      "profile": "generator",
+      "description": "Remove stale generated pages while preserving unrelated and externally modified output",
+      "status": "verified"
+    }
+  ]
+}

@@ -1,0 +1,4 @@
+{
+  "extends": ["./tsdoc.base.json"],
+  "supportForTags": { "@platform": true }
+}

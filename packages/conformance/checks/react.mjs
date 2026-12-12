@@ -1,0 +1,169 @@
+import assert from "node:assert/strict";
+import { Writable } from "node:stream";
+import { createElement, Suspense } from "react";
+import { renderToPipeableStream, renderToStaticMarkup } from "react-dom/server";
+import { createGrainServerClient } from "@grain/client/server";
+import { createGrainClient, useApiNavigation, useApiOverview, useApiPackages, useApiReference, useApiRoute, useApiSymbol } from "@grain/react";
+import { defineApiView, useApiView, usePreloadedApiQuery } from "@grain/react";
+import { loadApiQuery } from "@grain/react/preload";
+import {
+  useApiDocumentation, useApiNavigation as useModelNavigation, useApiSignature,
+  useApiSymbol as useModelSymbol, useApiType, useGrain,
+} from "@grain/react/model";
+import { createDirectorySource } from "@grain/server/node";
+import { createNextHandlers } from "@grain/server/next";
+import { extractedSurface } from "./api-surface.mjs";
+
+export const checks = {
+  "react-preloaded-views": async env => {
+    const { packageData, GET } = surfaceArtifacts(env);
+    const requested = [];
+    const client = createGrainServerClient(request => {
+      requested.push(new URL(request.url).pathname);
+      return GET(request);
+    }, { basePath: "/grain" });
+    const nameView = defineApiView(view => view.symbol.name);
+    const symbolId = packageData.symbols.find(symbol => symbol.name === "Users").id;
+    const query = loadApiQuery(client, { package: packageData.id, path: ["Users"], symbol: symbolId });
+    function Label({ reference }) {
+      return createElement("span", {}, useApiView(nameView, reference));
+    }
+    function Page() {
+      const data = usePreloadedApiQuery(query);
+      assert.equal(data.navigation.matches[0].symbol.name, "Users");
+      return createElement(Label, { reference: data.symbol });
+    }
+    assert.match(await stream(createElement(Page)), /<span>Users<\/span>/);
+    assert.equal(requested.length, 3);
+    assert.ok(requested[2].startsWith("/grain/chunks/"));
+  },
+  "hosted-react-client": async env => {
+    const { packageData, GET } = surfaceArtifacts(env);
+    const requested = [];
+    const origin = "https://grain.test";
+    const client = createGrainClient(`${origin}/grain`, {
+      fetch: (input, options) => {
+        requested.push(input.pathname);
+        return GET(new Request(input, options));
+      },
+    });
+    function Packages() {
+      const [id] = useApiPackages(client);
+      assert.deepEqual(id, packageData.id);
+      return createElement("span", {}, id.name);
+    }
+    await stream(createElement(Packages));
+    assert.deepEqual(requested, ["/grain/manifest.json"]);
+
+    function Navigation() {
+      const nav = useApiNavigation(client, packageData.id, { path: ["Users"] });
+      return createElement("a", {}, nav.matches[0]?.symbol.name);
+    }
+    assert.match(await stream(createElement(Navigation)), /<a>Users<\/a>/);
+    assert.equal(requested.length, 2);
+    assert.ok(requested[1].startsWith("/grain/packages/"));
+
+    const symbolId = packageData.symbols.find(symbol => symbol.name === "Users").id;
+    function Declaration() {
+      const view = useApiSymbol(client, packageData.id, symbolId, (_, symbol) => symbol ? `/api/${symbol.name}` : undefined);
+      assert.equal(view.documentation.links[0].href, "/api/Base");
+      return createElement("code", {}, view.inheritedMembers[0].signature.result?.parts.map(part => part.text).join(""));
+    }
+    assert.match(await stream(createElement(Declaration)), /<code>User[^<]*<\/code>/);
+    assert.equal(requested.length, 3);
+    assert.ok(requested[2].startsWith("/grain/chunks/"));
+
+    function Reference() {
+      const symbol = useApiReference(client, packageData.id, { target: symbolId });
+      return createElement("a", {}, symbol?.name);
+    }
+    assert.match(await stream(createElement(Reference)), /<a>Users<\/a>/);
+    assert.equal(requested.length, 3);
+  },
+  "react-server-client-handoff": async env => {
+    const { packageData, GET } = surfaceArtifacts(env);
+    const server = createGrainServerClient(GET, { basePath: "/grain" });
+    const id = packageData.id;
+    const navigation = await server.openPackage(id);
+    const users = navigation.lookup(["Users"])[0].symbol;
+    assert.equal((await server.symbol(id, users.id)).name, "Users");
+    const initialState = JSON.parse(JSON.stringify(server.dehydrate()));
+    assert.equal(Object.keys(initialState.artifacts).length, 3);
+    const browser = createGrainClient("https://grain.test/grain", {
+      initialState,
+      fetch: () => assert.fail("Rendering the prefetched declaration should not request artifacts"),
+    });
+    function Declaration() {
+      const item = useApiNavigation(browser, id, { path: ["Users"] }).matches[0].symbol;
+      const view = useApiSymbol(browser, id, item.id);
+      return createElement("h1", {}, view.symbol.name);
+    }
+    assert.match(await stream(createElement(Declaration)), /<h1>Users<\/h1>/);
+    function Route() {
+      const view = useApiRoute(browser, id, ["Users"]);
+      assert.ok(useApiOverview(browser, id).package.lookup(["Users"]).length);
+      return createElement("h2", {}, view.package.lookup(["Users"])[0].symbol.name);
+    }
+    assert.match(await stream(createElement(Route)), /<h2>Users<\/h2>/);
+  },
+  "react-consumer-hooks": env => {
+    const model = extractedSurface(env);
+    const [pkg] = model.packages;
+    const hrefFor = (_, symbol) => symbol ? `/api/${symbol.name}` : undefined;
+    function Page() {
+      const crawler = useGrain(model);
+      const navigation = useModelNavigation(crawler, pkg.id, { path: ["Users"] });
+      const users = useModelSymbol(crawler, navigation.matches[0]?.symbol?.id, hrefFor);
+      const feed = useModelSymbol(crawler, crawler.lookup(pkg.id, ["Feed"])[0].symbol.id, hrefFor);
+      const documentation = useApiDocumentation(crawler, users.symbol.documentation, hrefFor);
+      const inherited = users.inheritedMembers.find(entry => entry.declaration.symbol.name === "find");
+      const signature = useApiSignature(crawler, inherited.member.signature, hrefFor);
+      const payload = useApiType(crawler, feed.events[0].event.parameters[0].type, hrefFor);
+      assert.equal(navigation.entryPoints.length, 3);
+      assert.equal(inherited.declaration.href, "/api/find");
+      assert.equal(payload.parts[0].targets[0].symbol.name, "User");
+      assert.equal(documentation.links[0].href, "/api/Base");
+      assert.equal(useModelSymbol(crawler, "missing"), undefined);
+      const untrusted = useApiDocumentation(crawler, { markdown: "", summary: "", content: [
+        { kind: "link", text: "unsafe", reference: { url: "javascript:alert(1)" } },
+        { kind: "link", text: "manual", reference: { url: "https://example.org/api" } },
+        { kind: "link", text: "override", reference: { url: "https://example.org/api", link_url: "/guide#api" } },
+        { kind: "link", text: "unsafe override", reference: { url: "https://example.org/api", link_url: "//other.test/api" } },
+      ] });
+      assert.equal(untrusted.content[0].link.href, undefined);
+      assert.equal(untrusted.content[1].link.href, "https://example.org/api");
+      assert.equal(untrusted.content[2].link.href, "/guide#api");
+      assert.equal(untrusted.content[3].link.href, "https://example.org/api");
+      return createElement("code", {}, signature.excerpt.parts.map((part, index) =>
+        part.targets.length === 1 && part.targets[0].href
+          ? createElement("a", { key: index, href: part.targets[0].href }, part.text)
+          : part.text));
+    }
+    assert.match(renderToStaticMarkup(createElement(Page)), /find\(key: <a href="\/api\/User">User<\/a>/);
+  },
+};
+
+function surfaceArtifacts(env) {
+  return env.memo("react-client-artifacts", () => {
+    const [packageData] = extractedSurface(env).packages;
+    const directory = env.path("react-client-artifacts");
+    env.run(["fragment", env.path("surface.api.json"), "-o", directory]);
+    const { GET } = createNextHandlers({ source: createDirectorySource(directory), basePath: "/grain" });
+    return { packageData, GET };
+  });
+}
+
+function stream(element) {
+  return new Promise((resolve, reject) => {
+    const chunks = [];
+    const destination = new Writable({
+      write(chunk, _, next) { chunks.push(chunk); next(); },
+    });
+    destination.on("finish", () => resolve(Buffer.concat(chunks).toString("utf8")));
+    destination.on("error", reject);
+    const stream = renderToPipeableStream(createElement(Suspense, { fallback: "Loading…" }, element), {
+      onShellReady: () => stream.pipe(destination),
+      onError: reject,
+    });
+  });
+}

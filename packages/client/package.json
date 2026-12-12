@@ -1,0 +1,32 @@
+{
+  "name": "@grain/client",
+  "version": "0.1.0",
+  "type": "module",
+  "exports": {
+    ".": {
+      "types": "./src/index.d.ts",
+      "default": "./src/index.mjs"
+    },
+    "./server": {
+      "types": "./src/server.d.ts",
+      "default": "./src/server.mjs"
+    },
+    "./publish": {
+      "types": "./src/publish.d.ts",
+      "default": "./src/publish.mjs"
+    }
+  },
+  "bin": { "grain-push": "./bin/grain-push.mjs" },
+  "files": [
+    "src",
+    "bin"
+  ],
+  "sideEffects": false,
+  "scripts": {
+    "test": "node --test"
+  },
+  "dependencies": {
+    "@grain/crawler": "workspace:^",
+    "@grain/model": "workspace:^"
+  }
+}

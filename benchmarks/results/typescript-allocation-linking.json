@@ -1,0 +1,516 @@
+{
+  "platform": "macOS-27.2.1-arm64-arm-64bit",
+  "runs": 5,
+  "profile_runs": 1,
+  "method": "Fresh process each run; OS caches retained. First-observed runs excluded from medians; variant order rotates and reverses. Profiles run separately. Every output hash must match.",
+  "memory": "OS maximum resident set size from /usr/bin/time, not aggregate system memory.",
+  "binaries": {
+    "before": {
+      "path": "/workspace/grain/.grain/ts-allocation/before/grain",
+      "sha256": "723f9cd8ba2132591b7f3b35d24340df8b4a00b444f275028ddb739603818e9a"
+    },
+    "after": {
+      "path": "/workspace/grain/target/release/grain",
+      "sha256": "aeaf352b532010a19ac836b0e048f7564d230948c527718dc1a6ac2c19ce631b"
+    }
+  },
+  "workloads": {
+    "twelve-packages": {
+      "destination": "file",
+      "inputs": [
+        {
+          "path": "/workspace/grain/.grain/ts-allocation/comparison/extract-discordjs-before.json",
+          "bytes": 43760590,
+          "sha256": "8f6cbc7dd7ebf82aab5af4bea4cb68754af257c32b94539bc9c07bde32decb57"
+        },
+        {
+          "path": "/workspace/grain/.grain/ts-allocation/comparison/extract-discord-api-types-before.json",
+          "bytes": 22833297,
+          "sha256": "8b2c52a6f3b07c8f12e7180ddc9680d340e283de0a181de0c79d7be6eb846484"
+        },
+        {
+          "path": "/workspace/grain/.grain/ts-allocation/comparison/extract-typescript-before.json",
+          "bytes": 52925660,
+          "sha256": "851c88b2f5d598d4b2ee2c565cd8e003fa26f58f861ffd54065cfd33859cf28b"
+        },
+        {
+          "path": "/workspace/grain/.grain/ts-allocation/workspace-comparison/extract-structures-before.json",
+          "bytes": 21125173,
+          "sha256": "ce00a83e77809ed758665229ff5dd601aeedd38f78f2dcd3959af1786bfeffc5"
+        },
+        {
+          "path": "/workspace/grain/.grain/ts-allocation/workspace-comparison/extract-builders-before.json",
+          "bytes": 21623287,
+          "sha256": "665ecc904b68e1539e08a86b4635a8a1e91fb56a6ed5fae5feac20cc7038b829"
+        },
+        {
+          "path": "/workspace/grain/.grain/ts-allocation/workspace-comparison/extract-rest-before.json",
+          "bytes": 1406650,
+          "sha256": "dda4610a4aa96be5fe73a00449a86ebabe028b507796610b3c287fb92a684c95"
+        },
+        {
+          "path": "/workspace/grain/.grain/ts-allocation/workspace-comparison/extract-ws-before.json",
+          "bytes": 2134308,
+          "sha256": "f3d17d64340f952045c7416a4f10e158971682d9b538c9dd0ffb221d51017e4e"
+        },
+        {
+          "path": "/workspace/grain/.grain/ts-allocation/workspace-comparison/extract-collection-before.json",
+          "bytes": 1246134,
+          "sha256": "0ba15388fde6fb947a15c63e482d8f311dba0dd9b6ff66e828cb9ca9d9746ac9"
+        },
+        {
+          "path": "/workspace/grain/.grain/ts-allocation/workspace-comparison/extract-util-before.json",
+          "bytes": 189376,
+          "sha256": "ff79a93fcb4d5e5119cef557caa670f0bfa7f4055942319fd2b8286b16c67b2f"
+        },
+        {
+          "path": "/workspace/grain/.grain/ts-allocation/workspace-comparison/extract-formatters-before.json",
+          "bytes": 889257,
+          "sha256": "f0e6c3b1f9680000947287cca95e06426c2cb15209d0f1c939459865e8bffbf5"
+        },
+        {
+          "path": "/workspace/grain/.grain/ts-allocation/workspace-comparison/extract-api-extractor-model-before.json",
+          "bytes": 6070304,
+          "sha256": "ab36d1f751f8bde9e647b4e5f3d0c5839e7aa61bf4007c9bc7888b42b41262d4"
+        },
+        {
+          "path": "/workspace/grain/.grain/ts-allocation/workspace-comparison/extract-docgen-before.json",
+          "bytes": 21462,
+          "sha256": "8fc21f7e92349ebdcae063d48f7b23da70a8ecb97aed7484fcdf507b0f65e1e2"
+        }
+      ],
+      "messages": {
+        "compiler": {
+          "default": {
+            "severity": "warning"
+          }
+        }
+      },
+      "first_observed": {
+        "before": {
+          "wall_ms": 678.026958,
+          "peak_rss_bytes": 333922304
+        },
+        "after": {
+          "wall_ms": 683.4594579999999,
+          "peak_rss_bytes": 333725696
+        }
+      },
+      "samples": {
+        "before": [
+          {
+            "wall_ms": 691.5707090000001,
+            "peak_rss_bytes": 334004224
+          },
+          {
+            "wall_ms": 745.8528329999998,
+            "peak_rss_bytes": 333758464
+          },
+          {
+            "wall_ms": 672.235916,
+            "peak_rss_bytes": 334004224
+          },
+          {
+            "wall_ms": 710.3282919999998,
+            "peak_rss_bytes": 333938688
+          },
+          {
+            "wall_ms": 678.999708000001,
+            "peak_rss_bytes": 333905920
+          }
+        ],
+        "after": [
+          {
+            "wall_ms": 789.0588329999999,
+            "peak_rss_bytes": 333692928
+          },
+          {
+            "wall_ms": 683.5093750000003,
+            "peak_rss_bytes": 333742080
+          },
+          {
+            "wall_ms": 668.0685829999993,
+            "peak_rss_bytes": 333742080
+          },
+          {
+            "wall_ms": 670.6114589999999,
+            "peak_rss_bytes": 333692928
+          },
+          {
+            "wall_ms": 780.2223339999994,
+            "peak_rss_bytes": 333643776
+          }
+        ]
+      },
+      "median": {
+        "before": {
+          "wall_ms": 691.5707090000001,
+          "peak_rss_bytes": 333938688
+        },
+        "after": {
+          "wall_ms": 683.5093750000003,
+          "peak_rss_bytes": 333692928
+        }
+      },
+      "profiles": {
+        "before": [
+          {
+            "ms": 72.259166,
+            "stage": "json.read"
+          },
+          {
+            "ms": 38.141625,
+            "stage": "json.read"
+          },
+          {
+            "ms": 87.31925,
+            "stage": "json.read"
+          },
+          {
+            "ms": 35.472333,
+            "stage": "json.read"
+          },
+          {
+            "ms": 31.217917,
+            "stage": "json.read"
+          },
+          {
+            "ms": 2.613917,
+            "stage": "json.read"
+          },
+          {
+            "ms": 3.461125,
+            "stage": "json.read"
+          },
+          {
+            "ms": 2.053083,
+            "stage": "json.read"
+          },
+          {
+            "ms": 0.366625,
+            "stage": "json.read"
+          },
+          {
+            "ms": 1.5044170000000001,
+            "stage": "json.read"
+          },
+          {
+            "ms": 10.084125,
+            "stage": "json.read"
+          },
+          {
+            "ms": 0.13883299999999998,
+            "stage": "json.read"
+          },
+          {
+            "ms": 20.646874999999998,
+            "stage": "link.index"
+          },
+          {
+            "ms": 22.330959,
+            "stage": "link.exports"
+          },
+          {
+            "ms": 64.692375,
+            "stage": "link.references"
+          },
+          {
+            "ms": 2.989417,
+            "stage": "link.inheritance"
+          },
+          {
+            "ms": 1.685584,
+            "stage": "link.sort"
+          },
+          {
+            "ms": 119.37275,
+            "stage": "link.total"
+          },
+          {
+            "ms": 0.155583,
+            "stage": "json.read"
+          },
+          {
+            "ms": 273.332167,
+            "stage": "json.write"
+          }
+        ],
+        "after": [
+          {
+            "ms": 73.245292,
+            "stage": "json.read"
+          },
+          {
+            "ms": 38.906208,
+            "stage": "json.read"
+          },
+          {
+            "ms": 86.56520900000001,
+            "stage": "json.read"
+          },
+          {
+            "ms": 35.430666,
+            "stage": "json.read"
+          },
+          {
+            "ms": 31.418750000000003,
+            "stage": "json.read"
+          },
+          {
+            "ms": 2.61625,
+            "stage": "json.read"
+          },
+          {
+            "ms": 3.426834,
+            "stage": "json.read"
+          },
+          {
+            "ms": 2.0626249999999997,
+            "stage": "json.read"
+          },
+          {
+            "ms": 0.372125,
+            "stage": "json.read"
+          },
+          {
+            "ms": 1.488,
+            "stage": "json.read"
+          },
+          {
+            "ms": 10.154665999999999,
+            "stage": "json.read"
+          },
+          {
+            "ms": 0.12825,
+            "stage": "json.read"
+          },
+          {
+            "ms": 21.1945,
+            "stage": "link.index"
+          },
+          {
+            "ms": 21.811207999999997,
+            "stage": "link.exports"
+          },
+          {
+            "ms": 62.971083,
+            "stage": "link.references"
+          },
+          {
+            "ms": 2.959041,
+            "stage": "link.inheritance"
+          },
+          {
+            "ms": 1.681917,
+            "stage": "link.sort"
+          },
+          {
+            "ms": 117.204792,
+            "stage": "link.total"
+          },
+          {
+            "ms": 0.099084,
+            "stage": "json.read"
+          },
+          {
+            "ms": 229.684916,
+            "stage": "json.write"
+          }
+        ]
+      },
+      "profile_samples": {
+        "before": [
+          [
+            {
+              "ms": 72.259166,
+              "stage": "json.read"
+            },
+            {
+              "ms": 38.141625,
+              "stage": "json.read"
+            },
+            {
+              "ms": 87.31925,
+              "stage": "json.read"
+            },
+            {
+              "ms": 35.472333,
+              "stage": "json.read"
+            },
+            {
+              "ms": 31.217917,
+              "stage": "json.read"
+            },
+            {
+              "ms": 2.613917,
+              "stage": "json.read"
+            },
+            {
+              "ms": 3.461125,
+              "stage": "json.read"
+            },
+            {
+              "ms": 2.053083,
+              "stage": "json.read"
+            },
+            {
+              "ms": 0.366625,
+              "stage": "json.read"
+            },
+            {
+              "ms": 1.5044170000000001,
+              "stage": "json.read"
+            },
+            {
+              "ms": 10.084125,
+              "stage": "json.read"
+            },
+            {
+              "ms": 0.13883299999999998,
+              "stage": "json.read"
+            },
+            {
+              "ms": 20.646874999999998,
+              "stage": "link.index"
+            },
+            {
+              "ms": 22.330959,
+              "stage": "link.exports"
+            },
+            {
+              "ms": 64.692375,
+              "stage": "link.references"
+            },
+            {
+              "ms": 2.989417,
+              "stage": "link.inheritance"
+            },
+            {
+              "ms": 1.685584,
+              "stage": "link.sort"
+            },
+            {
+              "ms": 119.37275,
+              "stage": "link.total"
+            },
+            {
+              "ms": 0.155583,
+              "stage": "json.read"
+            },
+            {
+              "ms": 273.332167,
+              "stage": "json.write"
+            }
+          ]
+        ],
+        "after": [
+          [
+            {
+              "ms": 73.245292,
+              "stage": "json.read"
+            },
+            {
+              "ms": 38.906208,
+              "stage": "json.read"
+            },
+            {
+              "ms": 86.56520900000001,
+              "stage": "json.read"
+            },
+            {
+              "ms": 35.430666,
+              "stage": "json.read"
+            },
+            {
+              "ms": 31.418750000000003,
+              "stage": "json.read"
+            },
+            {
+              "ms": 2.61625,
+              "stage": "json.read"
+            },
+            {
+              "ms": 3.426834,
+              "stage": "json.read"
+            },
+            {
+              "ms": 2.0626249999999997,
+              "stage": "json.read"
+            },
+            {
+              "ms": 0.372125,
+              "stage": "json.read"
+            },
+            {
+              "ms": 1.488,
+              "stage": "json.read"
+            },
+            {
+              "ms": 10.154665999999999,
+              "stage": "json.read"
+            },
+            {
+              "ms": 0.12825,
+              "stage": "json.read"
+            },
+            {
+              "ms": 21.1945,
+              "stage": "link.index"
+            },
+            {
+              "ms": 21.811207999999997,
+              "stage": "link.exports"
+            },
+            {
+              "ms": 62.971083,
+              "stage": "link.references"
+            },
+            {
+              "ms": 2.959041,
+              "stage": "link.inheritance"
+            },
+            {
+              "ms": 1.681917,
+              "stage": "link.sort"
+            },
+            {
+              "ms": 117.204792,
+              "stage": "link.total"
+            },
+            {
+              "ms": 0.099084,
+              "stage": "json.read"
+            },
+            {
+              "ms": 229.684916,
+              "stage": "json.write"
+            }
+          ]
+        ]
+      },
+      "stage_median_ms": {
+        "before": {
+          "json.read": 284.7879989999999,
+          "link.index": 20.646874999999998,
+          "link.exports": 22.330959,
+          "link.references": 64.692375,
+          "link.inheritance": 2.989417,
+          "link.sort": 1.685584,
+          "link.total": 119.37275,
+          "json.write": 273.332167
+        },
+        "after": {
+          "json.read": 285.913959,
+          "link.index": 21.1945,
+          "link.exports": 21.811207999999997,
+          "link.references": 62.971083,
+          "link.inheritance": 2.959041,
+          "link.sort": 1.681917,
+          "link.total": 117.204792,
+          "json.write": 229.684916
+        }
+      },
+      "output_sha256": "76a81b81428cc79b50a0b1f84292ffdaaae9a1e2f655d1064d3c79f198883b75"
+    }
+  }
+}

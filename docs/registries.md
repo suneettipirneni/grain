@@ -1,0 +1,52 @@
+# Generate docs from a package registry
+
+`grain registry` takes a package name and writes the same API model as local extraction. Pass `--format markdown` or `--format yaml` for reference pages, or `--format report` for API review. Use `--output` to select an output file or directory.
+
+## npm
+
+```sh
+grain registry npm 'zod@4.1.12' -o zod.api.json
+grain registry npm 'zod@4.1.12' --subpath ./v4 --format markdown -o zod-docs
+grain registry npm 'lodash@4.17.21' -o lodash.api.json
+grain registry npm 'lodash@4.17.21' --types-package '@types/lodash@4.17.28'
+grain registry npm '@scope/package@next' --registry https://npm.example.com --npmrc ~/.npmrc
+```
+
+npm selects the exact published version from the name, range, or dist-tag. Grain installs the package and its dependencies in a temporary directory with lifecycle scripts disabled. It reads the package’s published TypeScript declarations using Node’s import or require conditions. Use `--mode import` or `--mode require` when the package exposes both, and `--subpath` to document a secondary export.
+
+By default, the model also includes built declaration subpaths and conditional entry points advertised in the installed declaration provider’s `exports` map. When `--subpath` is supplied, its original import path is retained in the model.
+
+Grain uses a local installation of the Go compiler API when available or installs its pinned TypeScript 7.1 release separately. Pass `--typescript /path/to/node_modules/typescript` to choose a trusted compiler installation. If the package lacks bundled declarations for the entry, Grain looks for an `@types` package with the same major and minor version. If that release is missing, Grain tries the same major and then the latest published typings. A fallback can describe a different API version. Use `--types-package` to select the declaration provider or pin a different release. The model retains the runtime package as its identity and records the exact companion under `extensions.registry.declarations`. `--offline` reads the npm cache.
+
+## crates.io
+
+```sh
+grain registry cargo semver
+grain registry cargo itoa@1.0.18 --format markdown -o itoa-docs
+grain registry cargo semver --target x86_64-unknown-linux-gnu -o semver.api.json
+```
+
+Grain reads hosted rustdoc JSON from docs.rs in a compatible schema version. This uses the target and features of the hosted documentation build and requires `curl`. The package name without a version selects the latest documented release.
+
+Use `--build` for crates with no compatible hosted artifact. This uses Cargo to fetch the release and runs rustdoc locally with the matching nightly toolchain. Cargo can run the package’s build scripts and proc macros during this operation. Use `--offline --build` when the crate and its dependencies are already in the Cargo cache.
+
+## Python and PyPI
+
+```sh
+grain registry pip 'httpx==0.29.0' -o httpx.api.json
+grain registry pypi types-requests --format markdown -o requests-stubs
+grain extract-python ./src --name example --version 1.0 -o example.api.json
+grain extract-python ./dist/example-1.0-py3-none-any.whl --name example --version 1.0
+```
+
+`pip` and `pypi` select the same adapter. Omit the version to use the current release, or pin one with `==` or `@`. The adapter uses curl to read [PyPI release metadata](https://docs.pypi.org/api/json/), prefers a non-yanked universal wheel, and verifies the SHA-256 digest before reading the archive. It skips wheels larger than 64 MiB and source files larger than 2 MiB, with a 32 MiB combined source limit per wheel. It never installs, imports, or builds the project.
+
+The extractor uses `python3` in isolated mode with the standard library. Set `GRAIN_PYTHON` to choose another interpreter. Use Python 3.9 or newer, 3.12+ for inline type parameters and `type` declarations, and 3.13+ for type parameter defaults. Files with syntax the interpreter cannot parse are skipped.
+
+Grain prefers `.pyi` declarations and keeps matching implementation docstrings. It reads inline annotations, overloads, type aliases, generic bounds, class bases, and annotated fields. It follows local re-exports, including literal `__all__` lists. Standalone stub distributions such as `types-requests` are browsable under their own names. Inspect an offline source tree or wheel using `extract-python`, or declare a [Python input](configuration.md#python) in `grain.json`.
+
+This is static extraction. Dynamic exports and native extensions without stubs may be absent. Grain does not infer unannotated types or resolve an environment's installed Python dependencies from a wheel.
+
+## Link package models
+
+Use `--graph dependencies.json` when generating a hosted package model. Pass that graph and additional package models to `grain link` to resolve cross-package type and documentation references. npm contributes its locked resolution. Hosted rustdoc contributes exact external package versions where docs.rs records them.

@@ -1,0 +1,41 @@
+{
+  "method": "Isolated real package declarations with read-only dependency symlinks. Fresh extraction and linking in each state; no timing claim.",
+  "source_workspace": "/workspace/discord.js",
+  "source_sha256": "a7aef29b4d528cd9906c585bb71d26c666d30900bb0c0b707a98b5fde697b058",
+  "states": {
+    "original": {
+      "before": {
+        "collection": "0ba15388fde6fb947a15c63e482d8f311dba0dd9b6ff66e828cb9ca9d9746ac9",
+        "discord.js": "bb5a86b3746839590fb977078ba17459429677e9e87a0703c3512fc948673f6a",
+        "linked": "4227e3ece059297f6b3a0a376cad882595a4e19686dac9360c7227433dffb725"
+      },
+      "after": {
+        "collection": "0ba15388fde6fb947a15c63e482d8f311dba0dd9b6ff66e828cb9ca9d9746ac9",
+        "discord.js": "bb5a86b3746839590fb977078ba17459429677e9e87a0703c3512fc948673f6a",
+        "linked": "4227e3ece059297f6b3a0a376cad882595a4e19686dac9360c7227433dffb725"
+      }
+    },
+    "edited": {
+      "before": {
+        "collection": "f5b8217b19a01b43390bb1358e02ea9ae96b32e79ca79e7d377780690442c399",
+        "discord.js": "9bb91b4793eb104a45e30944f81e0ed4ecf3f88f872a0c7d39235724d0202078",
+        "linked": "7a09a72ca48ef8b1fffc90fc9dd247fd627cd84c81cdb14469f57a5d79d563a7"
+      },
+      "after": {
+        "collection": "f5b8217b19a01b43390bb1358e02ea9ae96b32e79ca79e7d377780690442c399",
+        "discord.js": "9bb91b4793eb104a45e30944f81e0ed4ecf3f88f872a0c7d39235724d0202078",
+        "linked": "7a09a72ca48ef8b1fffc90fc9dd247fd627cd84c81cdb14469f57a5d79d563a7"
+      }
+    }
+  },
+  "binary_sha256": {
+    "before": "723f9cd8ba2132591b7f3b35d24340df8b4a00b444f275028ddb739603818e9a",
+    "after": "aeaf352b532010a19ac836b0e048f7564d230948c527718dc1a6ac2c19ce631b"
+  },
+  "edit": {
+    "find": "declare class Collection<Key, Value> extends Map<Key, Value> {",
+    "replace": "declare class Collection<Key, Value> extends Map<Key, Value> {\n    readonly grainAllocationProbe: string;"
+  },
+  "dependency_edit_observed_and_linked": true,
+  "source_unchanged": true
+}

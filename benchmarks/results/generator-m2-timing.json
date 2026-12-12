@@ -1,0 +1,92 @@
+{
+  "platform": "macOS-27.2.1-arm64-arm-64bit",
+  "machine": "arm64",
+  "corpus": "fixtures/generator-api: 2 guides + 109 API routes",
+  "cache_state": "No Grain persistent cache. Existing compiler/build artifacts and OS caches retained; not cold extraction. Sequential release runs.",
+  "runs": [
+    {
+      "mode": "imported",
+      "run": 1,
+      "wall_ms": 415.482792,
+      "pages": 111,
+      "stages_ms": {
+        "api_extract_link": 7.801749999999999,
+        "assets_search": 0.294458,
+        "content": 4.8885,
+        "publish": 17.207957999999998,
+        "render": 99.58212499999999,
+        "total_before_publish": 113.483417
+      }
+    },
+    {
+      "mode": "imported",
+      "run": 2,
+      "wall_ms": 126.25262500000001,
+      "pages": 111,
+      "stages_ms": {
+        "api_extract_link": 2.300125,
+        "assets_search": 0.24108300000000002,
+        "content": 1.4907080000000001,
+        "publish": 41.535042000000004,
+        "render": 73.4505,
+        "total_before_publish": 77.574083
+      }
+    },
+    {
+      "mode": "imported",
+      "run": 3,
+      "wall_ms": 128.17541600000004,
+      "pages": 111,
+      "stages_ms": {
+        "api_extract_link": 2.198375,
+        "assets_search": 0.303083,
+        "content": 1.4343750000000002,
+        "publish": 41.470042,
+        "render": 75.214833,
+        "total_before_publish": 79.247625
+      }
+    },
+    {
+      "mode": "source",
+      "run": 1,
+      "wall_ms": 1246.1384580000001,
+      "pages": 111,
+      "stages_ms": {
+        "api_extract_link": 1104.292666,
+        "assets_search": 0.282333,
+        "content": 1.3496249999999999,
+        "publish": 57.508916,
+        "render": 74.869833,
+        "total_before_publish": 1180.883582
+      }
+    },
+    {
+      "mode": "source",
+      "run": 2,
+      "wall_ms": 827.4438749999999,
+      "pages": 111,
+      "stages_ms": {
+        "api_extract_link": 682.8161249999999,
+        "assets_search": 0.232333,
+        "content": 1.390333,
+        "publish": 61.951875,
+        "render": 72.952083,
+        "total_before_publish": 757.4823329999999
+      }
+    },
+    {
+      "mode": "source",
+      "run": 3,
+      "wall_ms": 834.1825840000001,
+      "pages": 111,
+      "stages_ms": {
+        "api_extract_link": 707.523,
+        "assets_search": 0.27079200000000003,
+        "content": 1.423042,
+        "publish": 42.792125,
+        "render": 74.638583,
+        "total_before_publish": 783.9434170000001
+      }
+    }
+  ]
+}

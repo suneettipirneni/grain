@@ -1,0 +1,20 @@
+{
+  "date": "2026-12-06",
+  "timezone": "America/New_York",
+  "sourceCommit": "1b0ed9914f2832c2c31e539136330d59320d316d",
+  "package": "discord.js",
+  "version": "14.16.3",
+  "cpu": "Apple M1",
+  "logicalCpus": 8,
+  "memoryBytes": 17179869184,
+  "node": "24.22.3",
+  "next": "16.4.6",
+  "chrome": "158.0.8127.108",
+  "cacheTtlMs": 30000,
+  "htmlCache": false,
+  "originArtifactCache": false,
+  "browserHttpCache": false,
+  "grainManifestSha256": "a4f4c9fdb5743ae36be670bb368a95d5eb320db81762c54971bc009afa968e8a",
+  "upstreamApiSha256": "255b0dd733cadcb9b7d313af236c33ce4c946014730fdc80d5ab4eb88f2af0c2",
+  "grainBinarySha256": "7a9ca21945c722c40faf51aa6231eec9207bb0f47400f6d3f887afeca96d9858"
+}

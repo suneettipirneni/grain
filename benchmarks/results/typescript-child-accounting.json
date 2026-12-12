@@ -1,0 +1,27 @@
+{
+  "method": "Diagnostic control on util: NODE_OPTIONS preload refs the native API child handle so Node waits for Go child reaping. The preload uses internals of the pinned local compiler and is not production code. Outputs match exactly.",
+  "output_sha256": "ff79a93fcb4d5e5119cef557caa670f0bfa7f4055942319fd2b8286b16c67b2f",
+  "rss_samples_bytes": {
+    "before-ordinary": [
+      104448000,
+      104792064,
+      103464960
+    ],
+    "after-ordinary": [
+      105103360,
+      104251392,
+      103153664
+    ],
+    "before-wait": [
+      104202240,
+      104579072,
+      104595456
+    ],
+    "after-wait": [
+      105857024,
+      105218048,
+      105250816
+    ]
+  },
+  "preload_source": "// Diagnostic control: keep the Node event loop alive until the Go child is reaped.\nconst path = require('node:path');\nconst native = require(path.join(path.dirname(path.resolve(process.argv[1])), 'native.cjs'));\nconst open = native.openNativeCompiler;\nnative.openNativeCompiler = options => {\n  const compiler = open(options);\n  compiler.native.api.client.channel.child.ref();\n  return compiler;\n};\n"
+}

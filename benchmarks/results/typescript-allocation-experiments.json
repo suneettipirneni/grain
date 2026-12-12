@@ -1,0 +1,297 @@
+{
+  "method": "Exploratory Node bridge only: five alternating rounds after warmup, no compiler/phase instrumentation; exit resource counter only. Exact bridge bytes checked. Final CLI measurements are authoritative.",
+  "scanner_only": {
+    "runs": 5,
+    "output_sha256": "a32e1e6ae9a303bd02efc4ff163b34beb5a788ec34632f2833db81f3e81452ca",
+    "samples": {
+      "before": [
+        {
+          "peak_rss_bytes": 322797568,
+          "rss": 322813952,
+          "heapTotal": 215056384,
+          "heapUsed": 96639648,
+          "external": 21108244,
+          "arrayBuffers": 19152645,
+          "wall_ms": 1112.492583
+        },
+        {
+          "peak_rss_bytes": 321208320,
+          "rss": 321224704,
+          "heapTotal": 214794240,
+          "heapUsed": 96525952,
+          "external": 21108244,
+          "arrayBuffers": 19152645,
+          "wall_ms": 1088.373709
+        },
+        {
+          "peak_rss_bytes": 322142208,
+          "rss": 322158592,
+          "heapTotal": 214794240,
+          "heapUsed": 96485776,
+          "external": 21108244,
+          "arrayBuffers": 19152645,
+          "wall_ms": 1141.818666999999
+        },
+        {
+          "peak_rss_bytes": 320897024,
+          "rss": 320897024,
+          "heapTotal": 214794240,
+          "heapUsed": 96610856,
+          "external": 21108244,
+          "arrayBuffers": 19152645,
+          "wall_ms": 1146.3656669999996
+        },
+        {
+          "peak_rss_bytes": 322224128,
+          "rss": 305463296,
+          "heapTotal": 198115328,
+          "heapUsed": 40076904,
+          "external": 6118750,
+          "arrayBuffers": 4163151,
+          "wall_ms": 1084.077209
+        }
+      ],
+      "scanner": [
+        {
+          "peak_rss_bytes": 322633728,
+          "rss": 322633728,
+          "heapTotal": 214646784,
+          "heapUsed": 96350752,
+          "external": 21290591,
+          "arrayBuffers": 19334992,
+          "wall_ms": 1128.471041
+        },
+        {
+          "peak_rss_bytes": 321617920,
+          "rss": 321634304,
+          "heapTotal": 214794240,
+          "heapUsed": 97888024,
+          "external": 21108244,
+          "arrayBuffers": 19152645,
+          "wall_ms": 1083.8283339999996
+        },
+        {
+          "peak_rss_bytes": 321585152,
+          "rss": 321601536,
+          "heapTotal": 214794240,
+          "heapUsed": 97793648,
+          "external": 21108244,
+          "arrayBuffers": 19152645,
+          "wall_ms": 1102.5174580000012
+        },
+        {
+          "peak_rss_bytes": 323190784,
+          "rss": 323190784,
+          "heapTotal": 214646784,
+          "heapUsed": 96344888,
+          "external": 21290591,
+          "arrayBuffers": 19334992,
+          "wall_ms": 1136.8704170000008
+        },
+        {
+          "peak_rss_bytes": 321404928,
+          "rss": 321536000,
+          "heapTotal": 214269952,
+          "heapUsed": 97906984,
+          "external": 21108244,
+          "arrayBuffers": 19152645,
+          "wall_ms": 1082.481542
+        }
+      ],
+      "batched-scanner": [
+        {
+          "peak_rss_bytes": 344719360,
+          "rss": 344752128,
+          "heapTotal": 215056384,
+          "heapUsed": 136795848,
+          "external": 21763383,
+          "arrayBuffers": 19807784,
+          "wall_ms": 1031.5807090000005
+        },
+        {
+          "peak_rss_bytes": 343375872,
+          "rss": 343375872,
+          "heapTotal": 215367680,
+          "heapUsed": 135622040,
+          "external": 21895418,
+          "arrayBuffers": 19939819,
+          "wall_ms": 981.9002080000008
+        },
+        {
+          "peak_rss_bytes": 343343104,
+          "rss": 343359488,
+          "heapTotal": 215826432,
+          "heapUsed": 135992920,
+          "external": 21903333,
+          "arrayBuffers": 19947734,
+          "wall_ms": 974.5297919999985
+        },
+        {
+          "peak_rss_bytes": 344539136,
+          "rss": 344571904,
+          "heapTotal": 215056384,
+          "heapUsed": 136605616,
+          "external": 21762194,
+          "arrayBuffers": 19806595,
+          "wall_ms": 996.2743330000005
+        },
+        {
+          "peak_rss_bytes": 349224960,
+          "rss": 348258304,
+          "heapTotal": 222167040,
+          "heapUsed": 82756744,
+          "external": 20747412,
+          "arrayBuffers": 18791813,
+          "wall_ms": 994.4143329999981
+        }
+      ]
+    }
+  },
+  "buffered_handoff": {
+    "runs": 5,
+    "output_sha256": "a32e1e6ae9a303bd02efc4ff163b34beb5a788ec34632f2833db81f3e81452ca",
+    "samples": {
+      "before": [
+        {
+          "peak_rss_bytes": 321011712,
+          "rss": 321011712,
+          "heapTotal": 215056384,
+          "heapUsed": 96669528,
+          "external": 21108244,
+          "arrayBuffers": 19152645,
+          "wall_ms": 1101.153375
+        },
+        {
+          "peak_rss_bytes": 322273280,
+          "rss": 322289664,
+          "heapTotal": 214794240,
+          "heapUsed": 96603760,
+          "external": 21108244,
+          "arrayBuffers": 19152645,
+          "wall_ms": 1144.4709580000003
+        },
+        {
+          "peak_rss_bytes": 322453504,
+          "rss": 322469888,
+          "heapTotal": 214794240,
+          "heapUsed": 96721176,
+          "external": 21108244,
+          "arrayBuffers": 19152645,
+          "wall_ms": 1125.1368339999992
+        },
+        {
+          "peak_rss_bytes": 321683456,
+          "rss": 321699840,
+          "heapTotal": 215302144,
+          "heapUsed": 96421368,
+          "external": 21290591,
+          "arrayBuffers": 19334992,
+          "wall_ms": 1140.0677079999984
+        },
+        {
+          "peak_rss_bytes": 320929792,
+          "rss": 320946176,
+          "heapTotal": 215056384,
+          "heapUsed": 96667888,
+          "external": 21108244,
+          "arrayBuffers": 19152645,
+          "wall_ms": 1117.2743749999975
+        }
+      ],
+      "buffered-scanner": [
+        {
+          "peak_rss_bytes": 273088512,
+          "rss": 273104896,
+          "heapTotal": 201195520,
+          "heapUsed": 116333312,
+          "external": 21107143,
+          "arrayBuffers": 19152645,
+          "wall_ms": 1072.0273330000002
+        },
+        {
+          "peak_rss_bytes": 273432576,
+          "rss": 273448960,
+          "heapTotal": 200671232,
+          "heapUsed": 116335864,
+          "external": 21107143,
+          "arrayBuffers": 19152645,
+          "wall_ms": 1072.4677920000004
+        },
+        {
+          "peak_rss_bytes": 273219584,
+          "rss": 273235968,
+          "heapTotal": 201195520,
+          "heapUsed": 116359240,
+          "external": 21107143,
+          "arrayBuffers": 19152645,
+          "wall_ms": 1067.10275
+        },
+        {
+          "peak_rss_bytes": 273039360,
+          "rss": 273055744,
+          "heapTotal": 200933376,
+          "heapUsed": 116349400,
+          "external": 21107143,
+          "arrayBuffers": 19152645,
+          "wall_ms": 1114.232166999999
+        },
+        {
+          "peak_rss_bytes": 272957440,
+          "rss": 272957440,
+          "heapTotal": 200671232,
+          "heapUsed": 116190112,
+          "external": 21107143,
+          "arrayBuffers": 19152645,
+          "wall_ms": 1109.2517499999985
+        }
+      ],
+      "buffered-batched": [
+        {
+          "peak_rss_bytes": 291454976,
+          "rss": 291471360,
+          "heapTotal": 208371712,
+          "heapUsed": 104443520,
+          "external": 16334173,
+          "arrayBuffers": 14379675,
+          "wall_ms": 956.2094999999999
+        },
+        {
+          "peak_rss_bytes": 291422208,
+          "rss": 291438592,
+          "heapTotal": 208371712,
+          "heapUsed": 104040584,
+          "external": 16262496,
+          "arrayBuffers": 14307998,
+          "wall_ms": 960.6382090000008
+        },
+        {
+          "peak_rss_bytes": 291291136,
+          "rss": 291291136,
+          "heapTotal": 207847424,
+          "heapUsed": 104578040,
+          "external": 16409157,
+          "arrayBuffers": 14454659,
+          "wall_ms": 966.4067080000009
+        },
+        {
+          "peak_rss_bytes": 291799040,
+          "rss": 291815424,
+          "heapTotal": 208371712,
+          "heapUsed": 104629384,
+          "external": 16409157,
+          "arrayBuffers": 14454659,
+          "wall_ms": 1001.6600830000009
+        },
+        {
+          "peak_rss_bytes": 290717696,
+          "rss": 290717696,
+          "heapTotal": 208879616,
+          "heapUsed": 103556000,
+          "external": 15980460,
+          "arrayBuffers": 14025962,
+          "wall_ms": 1012.4139999999998
+        }
+      ]
+    }
+  }
+}

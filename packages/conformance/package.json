@@ -1,0 +1,26 @@
+{
+  "name": "@grain/conformance",
+  "private": true,
+  "scripts": {
+    "build": "cargo build --locked --workspace",
+    "test": "cargo test --locked --workspace && node suite.mjs",
+    "conformance": "node suite.mjs",
+    "test:browser": "node browser-generator.mjs && node browser-api.mjs",
+    "test:incremental-browser": "node browser-incremental.mjs"
+  },
+  "dependencies": {
+    "@grain/client": "workspace:*",
+    "@grain/crawler": "workspace:*",
+    "@grain/model": "workspace:*",
+    "@grain/react": "workspace:*",
+    "@grain/server": "workspace:*"
+  },
+  "devDependencies": {
+    "@types/react": "^19.2.0",
+    "axe-core": "4.14.0",
+    "grain-typescript": "npm:typescript@7.1.1-rc",
+    "playwright": "1.65.1",
+    "react": "^19.2.0",
+    "react-dom": "^19.2.0"
+  }
+}

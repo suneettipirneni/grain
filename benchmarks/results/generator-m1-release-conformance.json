@@ -1,0 +1,40 @@
+{
+  "profile": "generator",
+  "verified": 5,
+  "failed": 0,
+  "unverified": 0,
+  "total": 5,
+  "percentage": 100,
+  "features": [
+    {
+      "id": "markdown-preview-recovery",
+      "profile": "generator",
+      "description": "Preview additions, deletions, and configuration edits; retain the last successful generation after errors and recover",
+      "status": "verified"
+    },
+    {
+      "id": "markdown-static-site",
+      "profile": "generator",
+      "description": "Build portable HTML with base-path links, bundled local search, and draft filtering",
+      "status": "verified"
+    },
+    {
+      "id": "markdown-config-inheritance",
+      "profile": "generator",
+      "description": "Resolve inherited site paths relative to their declaring configuration",
+      "status": "verified"
+    },
+    {
+      "id": "markdown-source-diagnostics",
+      "profile": "generator",
+      "description": "Report broken included links at their original source and recover when a target appears",
+      "status": "verified"
+    },
+    {
+      "id": "markdown-output-ownership",
+      "profile": "generator",
+      "description": "Remove stale generated pages while preserving unrelated and externally modified output",
+      "status": "verified"
+    }
+  ]
+}

@@ -1,0 +1,151 @@
+{
+  "platform": "macOS-27.2.1-arm64-arm-64bit",
+  "machine": "arm64",
+  "binary_sha256": "a437c957d5514919e246730c011d88bd1c93715fcaa67e97bcaec36cf3082597",
+  "version": "grain 0.1.0",
+  "method": "Fresh output directory per cold run; OS filesystem caches are not flushed. 20% unique Rust code blocks; shared includes, tables, linked pages; no extraction or network.",
+  "corpora": [
+    {
+      "pages": 1000,
+      "source_bytes": 1194799,
+      "runs": [
+        {
+          "wall_seconds": 0.30713087499999997,
+          "peak_rss_bytes": 42663936,
+          "stages_ms": {
+            "assets_search": 1.982959,
+            "content": 61.747499999999995,
+            "publish": 136.697583,
+            "render": 96.40729200000001,
+            "total_before_publish": 160.60387500000002
+          },
+          "output_bytes": 8545301,
+          "output_files": 1015,
+          "output_sha256": "6e26b847d5b9766ded733a28c347b0bfeba8924953f9aeb43b8d1f75e51a9e65",
+          "page_tasks": 1000,
+          "timing_stderr": "        0.30 real         0.10 user         0.19 sys\n            42663936  maximum resident set size\n                   0  average shared memory size\n                   0  average unshared data size\n                   0  average unshared stack size\n                2815  page reclaims\n                   0  page faults\n                   0  swaps\n                   0  block input operations\n                   0  block output operations\n                   0  messages sent\n                   0  messages received\n                   0  signals received\n                  16  voluntary context switches\n                  76  involuntary context switches\n          3733826338  instructions retired\n           944768300  cycles elapsed\n            37765552  peak memory footprint\n"
+        },
+        {
+          "wall_seconds": 0.3201148749999999,
+          "peak_rss_bytes": 42532864,
+          "stages_ms": {
+            "assets_search": 1.8339999999999999,
+            "content": 72.1535,
+            "publish": 140.817667,
+            "render": 95.015541,
+            "total_before_publish": 169.113834
+          },
+          "output_bytes": 8545301,
+          "output_files": 1015,
+          "output_sha256": "4689dc7892e79446b18ef60243c5f651b5493dca240f05e46a7ed14818ac2f58",
+          "page_tasks": 1000,
+          "timing_stderr": "        0.31 real         0.10 user         0.20 sys\n            42532864  maximum resident set size\n                   0  average shared memory size\n                   0  average unshared data size\n                   0  average unshared stack size\n                2807  page reclaims\n                   0  page faults\n                   0  swaps\n                   0  block input operations\n                   0  block output operations\n                   0  messages sent\n                   0  messages received\n                   0  signals received\n                  18  voluntary context switches\n                 129  involuntary context switches\n          3933626143  instructions retired\n           976366186  cycles elapsed\n            37634480  peak memory footprint\n"
+        },
+        {
+          "wall_seconds": 0.3204936669999998,
+          "peak_rss_bytes": 42647552,
+          "stages_ms": {
+            "assets_search": 1.8435840000000001,
+            "content": 70.085792,
+            "publish": 142.04554199999998,
+            "render": 96.15474999999999,
+            "total_before_publish": 168.187917
+          },
+          "output_bytes": 8545301,
+          "output_files": 1015,
+          "output_sha256": "af10d442b0bc86f29d4697fe186a8c7b11fc1c31a668d1ec4f2a8f6859ce70cb",
+          "page_tasks": 1000,
+          "timing_stderr": "        0.31 real         0.10 user         0.20 sys\n            42647552  maximum resident set size\n                   0  average shared memory size\n                   0  average unshared data size\n                   0  average unshared stack size\n                2814  page reclaims\n                   0  page faults\n                   0  swaps\n                   0  block input operations\n                   0  block output operations\n                   0  messages sent\n                   0  messages received\n                   0  signals received\n                  29  voluntary context switches\n                 113  involuntary context switches\n          3945618921  instructions retired\n           980269943  cycles elapsed\n            37732760  peak memory footprint\n"
+        }
+      ],
+      "median_seconds": 0.3201148749999999,
+      "no_change_stages_ms": {
+        "assets_search": 1.851042,
+        "content": 72.40083299999999,
+        "publish": 347.27820799999995,
+        "render": 96.521875,
+        "total_before_publish": 170.875625
+      },
+      "no_change_identical": true,
+      "single_edit_seconds": 0.5134568330000002,
+      "single_edit_stages_ms": {
+        "assets_search": 1.807833,
+        "content": 76.885458,
+        "publish": 325.122458,
+        "render": 101.01104199999999,
+        "total_before_publish": 179.810208
+      }
+    },
+    {
+      "pages": 10000,
+      "source_bytes": 11971399,
+      "runs": [
+        {
+          "wall_seconds": 3.4047244159999996,
+          "peak_rss_bytes": 271564800,
+          "stages_ms": {
+            "assets_search": 19.077333,
+            "content": 638.156709,
+            "publish": 1416.959292,
+            "render": 1287.598834,
+            "total_before_publish": 1945.0352090000001
+          },
+          "output_bytes": 84191301,
+          "output_files": 10015,
+          "output_sha256": "bffa9185554880dfd0a52050fd2d04d0793c62bfb6f1b5b615289629ccf0d4c7",
+          "page_tasks": 10000,
+          "timing_stderr": "        3.39 real         1.36 user         1.98 sys\n           271564800  maximum resident set size\n                   0  average shared memory size\n                   0  average unshared data size\n                   0  average unshared stack size\n               17043  page reclaims\n                   0  page faults\n                   0  swaps\n                   0  block input operations\n                   0  block output operations\n                   0  messages sent\n                   0  messages received\n                   0  signals received\n                 197  voluntary context switches\n                1647  involuntary context switches\n         45012480651  instructions retired\n         10488140070  cycles elapsed\n           264372800  peak memory footprint\n"
+        },
+        {
+          "wall_seconds": 3.4461212089999993,
+          "peak_rss_bytes": 271613952,
+          "stages_ms": {
+            "assets_search": 17.713957999999998,
+            "content": 714.4501250000001,
+            "publish": 1369.411459,
+            "render": 1299.908125,
+            "total_before_publish": 2032.2930829999998
+          },
+          "output_bytes": 84191301,
+          "output_files": 10015,
+          "output_sha256": "f0a25b0b93b29273ec2e91e6576a3d938d7e4f29d12374860b1655e41bf4f9ab",
+          "page_tasks": 10000,
+          "timing_stderr": "        3.43 real         1.36 user         2.02 sys\n           271613952  maximum resident set size\n                   0  average shared memory size\n                   0  average unshared data size\n                   0  average unshared stack size\n               17046  page reclaims\n                   0  page faults\n                   0  swaps\n                   0  block input operations\n                   0  block output operations\n                   0  messages sent\n                   0  messages received\n                   0  signals received\n                 204  voluntary context switches\n                1805  involuntary context switches\n         46271316400  instructions retired\n         10653989508  cycles elapsed\n           264438360  peak memory footprint\n"
+        },
+        {
+          "wall_seconds": 3.491574958000001,
+          "peak_rss_bytes": 271532032,
+          "stages_ms": {
+            "assets_search": 17.518666,
+            "content": 706.65025,
+            "publish": 1409.895458,
+            "render": 1312.942791,
+            "total_before_publish": 2037.434959
+          },
+          "output_bytes": 84191301,
+          "output_files": 10015,
+          "output_sha256": "ee62970874bc827b0c7c4344085db877daf6df5a4c10c872fb6e574e0f211e49",
+          "page_tasks": 10000,
+          "timing_stderr": "        3.48 real         1.39 user         2.04 sys\n           271532032  maximum resident set size\n                   0  average shared memory size\n                   0  average unshared data size\n                   0  average unshared stack size\n               17041  page reclaims\n                   0  page faults\n                   0  swaps\n                   0  block input operations\n                   0  block output operations\n                   0  messages sent\n                   0  messages received\n                   0  signals received\n                 213  voluntary context switches\n                1396  involuntary context switches\n         46500628498  instructions retired\n         10799988978  cycles elapsed\n           264372848  peak memory footprint\n"
+        }
+      ],
+      "median_seconds": 3.4461212089999993,
+      "no_change_stages_ms": {
+        "assets_search": 17.075916,
+        "content": 704.847083,
+        "publish": 3392.907625,
+        "render": 1321.823625,
+        "total_before_publish": 2043.961833
+      },
+      "no_change_identical": true,
+      "single_edit_seconds": 5.549639958,
+      "single_edit_stages_ms": {
+        "assets_search": 18.749624999999998,
+        "content": 708.6793329999999,
+        "publish": 3444.775041,
+        "render": 1334.113125,
+        "total_before_publish": 2061.751417
+      }
+    }
+  ]
+}

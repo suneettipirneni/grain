@@ -1,0 +1,23 @@
+[package]
+name = "grain-server"
+version.workspace = true
+edition.workspace = true
+description = "Serve generated Grain API artifacts with Axum"
+readme = "README.md"
+
+[dependencies]
+axum = { version = "0.8", default-features = false }
+tokio = { version = "1", features = ["fs"] }
+tokio-util = { version = "0.7", features = ["io"] }
+
+[dev-dependencies]
+tempfile.workspace = true
+tokio = { version = "1", features = ["macros", "rt", "net"] }
+tower = { version = "0.5", features = ["util"] }
+
+[features]
+example-server = ["axum/http1", "axum/tokio"]
+
+[[example]]
+name = "serve"
+required-features = ["example-server"]

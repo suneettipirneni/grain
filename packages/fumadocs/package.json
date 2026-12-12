@@ -1,0 +1,48 @@
+{
+  "name": "@grain/fumadocs",
+  "description": "Use Grain API documentation as a Fumadocs content source",
+  "version": "0.1.0",
+  "type": "module",
+  "files": [
+    "dist",
+    "style.css"
+  ],
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "default": "./dist/index.js"
+    },
+    "./previews": {
+      "types": "./dist/preview.d.ts",
+      "default": "./dist/preview.js"
+    },
+    "./style.css": "./style.css"
+  },
+  "scripts": {
+    "build": "tsc -p tsconfig.json",
+    "test": "node --test test/*.test.mjs",
+    "prepack": "pnpm run build"
+  },
+  "dependencies": {
+    "@grain/crawler": "workspace:^",
+    "@grain/model": "workspace:^",
+    "react-markdown": "^10.1.0",
+    "@base-ui/react": "^1.9.0"
+  },
+  "peerDependencies": {
+    "fumadocs-core": "^16.20.4",
+    "react": "^19.2.0",
+    "react-dom": "^19.2.0"
+  },
+  "devDependencies": {
+    "fumadocs-core": "16.20.4",
+    "react": "^19.2.0",
+    "react-dom": "^19.2.0",
+    "@types/react": "^19.3.3",
+    "typescript": "5.9.3",
+    "@types/node": "^24.19.5"
+  },
+  "sideEffects": [
+    "*.css"
+  ]
+}

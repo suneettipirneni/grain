@@ -1,0 +1,29 @@
+[workspace]
+resolver = "3"
+members = ["crates/*"]
+exclude = ["fixtures/rust-api"]
+
+[workspace.package]
+version = "0.1.0"
+edition = "2024"
+
+[workspace.dependencies]
+anyhow = "1"
+flate2 = "1"
+semver = "1"
+clap = { version = "4", features = ["derive"] }
+pulldown-cmark = { version = "0.13", default-features = false }
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+tempfile = "3"
+grain-model = { path = "crates/model" }
+grain-core = { path = "crates/core" }
+grain-extension = { path = "crates/extension" }
+grain-resolver = { path = "crates/resolver" }
+grain-extractor-python = { path = "crates/extractor-python" }
+grain-extractor-rust = { path = "crates/extractor-rust" }
+grain-extractor-typescript = { path = "crates/extractor-typescript" }
+grain-registry = { path = "crates/registry" }
+grain-content = { path = "crates/content" }
+grain-build = { path = "crates/build" }
+grain-site = { path = "crates/site" }

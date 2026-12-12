@@ -1,0 +1,15 @@
+/target/
+/dist/
+**/target/
+node_modules/
+.turbo/
+.grain/
+.pnpm-store/
+.next/
+.vercel/
+.env
+.env.*
+!.env.example
+__pycache__/
+.ruff_cache/
+.DS_Store

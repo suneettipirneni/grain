@@ -1,0 +1,14 @@
+{
+  "release_binary_sha256": "23c97789f9347d6376464c5bd58be5fadc746004a3110e887d2285bc5453bbb3",
+  "session_example_sha256": "820ff04939b7e9cc515e59adf3f89d9866e973508c8771b5c0a555f33f08bfda",
+  "workspace_tests_passed": 48,
+  "session_tests_native": 4,
+  "session_tests_javascript_fallback": 4,
+  "conformance_verified": 115,
+  "conformance_total": 115,
+  "repeated_edits_compared_to_fresh": 132,
+  "compiler_descendants_exited": true,
+  "original_source_checkouts_unchanged": true,
+  "formatting": "passed",
+  "clippy": "passed"
+}

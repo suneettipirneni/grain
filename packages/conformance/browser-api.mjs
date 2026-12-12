@@ -1,0 +1,85 @@
+import assert from 'node:assert/strict';
+import {spawnSync} from 'node:child_process';
+import {mkdtempSync,mkdirSync,readFileSync,writeFileSync,rmSync,statSync} from 'node:fs';
+import {createServer} from 'node:http';
+import {tmpdir} from 'node:os';
+import {join,resolve,extname,sep} from 'node:path';
+import {fileURLToPath} from 'node:url';
+import {createRequire} from 'node:module';
+import {chromium} from 'playwright';
+
+const require=createRequire(import.meta.url),root=fileURLToPath(new URL('../../',import.meta.url));
+const bin=process.env.GRAIN_BIN??join(root,'target/debug/grain');
+const work=mkdtempSync(join(tmpdir(),'grain-api-browser-')),output=join(work,'out');
+const evidence=join(root,'.grain/m2-baseline/browser');mkdirSync(evidence,{recursive:true});
+const built=spawnSync(bin,['build','--config','fixtures/generator-api/imported.json','-o',output],{cwd:root,encoding:'utf8'});assert.equal(built.status,0,built.stderr);
+const routes=JSON.parse(readFileSync(join(output,'_grain/api-routes.json')));
+const model=JSON.parse(readFileSync(join(root,'fixtures/generator-api/model.json')));
+const pageFor=(title,kind,language='npm:')=>routes.find(r=>r.title===title&&r.kind===kind&&r.package.startsWith(language));
+const types={'.html':'text/html','.css':'text/css','.mjs':'text/javascript','.json':'application/json','.woff2':'font/woff2'};
+const server=createServer((req,res)=>{try{
+  const url=new URL(req.url,'http://localhost');assert.ok(url.pathname.startsWith('/manual/'));
+  let file=resolve(output,decodeURIComponent(url.pathname.slice('/manual/'.length)));
+  assert.ok(file===output||file.startsWith(output+sep));if(statSync(file).isDirectory())file=join(file,'index.html');
+  res.writeHead(200,{'Content-Type':types[extname(file)]??'application/octet-stream'});res.end(readFileSync(file));
+}catch{res.writeHead(404);res.end(readFileSync(join(output,'404.html')));}});
+await new Promise(resolve=>server.listen(0,'127.0.0.1',resolve));
+const origin=`http://127.0.0.1:${server.address().port}`;
+let browser;const results=[];
+try{
+  browser=await chromium.launch({headless:true});
+  const context=await browser.newContext({viewport:{width:1440,height:1000},permissions:['clipboard-read','clipboard-write']});
+  const page=await context.newPage(),errors=[];page.on('pageerror',e=>errors.push(e.message));
+  async function audit(label){await page.addScriptTag({path:require.resolve('axe-core/axe.min.js')});const violations=await page.evaluate(async()=>(await axe.run(document,{runOnly:{type:'tag',values:['wcag2a','wcag2aa','wcag21aa']}})).violations.map(v=>({id:v.id,nodes:v.nodes.map(n=>n.target)})));assert.deepEqual(violations,[],label);results.push({check:`axe ${label}`,passed:true});}
+  async function noOverflow(label){const sizes=await page.evaluate(()=>({width:document.documentElement.scrollWidth,viewport:innerWidth}));assert.ok(sizes.width<=sizes.viewport,`${label}: ${JSON.stringify(sizes)}`);results.push({check:label,passed:true,...sizes});}
+  await page.goto(origin+'/manual/guides/start/');
+  await page.locator('.prose').getByRole('link',{name:'send',exact:true}).click();
+  assert.equal(new URL(page.url()).pathname,pageFor('send','function').url);
+  await audit('linked TypeScript declaration');
+  const declaration=model.packages.find(p=>p.language==='typescript').symbols.find(s=>s.name==='send'&&s.kind==='function');
+  const pre=page.locator('.code-block pre').first();
+  assert.equal(await pre.textContent(),declaration.signature.text);
+  const links=await pre.locator('a').evaluateAll(anchors=>anchors.map(a=>{const before=document.createRange();before.selectNodeContents(a.closest('pre'));before.setEndBefore(a);return {prefix:before.toString(),text:a.textContent,url:a.getAttribute('href')};}));
+  assert.ok(links.length>=4);
+  for(const link of links){const start=Buffer.byteLength(link.prefix);const end=start+Buffer.byteLength(link.text);const source=declaration.signature.excerpt_references.find(r=>r.span?.[0]===start&&r.span?.[1]===end&&r.spelling===link.text);assert.ok(source,JSON.stringify(link));assert.equal(link.url,routes.find(r=>r.id===`api:symbol:${source.reference.target}`).url);}
+  await page.locator('.copy-code').first().click();assert.equal(await page.evaluate(()=>navigator.clipboard.readText()),declaration.signature.text);
+  assert.ok(await page.locator('.api-source a').getAttribute('href').then(url=>url.startsWith('https://example.com/source/typescript/')));
+  results.push({check:'guide-to-API navigation, Unicode signature spans, copy fidelity, source link',passed:true});
+  await page.screenshot({path:join(evidence,'typescript.png'),fullPage:true});
+  await pre.getByRole('link',{name:'Request',exact:true}).first().click();
+  await page.locator('.prose').getByRole('link',{name:'usage guide',exact:true}).click();
+  assert.equal(new URL(page.url()).pathname,'/manual/guides/start/');assert.equal(new URL(page.url()).hash,'#usage');
+  await page.locator('.prose').getByRole('link',{name:'string overload',exact:true}).click();
+  assert.match(await page.locator('.prose').textContent(),/Overload 2/);
+  results.push({check:'API-to-guide link and overload selection',passed:true});
+  await page.goto(origin+pageFor('TextContainer','class').url);
+  assert.match(await page.locator('.prose').textContent(),/get\(\): string/);
+  await page.screenshot({path:join(evidence,'inherited-members.png'),fullPage:true});
+  await page.goto(origin+pageFor('State','enum','cargo:').url);
+  await page.locator('.prose').getByRole('link',{name:'impl Driver for State',exact:true}).click();
+  assert.match(await page.locator('.prose').textContent(),/implementation-of/);
+  await audit('Rust implementation');
+  await page.screenshot({path:join(evidence,'rust.png'),fullPage:true});
+  results.push({check:'specialized inherited members and Rust trait relationships',passed:true});
+  await page.locator('.search-trigger').click();await page.locator('.search-dialog input').fill('RequestAlias');
+  const found=page.locator('.search-results a').filter({has:page.getByText('Request',{exact:true})});await found.waitFor();
+  assert.match(await found.textContent(),/@grain\/site-typescript/);
+  await audit('unified API search');
+  await page.screenshot({path:join(evidence,'search.png')});
+  await page.keyboard.press('Escape');assert.ok(await page.locator('.search-trigger').evaluate(el=>el===document.activeElement));
+  results.push({check:'alias search with package context and keyboard focus return',passed:true});
+  await page.goto(origin+pageFor('send','function').url);await page.setViewportSize({width:320,height:800});
+  await noOverflow('API at 320px');await audit('API at 320px');
+  await page.screenshot({path:join(evidence,'mobile.png'),fullPage:true});
+  await page.addStyleTag({content:':root{font-size:200%!important}'});await noOverflow('API at 320px with 200% text');
+  await page.screenshot({path:join(evidence,'mobile-200-text.png'),fullPage:true});
+  const noScript=await browser.newContext({javaScriptEnabled:false,viewport:{width:320,height:800}});const staticPage=await noScript.newPage();
+  await staticPage.goto(origin+pageFor('Request','interface').url);assert.ok(await staticPage.locator('.api-source a').isVisible());
+  await staticPage.locator('.prose').getByRole('link',{name:'usage guide',exact:true}).click();
+  await staticPage.locator('.prose').getByRole('link',{name:'send',exact:true}).click();
+  assert.equal(await staticPage.locator('h1').textContent(),'send');assert.equal(await staticPage.locator('.copy-code').first().isVisible(),false);
+  results.push({check:'no-JavaScript API reading and guide navigation',passed:true});
+  assert.deepEqual(errors,[]);
+  writeFileSync(join(evidence,'results.json'),JSON.stringify({browser:browser.version(),results},null,2)+'\n');
+  console.log(`${results.length} API browser checks passed; ${evidence}`);
+}finally{await browser?.close();server.closeAllConnections();await new Promise(resolve=>server.close(resolve));rmSync(work,{recursive:true,force:true});}

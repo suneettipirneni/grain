@@ -1,0 +1,6 @@
+{"phase":"empty","arm":"upstream-on","page":"Client","status":200,"startDelayMs":0.00037499999999823785,"ttfbMs":41.859624999999994,"totalMs":48.004542,"serviceTtfbMs":41.859249999999996,"bytes":927560,"htmlCache":null}
+{"phase":"hit","arm":"upstream-on","page":"Client","status":200,"startDelayMs":0.0002920000000017353,"ttfbMs":41.969916999999995,"totalMs":46.76950000000001,"serviceTtfbMs":41.96962499999999,"bytes":927787,"htmlCache":null}
+{"phase":"empty","arm":"grain-on","page":"Client","status":200,"startDelayMs":0.0003330000000119071,"ttfbMs":53.56325000000001,"totalMs":58.26162500000001,"serviceTtfbMs":53.562917,"bytes":874271,"htmlCache":null}
+{"phase":"hit","arm":"grain-on","page":"Client","status":200,"startDelayMs":0.0002499999999940883,"ttfbMs":24.70529099999999,"totalMs":29.689249999999987,"serviceTtfbMs":24.705040999999994,"bytes":874498,"htmlCache":null}
+{"phase":"expired","arm":"upstream-on","page":"Client","status":200,"startDelayMs":0.0009580000005371403,"ttfbMs":74.99270799999795,"totalMs":81.04766699999891,"serviceTtfbMs":74.99174999999741,"bytes":927560,"htmlCache":null}
+{"phase":"expired","arm":"grain-on","page":"Client","status":200,"startDelayMs":0.00020799999765586108,"ttfbMs":60.86316699999952,"totalMs":70.58554199999708,"serviceTtfbMs":60.862959000001865,"bytes":875308,"htmlCache":null}

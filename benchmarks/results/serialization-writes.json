@@ -1,0 +1,20 @@
+{
+  "logical_writes": {
+    "batched": {
+      "bytes": 119867696,
+      "calls": 20973838
+    },
+    "concrete": {
+      "bytes": 119867696,
+      "calls": 50411404
+    },
+    "dynamic": {
+      "bytes": 119867696,
+      "calls": 50411404
+    }
+  },
+  "model": ".grain/serialization/before.json",
+  "scope": "Logical formatter writes to an unbuffered counting sink; these are not system calls or wall-time measurements.",
+  "model_sha256": "e9770b80614c56987c3a64aac0ed5dc9069b59cdebfc94072f8c08e4b463151b",
+  "binary_sha256": "9954a93f51a6b8608b7612fdf901287f1c669c9107fe9be3360c1716a40e2a4a"
+}
