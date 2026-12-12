@@ -7,14 +7,14 @@ import Link from "next/link";
 export function HeroActions() {
   return (
     <div className="actions">
-      <Link href="/quickstart" className={buttonVariants({ size: "lg" })}>
-        Quickstart <ArrowRight size={16} />
+      <Link href="/hosting" className={buttonVariants({ size: "lg" })}>
+        Host API docs <ArrowRight size={16} />
       </Link>
       <Link
-        href="/api"
+        href="/react"
         className={buttonVariants({ variant: "outline", size: "lg" })}
       >
-        API reference
+        Render in React
       </Link>
     </div>
   );

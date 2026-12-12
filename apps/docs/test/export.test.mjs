@@ -128,3 +128,43 @@ test("pre-release package and symbol URLs redirect to published API pages", () =
       assert.ok(destinations.has(path), path);
   }
 });
+
+test("every chapter is reachable through its section and keeps its own URL", () => {
+  const { pages } = JSON.parse(readFileSync("content/docs/meta.json", "utf8"));
+  const guides = pages.filter(
+    (page) => page !== "api" && !page.startsWith("---"),
+  );
+  const files = readdirSync("content/docs").filter((name) =>
+    name.endsWith(".mdx"),
+  );
+  assert.deepEqual(guides.map((slug) => slug + ".mdx").sort(), files.sort());
+  const redirects = JSON.parse(read("vercel.json")).redirects;
+  for (const slug of guides) {
+    if (slug === "index") continue;
+    const url = "/" + slug;
+    assert.ok(!redirects.some((rule) => rule.source === url), url);
+    const doc = read(slug + ".html");
+    const outline = doc.match(
+      /<details class="guide-outline".*?<\/details>/s,
+    )?.[0];
+    assert.ok(
+      outline?.includes('aria-current="page" href="' + url + '"'),
+      slug,
+    );
+  }
+});
+
+test("both starting paths are direct and the sample is the published catalog", () => {
+  for (const href of ["/hosting", "/react"]) {
+    assert.ok(read("index.html").includes('href="' + href + '"'));
+    assert.ok(
+      read(href.slice(1) + ".html").includes('href="/catalog.api.json"'),
+    );
+  }
+  assert.equal(
+    read("catalog.api.json"),
+    readFileSync("../../examples/fumadocs/catalog.api.json", "utf8"),
+  );
+  assert.match(read("react-client.html"), /useGrainClient/);
+  assert.match(read("rust.html"), /<details class="checkpoint">/);
+});

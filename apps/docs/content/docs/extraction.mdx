@@ -4,40 +4,54 @@ description: Choose the input that matches what your users install and verify th
 icon: FileCode2
 ---
 
-Start with the [CLI setup](/quickstart#generate-the-model-yourself). These commands run from the quickstart project root. Create a local output directory with `mkdir -p .grain`.
+A **model** is a JSON file containing your package’s names, signatures and comments. Make one when you’re ready to replace the sample in [Host API docs](/hosting) or [Render in React](/react).
+
+[Install the CLI](/installation) and open a terminal at the root of your library. Pick one function you know by name. We’ll use it to check that Grain read the right files.
+
+If you want to practice first, [download the reader](/quickstart#download-the-reader). The examples below use its source files. You can skip installing the React app.
 
 ## Local sources
 
 <Tabs items={["TypeScript", "Rust", "Python"]}>
 <Tab>
 
-Build your library first so that `types` or `typings` in `package.json` points to a declaration file. Try the bundled fixture.
+Look inside `package.json` for `types` or `typings`. This field tells TypeScript where to find the list of functions people can import. If it says `dist/index.d.ts`, build your library and open that file. Can you find the function you picked?
+
+Once the file exists, run this from the directory containing `package.json`.
 
 ```bash
-grain extract-typescript --manifest examples/vite-hono/input/typescript/package.json -o .grain/catalog.json
+grain extract-typescript --manifest package.json -o catalog.json
 ```
 
-For a package with only an exports map, supply `--entry` explicitly. Use `--tsconfig` for the project options and `--typescript` for a specific compiler installation. Grain prefers the Go compiler API and also supports the older JavaScript compiler API. Configure [additional entry points](/configuration#add-a-subpath) together to preserve shared identities.
+The argument after `-o` names the new file. If you’re working with your own library, continue to [Check the result](#check-the-result).
+
+**Practicing with the sample?** Use this command instead. It points at the example’s package file.
+
+```bash
+grain extract-typescript --manifest examples/vite-hono/input/typescript/package.json -o catalog.json
+```
+
+If your library uses only an exports map, add `--entry dist/index.d.ts` with the path to your declaration. If a name exists only under a second import such as `library/http`, see [additional entry points](/configuration#add-a-subpath).
 
 </Tab>
 <Tab>
 
-Download the [bookshop](/polyglot#run-the-workspace) for the Rust sample. Grain consumes rustdoc JSON. Install the matching nightly, then select the crate and features used by your audience.
+Run this beside your crate’s `Cargo.toml` and lockfile. The first command installs the version of rustdoc that Grain reads. The second asks rustdoc what your crate exposes with its default features.
 
 ```bash
 rustup toolchain install nightly-2026-08-21
-grain extract --manifest-path examples/polyglot/core/Cargo.toml --graph .grain/cargo.json -o .grain/model.json
+grain extract --manifest-path Cargo.toml -o catalog.json
 ```
 
-The default uses the crate’s default features and locked dependencies. For a workspace manifest select `--package NAME`. Use `--no-default-features --features serde` only if that combination is supported by your crate. `--fresh` builds with a clean temporary Cargo target. Build scripts and proc macros can execute during extraction.
+Use a trusted project because build scripts and proc macros can execute. For a workspace, select one crate with `--package NAME`. The [Rust lesson](/rust) supplies a small crate and shows how to include an optional function.
 
 </Tab>
 <Tab>
 
-Read a module, package directory, or wheel with Python 3.9 or newer.
+If your file is called `catalog.py`, run this beside it with Python 3.9 or newer. Substitute your own path, distribution name and version.
 
 ```bash
-grain extract-python examples/vite-hono/input/catalog.py --name catalog-tools --version 1.0.0 -o .grain/tools.json
+grain extract-python catalog.py --name catalog-tools --version 1.0.0 -o catalog.json
 ```
 
 Grain reads annotations, prefers stubs, and retains matching implementation docstrings. It does not import the package. Use `GRAIN_PYTHON` to select an interpreter that supports your syntax. Dynamic exports or native modules without stubs may be absent.
@@ -47,26 +61,41 @@ Grain reads annotations, prefers stubs, and retains matching implementation docs
 
 ## Check the result
 
-Open the JSON and compare `packages[].exports` with the import paths your examples use. A single path can have several signatures. For example, the TypeScript catalog exposes two overloads under one name.
+Open `catalog.json` and search for the function you chose. Find its `signature.text` and read it as if you were calling the function. Now check `documentation.summary`. Does it describe that call?
 
-```js title="inspect.mjs"
-import model from "./.grain/catalog.json" with { type: "json" };
+If both look right, [prepare the public file](#prepare-a-public-model). Here’s an optional check for the TypeScript sample. Its `findBook` function accepts either a number or a string, so you should see two lines.
 
-const [catalog] = model.packages;
+```ts title="inspect.mts"
+import model from "./catalog.json" with { type: "json" };
+
+type Catalog = {
+  symbols: { name: string; signature: { text: string } }[];
+  diagnostics?: { code: string; message: string }[];
+};
+
+const [catalog]: Catalog[] = model.packages;
 for (const symbol of catalog.symbols) {
   if (symbol.name === "findBook") console.log(symbol.signature.text);
 }
 if (catalog.diagnostics?.length) console.table(catalog.diagnostics);
 ```
 
-Save `inspect.mjs` at the project root, beside the `.grain` directory. Run `node inspect.mjs` after the TypeScript command. You should see both `findBook` signatures, one with `id: number` and one with `isbn: string`.
+Save `inspect.mts` beside `catalog.json`. The type describes only the fields used here. For runtime validation of a model from another build, use [parseApiModel](/model).
+
+```bash
+node inspect.mts
+```
+
+You should see both `findBook` signatures, one with `id: number` and one with `isbn: string`.
 
 If a signature is missing, check the emitted declaration first. A source-only comment removed by the compiler cannot appear in the extracted file.
 
 ## Prepare a public model
 
 ```bash
-grain trim .grain/catalog.json --minimum public -o .grain/public.json
+grain trim catalog.json --minimum public -o api.json
 ```
 
-Add `--include-referenced` when a retained signature needs a type without a public export. Review the resulting artifact for private documentation, paths, and diagnostics before publishing. [Release policies and reports](/review) explain how to automate that review.
+Check `api.json` for the same function. Review the file for private comments, paths and diagnostics. You can now [build a website](/hosting#write-the-home-page) or [import the file into React](/react#show-one-function) using `./api.json`.
+
+Add `--include-referenced` when a retained signature needs a type without a public export. [Release policies and reports](/review) explain how to automate that review.

@@ -1,3 +1,7 @@
+import { BookLookup } from "../components/book-lookup";
+import { Checkpoint } from "../components/checkpoint";
+import { SharedCatalog } from "../components/shared-catalog";
+import { Diagram } from "../components/diagram";
 import { Step, Steps } from "fumadocs-ui/components/steps";
 import { Screenshot, Walkthrough } from "../components/lesson";
 import type { ComponentProps } from "react";
@@ -20,7 +24,10 @@ const { ApiLink, ApiSignature, ApiSummary } =
 export const guideComponents = {
   ...defaultComponents,
   a: (props: ComponentProps<"a">) =>
-    props.href?.startsWith("/sample/") || props.href?.endsWith(".tar.gz") ? (
+    props.href === "/catalog.api.json" ? (
+      <a download="catalog.api.json" {...props} />
+    ) : props.href?.startsWith("/sample/") ||
+      props.href?.endsWith(".tar.gz") ? (
       <a {...props} />
     ) : (
       <defaultComponents.a {...props} />
@@ -31,7 +38,11 @@ export const guideComponents = {
   Tab,
   Tabs,
   Callout,
+  BookLookup,
+  Checkpoint,
+  SharedCatalog,
   Example,
+  Diagram,
   GuideLinks,
   Lessons,
   Step,

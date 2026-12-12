@@ -10,6 +10,8 @@ icon: Layers
 
 Choose **Try in browser** to follow the chain in a prepared snapshot. To reproduce it from source, use the steps below.
 
+Start with one click in the demo. From `display`, follow `normalize_title`. Notice that the package name changes and the signature now starts with `def`. You crossed from TypeScript to Python by following an ordinary documentation link. [Follow the rest of the links](#follow-the-links) in the browser, or continue to build your own copy.
+
 ## Run the workspace
 
 Start at the [quickstart project root](/quickstart#run-the-example). You’ll need pnpm 11.25.0, Python 3.9+, rustup and a stable Rust toolchain with 2024 edition support. Install the nightly below for rustdoc. Use the same PATH setting as the quickstart. The bookshop uses a separate pnpm workspace for its two TypeScript packages.
@@ -20,7 +22,7 @@ curl -fsSLo bookshop.tar.gz https://grain-handbook.vercel.app/bookshop.tar.gz
 tar -xzf bookshop.tar.gz -C examples
 rustup toolchain install nightly-2026-08-21 --profile minimal
 pnpm --dir examples/polyglot install --frozen-lockfile
-node examples/polyglot/release.mjs
+node examples/polyglot/release.mts
 ```
 
 The final command prints the path of a verified snapshot. Open `reference/index.md` inside that directory.
@@ -59,7 +61,7 @@ The example has no third-party Rust dependencies. If you add any, populate Cargo
 Install the [quickstart reader](/quickstart) if you haven't already. From the project root, generate a fresh snapshot and stage its public data in the app. Start with catalog version 1.0.0. Use a new destination to avoid mixing releases.
 
 ```bash
-snapshot=$(node examples/polyglot/release.mjs) &&
+snapshot=$(node examples/polyglot/release.mts) &&
   test ! -e examples/vite-hono/.grain/build-100 &&
   cp -R "$snapshot/api" examples/vite-hono/.grain/build-100
 ```
@@ -67,6 +69,8 @@ snapshot=$(node examples/polyglot/release.mjs) &&
 Restart Hono with `npm --prefix examples/vite-hono start`. Open [display in build-100](http://127.0.0.1:4101/docs/build-100/@shop~web/display). You can also follow the links in the generated Markdown if you only need the CLI.
 
 ## Follow the links
+
+<Diagram kind="chain" />
 
 1. Open `@shop/web` and select `display`. Its parameter links to `Book` through the TypeScript import. The comment points to `pypi:shop-tools@1.0.0#normalize_title`.
 2. Follow the Python docstring to `cargo:shop-core@1.0.0#title_length`. Both links use exact versions, so their destinations are explicit.
@@ -85,7 +89,7 @@ pub fn title_length(title: &str) -> usize {
 
 ## Try a release
 
-Change only the version of `packages/catalog/package.json` in the example to `1.1.0`. Rerun `node examples/polyglot/release.mjs`. The checker should report `npm:@shop/catalog@1.1.0#Book:interface`. The Rust link and web signature follow the new target even though neither source file changed.
+Change only the version of `packages/catalog/package.json` in the example to `1.1.0`. Rerun `node examples/polyglot/release.mts`. The checker should report `npm:@shop/catalog@1.1.0#Book:interface`. The Rust link and web signature follow the new target even though neither source file changed.
 
 For a release of `shop-core` itself, update its Cargo lockfile, the scope origin, and the Python comment’s exact coordinate. A broken target stops the check. See [continuous delivery](/releases) for publishing only verified snapshots.
 

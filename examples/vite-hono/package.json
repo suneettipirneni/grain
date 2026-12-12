@@ -4,9 +4,10 @@
   "type": "module",
   "scripts": {
     "dev": "vite",
-    "build": "vite build",
-    "start": "node server.mjs",
-    "test": "node --test test.mjs"
+    "build": "tsc --noEmit && vite build",
+    "start": "node server.ts",
+    "test": "node --test test.ts",
+    "typecheck": "tsc --noEmit"
   },
   "dependencies": {
     "@graindocs/react": "^0.1.0",
@@ -17,5 +18,11 @@
     "react-dom": "^19.2.0",
     "react-router": "^7.18.0"
   },
-  "devDependencies": { "vite": "^8.0.0" }
+  "devDependencies": {
+    "@types/node": "^24.19.5",
+    "@types/react": "^19.3.3",
+    "@types/react-dom": "^19.3.0",
+    "typescript": "5.9.3",
+    "vite": "^8.0.0"
+  }
 }

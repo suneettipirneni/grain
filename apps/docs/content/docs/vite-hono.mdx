@@ -6,11 +6,13 @@ icon: Atom
 
 Use this setup when you already have a browser app and a Node service. A customer can paste a link to one overload into a support ticket. Opening the link in a fresh tab should show the same signature without relying on a previously selected package.
 
-**Before you start**, complete the [quickstart](/quickstart) and keep Hono running. [Download the full source](/reader.tar.gz) if you need it. The download keeps the browser router, inventory URL and API prefix in `runtime.js`. The online demo swaps in a hash router and static files. The files below live in `examples/vite-hono`. The snippets explain the working app in smaller pieces. The archive includes the complete styles, loader, error boundary and tests.
+**Before you start**, complete the [quickstart](/quickstart) and keep Hono running. [Download the full source](/reader.tar.gz) if you need it. The download keeps the browser router, inventory URL and API prefix in `runtime.ts`. The online demo swaps in a hash router and static files. The files below live in `examples/vite-hono`. The snippets explain the working app in smaller pieces. The archive includes the complete styles, loader, error boundary and tests.
 
 <Screenshot image="number" caption="The first overload is a complete route. The package, version, parameter type and return type all come from the loaded data." />
 
 ## Understand one page load
+
+<Diagram kind="request" />
 
 Open [/docs/catalog/@example~catalog/findBook/2](http://127.0.0.1:4101/docs/catalog/@example~catalog/findBook/2) directly. Open the browser’s Network panel, disable its cache for this exercise, and reload. Use the **All** filter first, then **Fetch/XHR**.
 
@@ -25,11 +27,15 @@ Open [/docs/catalog/@example~catalog/findBook/2](http://127.0.0.1:4101/docs/cata
 
 Click **Book**. The browser should stay in the same document. A chunk can contain both declarations, so a second network read is not guaranteed. Reload the Book URL directly to test the server fallback separately.
 
+<Checkpoint question="If the browser received HTML, why might the signature still be missing?">
+The HTML starts the app. The signature lives in a separate JSON file. In the Network panel, open the manifest request and then the first request under `chunks/`. The first failed response tells you which route to check.
+</Checkpoint>
+
 ## Mount the backend
 
 The [Hono Node adapter](https://hono.dev/docs/getting-started/nodejs) runs the same HTTP routes in development and production. Start with a single public dataset. The exact mount path must match the client base. <ApiLink package="@graindocs/server" symbol="createHonoHandler" entryPoint="./hono" /> forwards the Fetch request to Grain.
 
-```js title="server.mjs — one snapshot"
+```ts title="server.ts — one snapshot"
 import { Hono } from "hono";
 import { serve } from "@hono/node-server";
 import { serveStatic } from "@hono/node-server/serve-static";
@@ -71,7 +77,7 @@ Expect package IDs in the first response, a successful HEAD with an ETag in the 
 
 Use a second terminal at the project root and run `npm --prefix examples/vite-hono run dev`. Open [port 5173](http://127.0.0.1:5173/). Edit `style.css` and confirm the page updates. The [Vite proxy](https://vite.dev/config/server-options.html#server-proxy) forwards requests beginning with `/api` to Hono without stripping the prefix.
 
-```js title="vite.config.mjs"
+```ts title="vite.config.ts"
 import { defineConfig } from "vite";
 
 export default defineConfig({
@@ -91,24 +97,27 @@ The browser always calls its own origin. Dedupe keeps the linked React hooks on 
 
 The app uses [React Router data routes](https://reactrouter.com/7/start/data/routing). The following route accepts an optional overload number. The loader rejects unknown releases before creating a client. Keep the client outside the suspending component so retries reuse its promises.
 
-```jsx title="main.jsx — router and loader"
-import { createBrowserRouter, redirect } from "react-router";
-import { createGrainClient } from "@graindocs/react";
+```tsx title="main.tsx — router and loader"
+import { Suspense } from "react";
+import { createBrowserRouter, redirect, type LoaderFunctionArgs } from "react-router";
+import { createGrainClient, type GrainClient } from "@graindocs/react";
 
-const clients = new Map();
+const clients = new Map<string, GrainClient>();
 
-async function load({ params, request }) {
+async function load({ params, request }: LoaderFunctionArgs) {
   const response = await fetch("/api/releases", { signal: request.signal });
   if (!response.ok) throw new Error("Release list unavailable");
-  const releases = await response.json();
+  const releases: string[] = await response.json();
   if (!releases.length) throw new Error("No datasets installed");
   const { release } = params;
-  if (!release) return redirect(home(releases[0]));
+  if (!release) throw redirect(home(releases[0]));
   if (!releases.includes(release)) throw new Response(null, { status: 404 });
-  if (!clients.has(release)) {
-    clients.set(release, createGrainClient("/api/grain/" + release));
+  let client = clients.get(release);
+  if (!client) {
+    client = createGrainClient("/api/grain/" + release);
+    clients.set(release, client);
   }
-  return { client: clients.get(release), releases };
+  return { client, releases };
 }
 
 const router = createBrowserRouter(
@@ -119,7 +128,7 @@ const router = createBrowserRouter(
 );
 ```
 
-In the download, `home` picks an initial declaration. `Reader` reads the loader result, calls `useApiPackages(client)` and matches the package slug. Each sidebar group calls `useApiNavigation` and maps its children to `NavLink` elements. A separate Suspense boundary surrounds the selected declaration, so slow reads can leave navigation available.
+In the download, `home` picks an initial declaration. `Reader` reads the result with `useLoaderData<typeof load>()`, calls `useApiPackages(client)` and matches the package slug. Each sidebar group calls `useApiNavigation` and maps its children to `NavLink` elements. A separate Suspense boundary surrounds the selected declaration, so slow reads can leave navigation available.
 
 The sample replaces the slash in `@example/catalog` with a tilde. This is deliberately limited to the supplied names and one version per package. For a registry, use a reversible route key for the full [coordinate](/concepts#packages-and-coordinates), entry point, conditions and path segments. Include a disambiguator for overloads. Reject ambiguous matches instead of selecting an arbitrary version.
 
@@ -127,17 +136,22 @@ The sample replaces the slash in `@example/catalog` with a tilde. This is delibe
 
 Start with the smallest useful declaration component. Read `name` and `overload` from `useParams()`. Pass the selected package object and the loader's client to this component.
 
-```jsx title="Declaration.jsx"
+```tsx title="Declaration.tsx"
 import { useParams } from "react-router";
-import { useApiNavigation, useApiSymbol } from "@graindocs/react";
+import { useApiNavigation, useApiSymbol, type GrainClient } from "@graindocs/react";
 
-export function Declaration({ client, pkg }) {
-  const { name, overload } = useParams();
+type Props = {
+  client: GrainClient;
+  pkg: Awaited<ReturnType<GrainClient["packages"]>>[number];
+};
+
+export function Declaration({ client, pkg }: Props) {
+  const { name = "", overload } = useParams();
   const { matches } = useApiNavigation(client, pkg, { path: [name] });
   const entry = matches.find(({ symbol }) =>
     symbol && String(symbol.overload ?? "") === (overload ?? "")
   );
-  const view = useApiSymbol(client, pkg, entry?.symbol.id);
+  const view = useApiSymbol(client, pkg, entry?.symbol?.id);
   if (!view) return <p>Declaration unavailable in this snapshot.</p>;
   return (
     <article>
@@ -157,23 +171,30 @@ React calls the hooks in the same order for missing and existing pages. An absen
 
 The complete component passes a fourth argument to `useApiSymbol`. This `hrefFor` callback maps a resolved reference to an application URL. A reference can point outside the current package, so use its package identity even if the local summary is missing. Keep the same revision when navigating.
 
-```jsx
-function hrefFor(ref, symbol) {
-  const target = ref.package
-    ? packages.find(p => p.name === ref.package.name &&
-        p.ecosystem === ref.package.ecosystem &&
-        (!ref.package.version || p.version === ref.package.version))
+Import `HrefFor` as a type from `@graindocs/react`. In the starter’s `Declaration`, the parent supplies `packages` and `release`. Give the inline callback a name and pass it to `useApiSymbol`.
+
+```ts
+const hrefFor: HrefFor = (ref, symbol) => {
+  const id = ref.package;
+  const target = id
+    ? packages.find(p => p.name === id.name &&
+        p.ecosystem === id.ecosystem &&
+        (!id.version || p.version === id.version))
     : pkg;
-  if (target && ref.target && ref.path.length === 1) {
+  if (target && ref.target && ref.path?.length === 1) {
     return pathFor(release, target, ref.path[0], symbol?.overload);
   }
-}
+};
+const view = useApiSymbol(client, pkg, entry?.symbol?.id, hrefFor);
 ```
 
 Pass the resulting view to a rendering function. Preserve the exact text of parts with no unique destination. The reader also lists references separately so that links without spans remain usable.
 
-```jsx
-function Signature({ view }) {
+```tsx
+import type { ApiSymbolView } from "@graindocs/react";
+import { Link } from "react-router";
+
+function Signature({ view }: { view: ApiSymbolView }) {
   return <pre>{view.signature.excerpt.parts.map(({ text, targets }, i) => {
     const href = targets.length === 1 && targets[0].href;
     return href && href.startsWith("/docs/")
@@ -191,7 +212,7 @@ For a larger SDK, resolve cross-package overloads through `client.resolveSummari
 <Step>
 ### Pick one public export
 
-[Generate a public model](/configuration#one-input-several-outputs). Choose a unique root-level export, for example `connect` in `@acme/sdk`. From the reader directory, run `grain fragment /path/to/site.api.json -o .grain/sdk-1`. Add `"sdk-1"` to the array in `server.mjs` and restart Hono.
+[Generate a public model](/configuration#one-input-several-outputs). Choose a unique root-level export, for example `connect` in `@acme/sdk`. From the reader directory, run `grain fragment /path/to/site.api.json -o .grain/sdk-1`. Add `"sdk-1"` to the array in `server.ts` and restart Hono.
 </Step>
 <Step>
 ### Set an entry route
@@ -207,7 +228,7 @@ Check `/api/releases` and the new manifest. Open your route directly through Vit
 
 ## Deploy and update
 
-Start with [one Node service](/hosting). For a separate CDN, forward `/api/*` unchanged to Hono, route `/docs/*` to the SPA entry, and cache fingerprinted assets independently. Keep HTML short-lived. A browser-only missing declaration displays an error in the app after the HTTP shell has returned 200. Use server-side routing or [Next.js](/nextjs) if crawlers need per-declaration HTTP status and rendered metadata.
+Start with [one Node service](/host-reader). For a separate CDN, forward `/api/*` unchanged to Hono, route `/docs/*` to the SPA entry, and cache fingerprinted assets independently. Keep HTML short-lived. A browser-only missing declaration displays an error in the app after the HTTP shell has returned 200. Use server-side routing or [Next.js](/nextjs) if crawlers need per-declaration HTTP status and rendered metadata.
 
 For the [two-release exercise](/releases#compare-two-snapshots), Hono indexes both snapshots at startup. With multiple replicas, place the immutable files in [shared storage](/shared-storage), publish the new inventory last, and bound the client map if readers can visit many versions. On a moving URL, refresh the client and revalidate route data together. Keep a separate client per pinned revision.
 

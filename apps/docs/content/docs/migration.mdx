@@ -1,0 +1,53 @@
+---
+title: Migrate an existing reference
+description: Adopt Grain one package at a time while preserving guide URLs, version bookmarks and API review history.
+icon: Network
+---
+
+Start with one supported release that has an overload, a re-export and a documented member. Keep your existing site live. Build the same release with Grain in a separate directory. That gives you a reference point for every difference you find.
+
+## Inventory the current site
+
+Choose a few links from real package READMEs and support answers. Record the old URL, package version, import path, declaration kind and why the reader opened it. Include at least one link with a fragment. A redirect to a package overview may return 200 and still lose the answer.
+
+| Old destination | Grain selector to verify | Expected result |
+| --- | --- | --- |
+| Catalog number lookup | `findBook` overload 1 | Numeric parameter |
+| Printed ISBN recipe | `findBook` overload 2 | String parameter and link to `Book` |
+| Title property anchor | `["Book", "title"]` | Property under the correct parent |
+| HTTP response alias | `ResponseBook` under `./http` | Original [Book interface](/typescript) |
+
+<Checkpoint question="Would a redirect from the old ISBN recipe to the catalog home page pass this test?">
+It would open a working page but lose the specific answer. A visitor should land on the call with the string parameter and be able to follow its return type.
+</Checkpoint>
+
+## Choose a starting point
+
+<Tabs items={["Existing MDX", "TypeScript reports", "Generated HTML"]}>
+<Tab>
+
+Keep guide routes and navigation. Add [a Fumadocs source](/fumadocs) under a new prefix. Replace one copied signature with `ApiSignature`, then regenerate the model after changing its source. Confirm that the rendered guide reflects the change and links back to the right version.
+</Tab>
+<Tab>
+
+Build the shipped declarations once. Run the old report tool and [Grain’s report command](/review) over the same entry points. Compare public paths, release tags, overloads and forgotten exports before accepting a Grain baseline. Each renderer has its own formatting. Compare subsequent Grain candidates to the reviewed Grain baseline.
+</Tab>
+<Tab>
+
+Prefer the original language inputs when available. If only a Sphinx export survives, inspect the [example importer](https://github.com/suneettipirneni/grain/tree/007f8a7/examples/extensions/sphinx). Check which source locations and type relationships survive conversion. Keep the old page when the imported content cannot answer the original question.
+</Tab>
+</Tabs>
+
+## Build redirects from real destinations
+
+For a Fumadocs site, inspect `source.getPages()` after generating the new tree. For a custom reader use the same route builder as your search results. Store reviewed old and new paths together. Do not guess a new URL by replacing punctuation in a declaration ID.
+
+For an old link like `/catalog#book-title`, the fragment is handled in the browser. Preserve the heading ID on a compatibility page or add a client-side mapping for that anchor. Test the original complete link from a fresh tab. Check the landing heading, signature and Back behavior.
+
+## Cut over one version
+
+1. [Verify the candidate](/testing) against the inventory. Mark intentionally removed APIs with a migration note and a supported alternative.
+2. Publish the versioned pages, their data and the matching search index together. Test direct links before updating navigation.
+3. Switch the stable link and verify it from outside the preview environment. Keep the old deployment and redirect map available during the transition.
+
+If only one alias breaks, repair its mapping. If many links select the wrong package version, restore the prior [snapshot](/releases#recover-from-a-failed-release) and inspect the graph before trying again.

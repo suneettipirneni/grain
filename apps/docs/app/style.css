@@ -437,3 +437,231 @@ body {
   text-underline-offset: 3px;
   text-decoration: underline;
 }
+
+.guide-outline {
+  font-size: 14px;
+  color: var(--muted-foreground);
+}
+.guide-outline summary {
+  width: fit-content;
+  cursor: pointer;
+  padding-block: 6px;
+}
+.guide-outline nav {
+  display: grid;
+  border-left: 1px solid var(--border);
+  margin: 6px 0 12px 4px;
+}
+.guide-outline a {
+  padding: 7px 16px;
+}
+.guide-outline :is(summary:hover, a:hover, [aria-current]) {
+  color: var(--foreground);
+}
+.guide-outline [aria-current] {
+  font-weight: 620;
+  box-shadow: -2px 0 var(--primary);
+}
+.example .prompt {
+  border-top: 1px solid var(--border);
+  padding-top: 12px;
+  margin-top: 14px;
+  color: var(--foreground);
+}
+.example .prompt strong {
+  font-weight: 620;
+}
+
+.diagram {
+  container-type: inline-size;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  overflow: hidden;
+  margin-block: 24px;
+}
+.flow {
+  --line: color-mix(in srgb, var(--primary) 55%, var(--border));
+  background-color: var(--layer);
+  background-image: radial-gradient(var(--border) 0.9px, transparent 1px);
+  background-size: 14px 14px;
+  padding: clamp(14px, 4cqi, 32px);
+}
+.stage > svg {
+  display: block;
+  width: 100%;
+  height: 30px;
+  color: var(--line);
+  stroke: currentColor;
+  fill: none;
+}
+.stage > svg path {
+  vector-effect: non-scaling-stroke;
+  stroke-width: 1.5;
+}
+.nodes {
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: 1fr;
+}
+.nodes a {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  align-items: center;
+  text-align: center;
+  padding: 14px 4px;
+  margin-inline: clamp(3px, 1cqi, 9px);
+  border: 1px solid var(--border);
+  border-radius: 9px;
+  background: var(--background);
+  box-shadow: 0 2px 0 var(--border);
+  color: var(--foreground);
+  font-size: 14px;
+  line-height: 1.4;
+}
+.flow:not(.linear) .nodes a:only-child {
+  width: min(82%, 270px);
+  justify-self: center;
+  background: color-mix(in srgb, var(--primary) 7%, var(--background));
+  border-color: var(--line);
+}
+.nodes svg {
+  color: var(--primary);
+  margin-bottom: 6px;
+}
+.nodes span {
+  font: 12px/1.45 var(--font-mono);
+  color: var(--muted-foreground);
+  margin-top: 3px;
+}
+.diagram .flow .nodes a:is(:hover, :focus-visible) {
+  border-color: var(--primary);
+  box-shadow: 0 2px 0 var(--primary);
+}
+.diagram figcaption {
+  font-size: 14px;
+  line-height: 1.6;
+  color: var(--muted-foreground);
+  padding: 12px 18px;
+  border-top: 1px solid var(--border);
+}
+.linear,
+.linear .stage {
+  display: flex;
+  align-items: stretch;
+}
+.linear .stage,
+.linear .nodes {
+  flex: 1 1 0;
+  min-width: 0;
+}
+.linear .stage:has(> svg) {
+  flex-basis: 18px;
+}
+.linear .stage > svg {
+  align-self: center;
+  width: 18px;
+}
+@container (max-width: 670px) {
+  .linear {
+    flex-direction: column;
+  }
+  .linear .stage {
+    flex-direction: column;
+    flex: auto;
+  }
+  .linear .stage:has(> svg) {
+    flex-basis: auto;
+  }
+  .linear .stage > svg {
+    transform: rotate(90deg);
+  }
+  .linear .nodes a {
+    display: grid;
+    grid-template-columns: auto 1fr;
+    gap: 0 12px;
+    padding: 12px 18px;
+    text-align: left;
+  }
+  .linear .nodes svg {
+    grid-row: span 2;
+    margin: 0;
+  }
+}
+@container (max-width: 430px) {
+  .flow {
+    padding: 16px 5px;
+  }
+  .nodes a {
+    font-size: 12px;
+  }
+  .nodes span {
+    font-size: 11px;
+  }
+  .nodes:has(> a:nth-child(3)) span {
+    font-size: 10px;
+  }
+}
+
+.checkpoint {
+  margin-block: 1.5rem;
+  padding-block: 1rem;
+  border-block: 1px solid var(--color-fd-border);
+}
+.checkpoint summary {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem 1.25rem;
+  cursor: pointer;
+  list-style: none;
+  font-weight: 550;
+  color: var(--color-fd-foreground);
+}
+.checkpoint summary::-webkit-details-marker {
+  display: none;
+}
+.checkpoint summary > span:first-child {
+  flex: 1 1 18rem;
+  line-height: 1.5;
+  text-wrap: pretty;
+}
+.checkpoint-action {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  color: var(--color-fd-primary);
+  font-size: 0.875rem;
+}
+.checkpoint summary:hover .checkpoint-action {
+  text-decoration: underline;
+}
+.checkpoint[open] .checkpoint-action svg {
+  transform: rotate(180deg);
+}
+.checkpoint > div > p {
+  margin-block: 0.8rem 0;
+}
+
+.lookup-demo {
+  padding: 16px;
+}
+.lookup-demo button {
+  padding: 6px 12px;
+  border-radius: 6px;
+  color: var(--color-fd-muted-foreground);
+  font-size: 14px;
+  font-weight: 500;
+  cursor: pointer;
+}
+.lookup-demo button:hover {
+  background: var(--color-fd-muted);
+}
+.lookup-demo button[aria-pressed="true"] {
+  background: var(--primary);
+  color: var(--primary-foreground);
+}
+.lookup-demo p {
+  margin-block: 14px;
+  font-size: 14px;
+}

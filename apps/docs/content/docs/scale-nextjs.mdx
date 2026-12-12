@@ -14,6 +14,10 @@ Keep a stable guide such as `/docs/authentication` and link to the exact SDK rel
 
 Measure the full time from publishing a package to a searchable production page. If it exceeds your release window, break down extraction, page generation, upload, and promotion before changing the architecture.
 
+<Checkpoint question="Your builds run nightly. Do you need a service to show a release shipped at noon?">
+Only if waiting for that build is a problem. A static page is a good fit when its publication schedule matches your release schedule. Measure the delay before adding another moving part.
+</Checkpoint>
+
 ## Stage 2 · Split the reader from the build
 
 Keep the guides static. For a large or frequently released API, move the model to [shared storage](/shared-storage) and run Next.js with a server runtime. Remove `output: "export"` from this app or place the dynamic reader in its own project. The base [App Router guide](/nextjs) shows an in-process handler for a smaller deployment.
@@ -77,4 +81,4 @@ Publish both snapshots before the build. This bounded list gives old customers d
 - **Partial outage.** Make a candidate chunk unavailable in staging. The pre-promotion reader check should fail. Keep the previous release active. For runtime failures use an error boundary with a retry action and a link to the last supported version.
 - **A breaking release.** Test both old and new deep links. Search for a removed symbol. Keep the archive result labeled with its version and omit it from the latest index.
 
-Set an alert on the 95th percentile of time to a usable declaration, the rate of missing fragments, and the age of the latest visible version. Choose thresholds from your own traffic and release promises. See [release reconciliation](/releases) and [GitHub Actions](/github-actions) to automate the checks.
+Use [the measurement script](/performance) to separate client reuse from an origin read. Set an alert on the 95th percentile of time to a usable declaration, the rate of missing fragments, and the age of the latest visible version. Choose thresholds from your own traffic and release promises. See [release reconciliation](/releases) and [GitHub Actions](/github-actions) to automate the checks.

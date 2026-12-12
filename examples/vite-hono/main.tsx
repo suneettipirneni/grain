@@ -1,6 +1,7 @@
 import React, { Suspense } from "react";
 import { createRoot } from "react-dom/client";
 import {
+  type LoaderFunctionArgs,
   RouterProvider,
   Link,
   NavLink,
@@ -11,40 +12,57 @@ import {
   useRouteError,
 } from "react-router";
 import {
+  type ApiDocNode,
+  type GrainClient,
   createGrainClient,
   useApiNavigation,
   useApiPackages,
   useApiSymbol,
 } from "@graindocs/react";
-import { createRouter, inventory, apiBase } from "./runtime.js";
+import { createRouter, inventory, apiBase } from "./runtime.ts";
 import "./style.css";
 
 // One top-level export path per URL in these small, single-version datasets.
-const languages = { npm: "TypeScript", pypi: "Python", cargo: "Rust" };
-const slug = (pkg) => pkg.name.replace("/", "~");
-const pathFor = (release, pkg, name, overload) =>
+type PackageId = ReturnType<typeof useApiPackages>[number];
+type PackageProps = { client: GrainClient; pkg: PackageId; release: string };
+
+const languages: Record<string, string> = {
+  npm: "TypeScript",
+  pypi: "Python",
+  cargo: "Rust",
+};
+const slug = (pkg: PackageId) => pkg.name.replace("/", "~");
+const pathFor = (
+  release: string,
+  pkg: PackageId,
+  name: string,
+  overload?: number | string,
+) =>
   `/docs/${release}/${slug(pkg)}/${encodeURIComponent(name)}` +
   (overload ? "/" + overload : "");
-const home = (key) =>
+const home = (key: string) =>
   key === "catalog"
     ? "/docs/catalog/@example~catalog/findBook/1"
     : `/docs/${key}/@shop~web/display`;
-const clients = new Map();
+const clients = new Map<string, GrainClient>();
 
-async function load({ params, request }) {
+async function load({ params, request }: LoaderFunctionArgs) {
   const response = await fetch(inventory, { signal: request.signal });
   if (!response.ok) throw new Error("Release list unavailable");
-  const releases = await response.json();
+  const releases: string[] = await response.json();
   if (!releases.length) throw new Error("No datasets installed");
   const { release } = params;
-  if (!release) return redirect(home(releases[0]));
+  if (!release) throw redirect(home(releases[0]));
   if (!releases.includes(release)) throw new Response(null, { status: 404 });
-  if (!clients.has(release))
-    clients.set(release, createGrainClient(apiBase + release));
-  return { client: clients.get(release), releases };
+  let client = clients.get(release);
+  if (!client) {
+    client = createGrainClient(apiBase + release);
+    clients.set(release, client);
+  }
+  return { client, releases };
 }
 
-function Package({ client, pkg, release }) {
+function Package({ client, pkg, release }: PackageProps) {
   const { children } = useApiNavigation(client, pkg);
   return (
     <section>
@@ -71,7 +89,7 @@ function Package({ client, pkg, release }) {
   );
 }
 
-function Prose({ nodes }) {
+function Prose({ nodes }: { nodes: ApiDocNode[] }): React.ReactNode {
   return nodes.map((node, i) => {
     const label =
       node.text ?? (node.children && <Prose nodes={node.children} />);
@@ -79,40 +97,47 @@ function Prose({ nodes }) {
     if (node.link?.href?.startsWith("/docs/"))
       return (
         <Link key={i} to={node.link.href}>
-          {node.link.reference.path.join(".")}
+          {node.link.reference.path?.join(".") ?? node.link.href}
         </Link>
       );
     return <React.Fragment key={i}>{label}</React.Fragment>;
   });
 }
 
-function Declaration({ client, packages, pkg, release }) {
-  const { name, overload } = useParams();
+function Declaration({
+  client,
+  packages,
+  pkg,
+  release,
+}: PackageProps & { packages: readonly PackageId[] }) {
+  const { name = "", overload } = useParams();
   const { matches } = useApiNavigation(client, pkg, { path: [name] });
   const entry = matches.find(
     ({ symbol }) =>
       symbol && String(symbol.overload ?? "") === (overload ?? ""),
   );
-  const view = useApiSymbol(client, pkg, entry?.symbol.id, (ref, symbol) => {
-    const target = ref.package
+  const view = useApiSymbol(client, pkg, entry?.symbol?.id, (ref, symbol) => {
+    const id = ref.package;
+    const target = id
       ? packages.find(
           (p) =>
-            p.name === ref.package.name &&
-            p.ecosystem === ref.package.ecosystem &&
-            (!ref.package.version || p.version === ref.package.version),
+            p.name === id.name &&
+            p.ecosystem === id.ecosystem &&
+            (!id.version || p.version === id.version),
         )
       : pkg;
-    if (target && ref.target && ref.path.length === 1)
+    if (target && ref.target && ref.path?.length === 1)
       return pathFor(release, target, ref.path[0], symbol?.overload);
   });
   if (!view) return <Missing />;
   const { symbol, signature, documentation } = view;
   const links = [
     ...new Map(
-      [...documentation.links, ...signature.references]
-        .filter((l) => l.href?.startsWith("/docs/"))
-        .map((l) => [l.href, l]),
-    ).values(),
+      [...documentation.links, ...signature.references].flatMap(
+        ({ href, reference }) =>
+          href?.startsWith("/docs/") ? [[href, reference] as const] : [],
+      ),
+    ).entries(),
   ];
   return (
     <article aria-live="polite">
@@ -143,9 +168,9 @@ function Declaration({ client, packages, pkg, release }) {
       {links.length > 0 && (
         <>
           <h2>Referenced declarations</h2>
-          {links.map(({ reference, href }, i) => (
-            <Link className="ref" key={i} to={href}>
-              <b>{reference.path.join(".")}</b>
+          {links.map(([href, reference]) => (
+            <Link className="ref" key={href} to={href}>
+              <b>{reference.path?.join(".") ?? href}</b>
               <span>{reference.package?.name ?? pkg.name}</span>
               <span aria-hidden="true">→</span>
             </Link>
@@ -158,9 +183,10 @@ function Declaration({ client, packages, pkg, release }) {
 }
 
 function Reader() {
-  const { client, releases } = useLoaderData();
+  const { client, releases } = useLoaderData<typeof load>();
   const { release, packageName, name, overload } = useParams();
   const packages = useApiPackages(client);
+  if (!release || !name) return <Missing />;
   const pkg = packages.find((p) => slug(p) === packageName);
   return (
     <>
@@ -240,6 +266,6 @@ const router = createRouter(
     ),
   })),
 );
-createRoot(document.getElementById("root")).render(
-  <RouterProvider router={router} />,
-);
+const root = document.getElementById("root");
+if (!root) throw new Error("Missing app root");
+createRoot(root).render(<RouterProvider router={router} />);

@@ -1,7 +1,7 @@
 import { execFileSync } from "node:child_process";
 import { mkdirSync, mkdtempSync, writeFileSync } from "node:fs";
 import { join, relative } from "node:path";
-import { verify } from "./check.mjs";
+import { verify } from "./check.mts";
 
 // A release replaces the entire published snapshot. Generate in a new location
 // so that removals cannot leave stale pages and failures cannot affect readers.

@@ -4,13 +4,17 @@ description: Grow a TanStack Start reader into a multi-team developer portal wit
 icon: Plug
 ---
 
-Suppose your company publishes public SDKs and gives integration partners early access to selected APIs. A partner may have two workspaces with different entitlements. The portal needs to distinguish dataset versions, authorized audiences, and browser state.
+Start with the [working Start page](/tanstack-start). Pick a function and keep its URL handy. We’ll use that same URL to check whether two app servers agree about which version a visitor should see.
 
 ## Stage 1 · Serve files on one node
 
-Use the [TanStack Start splat route](/tanstack-start) with local files for a public dataset. Ship the app and its artifacts as one deployment. Start skips the cost of a separate storage service and the browser loads declarations as needed.
+One server can keep the public files in its own `artifacts` folder. Ship that folder with the app. The browser can request files from the route you already built.
 
 When adding a second replica, compare the manifest served by both nodes during a rolling deployment. If requests can see different releases, an index from one server may point to a chunk the other lacks. Keep both generations available or move to shared storage.
+
+<Checkpoint question="If you have one app server and every reader sees the same public docs, what else do you need?">
+You can stop at the local directory. Open a declaration, reload it, then follow a link to another declaration. Shared storage becomes useful when different app servers can return different versions of the same files.
+</Checkpoint>
 
 ## Stage 2 · Read a shared public snapshot
 
@@ -44,6 +48,8 @@ function Reference() {
 ```
 
 Open `/reference` directly and through client navigation. Switch the test pointer and reload. Both instances should now return the same revision. Use `router.invalidate()` after a release notification to reload active route data. If you also keep a Grain browser client, call `refresh()` or replace it when the dataset changes.
+
+A public site can stop here. The next example answers a different question. What if two people opening the same URL are allowed to see different packages?
 
 ## Stage 3 · Separate partner data
 
@@ -82,4 +88,4 @@ Use a cache identity that includes the authorized audience, entitlement revision
 | A rollout fails mid-upload | Both replicas keep serving the previous verified revision |
 | A popular release is announced | Public reads reuse the CDN. Private responses stay out of shared caches |
 
-Track origin latency, failed artifact reads, and how long each release takes to appear on all replicas. Log a release identifier and a request ID for debugging. Keep session tokens and private declaration bodies out of logs. For automated updates see [continuous delivery](/releases).
+Start with [the measurement script](/performance) against a public test dataset. Track origin latency, failed artifact reads, and how long each release takes to appear on all replicas. Log a release identifier and a request ID for debugging. Keep session tokens and private declaration bodies out of logs. For automated updates see [continuous delivery](/releases).

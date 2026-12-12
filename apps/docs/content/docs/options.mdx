@@ -1,0 +1,77 @@
+---
+title: Configuration options
+description: Look up grain.json fields, defaults, path rules and which settings affect each output.
+icon: Files
+---
+
+Use [Configuration](/configuration) for copyable project setups. Use this page to change one behavior in an existing build. Unknown options can fail validation. The CLI uses snake case in JSON and kebab case for flags such as `--include-referenced`.
+
+For example, suppose your build works and you want to rename its output. Find `outputs.model.path` in your JSON, replace the filename and run `grain run --config grain.json`. Check the new file before changing anything else. You can leave `input` alone because the library you’re reading hasn’t changed.
+
+## Project inputs
+
+| Key | Value and behavior |
+| --- | --- |
+| `extends` | Path to a base JSON file. Objects merge, arrays replace, and `null` clears an optional field |
+| `input` | One input object with a `language` discriminator |
+| `inputs` | Array of inputs in place of `input`. Link all packages in one pass |
+| `models` | Array of paths to saved models. Can supplement extraction or supply all packages |
+| `graphs` | Array of dependency graph files. The linker combines these with extracted edges |
+| `scopes` | Array of `origin=project` coordinates for cross-ecosystem dependency lookup |
+| `doc_parsers` | Array of [parser modules or executables](/parsers) run before linking |
+| `symbol_links` | Ordered [URL rules](/linking#override-a-destination). First matching rule wins |
+| `messages` | Diagnostic settings for `compiler`, `extractor` and `documentation` |
+| `outputs` | Files and directories written by `grain run` |
+| `site` | Settings for [site commands](/markdown-site) |
+
+Paths in inherited settings stay relative to the file that declares them. An application extending a shared config should override output paths if several packages build independently.
+
+## Language inputs
+
+### TypeScript
+
+Use `language: "typescript"` with `manifest`. Without an explicit `entry`, check `types` or `typings` in the manifest. Set `tsconfig` and `typescript` to choose project options and compiler location. Each `entry_points` item names a `path`, `file` and optional `conditions`. `bundle` lists package names or scope patterns for declaration rollups. See [the subpath example](/typescript).
+
+### TypeScript workspace
+
+Use `language: "typescript-workspace"`. The default root is the selected config directory. Set `manager` to `npm` or `pnpm` to override discovery. `packages` selects exact members, `exclude` omits names and `include_private` expands discovery. Explicit selections can include private members. `skip_missing` and `offline` default to false. A successful build with `skip_missing` can still omit an advertised subpath.
+
+### Rust
+
+Use `language: "rust"` with a Cargo `manifest`. `package` selects a workspace member. `features` is an array. `toolchain` defaults to `nightly-2026-08-21` in this revision. `fresh` and `offline` default to false. The configured build uses locked dependencies. Use [the direct CLI](/rust) to experiment with a target or disable default features.
+
+### Python and extensions
+
+For `language: "python"` provide `source`, `name` and `version`. The config requires a version even though the standalone command can supply a default. For `language: "extension"` provide `command`. Optional `args`, `root` and `options` control the [external process](/extensions).
+
+## Output defaults
+
+| Key | Shape | Selection when minimum is omitted |
+| --- | --- | --- |
+| `model` | Object with a file `path` | Complete linked model |
+| `fragments` | Object with a directory `path` | Complete linked model |
+| `markdown` and `yaml` | Object with a directory `path` | Public |
+| `reports` | Array of files with optional `baseline` and `include_forgotten` | Internal |
+| `rollups` | Array of files with optional `package` and `omit_trimming_comments` | Internal |
+| `graph` | Path string | Combined dependency graph |
+| `metadata` and `tsdoc_metadata` | Path strings | Format or TSDoc metadata |
+
+Every output with a `minimum` accepts `public`, `beta`, `alpha` or `internal`. Each applies its own selection. The fragment writer can include more than the public model in the same build if you set a minimum on just the model. On model and fragment outputs, `include_referenced` defaults to false and takes effect when trimming.
+
+## Keep diagnostics visible
+
+This partial config includes a particular diagnostic in reports. A code-specific setting can override the category default. Choose from `off`, `info`, `warning` and `error`. The `report` flag controls inclusion in the review document.
+
+```json
+{
+  "messages": {
+    "extractor": {
+      "codes": {
+        "grain-link-forgotten-export": { "severity": "warning", "report": true }
+      }
+    }
+  }
+}
+```
+
+Run `grain run --config grain.json` and check the exit status before staging files. A failed report comparison can still leave a candidate on disk. Keep `--update` for explicit [baseline approval](/review).

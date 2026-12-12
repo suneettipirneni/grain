@@ -1,62 +1,118 @@
 ---
-title: React hooks
-description: Render a package browser with independent loading states for navigation and declaration details.
+title: Render in React
+description: Show one function from a JSON file, then let readers choose how to call it.
 icon: Atom
 ---
 
-Use React 19 with `@graindocs/react` for hosted data. Keep one stable client per browser dataset. The example below mounts against the same [sample files](/sample/manifest.json) used in the [client guide](/client).
+Start in a React 18 or 19 app that can import JSON, such as a Vite or Next.js project. You’ll add one component. The sample data ships with your app, so you can work without an API server.
 
-## Load navigation first
+## Get the sample data
 
-```tsx title="Catalog.tsx"
+Save [catalog.api.json](/catalog.api.json) next to the component you’re about to write. This file contains two packages. The first is a TypeScript library called `@example/catalog`. It has a function named `findBook`.
+
+Install the React package in your app.
+
+```bash
+npm install @graindocs/react
+```
+
+If your registry doesn’t have the package, use the [source install](/sdk#install-from-source). The `/model` import below comes with the React package.
+
+## Show one function
+
+Create this file beside the JSON. Then import `BookLookup` in an existing page and render `<BookLookup />`.
+
+```tsx title="BookLookup.tsx"
 "use client";
 
-import { Suspense, useEffect, useState } from "react";
-import {
-  createGrainClient, useApiNavigation, useApiSymbol, type GrainClient,
-} from "@graindocs/react";
+import { useGrain } from "@graindocs/react/model";
+import model from "./catalog.api.json";
 
-const id = "npm:@example/catalog@1.0.0";
+export function BookLookup() {
+  const api = useGrain(model);
+  const [catalog] = model.packages;
+  const matches = api.lookup(catalog.id, ["findBook"]);
+  const book = matches[0]?.symbol;
+  if (!book) return <p>Function unavailable</p>;
 
-function Declaration({ client, target }: { client: GrainClient; target: string }) {
-  const view = useApiSymbol(client, id, target);
-  return view ? <pre>{view.signature.signature.text}</pre> : <p>Missing export</p>;
-}
-
-function Contents({ client }: { client: GrainClient }) {
-  const nav = useApiNavigation(client, id);
-  const [target, select] = useState<string>();
-  const first = nav.children.find(entry => entry.symbol)?.symbol;
-  const selected = target ?? first?.id;
-  return (
-    <>
-      {nav.children.map(({ symbol }) => symbol && (
-        <button key={symbol.id} onClick={() => select(symbol.id)}>
-          {symbol.name} {symbol.overload}
-        </button>
-      ))}
-      <Suspense fallback={<p role="status">Loading signature…</p>}>
-        {selected && <Declaration client={client} target={selected} />}
-      </Suspense>
-    </>
-  );
-}
-
-export function Catalog() {
-  const [client, setClient] = useState<GrainClient>();
-  useEffect(() => setClient(createGrainClient("/sample")), []);
-  const loading = <p role="status">Loading catalog…</p>;
-  if (!client) return loading;
-  return <Suspense fallback={loading}><Contents client={client} /></Suspense>;
+  return <pre>{book.signature.text}</pre>;
 }
 ```
 
-The effect creates the client in the browser. The outer boundary waits for navigation. Selecting an export can suspend just the signature. Pair Suspense with an error boundary for failed requests and reset it after calling `client.refresh()`.
+You should see this line.
 
-## Render richer views
+```ts
+export declare function findBook(id: number): Book;
+```
 
-<ApiLink package="@graindocs/react" entryPoint="." symbol="useApiSymbol" /> exposes a structured view. Iterate over `view.signature.excerpt.parts` for linked types. Pass an `hrefFor` callback to control link destinations. Use `useApiOverview` for root navigation or `useApiRoute` for a known public path.
+Read the component from the top. `useGrain` turns the file into something you can ask questions about. `catalog.id` chooses the package. The array `["findBook"]` tells Grain which name to look up inside it. The result is a list because a single name can describe several ways to call the function.
 
-## Reuse server data
+## Change one line
 
-For an SSR app, open the initial route with a [request-scoped client](/client#server-rendering). Supply its dehydrated state when constructing the client and use an absolute URL if the component renders on the server. For a complete in-memory model, use the crawler-based hooks from `@graindocs/react/model` instead. Those hooks take a crawler as the first argument.
+Replace `matches[0]` with `matches[1]` and save. The brackets select the second result because JavaScript counts from zero.
+
+<Checkpoint question="Which part of the signature changed?">
+The parameter changed from `id: number` to `isbn: string`. Both calls still return a `Book`. These two signatures are called overloads.
+</Checkpoint>
+
+To show the comment as well, replace the final return statement with this block. The summary and the signature belong to the same declaration.
+
+```tsx
+return (
+  <article>
+    <p>{book.documentation.summary}</p>
+    <pre>{book.signature.text}</pre>
+  </article>
+);
+```
+
+If you only need a snippet in a page, you can stop here. To use your own library, [make a public model](/extraction), change the import and replace `findBook` with one of your exports.
+
+## Let the reader choose
+
+Click **ISBN** below. Notice how the description changes along with the code. This component reads the same local file you downloaded.
+
+<div className="lookup-demo example not-prose">
+  <BookLookup />
+</div>
+
+To build the example above, replace the contents of `BookLookup.tsx`. React remembers the selected overload. Grain looks up the matching declaration each time the selection changes.
+
+```tsx title="BookLookup.tsx"
+"use client";
+
+import { useState } from "react";
+import { useGrain } from "@graindocs/react/model";
+import model from "./catalog.api.json";
+
+export function BookLookup() {
+  const [overload, choose] = useState(1);
+  const api = useGrain(model);
+  const [catalog] = model.packages;
+  const matches = api.lookup(catalog.id, ["findBook"]);
+  const book = matches.find(row => row.symbol?.overload === overload)?.symbol;
+
+  return (
+    <article>
+      <button aria-pressed={overload === 1} onClick={() => choose(1)}>
+        Catalog number
+      </button>
+      <button aria-pressed={overload === 2} onClick={() => choose(2)}>
+        ISBN
+      </button>
+      {book ? (
+        <div aria-live="polite">
+          <p>{book.documentation.summary}</p>
+          <pre>{book.signature.text}</pre>
+        </div>
+      ) : <p>Function unavailable</p>}
+    </article>
+  );
+}
+```
+
+Click **ISBN**, then **Catalog number**. You should see the string parameter and then the numeric one. This time the buttons use Grain’s overload numbers. They start at **1**.
+
+## When to load data separately
+
+Importing the file works well when it’s small and you publish the app and the documentation together. If you want to update docs without rebuilding the app, [read from a URL and share the client](/react-client). If your goal is a complete site with search, [build a static reference](/hosting).

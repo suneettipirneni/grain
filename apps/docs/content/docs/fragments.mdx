@@ -1,0 +1,73 @@
+---
+title: Inside a fragment
+description: Trace a real ISBN lookup from the package manifest to the exact JSON file that contains its signature.
+icon: FileJson
+---
+
+A full model is convenient for a build script. A visitor opening one method in a large library may need only a small fraction of it. `grain fragment` writes a directory you can serve as static files. You can trace the files yourself with a few Fetch requests.
+
+<Diagram kind="fragments" />
+
+## Locate the package
+
+Open [the sample manifest](/sample/manifest.json). Find the package whose `id.name` is `@example/catalog`. Its `meta` path is relative to the directory that contains the manifest. A second package, `catalog-tools`, has its own files.
+
+Install `@graindocs/model` with [the SDK instructions](/sdk) and save the following script as `trace.mts`. Run `node trace.mts` with Node 24. The three parsers validate each response before you use its fields.
+
+```ts title="trace.mts"
+import {
+  parseFragmentManifest, parsePackageMeta, parseSymbolChunk,
+} from "@graindocs/model";
+
+const base = new URL("https://grain-handbook.vercel.app/sample/");
+async function read(path: string): Promise<unknown> {
+  const response = await fetch(new URL(path, base));
+  if (!response.ok) throw new Error(path + " returned " + response.status);
+  return response.json();
+}
+const manifest = parseFragmentManifest(await read("manifest.json"));
+const catalog = manifest.packages.find(p =>
+  p.id.name === "@example/catalog" && p.id.version === "1.0.0"
+);
+if (!catalog) throw new Error("Catalog missing");
+const meta = parsePackageMeta(await read(catalog.meta));
+const matches = meta.symbols.filter(s => s.name === "findBook");
+console.table(matches.map(({ id, overload, chunk }) => ({ id, overload, chunk })));
+```
+
+The two rows have distinct IDs and share chunk number `0`. A summary tells you which body to fetch. It does not contain the full parameter list. In your app, use [package lookup](/client#find-a-declaration) for public paths and aliases.
+
+<Checkpoint question="Two rows have different IDs but both say chunk 0. How many files do you need to open?">
+One. The number tells you which file to read. The ID tells you which record inside that file belongs to the overload you chose.
+</Checkpoint>
+
+## Read the chunk
+
+Append this block to `trace.mts` and run it again. `chunk` is an index into `meta.chunks`. Treat the resulting string as a path relative to `base`, even though you just read a file under `packages/`.
+
+```ts
+const isbn = matches.find(s => s.overload === 2);
+if (!isbn) throw new Error("ISBN overload missing");
+const records = parseSymbolChunk(await read(meta.chunks[isbn.chunk]));
+const fn = records.find(record => record.id === isbn.id);
+if (!fn) throw new Error("Declaration missing from chunk");
+console.log(fn.signature.text);
+console.log(fn.documentation.summary);
+console.log(fn.signature.references?.map(ref => ref.target));
+```
+
+Expect `findBook(isbn: string)`, the ISBN summary and the target ending in `#Book:interface`. The first record in the chunk may be a different declaration. Matching on ID keeps the result correct even when the writer changes how it groups symbols.
+
+## Compare the index
+
+Inspect `catalog.index` in the manifest. The compact index uses shared strings and encoded rows. Clients can use it for navigation without downloading the verbose metadata. Large packages can also advertise specialized data for an overview or a route. Keep the file reader above as a debugging tool. Use <ApiLink package="@graindocs/client" symbol="createGrainClient" /> for production lookups so optional indexes and fallback behavior stay inside the SDK.
+
+## Try a second package
+
+<Example />
+
+Open the Network panel, filter for `/sample/` and reload. Switch between overloads, then select **normalize_title**. Both overloads can reuse a chunk. The Python selection needs a different package. If the Python entry is visible but its body fails, check the first failed nested URL against the manifest.
+
+## Publish a consistent directory
+
+Generate into a fresh directory. Upload package files and chunks before exposing the manifest. Retain files used by old tabs. A long cache lifetime works for content-addressed filenames, while a moving manifest needs revalidation. [Test the deployed reader](/testing) with an actual declaration lookup.

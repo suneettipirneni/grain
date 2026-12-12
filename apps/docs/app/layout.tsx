@@ -30,8 +30,11 @@ export default function Layout({ children }: { children: ReactNode }) {
           search={{
             options: { type: "static", api: "/search.json" },
             links: [
-              ["Quickstart", "/quickstart"],
-              ["Host your docs", "/hosting"],
+              ["Installation", "/installation"],
+              ["Host API docs", "/hosting"],
+              ["Render in React", "/react"],
+              ["Architecture", "/architecture"],
+              ["Bookshop tutorial", "/quickstart"],
               ["API reference", "/api"],
             ],
           }}

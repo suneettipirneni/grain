@@ -4,6 +4,8 @@ description: Put a live signature inside a hand-written tutorial and keep it ali
 icon: BookOpen
 ---
 
+For a Fumadocs project, use [the MDX components](/fumadocs#write-a-lesson-that-fails-on-drift). This lesson covers a hand-built React app.
+
 A reference tells readers what `findBook` accepts. A guide should tell them which overload to choose, how to call it, and how to recognize the right result. In this lesson you’ll add a short ISBN recipe to the [React reader](/vite-hono).
 
 ## Choose what to write by hand
@@ -14,17 +16,22 @@ Let Grain supply the exact declaration, its summary and type links. Write the re
 
 ## Load the intended declaration
 
-Add this component beside `main.jsx` in `examples/vite-hono`. It selects the second overload by its metadata. It also checks the expected parameter before displaying the recipe. That guard catches the case where an SDK author reorders the overloads.
+Add this component beside `main.tsx` in `examples/vite-hono`. It selects the second overload by its metadata. It also checks the expected parameter before displaying the recipe. That guard catches the case where an SDK author reorders the overloads.
 
-```jsx title="IsbnGuide.jsx"
-import React from "react";
+```tsx title="IsbnGuide.tsx"
 import { Link } from "react-router";
-import { useApiNavigation, useApiSymbol } from "@graindocs/react";
+import { useApiNavigation, useApiSymbol, type GrainClient } from "@graindocs/react";
 
-export function IsbnGuide({ client, pkg, href }) {
+type Props = {
+  client: GrainClient;
+  pkg: Awaited<ReturnType<GrainClient["packages"]>>[number];
+  href: string;
+};
+
+export function IsbnGuide({ client, pkg, href }: Props) {
   const { matches } = useApiNavigation(client, pkg, { path: ["findBook"] });
   const isbn = matches.find(item => item.symbol?.overload === 2);
-  const view = useApiSymbol(client, pkg, isbn?.symbol.id);
+  const view = useApiSymbol(client, pkg, isbn?.symbol?.id);
   if (!view?.signature.signature.text.includes("isbn: string")) {
     return <p>This guide needs review for {pkg.version}.</p>;
   }
@@ -44,11 +51,15 @@ export function IsbnGuide({ client, pkg, href }) {
 
 This starter checks a short signature excerpt. For a real SDK, validate the parameter name and type in the model during CI and type-check examples against the shipped declarations. The catalog contains declaration files only. The example illustrates the call and does not execute a library implementation.
 
+<Checkpoint question="Why check the parameter text after selecting overload 2?">
+A later release could put the numeric call second. The page would still find a function, but the printed ISBN recipe would demonstrate the wrong call. The review message makes that mistake visible.
+</Checkpoint>
+
 ## Mount it in the reader
 
-In `main.jsx`, import `IsbnGuide` from `"./IsbnGuide.jsx"`. In `Declaration`, add the following block immediately before the footer. It gives readers on the numeric overload a way to find the string version.
+In `main.tsx`, import `IsbnGuide` from `"./IsbnGuide.tsx"`. In `Declaration`, add the following block immediately before the footer. It gives readers on the numeric overload a way to find the string version.
 
-```jsx
+```tsx
 {pkg.name === "@example/catalog" && symbol.name === "findBook" &&
   symbol.overload === 1 && (
     <Suspense fallback={<p role="status">Loading ISBN example…</p>}>
@@ -62,10 +73,10 @@ With Hono running, start `npm --prefix examples/vite-hono run dev` from the proj
 
 ## Render the source comment
 
-A plain summary may contain an inline link directive. The reader uses `view.documentation.content` for the full comment. Each node can have text, children and a resolved link. This subset handles the bookshop's paragraphs and internal links.
+A plain summary may contain an inline link directive. The reader uses `view.documentation.content` for the full comment. Each node can have text, children and a resolved link. The starter imports `ApiDocNode` as a type from `@graindocs/react`. This subset handles the bookshop's paragraphs and internal links.
 
-```jsx
-function Prose({ nodes }) {
+```tsx
+function Prose({ nodes }: { nodes: ApiDocNode[] }): React.ReactNode {
   return nodes.map((node, i) => {
     const children = node.text ?? (node.children && <Prose nodes={node.children} />);
     if (node.kind === "paragraph") return <p key={i}>{children}</p>;

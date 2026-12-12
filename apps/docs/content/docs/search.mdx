@@ -1,0 +1,83 @@
+---
+title: Search public exports
+description: Add a small search box to the bookshop reader that keeps overloads, packages and snapshots distinct.
+icon: Braces
+---
+
+A reader types `findBook`. Two results should appear. A search index keyed only by the display name would silently discard one of them. Start with the same navigation data your sidebar already reads.
+
+## Index one snapshot
+
+Use the [Vite starter](/quickstart). Append this function to `examples/vite-hono/main.tsx` beside `pathFor`. The starter supports one version per package in each snapshot and top-level paths only. Pass it a client for that snapshot.
+
+```ts
+type SearchResult = { label: string; href: string };
+
+async function indexExports(client: GrainClient, release: string) {
+  const results: SearchResult[] = [];
+  for (const pkg of await client.packages()) {
+    const view = await client.openPackage(pkg);
+    if (!view) throw new Error("Missing package " + pkg.name);
+    for (const entry of view.children([], { minimumRelease: "public" })) {
+      const { symbol } = entry;
+      if (!symbol || entry.export.path.length !== 1) continue;
+      const [name] = entry.export.path;
+      const suffix = symbol.overload ? " (" + symbol.overload + ")" : "";
+      results.push({
+        label: name + suffix + " · " + pkg.name + "@" + pkg.version,
+        href: pathFor(release, pkg, name, symbol.overload),
+      });
+    }
+  }
+  return results;
+}
+```
+
+This index reads summaries and leaves the declaration bodies for the destination. Keep the public name from the export. If you support aliases, first make sure the destination route can resolve that alias. If you add subpaths, include entry point and condition in both the route and result key.
+
+<Checkpoint question="Why does the label include the overload number if both results say findBook?">
+The name tells you which function you found. The number lets you choose a particular way to call it. The same number belongs in the URL so that reloading preserves the choice.
+</Checkpoint>
+
+## Keep results tied to the active release
+
+In the starter’s `load` function, replace the final return statement with these lines. This intentionally waits for a small catalog before displaying the page.
+
+```ts
+const results = await indexExports(client, release);
+return { client, releases, results };
+```
+
+Before adding the search box, put `console.table(results)` just before that return. Open the catalog in your browser. You should see two rows for `findBook` with URLs ending in `/1` and `/2`. Remove the logging line when you’ve checked both.
+
+In `Reader` include `results` in the values destructured from `useLoaderData<typeof load>()`. Insert `<ExportSearch key={release} results={results} />` at the beginning of the package navigation. The key clears the search term when the reader switches datasets.
+
+```tsx
+function ExportSearch({ results }: { results: SearchResult[] }) {
+  const [query, setQuery] = React.useState("");
+  const term = query.trim().toLowerCase();
+  const hits = term
+    ? results.filter(row => row.label.toLowerCase().includes(term))
+    : [];
+  return (
+    <section>
+      <label>Find an export
+        <input type="search" value={query}
+          onChange={event => setQuery(event.target.value)} />
+      </label>
+      <p role="status">{term && hits.length + " results"}</p>
+      {hits.map(row => <Link key={row.href} to={row.href}>{row.label}</Link>)}
+    </section>
+  );
+}
+```
+
+## Test the routes
+
+1. Search for `FINDBOOK` in `catalog`. Open the second result and reload. Confirm the address ends in `/2` and the parameter is `isbn: string`.
+2. Search for `normalize_title`. Check that the package label changes. Try `Book.title` too. It is deliberately absent because this index covers top-level exports.
+3. Switch to [build-110](/releases#compare-two-snapshots). Search for `Book`. Its package label should say `1.1.0`. A result for `@example/catalog` belongs to the previous dataset.
+
+## Move work out of the loader
+
+For a large reference, opening every package on each navigation delays the first useful page. Generate the rows once during publication, shard them by snapshot and package, and only fetch a shard when search opens. Keep separate files for different audiences. For full-text results add summaries during generation and test a term that appears only in prose. [Measure the cost](/performance) with search closed as well as open.

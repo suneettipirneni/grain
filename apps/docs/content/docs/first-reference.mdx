@@ -1,0 +1,119 @@
+---
+title: Your first reference
+description: Turn a single Python function into a linked Markdown reference, then change one line and verify the result.
+icon: FileCode2
+---
+
+You need [the Grain CLI and Python 3.9 or newer](/installation). Use an empty working directory with `grain` on your path. Prefer to start with TypeScript or Rust? Try [TypeScript](/typescript) or [Rust](/rust).
+
+## Write one public function
+
+Save the following file. The first sentence answers “What does it do?” The second paragraph answers a question someone might ask before calling it.
+
+```python title="catalog.py"
+def normalize_title(title: str) -> str:
+    """Remove surrounding whitespace from a book title.
+
+    Keeps the spacing between words.
+    """
+    return title.strip()
+```
+
+Consider the input `"  The  Moon  "`. The result should be `"The  Moon"` with both spaces in the middle. A signature alone cannot tell you that.
+
+## Extract the package
+
+```bash
+grain extract-python catalog.py --name catalog-tools --version 1.0.0 -o catalog.json
+```
+
+The package name and version are yours to choose for a local file. Grain reads the syntax without calling the function. Open `catalog.json` and search for `normalize_title`. You’ll see two different uses of the name.
+
+- Under `exports`, the path lets a reader find the function by its public name.
+- Under `symbols`, the declaration holds the signature, both paragraphs and the source location. The first paragraph is also available as `documentation.summary`.
+
+Check what a search result might show. Use Node 24 for the TypeScript check or stay in the Python environment you used for extraction.
+
+<Tabs items={["TypeScript", "Python"]}>
+<Tab>
+
+```ts title="inspect-catalog.mts"
+import model from "./catalog.json" with { type: "json" };
+
+const [pkg] = model.packages;
+const fn = pkg.symbols.find(symbol => symbol.name === "normalize_title");
+if (!fn) throw new Error("Missing normalize_title");
+console.log(fn.signature.text);
+console.log(fn.documentation.summary);
+```
+
+Run `node inspect-catalog.mts`.
+
+</Tab>
+<Tab>
+
+```python title="inspect_catalog.py"
+import json
+from pathlib import Path
+
+model = json.loads(Path("catalog.json").read_text(encoding="utf-8"))
+package, = model["packages"]
+fn = next(s for s in package["symbols"] if s["name"] == "normalize_title")
+print(fn["signature"]["text"])
+print(fn["documentation"]["summary"])
+```
+
+Run `python3 inspect_catalog.py`.
+
+</Tab>
+</Tabs>
+
+Both scripts should print these two lines.
+
+```text
+def normalize_title(title: str) -> str:
+Remove surrounding whitespace from a book title.
+```
+
+## Render a page
+
+```bash
+grain markdown catalog.json -o reference
+cat reference/index.md
+```
+
+Open `reference/index.md` in a Markdown preview and follow `pypi:catalog-tools@1.0.0`. The package page includes the function name, signature, source location and **both** paragraphs. Follow the link from the index each time. Grain generates the filename for you.
+
+<Checkpoint question="What happens if you edit the Python file and run only the Markdown command?">
+The page still has the old comment. The Markdown command reads `catalog.json`. Run extraction again to update what’s in that file.
+</Checkpoint>
+
+## See what changes
+
+Replace the second paragraph with “Preserves repeated spaces inside the title.” Try the Markdown command again and compare the page with your prediction. Generate both outputs together to avoid missing that step.
+
+```json title="grain.json"
+{
+  "input": {
+    "language": "python",
+    "source": "catalog.py",
+    "name": "catalog-tools",
+    "version": "1.0.0"
+  },
+  "outputs": {
+    "model": { "path": "catalog.json", "minimum": "public" },
+    "markdown": { "path": "reference", "minimum": "public" }
+  }
+}
+```
+
+```bash
+grain run --config grain.json
+grep -F "Preserves repeated spaces" reference/*.md
+```
+
+Run your inspection script again. The search preview stays the same because you edited the second paragraph. The package page now carries the clarification. If neither changed, make sure the configuration and `catalog.py` are siblings and the docstring is the first statement inside the function.
+
+## Use the result
+
+Keep this directory. The [Markdown site lesson](/markdown-site) adds a guide and browser search to this exact model. The [parser lesson](/parsers) checks the summary automatically. To work with your own package, [choose an input](/extraction) and replace the `input` object above.

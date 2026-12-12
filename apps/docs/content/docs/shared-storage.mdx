@@ -17,20 +17,26 @@ A team ships a TypeScript SDK, Rust bindings, and Python tools. Existing custome
 
 Start with the first setup that meets your needs. A static export can serve a large audience. Move the data when measured build time, release frequency, storage limits, or access requirements justify it.
 
+Here’s the small idea behind shared storage. Suppose you publish two folders, `build-100` and `build-110`. A file called `current.json` tells a new reader which folder to open. You can change that one file while someone already reading the old folder finishes loading a page.
+
 ## Rehearse with a local origin
 
-Use the [downloadable bookshop](/polyglot) with the [CLI on your PATH](/quickstart#generate-the-model-yourself). Start from the project root. The following commands create a public **test** origin on loopback.
+Use the [downloadable bookshop](/polyglot) with the [CLI on your PATH](/installation). Start from the project root. The following commands create a public **test** origin on loopback.
 
 ```bash
 set -e
 mkdir -p .grain/origin/releases
-snapshot=$(node examples/polyglot/release.mjs)
+snapshot=$(node examples/polyglot/release.mts)
 cp -R "$snapshot/api" .grain/origin/releases/build-100
 printf '%s\n' '{"revision":"build-100"}' > .grain/origin/current.json
 python3 -m http.server 4100 --bind 127.0.0.1 --directory .grain/origin
 ```
 
 Use a fresh revision name each time. The names identify a whole site snapshot, independently of the package versions inside it. `current.json` is a convention used by these examples. Grain itself expects the base URL that contains `manifest.json`.
+
+<Checkpoint question="If current.json changes halfway through a page load, which folder should the next request use?">
+Use the folder chosen at the start of the page. The older package index can refer to files that only exist in that folder. Read the pointer once, then keep the selected name for the whole page.
+</Checkpoint>
 
 ## Resolve a release once per request
 
@@ -85,11 +91,13 @@ A [Grain Worker](/releases#publish-only-changed-fragments) offers a different pu
 
 ## Test a version change
 
+<Diagram kind="release" />
+
 In another shell, update the bookshop catalog to `1.1.0` as described in [the release exercise](/polyglot#try-a-release). From the project root, run these commands.
 
 ```bash
 set -e
-snapshot=$(node examples/polyglot/release.mjs)
+snapshot=$(node examples/polyglot/release.mts)
 cp -R "$snapshot/api" .grain/origin/releases/build-110
 curl -fsS http://127.0.0.1:4100/releases/build-110/manifest.json
 printf '%s\n' '{"revision":"build-110"}' > .grain/origin/next.json

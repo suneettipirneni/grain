@@ -4,6 +4,8 @@ description: Resolve a public name to the right declaration, even when several v
 icon: Network
 ---
 
+A reader sees “the catalog record” in a comment. Clicking those words should open `Book` in the right library. Start by choosing one exact version. Later you can let the package manager choose it for you.
+
 ## Write a reference
 
 A package link includes the ecosystem, package name, optional version, and a public path after `#`. Put the link inside a documentation comment preserved by your compiler.
@@ -14,6 +16,10 @@ export declare function checkout(isbn: string): void;
 ```
 
 The exact coordinate selects one release. A link such as `{@link npm:@example/catalog#Book}` lets the dependency graph choose a version. Use `cargo:library@1.2.0#Client::new` for a Rust method. Leave the path after `#` empty to link to a package overview.
+
+<Checkpoint question="If you pin the link to 1.0.0, will installing 1.1.0 retarget it?">
+No. The comment explicitly asks for 1.0.0. Leave out the version when the link should follow the version selected by the project.
+</Checkpoint>
 
 ## Link using the lockfile
 
@@ -51,3 +57,40 @@ Add rules to `grain.json` to send a reference to a guide instead of its declarat
 ```
 
 The first matching rule wins. A link override sets `reference.link_url` and retains `reference.target` for programmatic resolution. When multiple declarations still match an unqualified path, display the original spelling or ask the reader to select a version. See [the model contract](/model) for entry points and aliases.
+
+## Prove a link survives an upgrade
+
+Use a snapshot from the [bookshop exercise](/polyglot#run-the-workspace). Save this file at the project root. The check compares the target in the Rust documentation with the interface in the actual catalog. It also verifies the version you intended to publish.
+
+```ts title="check-link.mts"
+import assert from "node:assert/strict";
+import { readFile } from "node:fs/promises";
+
+const [path, version] = process.argv.slice(2);
+type Declaration = {
+  id: string;
+  name: string;
+  kind: string;
+  documentation: { links?: { reference: { target?: string } }[] };
+};
+type Package = { id: { name: string; version: string }; symbols: Declaration[] };
+const { packages }: { packages: Package[] } = JSON.parse(await readFile(path, "utf8"));
+const catalog = packages.find(p =>
+  p.id.name === "@shop/catalog" && p.id.version === version);
+assert.ok(catalog, "Requested catalog missing");
+const book = catalog.symbols.find(s => s.name === "Book" && s.kind === "interface");
+assert.ok(book, "Book interface missing");
+const rust = packages.find(p => p.id.name === "shop-core");
+const fn = rust?.symbols.find(s => s.name === "title_length");
+assert.ok(fn, "Rust function missing");
+const links = fn.documentation.links?.map(l => l.reference.target);
+assert.ok(links?.includes(book.id), "Expected a link to " + book.id);
+console.log(fn.id, "→", book.id);
+```
+
+```bash
+snapshot=$(node examples/polyglot/release.mts)
+node check-link.mts "$snapshot/shop.json" 1.0.0
+```
+
+Repeat after [the catalog upgrade](/polyglot#try-a-release) with the new snapshot and `1.1.0`. The left side should remain unchanged. If the catalog is missing, check the input inventory. If the catalog is present but the target is old, inspect the origin package, its companion scope and the graph. If the target is correct here but the browser opens the old page, debug the [route builder](/vite-hono#add-links-to-the-signature).

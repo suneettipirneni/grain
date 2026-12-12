@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { reader } from "./server.mjs";
+import { reader } from "./server.ts";
 
 const app = reader();
 const endpoint = "/api/grain/catalog/";
@@ -16,8 +16,10 @@ test("catalog serves nested artifacts and conditional reads", async () => {
   const head = await app.request(meta, { method: "HEAD" });
   assert.equal(head.status, 200);
   assert.equal(await head.text(), "");
-  assert.match(head.headers.get("Cache-Control"), /immutable/);
-  const headers = { "If-None-Match": head.headers.get("ETag") };
+  assert.match(head.headers.get("Cache-Control") ?? "", /immutable/);
+  const etag = head.headers.get("ETag");
+  assert.ok(etag);
+  const headers = { "If-None-Match": etag };
   assert.equal((await app.request(meta, { headers })).status, 304);
   assert.equal((await app.request(meta, { method: "POST" })).status, 405);
 });
@@ -29,7 +31,7 @@ test("only reader routes get the SPA shell", async () => {
     endpoint + "missing.json",
     "/api/grain/other/manifest.json",
     "/assets/absent.js",
-    "/server.mjs",
+    "/server.ts",
   ]) {
     const missing = await app.request(path);
     assert.equal(missing.status, 404, path);

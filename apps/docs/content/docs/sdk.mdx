@@ -4,7 +4,11 @@ description: Find the Grain package that fits your application and follow a call
 icon: Package
 ---
 
+A site made with [the CLI](/hosting) needs no extra packages. In a React app, start with just `@graindocs/react` and [a JSON file](/react).
+
 ## Pick an entry point
+
+If you are writing your own tool, find the task in the right column. Install the package on that row. The rows are independent choices.
 
 | Package | Start here | Use it for |
 | --- | --- | --- |
@@ -14,6 +18,12 @@ icon: Package
 | `@graindocs/server` | <ApiLink package="@graindocs/server" symbol="createGrainHandler" /> | Serve files from a directory or object store |
 | `@graindocs/client` | <ApiLink package="@graindocs/client" symbol="createGrainClient" /> | Read a remote API model on demand |
 | `@graindocs/react` | <ApiLink package="@graindocs/react" symbol="useApiNavigation" entryPoint="." /> | Suspend while loading a navigation view |
+
+## Decide where the model lives
+
+For a build-time script that reads one local JSON file, the crawler can follow references without HTTP. For a Fumadocs project, the [adapter](/fumadocs) already turns that model into pages. A browser receiving only an artifact URL needs the hosted client. Install the server package in the application that answers those requests if you need a custom route.
+
+A frontend that renders already generated HTML can skip all of these runtime packages. For example, a [native Markdown site](/markdown-site) can link to the same declaration as a React app while shipping different files. See [Architecture](/architecture) for the full flow.
 
 ## Install from npm
 
@@ -55,9 +65,9 @@ Commit your npm lockfile and use `npm ci` on the build runner. Keep optional dep
 
 ## Use ES modules
 
-Save standalone Node scripts as `.mjs`, or set `"type": "module"` in the nearest `package.json` for `.js` files. Include the file extension on relative imports in Node. Package imports use the entry points declared by the package.
+Use `.mts` for a standalone TypeScript ES module. Node 24 can run the examples directly. Include the extension on relative imports and use `import type` for types. For a separate type check, install `typescript` and `@types/node@24` as development dependencies.
 
-```js title="inspect-client.mjs"
+```ts title="inspect-client.mts"
 import { createGrainClient } from "@graindocs/client";
 
 const client = createGrainClient("https://grain-handbook.vercel.app/sample");
@@ -66,7 +76,11 @@ for (const pkg of await client.packages()) {
 }
 ```
 
-Run `node inspect-client.mjs`. You should see `@example/catalog` and `catalog-tools`, both on version 1.0.0.
+Run `node inspect-client.mts`. You should see `@example/catalog` and `catalog-tools`, both on version 1.0.0.
+
+```bash
+npx tsc --noEmit --strict --module nodenext --target es2023 --types node inspect-client.mts
+```
 
 ## Install from source
 

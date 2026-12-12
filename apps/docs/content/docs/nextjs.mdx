@@ -4,11 +4,13 @@ description: Serve a Grain model from a Next.js app and render a declaration dir
 icon: Files
 ---
 
-For a public reader, the App Router can serve artifacts and render a declaration as HTML before any browser JavaScript runs. You’ll build two entry points into the same dataset, a JSON route under `/api/grain` and a page at `/books`. For a browser-only UI see the [React SPA](/vite-hono).
+If you just want a function on a page, start with [one React component](/react). This lesson adds a server route so that other pages can request the same data.
+
+We’ll open two addresses. First `/api/grain/manifest.json` will show the raw data. Then `/books` will show a function a reader can use.
 
 ## Prepare the files
 
-Use the Node.js runtime. Copy `examples/vite-hono/catalog.api.json` from the [quickstart](/quickstart) into the app root, then run these commands there.
+Use the Node.js runtime. Save [catalog.api.json](/catalog.api.json) in the app root, then run these commands there.
 
 ```bash
 npm install @graindocs/server @graindocs/client
@@ -21,6 +23,8 @@ If you are using the [source build](/sdk#install-from-source), install the local
 Keep `artifacts` outside `public` when the route owns access to the files. You should see `manifest.json` plus `packages` and `chunks` directories.
 
 ## Share a handler
+
+A handler is a function that answers an HTTP request. Here it reads from the `artifacts` folder. We keep it in a separate file because both the route and the page will use it.
 
 ```ts title="lib/grain.ts"
 import { createDirectorySource } from "@graindocs/server/node";
@@ -43,6 +47,8 @@ export const { GET, HEAD } = handlers;
 ```
 
 The route above serves public artifacts. For restricted data enforce the same authorization in every entry point, including the server-rendered page, and use an appropriate private cache policy.
+
+Start the app with `npm run dev` and open `/api/grain/manifest.json`. Check for `@example/catalog`. If you see a 404, check the route filename and the location of `artifacts` before writing the page.
 
 ## Render on the server
 
@@ -74,17 +80,61 @@ export default async function Books() {
 
 Open `/books`. You should see `findBook(isbn: string)` in the signature. The [React guide](/react) shows how to add an interactive picker. Create the browser client with `/api/grain` and pass `client.dehydrate()` as its initial state if you want to reuse loaded artifacts.
 
+If `/books` shows the ISBN signature, you have a working server-rendered page. Continue only if you want separate links for the two ways to call this function.
+
+## Give each overload a bookmark
+
+To let callers share both signatures, replace the fixed page with the dynamic route below. Each supported overload has its own URL.
+
+```tsx title="app/books/[overload]/page.tsx"
+import { createGrainServerClient } from "@graindocs/client/server";
+import { notFound } from "next/navigation";
+import { basePath, handlers } from "../../../lib/grain";
+
+export const dynamicParams = false;
+export function generateStaticParams() {
+  return [{ overload: "1" }, { overload: "2" }];
+}
+
+export default async function Books({
+  params,
+}: { params: Promise<{ overload: string }> }) {
+  const { overload } = await params;
+  const client = createGrainServerClient(handlers.GET, { basePath });
+  const id = "npm:@example/catalog@1.0.0";
+  const pkg = await client.openPackage(id);
+  const entry = pkg?.lookup(["findBook"]).find(
+    item => String(item.symbol?.overload) === overload,
+  );
+  if (!entry?.symbol) notFound();
+  const fn = await client.symbol(id, entry.symbol.id);
+  if (!fn) notFound();
+
+  return (
+    <main>
+      <h1>{fn.name}</h1>
+      <p>{fn.documentation.summary}</p>
+      <pre>{fn.signature.text}</pre>
+    </main>
+  );
+}
+```
+
+Directly open `/books/1` and `/books/2` in separate tabs. The parameter changes. `/books/3` should return 404. The list above is deliberately bounded to the example. For a changing SDK generate it from the same package inventory as the page. With this variant use `/books/*` in the output trace below and `/books/2` in the production check.
+
 ## Include data in the deployment
 
 Next.js can trace JavaScript imports, but these JSON filenames are selected at runtime. For a Node deployment that packages traced files, explicitly include the artifacts in the [output file trace](https://nextjs.org/docs/app/api-reference/config/next-config-js/output).
 
-```js title="next.config.mjs"
+```ts title="next.config.ts"
+import type { NextConfig } from "next";
+
 export default {
   outputFileTracingIncludes: {
     "/api/grain/*": ["./artifacts/**/*"],
     "/books": ["./artifacts/**/*"],
   },
-};
+} satisfies NextConfig;
 ```
 
 For large datasets, store fragments on a [separate host](/artifacts) and give the server client its absolute URL instead. If you need updates between builds, use request-time rendering and choose a cache policy that matches the dataset’s lifetime. A prerendered `/books` page needs a new build to pick up a new package.

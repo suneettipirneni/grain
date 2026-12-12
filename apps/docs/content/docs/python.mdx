@@ -1,0 +1,88 @@
+---
+title: Python modules and stubs
+description: Combine type information from a stub with prose from its implementation and check the installed surface.
+icon: FileCode2
+---
+
+The [first reference](/first-reference) uses one source file. Real distributions often split their type signatures and comments across a stub and an implementation. This exercise makes the difference visible.
+
+## Put the files side by side
+
+Use Python 3.9 or newer and [install the CLI](/installation). Create a directory named `shelf_tools`. Save both files under it and run commands from its parent.
+
+```python title="shelf_tools/__init__.py"
+def normalize_title(title):
+    """Remove spaces around a title while keeping interior spacing."""
+    return title.strip()
+
+def legacy_title(value):
+    return value
+```
+
+```python title="shelf_tools/__init__.pyi"
+def normalize_title(title: str) -> str: ...
+```
+
+```bash
+grain extract-python shelf_tools --name shelf-tools --version 2.0.0 -o shelf.json
+grain markdown shelf.json -o reference
+```
+
+Follow the package from `reference/index.md`. Look for the `str` annotation from the stub and the sentence from the implementation. Check whether `legacy_title` appears in the exported paths. The stub describes what a typed caller sees. A helper present only in the implementation may be intentionally absent.
+
+<Checkpoint question="If the stub has no description, where could Grain get one?">
+Look for the matching function in the `.py` file. A stub can supply the signature while the implementation supplies its docstring. The next check looks for both in one record.
+</Checkpoint>
+
+## Check the actual declaration
+
+<Tabs items={["TypeScript", "Python"]}>
+<Tab>
+
+```ts title="check-stub.mts"
+import assert from "node:assert/strict";
+import model from "./shelf.json" with { type: "json" };
+
+const [pkg] = model.packages;
+const matches = pkg.symbols.filter(symbol => symbol.name === "normalize_title");
+assert.equal(matches.length, 1);
+const [fn] = matches;
+console.log(fn.id, fn.signature.text);
+assert.match(fn.signature.text, /title: str/);
+assert.match(fn.documentation.summary, /interior spacing/);
+console.log(pkg.exports.map(entry => entry.path));
+```
+
+Run `node check-stub.mts` with Node 24.
+
+</Tab>
+<Tab>
+
+```python title="check_stub.py"
+import json
+from pathlib import Path
+
+pkg, = json.loads(Path("shelf.json").read_text(encoding="utf-8"))["packages"]
+fn, = [s for s in pkg["symbols"] if s["name"] == "normalize_title"]
+print(fn["id"], fn["signature"]["text"])
+assert "title: str" in fn["signature"]["text"]
+assert "interior spacing" in fn["documentation"]["summary"]
+print([e["path"] for e in pkg["exports"]])
+```
+
+Run `python3 check_stub.py`.
+
+</Tab>
+</Tabs>
+
+Now add a docstring to the stub itself in place of the ellipsis. Regenerate and inspect the assertion. Keep a single authoritative description for each declaration to avoid publishing contradictory text.
+
+## Choose a distribution name
+
+The import spelling `shelf_tools` can differ from the distribution name `shelf-tools`. Pass the distribution name and actual release to the CLI. Use the resulting coordinate when [linking from another language](/linking). Leaving out `--version` uses `0.0.0`, which can hide a versioning mistake until two releases share a dataset.
+
+## Move from a checkout to a wheel
+
+Run the same extraction against your built wheel file or use [the PyPI adapter](/registries#pypi). Compare the two lists of exported paths before investigating rendering. A missing stub in the wheel is a packaging issue. A syntax error can mean the selected Python interpreter is older than the package.
+
+Grain reads files without importing the module. Names installed dynamically at runtime and native extensions without stubs may need explicit declaration files. For a site that already contains reviewed prose, see [migration](/migration).

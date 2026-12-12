@@ -1,41 +1,31 @@
 ---
 title: Introduction
-description: Generate, publish, and query API documentation for TypeScript, Rust, and Python with Grain.
+description: Turn a library into a searchable website or show its API in a React app.
 icon: BookOpen
 ---
 
-## Start here
+## Try the catalog
 
-New to Grain? Learn the [core concepts](/concepts), then follow one bookshop from a local reader to a package release. Each lesson includes a short video and a task you can verify in your own browser.
+Here’s a small library with a function called `findBook`. The first line below tells you how to call it. Read the text inside the parentheses. Could you pass the ISBN `0-306-40615-2` there?
 
-<Lessons />
+<Example guided />
 
-## Choose a guide
+The first version expects a number. Choose **findBook · string** and notice what changes. The second version accepts the dashes and the leading zero. Both versions return a `Book`. Two ways to call one function are called **overloads**.
+
+## Choose a path
+
+Grain reads your library’s declarations and comments and saves them in a JSON file called a **model**. Both guides start with the same [catalog model](/catalog.api.json) you just explored. You can try either one without setting up a library first.
 
 <GuideLinks />
 
-## Explore a declaration
+When you’re ready to use your own code, [make a model from your package](/extraction). You can also [look up a published package](https://grain-docs-nine.vercel.app) without installing anything.
 
-Choose an export from the catalog below. The reader uses [Grain’s client](/client) to fetch the signature and summary from [a real fragment manifest](/sample/manifest.json). Try the two `findBook` overloads to see how the parameter type changes.
+## Follow the bookshop tutorial
 
-<Example />
+Want to see how these pieces work in a bigger app? Start with the first video. It shows how a reader chooses between the two versions of `findBook`. Each lesson includes a browser demo.
+
+<Lessons />
 
 ## How Grain works
 
-1. **Extract** the public names, signatures, comments, and source locations from a package. Each declaration gets an identity that includes the package version.
-2. **Link** the models with a dependency graph. A reference to `Book` can point to the declaration in the exact version of the catalog your application uses.
-3. **Publish** the result as a [static site](/hosting) or split the JSON into [fragments](/artifacts) for a custom reader.
-
-This site uses Grain to generate its own [API reference](/api). To explore a public package without setting up a project, open the [package explorer](https://grain-docs-nine.vercel.app).
-
-## Choose a framework
-
-| Your project | First deployment | When it grows |
-| --- | --- | --- |
-| A React app with its own backend | [Vite, React Router and Hono](/vite-hono) | [Retain multiple snapshots](/releases#compare-two-snapshots) |
-| A public SDK with server-rendered pages | [Next.js App Router](/nextjs) | [Cache popular versions](/scale-nextjs) |
-| A developer portal with partner access | [TanStack Start](/tanstack-start) | [Isolate audiences](/scale-tanstack) |
-
-## Deploy at scale
-
-Use [shared artifact storage](/shared-storage) when package releases outpace site builds. Follow the [Next.js launch guide](/scale-nextjs) for a public SDK or the [TanStack Start portal guide](/scale-tanstack) for teams with different access rights.
+Follow [one link from findBook to Book](/architecture) to see how Grain turns a name in your code into a clickable type. The [API reference](/api) on this site uses that same process.

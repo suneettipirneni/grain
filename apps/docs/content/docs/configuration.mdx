@@ -4,9 +4,26 @@ description: Put the inputs, output paths, and release policy for a reproducible
 icon: Files
 ---
 
-Run `grain run --config grain.json` after the project emits declarations. Paths are relative to the configuration file that declares them. The following example belongs beside your TypeScript package’s `package.json`.
+After you [extract a package](/extraction), you can save the choices you made on the command line. A configuration file tells Grain what to read and what to write each time.
+
+## Save one command
+
+Start with a TypeScript library you’ve already built. Place this file beside `package.json`. The input points at that package. The output names the file you’ll use for your website.
+
+```json title="grain.json"
+{
+  "input": { "language": "typescript", "manifest": "./package.json" },
+  "outputs": { "model": { "path": "api.json", "minimum": "public" } }
+}
+```
+
+Run `grain run --config grain.json`. Open `api.json` next to the configuration and check one function you recognize. If all you need is [one file for React](/react), this is the entire configuration.
+
+Paths start at the directory of the file that declares them. Try changing the output to `dist/site.api.json`. Run the command again and look for the new file inside `dist`.
 
 ## One input, several outputs
+
+Suppose a second team wants Markdown and a browser needs smaller files. Keep the same input. Each extra line under `outputs` asks for one more way to use the data.
 
 ```json title="grain.json"
 {
@@ -39,6 +56,8 @@ For an explicit package, give Grain the root and additional declaration files to
 This maps the ES module entry point `my-sdk/http` to its declaration file. Match the `import` condition in your package’s exports map and use the same condition when looking up an export. The primary entry remains the root for declaration rollups.
 
 ## Discover a workspace
+
+Use this alternative when one repository contains several packages. Try listing just one name from your workspace first. Then add a second name and check that the model includes both.
 
 ```json title="grain.json"
 {
@@ -74,3 +93,25 @@ Use `inputs` in place of `input`. Grain links the results before it writes the o
 ## Share settings
 
 Use `"extends": "../grain.base.json"` in a child configuration. Objects merge, arrays replace inherited arrays, and `null` clears an optional value. A base file declaring `dist/api` resolves it against its own directory. Override the path in each child to prevent two packages from writing into the same destination.
+
+## Build separate internal and public views
+
+Suppose your team reviews beta declarations, but the website should expose only public APIs. Keep one extraction and set the tier on each output. In the [first project](/first-reference), save this file beside `grain.json`. The child retains the original input.
+
+```json title="release.json"
+{
+  "extends": "./grain.json",
+  "outputs": {
+    "model": { "path": ".grain/review.json", "minimum": "beta" },
+    "reports": [{ "path": ".grain/review.md", "minimum": "beta" }],
+    "fragments": { "path": "dist/api", "minimum": "public" },
+    "markdown": { "path": "dist/reference", "minimum": "public" }
+  }
+}
+```
+
+Run `grain run --config release.json`. Confirm that `dist/api/manifest.json` and `dist/reference/index.md` list the same package. Publish only the reviewed contents of `dist`. The Python sample has no beta declarations. For a meaningful negative check, try the [beta function](/review#select-a-release-tier) in a TypeScript package and verify it appears only in the review files.
+
+## Change the build without re-extracting
+
+If a separate CI job already produced `.grain/review.json`, you can supply `"models": [".grain/review.json"]` **instead of** the input in a standalone config. Carry over the dependency graphs and scopes needed for external references. The next run can narrow the selection to public. It cannot recover internal declarations that the first job discarded. See [all output defaults](/options#output-defaults).

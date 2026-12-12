@@ -1,12 +1,22 @@
 ---
-title: Quickstart
+title: Run the bookshop app
 description: Run a custom React reference, follow a return type, then change a source comment and see it in the browser.
 icon: Zap
 ---
 
-You’ll build a small catalog reader. Vite bundles the React app, Hono serves the files, and Grain supplies the data. The finished reader can distinguish a catalog number from an ISBN.
+Open the demo and choose **findBook (2)**. A librarian looking up a printed ISBN needs this version. Try following its return type, `Book`, to find out what the librarian gets back.
 
 <Walkthrough id="lookup" />
+
+## Choose how far to go
+
+| Goal | Start here | How to check |
+| --- | --- | --- |
+| Explore without installing tools | Open the demo above | [Follow the ISBN overload](#read-the-signature) to `Book` |
+| Run a reader locally | [Download the reader](#download-the-reader) | Reload a declaration at port 4101 |
+| Update the docs for a package | [Generate the model](#generate-the-model-yourself) after local setup | Your new summary appears without rebuilding the frontend |
+
+You can stop after the demo. If you want to add one signature to an app, see [Render in React](/react). To run this whole example on your computer, continue below.
 
 ## Run the example
 
@@ -15,6 +25,8 @@ Use Node 24.2 or newer in the 24.x line, npm, and a POSIX shell. Choose **Try in
 <Steps>
 <Step>
 ### Download the reader
+
+Vite builds the screen you saw in the demo. Hono answers the browser’s requests. The downloaded app already connects the two.
 
 Start in an empty directory. The [starter archive](/reader.tar.gz) includes the React app, its Hono server, a public catalog model, and the TypeScript and Python inputs used to generate it.
 
@@ -25,6 +37,8 @@ mkdir examples
 curl -fsSLo reader.tar.gz https://grain-handbook.vercel.app/reader.tar.gz
 tar -xzf reader.tar.gz -C examples
 ```
+
+Open `examples/vite-hono/catalog.api.json` and search for `findBook`. That file holds the information you’ll see on screen.
 
 Stay in `grain-tutorial` for the rest of the tutorial. This is your project root. The app lives in `examples/vite-hono`. Later lessons add a second project alongside it.
 </Step>
@@ -75,6 +89,8 @@ The [SDK guide](/sdk#install-from-source) explains how to use these archives in 
 </Tab>
 </Tabs>
 
+The reader uses TypeScript for the React app, Hono server and tests. Its build runs `tsc --noEmit` before Vite bundles the browser code. To check an edit without bundling, run `npm --prefix examples/vite-hono run typecheck`.
+
 The help output should include `fragment` and `run`. Repeat your chosen PATH command in each new terminal from the project root. TypeScript is used when you regenerate the model.
 </Step>
 <Step>
@@ -115,17 +131,25 @@ Install Python 3.9 or newer. Leave the server running and open another terminal 
 
 ```bash
 grain run --config examples/vite-hono/grain.json
-node --input-type=module <<'JS'
+```
+
+Save this TypeScript file at the project root. Node 24 reads the generated JSON via the import attribute. You can check the package counts before replacing the files the reader uses.
+
+```ts title="count-symbols.mts"
 import model from "./examples/vite-hono/catalog.api.json" with { type: "json" };
 
-for (const pkg of model.packages) {
+function printCount(pkg: { id: { name: string }; symbols: unknown[] }) {
   console.log(pkg.id.name, pkg.symbols.length);
 }
-JS
+model.packages.forEach(printCount);
+```
+
+```bash
+node count-symbols.mts
 grain fragment examples/vite-hono/catalog.api.json -o examples/vite-hono/.grain/catalog
 ```
 
-The script prints the symbol counts for `@example/catalog` and `catalog-tools`. The `--input-type=module` flag lets Node run the pasted script as an ES module. The [import attribute](https://nodejs.org/api/esm.html#json-modules) tells Node to load the model as JSON.
+For the unmodified starter, expect `@example/catalog 5` and `catalog-tools 1`. The catalog count includes a module, the interface and its property, and both overloads.
 
 Reload the second overload. You should now see your new sentence above the same signature. The React bundle stayed the same. The browser loaded a new manifest and the updated declaration.
 

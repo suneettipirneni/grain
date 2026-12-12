@@ -1,0 +1,69 @@
+---
+title: Test a published reference
+description: Catch a missing chunk, a reordered overload and a broken link before promoting a site.
+icon: GitPullRequest
+---
+
+Start with a bookmark. Open it in a new tab, reload, then follow a type link. If you built [a static site](/hosting), repeat this with its search results and [check the page](#verify-the-page-separately).
+
+For a reader that fetches JSON, you can automate the same journey. We’ll check that the catalog exists, the ISBN call accepts a string and its return type opens the right interface.
+
+## Prepare a known dataset
+
+Use Node 24. Install `@graindocs/client` in your test project. Start [the reader](/quickstart) on port 4101 or use [the hosted sample](/sample/manifest.json). Point the test at the directory containing `manifest.json`.
+
+```ts title="verify.mts"
+import assert from "node:assert/strict";
+import { createGrainClient } from "@graindocs/client";
+
+const base = process.argv[2];
+assert.ok(base, "Pass the absolute dataset URL");
+const client = createGrainClient(base);
+const id = "npm:@example/catalog@1.0.0";
+const pkg = await client.openPackage(id);
+assert.ok(pkg, "Catalog missing from inventory");
+
+// Find the ISBN call and check the argument a reader will pass.
+const matches = pkg.lookup(["findBook"]);
+assert.deepEqual(matches.map(m => m.symbol?.overload).sort(), [1, 2]);
+const isbn = matches.find(m => m.symbol?.overload === 2);
+assert.ok(isbn?.symbol, "ISBN export missing");
+const fn = await pkg.symbol(isbn.symbol.id);
+assert.ok(fn, "ISBN declaration missing");
+const parameter = fn.signature.parameters?.[0];
+assert.equal(parameter?.name, "isbn");
+assert.equal(parameter?.type_text, "string");
+
+// Follow the same return type link a reader would click.
+const ref = fn.signature.references?.find(r => r.path?.join(".") === "Book");
+assert.ok(ref, "Return type link missing");
+const book = await client.resolve(id, ref);
+assert.ok(book, "Book target missing");
+assert.equal(book.id, pkg.lookup(["Book"])[0]?.symbol?.id);
+assert.equal(book.kind, "interface");
+console.log(fn.signature.text, "→", book.id);
+```
+
+```bash
+node verify.mts https://grain-handbook.vercel.app/sample
+```
+
+Look for the ISBN signature and the `Book` ID. If you’re running the local reader too, try `node verify.mts http://127.0.0.1:4101/api/grain/catalog`. Both commands should print the same result. The script deliberately pins one release. For your SDK, change the coordinate, path and expected parameters together. Keep a separate test for the previous version if you support it.
+
+## Prove the test can fail
+
+Use a disposable copy of the starter. Swap the order of the two overloads together with their comments. Regenerate [the model and fragments](/quickstart#generate-the-model-yourself) and rerun the local check. Both names still exist, but the parameter assertion should fail. This is why checking only the number of search results misses some regressions.
+
+Restore the original source. Next, use your browser’s request blocking on the local site to block the chunk URL identified in [Inside a fragment](/fragments). Reload a declaration in a fresh tab. The reader should display its error state. Unblock the request and retry. A broken body should never silently select another overload.
+
+## Verify the page separately
+
+| Action | Evidence to look for |
+| --- | --- |
+| Paste the second overload URL into a new tab | Signature includes `isbn: string` and the footer identifies overload 2 |
+| Follow `Book` and use Back | The original overload returns |
+| Open a missing declaration | A useful missing-page message and working route back |
+| Open a missing JSON file | HTTP 404 instead of the app shell |
+| Switch a release in one tab | A pinned URL in another tab keeps its original version |
+
+Run the script after uploading the candidate. Keep promotion dependent on that result. For a private application, execute the equivalent check with an authorized test account and verify that anonymous access fails. See [GitHub Actions](/github-actions) for where to put the job.

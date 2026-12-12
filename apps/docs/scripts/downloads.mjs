@@ -12,8 +12,8 @@ execFileSync(
     "../../examples",
     "polyglot/README.md",
     "polyglot/grain.json",
-    "polyglot/check.mjs",
-    "polyglot/release.mjs",
+    "polyglot/check.mts",
+    "polyglot/release.mts",
     "polyglot/package.json",
     "polyglot/pnpm-lock.yaml",
     "polyglot/pnpm-workspace.yaml",
@@ -47,12 +47,13 @@ const sources = [
   "README.md",
   ".gitignore",
   "index.html",
-  "main.jsx",
-  "runtime.js",
+  "main.tsx",
+  "runtime.ts",
   "style.css",
-  "server.mjs",
-  "test.mjs",
-  "vite.config.mjs",
+  "server.ts",
+  "test.ts",
+  "vite.config.ts",
+  "tsconfig.json",
 ];
 for (const file of inputs) {
   copyFileSync(resolve("../../examples/fumadocs", file), resolve(reader, file));
@@ -74,3 +75,6 @@ execFileSync(
   ],
   { env: { ...process.env, COPYFILE_DISABLE: "1" } },
 );
+
+// The first lessons use the same model without requiring the whole starter.
+copyFileSync(resolve(reader, "catalog.api.json"), "public/catalog.api.json");

@@ -8,11 +8,11 @@ import { build } from "vite";
 const root = resolve(".grain/reader");
 const outDir = resolve("public/demo");
 mkdirSync(root, { recursive: true });
-for (const file of ["index.html", "main.jsx", "style.css"]) {
+for (const file of ["index.html", "main.tsx", "style.css"]) {
   copyFileSync("../../examples/vite-hono/" + file, resolve(root, file));
 }
 writeFileSync(
-  resolve(root, "runtime.js"),
+  resolve(root, "runtime.ts"),
   [
     'export { createHashRouter as createRouter } from "react-router";',
     'export const inventory = "/demo/releases.json";',

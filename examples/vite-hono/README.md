@@ -1,6 +1,6 @@
 # Bookshop reader
 
-This is a standalone Vite application with React Router, Grain React hooks and a Node Hono server. Use Node 24.2+ and npm. The [standalone download](https://grain-handbook.vercel.app/reader.tar.gz) includes the catalog model and source files. From the unpacked `vite-hono` directory, run the following commands.
+This is a standalone TypeScript application powered by Vite with React Router, Grain React hooks and a Node Hono server. Use Node 24.2+ and npm. The [standalone download](https://grain-handbook.vercel.app/reader.tar.gz) includes the catalog model and source files. From the unpacked `vite-hono` directory, run the following commands.
 
 ```sh
 npm install
@@ -12,6 +12,8 @@ npm start
 ```
 
 If npm returns 404 for a Grain package, follow [Install Grain from source](https://grain-handbook.vercel.app/quickstart#install-grain).
+
+Run `npm run typecheck` to check the app, server and tests without bundling. The build also runs this check. Node 24 runs the server and tests directly. Vite compiles the TSX for the browser.
 
 For the full exercise with TypeScript and Python, follow the [quickstart](https://grain-handbook.vercel.app/quickstart) from its project root.
 

@@ -20,11 +20,5 @@
       ]
     }
   ],
-  "redirects": [
-    {
-      "source": "/fumadocs",
-      "destination": "/writing-guides",
-      "permanent": false
-    }
-  ]
+  "redirects": []
 }

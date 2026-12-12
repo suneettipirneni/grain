@@ -8,6 +8,21 @@ Imagine someone asks, “Can I pass an ISBN to `findBook`, and what do I get bac
 
 <Example />
 
+## Read a URL from the outside in
+
+Take `/docs/catalog/@example~catalog/findBook/2` from the example app. Cover the last part with your finger. You can still tell which function the reader chose, but you’ve lost one detail.
+
+| Part | What the app knows so far |
+| --- | --- |
+| `catalog` | Which collection of docs to open |
+| `@example~catalog` | Which library to look in |
+| `findBook` | Which name the caller wants |
+| `2` | Which way of calling the function they chose |
+
+The last part matters because `findBook` has two **overloads**. An overload is one way to call a function that shares a name with another version. This website chose those URL segments. Your app can use different ones.
+
+Try dropping the final segment in the [local reader](/quickstart). It cannot pick a unique signature from the name alone. A documentation site can instead show an overload list in this situation. See [the architecture](/architecture) for the boundary between the app and the data.
+
 ## Packages and coordinates
 
 A **package** is one version of a library. Grain uses an ecosystem, a name and a version together as a **coordinate**. For `npm:@example/catalog@1.0.0`, the ecosystem is `npm`, the scoped name is `@example/catalog` and the version is `1.0.0`. That first `@` belongs to the name. A Rust crate might use `cargo:shop-core@1.0.0`, and a Python module might use `pypi:shop-tools@1.0.0`.

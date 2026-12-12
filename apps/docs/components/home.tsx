@@ -1,13 +1,6 @@
 import { HeroActions } from "./hero-actions";
 import Link from "next/link";
-import {
-  ArrowRight,
-  ArrowUpRight,
-  Braces,
-  FileCode2,
-  Cloud,
-  NotebookPen,
-} from "lucide-react";
+import { ArrowRight, ArrowUpRight, Atom, Cloud } from "lucide-react";
 
 export function Hero() {
   return (
@@ -15,40 +8,28 @@ export function Hero() {
       <div>
         <h1>Grain documentation</h1>
         <p>
-          Turn TypeScript, Rust, and Python packages into searchable API
-          references. Write guides alongside them and host everything yourself.
+          Publish searchable API docs or show a single function in your React
+          app. Start with TypeScript, Rust, or Python.
         </p>
         <HeroActions />
       </div>
-      <img src="/layers.svg" alt="" width="320" height="280" />
+      <img src="/layers.svg" loading="lazy" alt="" width="320" height="280" />
     </header>
   );
 }
 
 const links = [
   [
-    FileCode2,
-    "Extract a package",
-    "Read local declarations, crates, and Python modules.",
-    "/extraction",
-  ],
-  [
-    NotebookPen,
-    "Write guides in React",
-    "Embed signatures and links in your own components.",
-    "/writing-guides",
-  ],
-  [
     Cloud,
-    "Host your docs",
-    "Publish static pages or serve data on demand.",
+    "Host API docs",
+    "Build a searchable website and publish one folder to a static host.",
     "/hosting",
   ],
   [
-    Braces,
-    "Build a custom reader",
-    "Load packages and resolve symbols with the client.",
-    "/client",
+    Atom,
+    "Render in React",
+    "Display a function and its description in a component you control.",
+    "/react",
   ],
 ] as const;
 

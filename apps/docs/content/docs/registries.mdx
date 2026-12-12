@@ -6,13 +6,17 @@ icon: Package
 
 [Explore packages online](https://grain-docs-nine.vercel.app) or use the [CLI](/quickstart) to keep a model in your own build. Pin versions in repeatable jobs. A dist-tag or an omitted version can change between runs.
 
+Pick the registry your package comes from. Each example downloads a particular version so you can repeat it later. You only need to run one.
+
 ## npm
+
+A TypeScript package can offer several import paths. This example documents the path someone uses when they import from `discord-api-types/v10`. The package name and version choose the download. The `--subpath` flag chooses the part to read.
 
 ```bash
 grain registry npm 'discord-api-types@0.38.62' --subpath ./v10 --mode import -o discord.api.json
 ```
 
-This selects the v10 entry point for ES module consumers. Look for `RESTPutAPIApplicationCommandsResult` in the exported paths. Omit `--subpath` to include the published root and available declaration entry points.
+Open `discord.api.json` and search for `RESTPutAPIApplicationCommandsResult`. If you see it, you have the data for a [static reference](/hosting#write-the-home-page). Use `discord.api.json` in place of `api.json`. Omit `--subpath` to include the published root and available declaration entry points.
 
 Grain installs the release and dependencies in a temporary directory with lifecycle scripts disabled. For JavaScript-only packages, Grain can find companion declarations automatically. Verify `extensions.registry.declarations` or pin the provider yourself.
 
@@ -46,3 +50,24 @@ Use `name==version` for an exact release. Grain verifies the selected wheel agai
 | Generate DocFX files | `--format yaml -o reference` |
 
 See [linking](/linking) to combine models and [artifact hosting](/artifacts) to publish fragments.
+
+## Verify a published subpath
+
+After the npm command, run `npm install @graindocs/model`. Save this file beside `discord.api.json` and run `node check-package.mts`. It checks the public paths before any UI code runs.
+
+```ts title="check-package.mts"
+import { readFile } from "node:fs/promises";
+import { parseApiModel } from "@graindocs/model";
+
+const model = parseApiModel(await readFile("discord.api.json", "utf8"));
+const pkg = model.packages.find(p => p.id.name === "discord-api-types");
+if (pkg?.id.version !== "0.38.62") throw new Error("Unexpected release");
+const matches = pkg.exports.filter(e =>
+  e.path.at(-1) === "RESTPutAPIApplicationCommandsResult");
+if (!matches.length) throw new Error("Check the selected subpath");
+for (const entry of matches) {
+  console.log(entry.entry_point, entry.path, entry.target.target);
+}
+```
+
+When comparing against a local checkout, match the selected package **version**, import **condition** and declaration **provider**. A local workspace might resolve a newer dependency or use source paths unavailable to consumers. Check those differences before modifying a link rule. For a repeatable latency test, [measure the same declaration](/performance) with a fresh client and a reused client.

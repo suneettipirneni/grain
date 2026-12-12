@@ -6,7 +6,9 @@ icon: Plug
 
 ## Prepare your app
 
-Copy the [quickstart model](/quickstart) from `examples/vite-hono/catalog.api.json` into your Start app root. Install the runtime packages and generate the fragments outside Vite’s output folder.
+You can [import one file in React](/react) if your app and docs ship together. Here we’ll let the app fetch a declaration when a reader opens it.
+
+Save [catalog.api.json](/catalog.api.json) in your Start app root. Install the runtime packages and generate the fragments outside Vite’s output folder.
 
 ```bash
 npm install @graindocs/server @graindocs/client @graindocs/react
@@ -17,6 +19,8 @@ npx grain fragment catalog.api.json -o artifacts
 If you are using the [source build](/sdk#install-from-source), install the local tarballs and run `grain fragment catalog.api.json -o artifacts` directly.
 
 ## Add the server route
+
+Look inside `artifacts`. One file is called `manifest.json`, but others are inside folders. A **splat** route captures the rest of a URL, including those nested filenames. This lets a single handler serve the whole directory.
 
 Create `$.ts` under `src/routes/api/grain`. The [Start splat route](https://tanstack.com/start/latest/docs/framework/react/guide/server-routes) accepts nested paths. With `@graindocs/server@0.1.0`, adapt Start's request context to the Fetch handler exported by the main package.
 
@@ -38,6 +42,8 @@ export const Route = createFileRoute("/api/grain/$")({
 ```
 
 Start the development server to regenerate the route tree. Check that `/api/grain/manifest.json` and a nested `packages/…json` URL both return JSON. The mount prefix excludes the wildcard.
+
+If you can already open the manifest, you can [read it in a browser](#read-in-a-browser). The next section is an alternative implementation of the route. Choose one implementation per address.
 
 ## Use the adapter when available
 
@@ -71,7 +77,7 @@ Call this function in a browser event or effect. A route loader can run on the s
 
 ## Build a declaration page
 
-For the catalog, replace the list-only experiment with a real page. Use the [Catalog component](/react#load-navigation-first) as `src/components/Catalog.tsx`. In that component change `createGrainClient("/sample")` to `createGrainClient("/api/grain")`. Its effect creates the client in the browser after hydration.
+For the catalog, replace the list-only experiment with a real page. Use the [Catalog component](/react-client#load-navigation-first) as `src/components/Catalog.tsx`. In that component change `createGrainClient("/sample")` to `createGrainClient("/api/grain")`. Its effect creates the client in the browser after hydration.
 
 ```tsx title="src/routes/books.tsx"
 import { createFileRoute } from "@tanstack/react-router";
@@ -88,6 +94,12 @@ export const Route = createFileRoute("/books")({
 ```
 
 Visit `/books` in a fresh tab. Select the second `findBook` button and look for `isbn: string`. Throttle the network and reload. The route can show its loading message before the client reads the manifest. For server-rendered content in the initial HTML, use the [server function in stage 2](/scale-tanstack).
+
+## Test an unavailable package
+
+In a development copy, change the version in the `Catalog` component to a version absent from the manifest. Add the [missing-package check](/react-client#give-every-state-a-different-outcome). The component can still render a useful message because the server successfully answered the request.
+
+Restore the version and stop the artifact server or block its manifest request in a fresh tab. This time the route’s error component should offer to reload. Restore access and retry. If you can only reproduce the error on a full reload, inspect any loader that uses a browser-relative URL during server rendering.
 
 ## Deploy
 

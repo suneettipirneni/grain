@@ -10,6 +10,10 @@ Suppose `@shop/catalog` moves from 1.0.0 to 1.1.0. The name `Book` stays the sam
 
 Choose **Try in browser** to test the two saved snapshots. This preview changes only the version in your tab. The publishing steps below explain how to update the site for all visitors.
 
+<Checkpoint question="Why might an unchanged Rust page need to be rebuilt when the catalog changes?">
+Its comment links to a particular version of Book. Switch between the versions in the demo and follow the link each time. The Rust function stays the same while the destination changes.
+</Checkpoint>
+
 ## Decide which releases belong on the site
 
 For a **latest-only site**, keep one exact version per package in the release inventory. In the [bookshop](/polyglot) that inventory comes from package manifests, the lockfile, and the configured Python version. A registry-backed site can store the exact coordinates in a reviewed file.
@@ -20,20 +24,28 @@ For a **version archive**, keep the old models and add the new one. Qualify MDX 
 If a deployment includes only the package that changed, other packages disappear from discovery. Supply all desired packages to the linker and publisher on every run.
 </Callout>
 
+## Check your starting version
+
+Start the local comparison with `examples/polyglot/packages/catalog/package.json` at `1.0.0`. If you already changed it during the previous exercise, use a fresh copy of the [starter](/bookshop.tar.gz) or restore that version in your tutorial copy first. Otherwise the two snapshots will test the same release.
+
+<Diagram kind="release" />
+
+The diagram uses the [shared origin](/shared-storage) convention. The static Vite example below selects its default from the first item in `releases.json`. Both designs keep a separate address for each snapshot.
+
 ## Reconcile the bookshop
 
 From a [prepared project](/polyglot#run-the-workspace), generate a snapshot. The script prints its directory only after validation.
 
 ```bash
 set -e
-before=$(node examples/polyglot/release.mjs)
+before=$(node examples/polyglot/release.mts)
 cat "$before/reference/index.md"
 ```
 
 In a disposable copy, update `examples/polyglot/packages/catalog/package.json` to 1.1.0. Run the script again.
 
 ```bash
-after=$(node examples/polyglot/release.mjs)
+after=$(node examples/polyglot/release.mts)
 cat "$after/reference/index.md"
 ```
 
@@ -82,7 +94,7 @@ If both links open 1.0.0, compare `after/shop.json` with the served manifest. A 
 
 ## Build the static site
 
-For the [static Vite deployment](/hosting), start at the project root. Complete the comparison above, build once, and stage both datasets. The reader opens the first entry by default. Listing the new snapshot first promotes it for visitors to the root while old URLs stay pinned.
+For the [static Vite deployment](/host-reader), start at the project root. Complete the comparison above, build once, and stage both datasets. The reader opens the first entry by default. Listing the new snapshot first promotes it for visitors to the root while old URLs stay pinned.
 
 ```bash
 set -e
@@ -93,13 +105,13 @@ cp -R .grain/build-100 .grain/build-110 dist/api/grain/
 printf '%s\n' '["build-110","build-100"]' > dist/api/releases.json
 ```
 
-Apply the [two routing rules](/hosting#build-and-preview) and stage the whole `dist` directory as [one deployment](/hosting#deploy-on-vercel). Check both deep links before promotion. If the destination is a latest-only site, test a removed version against your redirect or missing-page policy. Rebuild any search index against the same inventory. Return to the project root before continuing.
+Apply the [two routing rules](/host-reader#build-and-preview) and stage the whole `dist` directory as [one deployment](/host-reader#deploy-on-vercel). Check both deep links before promotion. If the destination is a latest-only site, test a removed version against your redirect or missing-page policy. Rebuild any search index against the same inventory. Return to the project root before continuing.
 
 ## Publish only changed fragments
 
 A hosted client can update without rebuilding a frontend that reads data at runtime. The R2 Worker supports an optional publishing endpoint.
 
-```js title="src/worker.js"
+```ts title="src/worker.ts"
 import { createCloudflareWorker } from "@graindocs/server/cloudflare";
 export default createCloudflareWorker({
   publishTokenBinding: "GRAIN_PUBLISH_TOKEN",

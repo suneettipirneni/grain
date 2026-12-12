@@ -1,0 +1,92 @@
+---
+title: Rust crates and features
+description: Build two views of a crate and prove which feature-gated functions a reader can see.
+icon: Package
+---
+
+A reader sees `clean_title` in your source, but Rust says the function doesn’t exist. Before checking the docs generator, find out whether their build includes the function.
+
+We’ll build the same tiny crate twice. Only one setting will change. A **feature** is a switch in Cargo that lets a library include optional code.
+
+## Make a feature visible
+
+Install the [Rust toolchain](/installation#add-the-tool-for-your-input). Make an empty directory and run `mkdir src` inside it. Save this manifest at the top level, next to `src`.
+
+Look at the last three lines before `[workspace]`. The crate offers a feature named `preview`. The empty `default` list means you have to ask for it.
+
+```toml title="Cargo.toml"
+[package]
+name = "shelf-core"
+version = "1.0.0"
+edition = "2024"
+
+[features]
+default = []
+preview = []
+
+[workspace]
+```
+
+Now create the library file. Both functions say `pub`, so a caller can use either one **if Rust compiled it**. The line starting with `#[cfg` applies only to the function immediately below it.
+
+```rust title="src/lib.rs"
+/// Count Unicode scalar values in a title.
+pub fn title_length(title: &str) -> usize {
+    title.chars().count()
+}
+
+/// Return a title without surrounding whitespace.
+#[cfg(feature = "preview")]
+pub fn clean_title(title: &str) -> &str {
+    title.trim()
+}
+```
+
+## Extract both surfaces
+
+### Start with the default build
+
+Create the lockfile so Cargo knows which dependencies to use. Then ask Grain to save the API in `default.json`. The last command turns that data into a short document you can read.
+
+```bash
+cargo generate-lockfile
+grain extract --manifest-path Cargo.toml -o default.json
+grain report default.json --minimum public -o default.md
+```
+
+Open `default.md` and look for `title_length`. If this is the installation your users have, you can [publish this version](/hosting) using `default.json` as your model.
+
+<Checkpoint question="Will changing the comment above clean_title make it appear in default.md?">
+No. Cargo leaves that function out when `preview` is off. Grain reads what rustdoc sees in the compiled crate. Editing the prose can’t add a function to that build.
+</Checkpoint>
+
+### Turn on one feature
+
+Leave the source files alone. Repeat the extraction with `--features preview` and use different filenames so you can compare the results.
+
+```bash
+grain extract --manifest-path Cargo.toml --features preview -o preview.json
+grain report preview.json --minimum public -o preview.md
+```
+
+Open `preview.md`. Now compare it with the first report. Lines starting with `+` are additions.
+
+```bash
+diff -u default.md preview.md
+```
+
+Expect `diff` to report a difference and exit with status 1. Look for `clean_title` only in the preview report. The same code produced two accurate descriptions. The deciding question is which installation your page promises to describe.
+
+## Pick a publishing policy
+
+- **Default installation.** Keep the default features. Give optional functionality its own guide with the feature name and install instructions.
+- **One supported combination.** Supply `--no-default-features` with the selected `--features` when the crate supports that combination. Use `--target` for platform-specific APIs.
+- **Several variants of the same release.** Build separate datasets and include the variant in the route. The example above has the same package coordinate in both models. Merging those models would collide.
+
+A Cargo feature named `preview` is independent of Grain’s [release tiers](/review). A tier can only filter declarations that were compiled into the input.
+
+## Diagnose a different result in CI
+
+Run `rustup run nightly-2026-08-21 rustdoc --version` on both machines. Compare the selected library package, target, lockfile and features. With a workspace manifest add `--package shelf-core`. A clean `--fresh` extraction helps isolate reused Cargo artifacts. Use `--offline` only after dependencies are available.
+
+For a published crate, try [hosted rustdoc JSON](/registries#cratesio) first. Building an unfamiliar crate locally can run build scripts and proc macros. For an example of a Rust comment linking to an npm interface, [follow the bookshop](/polyglot#follow-the-links).

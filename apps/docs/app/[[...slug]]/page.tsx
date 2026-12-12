@@ -7,6 +7,7 @@ import {
   DocsTitle,
 } from "fumadocs-ui/layouts/docs/page";
 import { GrainReferencePreviews } from "@graindocs/fumadocs/previews";
+import { guideNavigation } from "../../lib/navigation";
 import { Hero } from "../../components/home";
 import { guideComponents, renderOptions } from "../../lib/mdx";
 import { source } from "../../lib/source";
@@ -34,11 +35,14 @@ export default async function Page({ params }: Props) {
       ? source.getPage(page.slugs.slice(0, 2))
       : undefined;
   const home = page.slugs.length === 0;
+  const guide =
+    page.type === "guide" && !home ? guideNavigation(page.url) : undefined;
   const toc =
     page.type === "api" ? page.data.toc : (await page.data.load()).toc;
   return (
     <DocsPage
       toc={toc}
+      footer={guide && { items: guide.items }}
       breadcrumb={{ enabled: page.type === "api" }}
       className={home ? "intro" : page.type}
     >
@@ -52,8 +56,26 @@ export default async function Page({ params }: Props) {
         <Hero />
       ) : (
         <>
+          {guide && (
+            <details className="guide-outline" key={page.url}>
+              <summary>{guide.name}</summary>
+              <nav aria-label="In this section">
+                {guide.pages.map((item) => (
+                  <Link
+                    key={item.url}
+                    href={item.url}
+                    aria-current={item.url === page.url ? "page" : undefined}
+                  >
+                    {item.name}
+                  </Link>
+                ))}
+              </nav>
+            </details>
+          )}
           <DocsTitle>{page.data.title}</DocsTitle>
-          <DocsDescription>{page.data.description}</DocsDescription>
+          <DocsDescription className={guide ? "mb-2" : undefined}>
+            {page.data.description}
+          </DocsDescription>
         </>
       )}
       <DocsBody>
