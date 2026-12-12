@@ -2,6 +2,10 @@ import { createFragmentCrawler, type FragmentCrawler } from "@graindocs/crawler"
 import { createNativeFragmentCrawler } from "@graindocs/crawler/native";
 import { readFile } from "node:fs/promises";
 import { join } from "node:path";
+import { promisify } from "node:util";
+import { gunzip } from "node:zlib";
+
+const decompress = promisify(gunzip);
 
 // Keep one immutable snapshot for nearby navigations and previews. The
 // budget counts encoded bytes, including chunks fetched lazily by the view.
@@ -18,7 +22,7 @@ export function releaseCrawlerCache(maxBytes = 16 * 1024 * 1024) {
     last = undefined;
   }
 
-  return async (directory: string) => {
+  return async (directory: string, compressed = false) => {
     let manifest: string;
     try {
       manifest = await readFile(join(directory, "manifest.json"), "utf8");
@@ -36,7 +40,8 @@ export function releaseCrawlerCache(maxBytes = 16 * 1024 * 1024) {
     // The dependency graph has a fixed name and is read separately on every request.
     let remaining = maxBytes - Buffer.byteLength(manifest);
     const read = async (file: string): Promise<Buffer> => {
-      const bytes = await readFile(join(directory, file));
+      const path = join(directory, file);
+      const bytes = compressed ? await decompress(await readFile(path + ".gz")) : await readFile(path);
       remaining -= bytes.length;
       if (remaining < 0 && last?.crawler === crawler) clear();
       return bytes;

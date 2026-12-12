@@ -56,10 +56,13 @@ cargo build -p grain-cli --locked --release
 install -m 755 ../../target/release/grain "$runtime/bin/grain"
 strip "$runtime/bin/grain"
 
+VERCEL=1 node scripts/prebuild-references.mjs
 du -sh "$runtime"/*
 node_modules/.bin/next build
 
 # Native subprocesses are invisible to automatic JavaScript dependency tracing.
 for trace in '.next/server/app/[registry]/[...segments]/page.js.nft.json' .next/server/app/api/preview/route.js.nft.json; do
+  grep -q '.grain-runtime/references/next@' "$trace" || { echo "Missing Next reference in $trace"; exit 1; }
+  grep -q '.grain-runtime/references/react@' "$trace" || { echo "Missing React reference in $trace"; exit 1; }
   grep -q '.grain-runtime/bin/grain' "$trace" || { echo "Missing Grain runtime in $trace"; exit 1; }
 done

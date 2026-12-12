@@ -56,7 +56,7 @@ async function reclaimSpace(root: string) {
 }
 
 // Only pass the extractor the paths it needs. Registry downloads are public.
-function hostedEnv(dir: string, stage: string): NodeJS.ProcessEnv {
+export function hostedEnv(dir: string, stage: string, id: PackageId): NodeJS.ProcessEnv {
   return {
     NODE_ENV: "production",
     PATH: [
@@ -72,7 +72,17 @@ function hostedEnv(dir: string, stage: string): NodeJS.ProcessEnv {
     npm_config_cache: join(stage, ".npm"),
     npm_config_update_notifier: "false",
     npm_config_ignore_scripts: "true",
+    // Next's optional SWC and image binaries can exhaust function storage.
+    // Its declarations only need the regular dependencies. Other packages
+    // may expose types through optional dependencies, so keep their defaults.
+    ...(id.ecosystem === "npm" && id.name === "next" && { npm_config_omit: "optional" }),
   };
+}
+
+function bundledReference(id: PackageId) {
+  if (!runtime || process.env.GRAIN_CACHE_DIR || id.ecosystem !== "npm") return;
+  if ((id.name === "next" || id.name === "react") && exactVersion(id.version))
+    return join(/*turbopackIgnore: true*/ runtime, "references", `${id.name}@${id.version}`);
 }
 
 export class RegistryError extends Error {}
@@ -150,6 +160,11 @@ async function loadRelease(id: PackageId, subpath?: string, onGenerate?: () => v
     !exactVersion(id.version, id.ecosystem)
   )
     throw new RegistryError("Invalid package release.");
+  const bundled = !subpath && bundledReference(id);
+  if (bundled) {
+    const release = await readRelease(bundled, id, true);
+    if (release) return release;
+  }
   // The model cache and compiler are supplied by the Node host at runtime.
   const root = resolve(
     /*turbopackIgnore: true*/ process.env.GRAIN_CACHE_DIR ??
@@ -197,8 +212,9 @@ async function loadRelease(id: PackageId, subpath?: string, onGenerate?: () => v
 async function readRelease(
   directory: string,
   id: PackageId,
+  compressed = false,
 ): Promise<Release | undefined> {
-  const crawler = await releaseCrawler(directory);
+  const crawler = await releaseCrawler(directory, compressed);
   if (!crawler) return undefined;
   const [view, graph] = await Promise.all([
     crawler.openPackage(id),
@@ -275,7 +291,7 @@ async function generate(
         }
       }
       const extraction = run(grain, args, {
-        env: runtime ? hostedEnv(runtime, work) : undefined,
+        env: runtime ? hostedEnv(runtime, work, id) : undefined,
         timeout: 120_000,
         maxBuffer: 512 * 1024,
         windowsHide: true,
@@ -353,6 +369,11 @@ const npmRelease = cache(async (name: string, version: string) => {
 
 // Overview metadata is optional. Cached API pages remain usable offline.
 export async function releaseDetails(id: PackageId): Promise<Details> {
+  const bundled = bundledReference(id);
+  if (bundled) {
+    const details = await readFile(join(bundled, "details.json"), "utf8").catch(() => undefined);
+    if (details) return JSON.parse(details);
+  }
   if (process.env.GRAIN_REGISTRY_OFFLINE === "1") return {};
   try {
     if (id.ecosystem !== "npm") {

@@ -89,3 +89,49 @@ test("offline hosts open the previous registry cache without invoking a generato
   const release = await openRelease(id);
   assert.equal(release.view.summary("widget").name, "Widget");
 });
+
+test("hosted Next.js extraction omits optional binaries that exhausted temporary storage", async () => {
+  const { hostedEnv } = await import("./registry.ts");
+  const next = { ...id, name: "next", version: "16.5.1" };
+  assert.equal(hostedEnv("/runtime", "/stage", next).npm_config_omit, "optional");
+  assert.equal(hostedEnv("/runtime", "/stage", id).npm_config_omit, undefined);
+});
+
+test("a cold hosted instance opens NextConfig from the exact Next.js bundle without extraction", async t => {
+  const { gzipSync } = await import("node:zlib");
+  const root = await mkdtemp(join(tmpdir(), "grain-next-"));
+  const previous = process.env;
+  const cwd = process.cwd();
+  t.after(() => {
+    process.chdir(cwd);
+    process.env = previous;
+    return rm(root, { recursive: true, force: true });
+  });
+  process.chdir(root);
+  process.env = { ...previous, VERCEL: "1", GRAIN_REGISTRY_OFFLINE: "1", GRAIN_BIN: join(root, "missing") };
+  delete process.env.GRAIN_CACHE_DIR;
+  const { openRelease, releaseDetails } = await import("./registry.ts?bundled");
+  const next = { ...id, name: "next", version: "16.5.1" };
+  const dir = join(root, ".grain-runtime", "references", "next@16.5.1");
+  const config = { ...symbol, id: "config", name: "NextConfig", path: ["NextConfig"], kind: "interface" };
+  const data = {
+    ...JSON.parse(index), id: next, symbols: [config],
+    exports: [{ path: config.path, target: { path: config.path, target: config.id, absolute: true } }],
+  };
+  await mkdir(join(dir, "packages"), { recursive: true });
+  await mkdir(join(dir, "chunks"));
+  await writeFile(join(dir, "manifest.json"), JSON.stringify({
+    fragment_version: 1, format_version: 1, packages: [{ id: next, meta }],
+  }));
+  await writeFile(join(dir, "dependencies.json"), "{}");
+  await writeFile(join(dir, "details.json"), JSON.stringify({ description: "The React Framework" }));
+  await writeFile(join(dir, meta + ".gz"), gzipSync(JSON.stringify(data)));
+  await writeFile(join(dir, chunk + ".gz"), gzipSync(JSON.stringify([{
+    ...config, documentation: { markdown: "", summary: "" }, signature: { text: "export interface NextConfig" },
+  }])));
+  const { view } = await openRelease(next);
+  const found = view.lookup(["NextConfig"])[0].symbol;
+  assert.equal((await view.symbol(found.id)).signature.text, "export interface NextConfig");
+  assert.equal((await releaseDetails(next)).description, "The React Framework");
+  assert.deepEqual(await releaseDetails({ ...next, version: "16.5.0" }), {});
+});

@@ -61,7 +61,9 @@ The Vercel Git integration builds previews for branches and deploys `main` to [G
 | Install | `npx --yes pnpm@11.25.0 install --frozen-lockfile` |
 | Build | `bash scripts/vercel-build.sh` |
 
-The Linux build stages the release CLI, TypeScript compiler, npm, curl, and Python 3.13 under `.grain-runtime`. Next.js includes those tools in the package and preview functions. The extractor runs with a limited environment and a separate temporary working directory per generation. Models use instance-local temporary storage and may need regeneration after a cold start.
+The Linux build stages the release CLI, TypeScript compiler, npm, curl, and Python 3.13 under `.grain-runtime`. Next.js includes those tools in the package and preview functions. The extractor runs with a limited environment and a separate temporary working directory per generation. The build also generates the catalog versions of Next.js and React. It checks the `NextConfig` and `useState` signatures and bundles compressed indexes and declaration chunks with both functions. Those exact releases can open on a cold instance without npm or extraction. Setting `GRAIN_CACHE_DIR` bypasses the bundled references.
+
+Other releases use instance-local temporary storage and may need regeneration after a cold start. Hosted extraction of `next` omits optional native packages such as SWC and Sharp to keep npm within the temporary storage budget. The CLI and other packages keep their normal installation settings.
 
 When testing a release, check that a symbol page contains a signature and a hover preview works. A package can return HTTP 200 with only registry metadata if generation failed. Test a package from each ecosystem on the preview and repeat on the production domain after merging.
 
