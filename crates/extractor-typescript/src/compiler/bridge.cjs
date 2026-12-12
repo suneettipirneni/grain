@@ -18,7 +18,7 @@ const { declarationTemplate } = require("./rollup.cjs");
 const { emitterEvents } = require("./events.cjs");
 const { inheritedMembers } = require("./inherited.cjs");
 const { semanticType, typeFormat } = require("./semantic-types.cjs");
-const { writeOutput } = require("./output.cjs");
+const { writeOutput, writeRecords } = require("./output.cjs");
 const { captureProse, matchProse } = require("./prose-edits.cjs");
 const { declarationKind, docs, packageDocs, signatures, visibility } = require("./declarations.cjs");
 const { resolveNode, stableMemberName, symbolDeclarations } = require("./bindings.cjs");
@@ -84,6 +84,7 @@ function extract(args, ts, retained = true, prose) {
   const exportsFound = [];
   const packages = new Map();
   const referenceGroups = new Map();
+  const fallbackFiles = new Map();
   const builtins = builtinTypeReferences(ts);
   const typeScanner = ts.createScanner(ts.ScriptTarget.Latest, true, ts.LanguageVariant.Standard, "");
 
@@ -122,7 +123,10 @@ function extract(args, ts, retained = true, prose) {
   }
 
   function originFor(file) {
-    const directory = path.dirname(file.fileName);
+    return packageForDirectory(path.dirname(file.fileName));
+  }
+
+  function packageForDirectory(directory) {
     if (!packages.has(directory)) packages.set(directory, packageManifest(directory));
     return packages.get(directory);
   }
@@ -159,12 +163,40 @@ function extract(args, ts, retained = true, prose) {
     return target === undefined ? external(node, symbol, specifier, exposedPath) : { local: target };
   }
 
+  function fallbackInterface(part) {
+    const file = part.parent;
+    if (!file?.isDeclarationFile || !ts.isSourceFile(file)) return false;
+    if (!fallbackFiles.has(file)) {
+      // A real augmentation may add members via an extends clause. Only skip
+      // files made entirely of empty interfaces extending one another.
+      const names = new Set(file.statements.map(node => node.name?.text));
+      fallbackFiles.set(file, file.statements.every(node =>
+        ts.isInterfaceDeclaration(node) && !node.members.length && !node.typeParameters?.length
+        && !node.modifiers?.length && !node.jsDoc?.length
+        && !node.heritageClauses?.some(clause => clause.types.some(base =>
+          !names.has(base.getText())))));
+    }
+    return fallbackFiles.get(file);
+  }
+
   function referenceCandidates(symbol) {
     if (!referenceGroups.has(symbol)) {
       const parts = [];
       const primary = referenceDeclarations(ts, declarations(symbol), part => parts.push(part));
       referenceGroups.set(symbol, primary);
-      for (const part of parts) collect(part);
+      // A library can declare empty global interfaces for environments where
+      // lib.dom is absent. When the compiler resolves the name to a standard
+      // library interface, these stubs have no package members to document.
+      // Walking each one would specialize the entire DOM hierarchy repeatedly.
+      const standard = parts.length && primary.some(part => ts.isInterfaceDeclaration(part)
+        && program.isSourceFileDefaultLibrary(declarationFile(part)));
+      for (const part of parts) {
+        if (standard && fallbackInterface(part)) {
+          profile.count("ts.library_fallbacks");
+          continue;
+        }
+        collect(part);
+      }
     }
     return referenceGroups.get(symbol);
   }
@@ -203,7 +235,13 @@ function extract(args, ts, retained = true, prose) {
     if (node.resolve) return undefined;
     if (byNode.has(node)) {
       const index = byNode.get(node);
-      if (parent !== undefined) nodes[index].parent ??= parent;
+      if (parent !== undefined && nodes[index].parent === undefined) {
+        // Namespace re-exports must not introduce a lexical parent cycle.
+        for (let owner = parent; owner !== undefined; owner = nodes[owner].parent) {
+          if (owner === index) return undefined;
+        }
+        nodes[index].parent = parent;
+      }
       return index;
     }
     const kind = declarationKind(ts, node);
@@ -222,19 +260,19 @@ function extract(args, ts, retained = true, prose) {
       location = spanIn(`dependencies/${origin.name}/${relative}`, file, node.getStart(), node.getEnd());
     }
     if (!kind || !location) return undefined;
-    checker.prepareFile?.(file);
+    checker.prepareFile?.(file, rollup === "true");
 
     const name = node.name ? node.name.getText().replace(/^["']|["']$/g, "") : kind;
     const index = nodes.length;
     const markdown = docs(ts, node);
     const record = {
-      index, name, kind, parent, source: location,
+      name, kind, parent, source: location,
       visibility: visibility(ts, node),
-      is_static: Boolean(ts.getCombinedModifierFlags(node) & ts.ModifierFlags.Static),
+      is_static: ts.getCombinedModifierFlags(node) & ts.ModifierFlags.Static ? true : undefined,
       signature: signatures(ts, node),
       markdown: markdown === packageDocumentation && node.getSourceFile() === file ? "" : markdown,
-      references: [],
-      children: [],
+      references: undefined,
+      children: undefined,
     };
     byNode.set(node, index);
     nodes.push(record);
@@ -260,17 +298,20 @@ function extract(args, ts, retained = true, prose) {
       if (child !== node && declarationKind(ts, child)) return;
       if ((ts.isIdentifier(child) || ts.isQualifiedName(child) || ts.isPropertyAccessExpression(child))
         && child !== node.name && child.parent?.name !== child) {
-        for (const reference of referencesOf(child)) referenced.set(JSON.stringify(reference), reference);
+        for (const reference of referencesOf(child)) referenced.set(reference.local ?? JSON.stringify(reference), reference);
       }
       ts.forEachChild(child, visit);
     }
 
     // Register lexical ownership before looking up references between members.
-    record.children = children(node).map(child => collect(child, index)).filter(index => index !== undefined);
+    const members = children(node);
+    if (members.length) record.children = members.map(child => collect(child, index)).filter(index => index !== undefined);
     ts.forEachChild(node, visit);
     record.references = [...referenced.values()];
     record.signature_types = signatureTypes(ts, node, record.signature.text,
       child => referencesOf(child, true), parameter => byNode.get(parameter), builtins);
+    // Only classes and derived interfaces need semantic member rendering.
+    if (!ts.isClassDeclaration(node) && !(ts.isInterfaceDeclaration(node) && node.heritageClauses?.length)) return index;
     // One declaration can reuse the same instantiated type across many inherited
     // members. Rendering and reference discovery are stable within this scope.
     const expressions = new Map();
@@ -285,28 +326,28 @@ function extract(args, ts, retained = true, prose) {
       const missing = types.filter(type => !expressions.has(type) && !strings.has(type));
       for (const [type, text] of checker.typeStrings(missing, node, typeFormat(ts))) strings.set(type, text);
     };
-    record.events = emitterEvents(ts, checker, node, referenceTo, expression);
-    record.inherited_members = inheritedMembers(ts, checker, node, referenceTo, expression);
+    if (ts.isClassDeclaration(node)) record.events = emitterEvents(ts, checker, node, referenceTo, expression);
+    const propertyTypes = [];
+    record.inherited_members = inheritedMembers(ts, checker, node, referenceTo, expression, propertyTypes);
+    if (propertyTypes.length) record.inherited_property_types = propertyTypes;
     return index;
   }
 
-  function exportLocal(index, exposedPath, typeOnly, entryPoint) {
+  // Send only route roots. Rust expands the shared children for each alias.
+  function exportLocal(index, exposedPath, typeOnly, entryIndex) {
     const record = nodes[index];
     if (record.visibility === "private" || record.kind === "type-parameter") return;
-    exportsFound.push({ path: exposedPath, reference: { local: index }, type_only: typeOnly, entry_point: entryPoint });
-    for (const child of record.children) {
-      exportLocal(child, [...exposedPath, nodes[child].name], typeOnly, entryPoint);
-    }
+    exportsFound.push({ path: exposedPath, reference: { local: index }, type_only: typeOnly, entry_index: entryIndex });
   }
 
-  function collectExports(file, entryPoint) {
-    if (file) checker.prepareFile?.(file);
+  function collectExports(file, entryIndex) {
+    if (file) checker.prepareFile?.(file, rollup === "true");
     rootExports(ts, checker, file, {
     collect, declarations, external,
       ownsDeclaration: node => owns(originFor(declarationFile(node))),
-      exportLocal: (index, exposedPath, typeOnly) => exportLocal(index, exposedPath, typeOnly, entryPoint),
+      exportLocal: (index, exposedPath, typeOnly) => exportLocal(index, exposedPath, typeOnly, entryIndex),
       exportExternal: (path, reference, binding, typeOnly) => exportsFound.push({
-        path, reference, binding, type_only: Boolean(typeOnly), entry_point: entryPoint,
+        path, reference, binding, type_only: Boolean(typeOnly), entry_index: entryIndex,
       }),
       exportNamespace: (name, alias, members, typeOnly) => {
         // Multiple entry points can re-export one namespace declaration. A
@@ -321,25 +362,37 @@ function extract(args, ts, retained = true, prose) {
           index = nodes.length;
           namespaceExports.set(key, index);
           nodes.push({
-            index, name, kind: "namespace", source: location, visibility: "public",
+            name, kind: "namespace", source: location, visibility: "public",
             markdown: docs(ts, ts.isExportDeclaration(alias) ? alias : alias.parent),
             signature: { text: `namespace ${name}` }, references: [], children: [],
           });
         }
         exportsFound.push({
-          path: [name], reference: { local: index }, type_only: Boolean(typeOnly), namespace: members, entry_point: entryPoint,
+          path: [name], reference: { local: index }, type_only: Boolean(typeOnly), namespace: members, entry_index: entryIndex,
         });
-        for (const member of members) exportLocal(member.local, [name, member.name], typeOnly, entryPoint);
+        for (const member of members) exportLocal(member.local, [name, member.name], typeOnly, entryIndex);
       },
     });
   }
-  collectExports(file, primary);
-  for (const { file: additionalEntry, ...entryPoint } of additional) {
-    collectExports(program.getSourceFile(additionalEntry), entryPoint);
+  if (additional.length >= 16 && checker.prepareEntries) {
+    const entries = [...new Set(additional.map(route => route.file))];
+    for (let start = 0; start < entries.length; start += 64) {
+      const files = entries.slice(start, start + 64).map(path => program.getSourceFile(path))
+        .filter(file => file?.isDeclarationFile);
+      if (files.length) checker.prepareEntries(files, rollup === "true");
+    }
+  }
+  collectExports(file, 0);
+  for (let index = 0; index < additional.length; index++) {
+    collectExports(program.getSourceFile(additional[index].file), index + 1);
   }
 
   const topUnits = new Map();
   for (const [node, index] of byNode) {
+    if (checker.independentBinding?.(node)) {
+      nodes[index].binding = index;
+      continue;
+    }
     const binding = node.name && checker.getSymbolAtLocation(node.name);
     if (binding && !topUnits.has(binding)) topUnits.set(binding, index);
     if (binding) nodes[index].binding = topUnits.get(binding);
@@ -359,7 +412,11 @@ function extract(args, ts, retained = true, prose) {
   if (prose && file?.fileName === entry && fs.readFileSync(entry, "utf8") === file.text) {
     prose.captured = captureProse(file, byNode, nodes, sourceFiles);
   }
-  const inputPaths = new Set([root, ts.grainCompilerRoot, ...sourceFiles.map(file => packageManifest(path.dirname(file))?.root ?? path.dirname(file)), ...observed].filter(Boolean));
+  const sourceRoots = sourceFiles.map(file => {
+    const directory = path.dirname(file);
+    return packageForDirectory(directory)?.root ?? directory;
+  });
+  const inputPaths = new Set([root, ts.grainCompilerRoot, ...sourceRoots, ...observed].filter(Boolean));
   // Config inheritance may be read inside the native compiler process.
   function configInputs(file, active = new Set()) {
     if (!file || active.has(file)) return;
@@ -397,7 +454,8 @@ function extract(args, ts, retained = true, prose) {
     require("./bindings.cjs").reset();
   } else {
     ts.native?.close();
-    writeOutput(output);
+    if (process.argv[2] === "--records") writeRecords(output);
+    else writeOutput(output);
   }
   serialize();
   return output;

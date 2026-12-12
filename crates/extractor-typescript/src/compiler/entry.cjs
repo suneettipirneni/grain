@@ -15,16 +15,25 @@ function rootExports(ts, checker, file, callbacks) {
     return;
   }
 
-  const stars = file.statements.filter(node => ts.isExportDeclaration(node) && !node.exportClause && node.moduleSpecifier)
-    .flatMap(node => {
-      const imported = checker.getSymbolAtLocation(node.moduleSpecifier);
-      return imported ? [{
-        node,
-        specifier: node.moduleSpecifier.text,
-        typeOnly: node.isTypeOnly,
-        exports: new Set(checker.getExportsOfModule(imported)),
-      }] : [];
-    });
+  const stars = file.statements.filter(node => ts.isExportDeclaration(node) && !node.exportClause && node.moduleSpecifier);
+  const hasTypeStar = stars.some(node => node.isTypeOnly);
+  const hasExternalStar = stars.some(node => !node.moduleSpecifier.text?.startsWith("."));
+  // The compiler already flattened wildcard exports. Only materialize the
+  // originating module's table when its identity or type-only flag matters.
+  const tables = new Map();
+  function starOrigin(symbol, aliased) {
+    for (const node of stars) {
+      let exports = tables.get(node);
+      if (!exports) {
+        const imported = checker.getSymbolAtLocation(node.moduleSpecifier);
+        exports = new Set(imported ? checker.getExportsOfModule(imported) : []);
+        tables.set(node, exports);
+      }
+      if (exports.has(symbol) || exports.has(aliased)) {
+        return { node, specifier: node.moduleSpecifier.text, typeOnly: node.isTypeOnly };
+      }
+    }
+  }
 
   function moduleExports(moduleSymbol) {
     const symbols = checker.getExportsOfModule(moduleSymbol);
@@ -38,9 +47,9 @@ function rootExports(ts, checker, file, callbacks) {
       ? resolveNode(first)
       : undefined;
     const aliased = symbol.flags & ts.SymbolFlags.Alias ? checker.getAliasedSymbol(symbol) : symbol;
-    const star = stars.find(entry => entry.exports.has(symbol) || entry.exports.has(aliased));
     const declaredHere = alias?.getSourceFile().fileName === file.fileName;
     if (alias && ts.isNamespaceExport(alias)) {
+      const star = hasExternalStar && !declaredHere ? starOrigin(symbol, aliased) : undefined;
       const specifier = alias.parent.moduleSpecifier;
       const moduleSymbol = checker.getSymbolAtLocation(specifier);
       if (moduleSymbol) {
@@ -71,12 +80,15 @@ function rootExports(ts, checker, file, callbacks) {
     const candidates = exportAssignment && symbol.name === "default"
       ? declarations(checker.getSymbolAtLocation(exportAssignment.expression))
       : declarations(symbol);
-    const typeOnly = Boolean(named?.isTypeOnly || named?.parent.parent.isTypeOnly || star?.typeOnly);
+    const typeOnly = Boolean(named?.isTypeOnly || named?.parent.parent.isTypeOnly
+      || hasTypeStar && starOrigin(symbol, aliased)?.typeOnly);
     for (const node of candidates) {
-      const namespaceDeclaration = declaredHere && named ? named.parent.parent : star?.node;
-      if (namespaceDeclaration && ts.isSourceFile(node) && ownsDeclaration(node)) {
-        exportNamespace(symbol.name, namespaceDeclaration, namespaceMembers(aliased), typeOnly);
-        continue;
+      if (ts.isSourceFile(node)) {
+        const namespaceDeclaration = declaredHere && named ? named.parent.parent : starOrigin(symbol, aliased)?.node;
+        if (namespaceDeclaration && ownsDeclaration(node)) {
+          exportNamespace(symbol.name, namespaceDeclaration, namespaceMembers(aliased), typeOnly);
+          continue;
+        }
       }
       const index = collect(node);
       if (index !== undefined) {
@@ -84,7 +96,7 @@ function rootExports(ts, checker, file, callbacks) {
         continue;
       }
       const declared = declaredHere ? named?.parent.parent.moduleSpecifier?.text : undefined;
-      const specifier = declared ?? star?.specifier;
+      const specifier = declared ?? starOrigin(symbol, aliased)?.specifier;
       const member = declared ? (named.propertyName ?? named.name).text : symbol.name;
       const reference = external(node, aliased, specifier);
       if (reference) {

@@ -15,6 +15,9 @@ pub(super) fn collapse(package: &mut Package, nodes: &[Node], identities: &[Iden
             group.push(index);
         }
     }
+    if groups.is_empty() {
+        return;
+    }
     let mut updated = BTreeMap::new();
     let mut removed = BTreeSet::new();
     let mut property_ids: BTreeSet<_> = package

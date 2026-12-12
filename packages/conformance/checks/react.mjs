@@ -5,6 +5,7 @@ import { renderToPipeableStream, renderToStaticMarkup } from "react-dom/server";
 import { createGrainServerClient } from "@graindocs/client/server";
 import { createGrainClient, useApiNavigation, useApiOverview, useApiPackages, useApiReference, useApiRoute, useApiSymbol } from "@graindocs/react";
 import { GrainProvider, useGrainClient, defineApiView, useApiView, usePreloadedApiQuery } from "@graindocs/react";
+import { ApiStream, createApiRenderer } from "@graindocs/react/stream";
 import { loadApiQuery } from "@graindocs/react/preload";
 import {
   useApiDocumentation, useApiNavigation as useModelNavigation, useApiSignature,
@@ -41,6 +42,59 @@ export const checks = {
     ));
     assert.equal(html.split(`<span>${packageData.id.name}</span>`).length - 1, 2);
     assert.equal(reads, 1);
+  },
+  "react-stream-renderer": async env => {
+    const { packageData, GET } = surfaceArtifacts(env);
+    const ready = Promise.withResolvers();
+    const started = Promise.withResolvers();
+    const requests = [];
+    const client = createGrainServerClient(async request => {
+      requests.push(new URL(request.url).pathname);
+      await started.promise;
+      return GET(request);
+    }, { basePath: "/grain" });
+    let loads = 0;
+    const renderer = createApiRenderer(() => {
+      loads++;
+      started.resolve();
+      return ready.promise;
+    });
+    const symbol = packageData.symbols.find(s => s.name === "Users").id;
+    const query = loadApiQuery(client, { package: packageData.id, path: ["Users"], symbol, renderer });
+    await Promise.resolve();
+    assert.equal(loads, 1, "renderer starts before the first render or artifact response");
+    renderer.preload();
+    const page = createElement("main", null, createElement(ApiStream, {
+      query,
+      transition: true,
+      navigation: nav => createElement("nav", null, nav.matches[0].symbol.name),
+      fallback: createElement("p", null, "Loading declaration"),
+      children: (view, format) => createElement("pre", null, format(view.symbol.name)),
+    }));
+    let received = "";
+    const timeout = setTimeout(() => ready.reject(new Error("Navigation waited for the renderer")), 5000);
+    try {
+      const html = await stream(page, text => {
+        received += text;
+        if (received.includes("<nav>Users</nav>")) ready.resolve(name => "Rendered " + name);
+      });
+      assert.match(html, /<p[^>]*>Loading declaration<\/p>/);
+      assert.match(html, /grain-reveal/);
+      assert.match(html, /<nav>Users<\/nav>.*<pre[^>]*>Rendered Users<\/pre>/s);
+      assert.equal(loads, 1);
+      assert.equal(requests.length, 3);
+    } finally {
+      clearTimeout(timeout);
+    }
+
+    let attempts = 0;
+    const retry = createApiRenderer(() => {
+      if (!attempts++) throw new Error("Renderer unavailable");
+      return "ready";
+    });
+    retry.preload();
+    await assert.rejects(retry.load(), /Renderer unavailable/);
+    assert.equal(await retry.load(), "ready");
   },
   "react-preloaded-views": async env => {
     const { packageData, GET } = surfaceArtifacts(env);
@@ -180,11 +234,11 @@ function surfaceArtifacts(env) {
   });
 }
 
-function stream(element) {
+function stream(element, onChunk) {
   return new Promise((resolve, reject) => {
     const chunks = [];
     const destination = new Writable({
-      write(chunk, _, next) { chunks.push(chunk); next(); },
+      write(chunk, _, next) { chunks.push(chunk); onChunk?.(chunk.toString()); next(); },
     });
     destination.on("finish", () => resolve(Buffer.concat(chunks).toString("utf8")));
     destination.on("error", reject);

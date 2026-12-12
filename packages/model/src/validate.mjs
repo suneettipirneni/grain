@@ -27,7 +27,7 @@ const packageSelector = record({
   ecosystem: optional(ecosystem), name: string, version: optional(string),
 });
 const names = list(string);
-const entryPoint = record({ path: string, conditions: optional(names) });
+export const entryPoint = record({ path: string, conditions: optional(names) });
 const reference = record({
   entry_point: optional(entryPoint),
   package: optional(packageSelector), path: optional(names),

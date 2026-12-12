@@ -1,6 +1,6 @@
 use std::collections::{BTreeMap, HashMap};
 
-use grain_model::{Diagnostic, Export, PackageId, Release, SymbolId, Visibility};
+use grain_model::{Diagnostic, EntryPoint, Export, PackageId, Release, SymbolId, Visibility};
 use serde::Serialize;
 
 use super::{PackageIndex as LegacyIndex, SymbolIndex};
@@ -12,6 +12,8 @@ pub(super) struct PackageIndex<'a, 'model> {
     language: &'model str,
     strings: Vec<&'model str>,
     symbols: Vec<Summary<'model>>,
+    #[serde(skip_serializing_if = "Vec::is_empty")]
+    entry_points: Vec<&'model EntryPoint>,
     exports: Vec<ExportRow<'model>>,
     chunks: &'a [String],
     diagnostics: &'model [Diagnostic],
@@ -42,11 +44,21 @@ enum Parent<'a> {
 #[serde(untagged)]
 enum ExportRow<'a> {
     Local(i64),
+    // Signed symbol ordinal (as in Local), then entry-point ordinal.
+    Routed(i64, usize),
     Full(&'a Export),
 }
 
 impl<'a, 'model> PackageIndex<'a, 'model> {
     pub(super) fn new(index: &'a LegacyIndex<'model>) -> Self {
+        Self::encode(index, false)
+    }
+
+    pub(super) fn registry(index: &'a LegacyIndex<'model>) -> Self {
+        Self::encode(index, true)
+    }
+
+    fn encode(index: &'a LegacyIndex<'model>, routed: bool) -> Self {
         let prefix = format!("{}#", index.id.coordinate());
         let numbers: HashMap<_, _> = index
             .symbols
@@ -84,10 +96,15 @@ impl<'a, 'model> PackageIndex<'a, 'model> {
                 )
             })
             .collect();
+        let mut entry_points = Vec::new();
+        let mut entries = BTreeMap::new();
         let exports = index
             .exports
             .iter()
             .map(|export| {
+                if !routed && export.entry_point.is_some() {
+                    return ExportRow::Full(export);
+                }
                 let local = export
                     .target
                     .target
@@ -96,16 +113,26 @@ impl<'a, 'model> PackageIndex<'a, 'model> {
                     .filter(|number| simple_export(export, &index.symbols[*number]));
                 local.map_or(ExportRow::Full(export), |number| {
                     let number = number as i64;
-                    ExportRow::Local(if export.type_only {
+                    let signed = if export.type_only {
                         -number - 1
                     } else {
                         number
-                    })
+                    };
+                    if let Some(entry) = &export.entry_point {
+                        let ordinal = *entries.entry(entry).or_insert_with(|| {
+                            entry_points.push(entry);
+                            entry_points.len() - 1
+                        });
+                        ExportRow::Routed(signed, ordinal)
+                    } else {
+                        ExportRow::Local(signed)
+                    }
                 })
             })
             .collect();
         Self {
-            index_version: 1,
+            index_version: if entry_points.is_empty() { 1 } else { 2 },
+            entry_points,
             id: index.id,
             language: index.language,
             strings,
@@ -136,8 +163,7 @@ fn flags(symbol: &SymbolIndex<'_>, short: bool) -> u8 {
 
 fn simple_export(export: &Export, symbol: &SymbolIndex<'_>) -> bool {
     let target = &export.target;
-    export.entry_point.is_none()
-        && !export.glob
+    !export.glob
         && !export.generated
         && export.release.is_none()
         && export.documentation.is_none()

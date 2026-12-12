@@ -21,14 +21,16 @@ pub(super) fn resolve(model: &mut ApiModel, index: &mut Index<'_>) -> Result<()>
             if export.generated {
                 continue;
             }
+            if !export.glob {
+                index.refresh(&package.id, &mut export.target);
+                continue;
+            }
             let previous = export.target.target.clone();
             index.refresh(&package.id, &mut export.target);
-            if export.glob {
-                rebuild |= previous != export.target.target
-                    || previous
-                        .as_ref()
-                        .is_some_and(|id| index.entries.contains_key(id));
-            }
+            rebuild |= previous != export.target.target
+                || previous
+                    .as_ref()
+                    .is_some_and(|id| index.entries.contains_key(id));
         }
         if rebuild {
             package.exports.retain(|export| !export.generated);
@@ -72,26 +74,17 @@ pub(super) fn resolve(model: &mut ApiModel, index: &mut Index<'_>) -> Result<()>
             break;
         }
     }
-    for ids in index.exports.values() {
-        for id in ids {
-            if let Some(entry) = index.entries.get_mut(id) {
-                entry.exported = true;
-            }
-        }
-    }
     Ok(())
 }
 
 pub(super) fn register(index: &mut Index<'_>, origin: &PackageId, export: &Export) {
     if let Some(target) = &export.target.target {
+        if let Some(entry) = index.entries.get_mut(target) {
+            entry.exported = true;
+        }
         index
+            .routes(origin, &export.path)
             .exports
-            .entry((
-                origin.clone(),
-                export.path.clone(),
-                export.entry_point.clone(),
-            ))
-            .or_default()
-            .insert(target.clone());
+            .push((export.entry_point.clone(), target.clone()));
     }
 }

@@ -44,16 +44,23 @@ export interface ApiQueryData {
   navigation: ApiNavigation;
   symbol?: ApiSymbolReference;
 }
-export interface PreloadedApiQuery {
-  readonly [preloadedApiQuery]: true;
+export interface ApiRenderer<T> {
+  preload(): void;
+  load(): Promise<T>;
+}
+export function createApiRenderer<T>(initialize: () => T | PromiseLike<T>): ApiRenderer<T>;
+export interface PreloadedApiQuery<T = undefined> {
+  readonly [preloadedApiQuery]: T;
 }
 export interface ApiView<T> {
   select(symbol: ApiSymbolView): T;
 }
-export function loadApiQuery(
+type ApiQueryOptions = CrawlOptions & { package: PackageCoordinate; path?: readonly string[]; symbol?: SymbolId };
+export function loadApiQuery<T>(
   client: GrainClient,
-  options: CrawlOptions & { package: PackageCoordinate; path?: readonly string[]; symbol?: SymbolId },
-): PreloadedApiQuery;
-export function usePreloadedApiQuery(query: PreloadedApiQuery): ApiQueryData;
+  options: ApiQueryOptions & { renderer: ApiRenderer<T> },
+): PreloadedApiQuery<T>;
+export function loadApiQuery(client: GrainClient, options: ApiQueryOptions): PreloadedApiQuery;
+export function usePreloadedApiQuery(query: PreloadedApiQuery<unknown>): ApiQueryData;
 export function defineApiView<T>(select: (symbol: ApiSymbolView) => T): ApiView<T>;
 export function useApiView<T>(view: ApiView<T>, reference?: ApiSymbolReference, hrefFor?: HrefFor): T | undefined;

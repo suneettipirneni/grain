@@ -1,3 +1,5 @@
+mod public;
+
 use std::{
     fs,
     path::{Path, PathBuf},
@@ -22,6 +24,8 @@ const PUBLIC_REGISTRY: &str = "https://registry.npmjs.org/";
 pub struct NpmOptions {
     pub spec: String,
     pub registry: Option<String>,
+    /// Direct public download, optionally using already fetched version metadata.
+    pub public_tarball: Option<Option<PathBuf>>,
     pub npmrc: Option<PathBuf>,
     pub typescript: Option<PathBuf>,
     pub subpath: Option<String>,
@@ -55,14 +59,20 @@ pub(super) fn extract(options: &NpmOptions) -> Result<Extraction> {
         .map(fs::canonicalize)
         .transpose()
         .context("resolve npm configuration path")?;
-    install(
-        &workspace,
-        &options.spec,
-        options.registry.as_deref(),
-        config.as_deref(),
-        options.offline,
-    )
-    .context("install the published npm package and resolve its dependencies")?;
+    let mut direct = public::stage(options, package_name, dir.path(), &workspace)?;
+    let install_release = || {
+        install(
+            &workspace,
+            &options.spec,
+            options.registry.as_deref(),
+            config.as_deref(),
+            options.offline,
+        )
+        .context("install the published npm package and resolve its dependencies")
+    };
+    if direct.is_none() {
+        install_release()?;
+    }
 
     // A published package or its dependencies may themselves ship a package
     // named typescript. Load the compiler from the caller or an isolated install.
@@ -103,27 +113,45 @@ pub(super) fn extract(options: &NpmOptions) -> Result<Extraction> {
         entry_points: Vec::new(),
     };
     let specifier = export_name(package_name, subpath);
-    let run_extractor = |specifier: &str, types_manifest: Option<&Path>| {
-        let mut compiler_options = compiler_options.clone();
-        if options.subpath.is_none() && matches!(options.mode, ResolutionMode::Auto) {
-            let declaration_manifest = types_manifest.unwrap_or(&compiler_options.manifest);
-            compiler_options.entry_points = TypeScriptManifest::read(declaration_manifest)?
-                .named_entries(declaration_manifest)?
-                .into_iter()
-                .filter(|point| point.file.is_file())
-                .collect();
-        }
-        extract_hosted(
-            &compiler_options,
-            &HostedEntry {
-                workspace: &workspace,
-                specifier,
-                subpath,
-                mode: options.mode,
-                types_manifest,
-            },
-        )
-    };
+    let run_extractor =
+        |specifier: &str, types_manifest: Option<&Path>, installed: bool| -> Result<Extraction> {
+            let mut compiler_options = compiler_options.clone();
+            if options.subpath.is_none() && matches!(options.mode, ResolutionMode::Auto) {
+                let declaration_manifest = types_manifest.unwrap_or(&compiler_options.manifest);
+                compiler_options.entry_points = TypeScriptManifest::read(declaration_manifest)?
+                    .named_entries(declaration_manifest)?
+                    .into_iter()
+                    .filter(|point| point.file.is_file())
+                    .collect();
+            }
+            let extract = || {
+                extract_hosted(
+                    &compiler_options,
+                    &HostedEntry {
+                        workspace: &workspace,
+                        specifier,
+                        subpath,
+                        mode: options.mode,
+                        types_manifest,
+                    },
+                )
+            };
+            if !installed {
+                return extract();
+            }
+            // Both readers see the same installed tree. Join before a possible
+            // companion install changes that tree and preserve extraction errors.
+            std::thread::scope(|scope| {
+                let resolve = || installed_graph(workspace.clone(), options.offline);
+                let graph = std::thread::Builder::new().spawn_scoped(scope, resolve);
+                let mut extraction = extract()?;
+                extraction.dependencies = match graph {
+                    Ok(worker) => worker.join().unwrap()?,
+                    Err(_) => resolve()?,
+                };
+                Ok(extraction)
+            })
+        };
     let mut declarations = None;
     let mut extraction = match &options.types_package {
         Some(companion) => {
@@ -138,14 +166,19 @@ pub(super) fn extract(options: &NpmOptions) -> Result<Extraction> {
             .context("install the requested declaration package")?;
             let types_manifest = installed_manifest(&workspace, package);
             declarations = Some(read_identity(&types_manifest)?);
-            run_extractor(&export_name(package, subpath), Some(&types_manifest))?
+            run_extractor(&export_name(package, subpath), Some(&types_manifest), true)?
         }
-        None => match run_extractor(&specifier, None) {
+        None => match run_extractor(&specifier, None, direct.is_none()) {
             Ok(extraction) => extraction,
             Err(error)
                 if error.is::<MissingHostedDeclarations>()
                     && !package_name.starts_with("@types/") =>
             {
+                // The companion needs an actual npm project and lockfile.
+                if direct.take().is_some() {
+                    fs::rename(workspace.join("node_modules"), dir.path().join("unused"))?;
+                    install_release()?;
+                }
                 let candidates = compatible_types(&installed)?;
                 install_candidates(
                     &workspace,
@@ -161,14 +194,25 @@ pub(super) fn extract(options: &NpmOptions) -> Result<Extraction> {
                 })?;
                 let types_manifest = installed_manifest(&workspace, name(&candidates[0])?);
                 declarations = Some(read_identity(&types_manifest)?);
-                run_extractor(&specifier, Some(&types_manifest))?
+                run_extractor(&specifier, Some(&types_manifest), true)?
             }
             Err(error) => return Err(error),
         },
     };
-    extraction.dependencies = installed_graph(workspace, options.offline)?;
+
+    if let Some(graph) = direct {
+        extraction.dependencies = graph;
+    }
 
     let mut provenance = json!({ "manager": "npm", "entry": subpath });
+    // A scoped extraction still needs a switcher for sibling entry points.
+    // Read only the manifest and file names, never compile sibling programs.
+    if subpath != "."
+        && declarations.is_none()
+        && let Ok(points) = advertised_entries(&compiler_options.manifest)
+    {
+        provenance["entry_points"] = json!(points);
+    }
     if let Some(declarations) = declarations {
         provenance["declarations"] =
             json!({ "name": declarations.name, "version": declarations.version });
@@ -178,6 +222,30 @@ pub(super) fn extract(options: &NpmOptions) -> Result<Extraction> {
         .extensions
         .insert("registry".to_owned(), provenance);
     Ok(extraction)
+}
+
+fn advertised_entries(manifest: &Path) -> Result<Vec<grain_model::EntryPoint>> {
+    let package = TypeScriptManifest::read(manifest)?;
+    let mut points: Vec<_> = package
+        .named_entries(manifest)?
+        .into_iter()
+        .filter(|point| point.file.is_file())
+        .map(|point| point.route)
+        .collect();
+    if package
+        .declaration_entry(manifest)
+        .is_some_and(|file| file.is_file())
+        && !points.iter().any(|point| point.path == ".")
+    {
+        points.insert(
+            0,
+            grain_model::EntryPoint {
+                path: ".".into(),
+                conditions: vec![],
+            },
+        );
+    }
+    Ok(points)
 }
 
 fn installed_graph(workspace: PathBuf, offline: bool) -> Result<DependencyGraph> {
@@ -427,6 +495,30 @@ fn valid_subpath(path: &str) -> bool {
 #[cfg(test)]
 mod tests {
     use super::{Identity, compatible_types, leaf_graph, missing_release, name, valid_subpath};
+
+    #[test]
+    fn scoped_navigation_discovers_only_installed_declarations() {
+        let dir = tempfile::tempdir().unwrap();
+        let manifest = dir.path().join("package.json");
+        std::fs::write(
+            &manifest,
+            r#"{"types":"./index.d.ts","exports":{
+            "./v*":{"types":"./v*.d.ts"},
+            "./other":{"import":{"types":"./other.d.ts"}},
+            "./absent":"./missing.d.ts"
+        }}"#,
+        )
+        .unwrap();
+        for path in ["index.d.ts", "v10.d.ts", "v9.d.ts", "other.d.ts"] {
+            std::fs::write(dir.path().join(path), "").unwrap();
+        }
+        let points = super::advertised_entries(&manifest).unwrap();
+        assert_eq!(
+            points.iter().map(|p| p.path.as_str()).collect::<Vec<_>>(),
+            [".", "./other", "./v10", "./v9"]
+        );
+        assert_eq!(points[1].conditions, ["import"]);
+    }
 
     #[test]
     fn reuses_only_complete_leaf_resolutions() {

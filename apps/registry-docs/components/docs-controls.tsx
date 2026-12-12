@@ -25,7 +25,7 @@ import {
 } from "react";
 import { Tooltip } from "@base-ui/react/tooltip";
 import { Check, ChevronDown, ChevronRight, Copy, FileText, Link2, ListTree, Search, X } from "lucide-react";
-import { kindInfo, sortGroups } from "../lib/exports.ts";
+import { kindInfo, sortGroups, unpackNavigation, type PackedNavigation } from "../lib/exports.ts";
 import { address, packageHref } from "../lib/address.ts";
 import { ScrollList } from "./scroll-list";
 import { Identifier } from "./identifier";
@@ -166,7 +166,7 @@ const Group = memo(function Group({
 });
 
 export function SymbolRail({
-  rows,
+  packed,
   overview,
   id,
   entryPoint,
@@ -174,7 +174,7 @@ export function SymbolRail({
   onOverview,
   mobile,
 }: {
-  rows: NavigationRow[];
+  packed: PackedNavigation;
   overview: string;
   id: PackageKey;
   entryPoint?: EntryPoint;
@@ -182,6 +182,22 @@ export function SymbolRail({
   onOverview: boolean;
   mobile?: boolean;
 }) {
+  const rows = useMemo(() => unpackNavigation(packed), [packed]);
+  const router = useRouter();
+  const timer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
+  const cancel = () => clearTimeout(timer.current);
+  useEffect(() => cancel, [overview]);
+  function intent(event: React.FocusEvent | React.PointerEvent) {
+    cancel();
+    const link = (event.target as Element).closest("a");
+    const href = link?.getAttribute("href");
+    // Only prefetch an already-open entry on deliberate hover or keyboard focus.
+    // A dependency or another subpath could start an entirely new compilation.
+    if (!href?.startsWith(overview + (overview.includes("?") ? "&" : "?") + "symbol=")
+        || link?.hasAttribute("aria-current") || ("pointerType" in event && event.pointerType !== "mouse")
+        || (navigator as Navigator & { connection?: { saveData: boolean } }).connection?.saveData) return;
+    timer.current = setTimeout(() => router.prefetch(href), 140);
+  }
   const [filter, setFilter] = useState("");
   const term = useDeferredValue(filter.trim().toLowerCase());
   const groups = useMemo(() => {
@@ -196,7 +212,8 @@ export function SymbolRail({
     return [...grouped.keys()].sort(sortGroups).map((label) => [label, grouped.get(label)!] as const);
   }, [rows, term]);
   return (
-    <nav className="symbol-rail" aria-label={mobile ? "Browse package exports" : "Package exports"}>
+    <nav className="symbol-rail" onPointerOver={intent} onPointerOut={cancel}
+      onFocus={intent} onBlur={cancel} onClick={cancel} aria-label={mobile ? "Browse package exports" : "Package exports"}>
       <Form
         prefetch={false}
         role="search"

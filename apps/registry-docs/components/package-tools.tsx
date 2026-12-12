@@ -4,22 +4,16 @@ import type { PackageKey, Details } from "../lib/types.ts";
 import {
   ArrowUpRight,
   BookOpen,
-  ChevronDown,
   GitBranch,
   Scale,
   SquareArrowOutUpRight,
 } from "lucide-react";
 import { packageHref } from "../lib/address.ts";
 import { SavePackage, Remember } from "./library";
+import type { EntryTable } from "../lib/exports.ts";
+import { EntryPicker } from "./entry-picker";
 import { VersionPicker } from "./docs-controls";
 import { PackageMark } from "./package-mark";
-
-export function entryLabel(point?: EntryPoint) {
-  const name = !point || point.path === "." ? "Root export" : point.path;
-  return point?.conditions?.length
-    ? name + " (" + point.conditions.join(", ") + ")"
-    : name;
-}
 
 export function PackageTitle({ id }: { id: PackageKey }) {
   return (
@@ -47,13 +41,13 @@ export function PackageTitle({ id }: { id: PackageKey }) {
 export function PackageHeading({
   id,
   details,
-  entryPoints = [],
+  points,
   entryPoint,
   children,
 }: {
   id: PackageKey;
   details: Details;
-  entryPoints?: EntryPoint[];
+  points?: EntryTable;
   entryPoint?: EntryPoint;
   children?: React.ReactNode;
 }) {
@@ -63,7 +57,7 @@ export function PackageHeading({
       <Remember item={item} />
       <PackageTitle id={id} />
       <div className="package-actions">
-        <PackageActions {...{ id, details, entryPoints, entryPoint }} />
+        <PackageActions {...{ id, details, points, entryPoint }} />
       </div>
       {children}
     </header>
@@ -73,47 +67,18 @@ export function PackageHeading({
 export function PackageActions({
   id,
   details,
-  entryPoints,
+  points,
   entryPoint,
 }: {
   id: PackageKey;
   details: Details;
-  entryPoints: EntryPoint[];
+  points?: EntryTable;
   entryPoint?: EntryPoint;
 }) {
   const item = { ...id, description: details.description ?? "" };
   return (
     <>
-      {entryPoints.length > 1 || entryPoint ? (
-        <details className="entry-points">
-          <summary
-            className="secondary-button"
-            aria-label={"Entry point: " + entryLabel(entryPoint)}
-            title={entryLabel(entryPoint)}
-          >
-            <GitBranch aria-hidden="true" />
-            <span>
-              {entryLabel(entryPoint) === "Root export" ? (
-                <>
-                  Root<span className="root-suffix"> export</span>
-                </>
-              ) : (
-                entryLabel(entryPoint)
-              )}
-            </span>
-            <ChevronDown aria-hidden="true" />
-          </summary>
-          <ul>
-            {entryPoints.map((point, i) => (
-              <li key={i}>
-                <DocsLink href={packageHref(id, { entryPoint: point })}>
-                  {entryLabel(point)}
-                </DocsLink>
-              </li>
-            ))}
-          </ul>
-        </details>
-      ) : null}
+      {points && (points.paths.length > 1 || points.paths[0]?.length > 2 || entryPoint) && <EntryPicker id={id} points={points} current={entryPoint} />}
       <DocsLink
         className="npm-link"
         href={

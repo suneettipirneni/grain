@@ -3,14 +3,24 @@ import { excerptMethods } from "./excerpt.mjs";
 import { resolveType } from "./types.mjs";
 
 const releases = ["internal", "alpha", "beta", "public"];
-const rank = release => releases.indexOf(release ?? "public");
+export const rank = release => releases.indexOf(release ?? "public");
 const coordinateOf = id => typeof id === "string" ? id : packageCoordinate(id);
 const pathKey = path => JSON.stringify(path);
 const rootEntry = { path: "." };
 const conditionsOf = entry => [...new Set(entry.conditions)].sort();
-const entryKey = entry => pathKey([entry.path, conditionsOf(entry)]);
-const rootKey = entryKey(rootEntry);
-const selects = (selector, entry) => selector.path === entry.path
+export const entryKey = entry => pathKey([entry.path, conditionsOf(entry)]);
+export const rootKey = entryKey(rootEntry);
+// Consecutive exports usually repeat the exact same entry point. Only
+// canonicalize a changed sequence (conditions are an unordered set).
+function sameSequence(a, b) {
+  if (a === b) return true;
+  if (a.path !== b.path || a.conditions?.length !== b.conditions?.length) return false;
+  for (let i = 0; i < (a.conditions?.length ?? 0); i++) {
+    if (a.conditions[i] !== b.conditions[i]) return false;
+  }
+  return true;
+}
+export const selects = (selector, entry) => selector.path === entry.path
   && (!selector.conditions?.length || entryKey(selector) === entryKey(entry));
 
 export function createCrawler(input) {
@@ -22,21 +32,26 @@ export function createCrawler(input) {
 export function indexPackages(packageList, symbols) {
   const packages = new Map(packageList.map(pkg => [packageCoordinate(pkg.id), pkg]));
   const routes = new Map();
+  const byPath = new WeakMap();
   const exportsInOrder = [];
   let aliases;
 
   for (const [key, pkg] of packages) {
     const groups = new Map();
     routes.set(key, groups);
+    let route;
     for (const exported of pkg.exports) {
       if (exported.glob) continue;
       const symbol = symbols.get(exported.target.target);
       const entryPoint = exported.entry_point ?? rootEntry;
-      const point = exported.entry_point ? entryKey(entryPoint) : rootKey;
-      if (!groups.has(point)) {
-        groups.set(point, { entryPoint, entries: [] });
+      if (!route || !sameSequence(route.entryPoint, entryPoint)) {
+        const point = exported.entry_point ? entryKey(entryPoint) : rootKey;
+        route = groups.get(point);
+        if (!route) {
+          route = { entryPoint, entries: [] };
+          groups.set(point, route);
+        }
       }
-      const route = groups.get(point);
       const entry = { package: pkg, export: exported, symbol, release: undefined };
       route.entries.push(entry);
       exportsInOrder.push(entry);
@@ -59,9 +74,19 @@ export function indexPackages(packageList, symbols) {
       if (root) yield root;
       return;
     }
-    for (const group of groups.values()) {
-      if (selects(options.entryPoint, group.entryPoint)) yield group;
+    const point = options.entryPoint;
+    if (point.conditions?.length) {
+      const group = groups.get(entryKey(point));
+      if (group) yield group;
+      return;
     }
+    let index = byPath.get(groups);
+    if (!index) {
+      index = new Map();
+      for (const group of groups.values()) add(index, group.entryPoint.path, group);
+      byPath.set(groups, index);
+    }
+    yield* index.get(point.path) ?? [];
   }
   function paths(id, path, options, index) {
     return [...groupsFor(id, options)].flatMap(group => filter(pathIndex(group, index).get(pathKey(path)), options));

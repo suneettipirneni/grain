@@ -1,6 +1,6 @@
 {
   "name": "@graindocs/crawler",
-  "version": "0.1.0",
+  "version": "0.3.0",
   "license": "MIT",
   "repository": {
     "type": "git",
@@ -10,6 +10,10 @@
   "publishConfig": { "access": "public" },
   "type": "module",
   "exports": {
+    "./native": {
+      "types": "./src/native.d.ts",
+      "default": "./src/native.mjs"
+    },
     ".": {
       "types": "./src/index.d.ts",
       "default": "./src/index.mjs"

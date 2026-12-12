@@ -1,3 +1,4 @@
+import { after } from "next/server";
 import { previewDocs } from "../../../lib/preview-docs.ts";
 import { previewMembers } from "../../../lib/preview-members.ts";
 import { packageLinks } from "../../../lib/links.ts";
@@ -5,8 +6,6 @@ import type { PreviewData } from "../../../lib/types.ts";
 import { openRelease, RegistryError } from "../../../lib/registry.ts";
 import { highlightedParts } from "../../../lib/highlighting.ts";
 import { previewRequest, resolveDeclaration } from "../../../lib/declarations.ts";
-
-export const runtime = "nodejs";
 
 export async function GET(request: Request) {
   const params = new URL(request.url).searchParams;
@@ -16,7 +15,7 @@ export async function GET(request: Request) {
     return Response.json({ error: "Invalid declaration" }, { status: 400 });
   const { id, selected } = target;
   try {
-    const release = await openRelease(id, selected.entryPoint);
+    const release = await openRelease(id, selected.entryPoint, undefined, after);
     const { view } = release;
     const { summary, matches, entryPoint } = resolveDeclaration(view, selected);
     const selectedSymbol = summary ?? matches[0]?.symbol;
@@ -39,7 +38,7 @@ export async function GET(request: Request) {
         summary: previewDocs(symbol.documentation, hrefFor),
         ...page,
       } satisfies PreviewData,
-      { headers: { "Cache-Control": "private, max-age=3600" } },
+      { headers: { "Cache-Control": "public, max-age=86400, s-maxage=2592000, stale-while-revalidate=604800" } },
     );
   } catch (error) {
     if (!(error instanceof RegistryError)) throw error;

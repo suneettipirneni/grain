@@ -17,8 +17,9 @@ export function exportNavigation(
   search: string,
   requestedPage: number,
   kind?: string,
+  roots?: FragmentExport[],
 ) {
-  const all = search ? matchingExports(view, entryPoint, search) : rootExports(view, entryPoint);
+  const all = search ? matchingExports(view, entryPoint, search) : roots ?? rootExports(view, entryPoint);
   const kinds = [
     ...new Set(all.map((item) => item.symbol?.kind).filter((kind) => kind !== undefined)),
   ].sort();

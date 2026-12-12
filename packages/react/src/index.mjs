@@ -5,7 +5,7 @@ import { navigationView, rootPath, symbolView } from "./hosted.mjs";
 
 export { createGrainClient } from "@graindocs/client";
 export { defineApiView, useApiView, usePreloadedApiQuery } from "./query.mjs";
-export { loadApiQuery } from "./preload.mjs";
+export { createApiRenderer, loadApiQuery } from "./preload.mjs";
 
 const ClientContext = createContext(null);
 

@@ -106,7 +106,7 @@ function PackageCard({ item, grid }: { item: PackageItem; grid: boolean }) {
           </h3>
           <Badge variant="version" title={version}>
             {item.ecosystem === "cargo" ? "Cargo · " : item.ecosystem === "pypi" ? "pip · " : ""}
-            {version === "latest" ? version : "v" + version}
+            {version === "latest" ? "Current release" : "v" + version}
           </Badge>
         </div>
       </div>
@@ -251,7 +251,8 @@ export function Explorer({
         items.some((item) => item.name === text) ||
         (!loading && (results.failed || !items.length)))
     ) {
-      navigate(() => router.push(packageHref(id)));
+      const target = explicit ? id : items.find((item) => item.name === id.name) ?? id;
+      navigate(() => router.push(packageHref(target)));
     } else if (text) {
       document.getElementById("browse-heading")?.focus();
     }

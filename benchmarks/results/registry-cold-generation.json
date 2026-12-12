@@ -1,0 +1,153 @@
+{
+  "platform": "macOS arm64",
+  "compiler": "typescript@7.1.1-rc",
+  "baseline": "ae0614f",
+  "method": "Three alternating pairs with fresh HOME, npm cache, output directory and process per release. Timings include public registry network variation. Node peak covers the bridge only. Standard npm install for discord.js and verified public tarball for date-fns. The new npm ls time overlaps compilation.",
+  "packages": {
+    "discord.js@14.28.1": {
+      "symbols": 9419,
+      "entries": 3,
+      "exports": 19335,
+      "signature": "export class Client<Ready extends boolean = boolean> extends BaseCli",
+      "parity": "An additional pair matched across the graph, package index and chunks after normalizing process-specific TypeScript unique symbol numbers (__@name@number) and replacing chunk paths with their normalized content hashes.",
+      "samples": [
+        {
+          "round": 1,
+          "build": "before",
+          "total_ms": 5197.0,
+          "install_ms": 2010,
+          "npm_ls_ms": 200,
+          "compiler_ms": 2362.3,
+          "traversal_ms": 1574.5,
+          "requests": 11073,
+          "node_peak_mib": 350.8
+        },
+        {
+          "round": 1,
+          "build": "after",
+          "total_ms": 4904.6,
+          "install_ms": 1910,
+          "npm_ls_ms": 210,
+          "compiler_ms": 2203.5,
+          "traversal_ms": 1508.4,
+          "requests": 11073,
+          "node_peak_mib": 355.7
+        },
+        {
+          "round": 2,
+          "build": "after",
+          "total_ms": 4742.0,
+          "install_ms": 1950,
+          "npm_ls_ms": 200,
+          "compiler_ms": 2282.4,
+          "traversal_ms": 1582.3,
+          "requests": 11073,
+          "node_peak_mib": 356.9
+        },
+        {
+          "round": 2,
+          "build": "before",
+          "total_ms": 4707.1,
+          "install_ms": 1800,
+          "npm_ls_ms": 190,
+          "compiler_ms": 2183.5,
+          "traversal_ms": 1501.8,
+          "requests": 11073,
+          "node_peak_mib": 362.5
+        },
+        {
+          "round": 3,
+          "build": "before",
+          "total_ms": 6061.0,
+          "install_ms": 3190,
+          "npm_ls_ms": 190,
+          "compiler_ms": 2160.5,
+          "traversal_ms": 1483.4,
+          "requests": 11073,
+          "node_peak_mib": 367.2
+        },
+        {
+          "round": 3,
+          "build": "after",
+          "total_ms": 4609.3,
+          "install_ms": 1900,
+          "npm_ls_ms": 200,
+          "compiler_ms": 2199.8,
+          "traversal_ms": 1497.3,
+          "requests": 11073,
+          "node_peak_mib": 361.0
+        }
+      ]
+    },
+    "date-fns@4.4.0": {
+      "symbols": 2898,
+      "entries": 1481,
+      "exports": 6733,
+      "signature": "export declare function format(\n  date: DateArg<Date> & {},\n  format",
+      "sha256": "f19e44e192962c59d432da52519d6f828fb1dad382360394fac7003c4174a660",
+      "parity": "Identical SHA-256 of sorted relative paths, a NUL delimiter and file bytes across all six runs, including the graph.",
+      "samples": [
+        {
+          "round": 1,
+          "build": "before",
+          "total_ms": 2994.3,
+          "tarball_ms": 1030.6,
+          "compiler_ms": 1467.1,
+          "traversal_ms": 908.6,
+          "requests": 8714,
+          "node_peak_mib": 242.3
+        },
+        {
+          "round": 1,
+          "build": "after",
+          "total_ms": 2700.1,
+          "tarball_ms": 795.8,
+          "compiler_ms": 1397.7,
+          "traversal_ms": 727.8,
+          "requests": 2293,
+          "node_peak_mib": 220.2
+        },
+        {
+          "round": 2,
+          "build": "after",
+          "total_ms": 2729.0,
+          "tarball_ms": 779.0,
+          "compiler_ms": 1455.6,
+          "traversal_ms": 685.7,
+          "requests": 2293,
+          "node_peak_mib": 219.7
+        },
+        {
+          "round": 2,
+          "build": "before",
+          "total_ms": 2948.3,
+          "tarball_ms": 742.6,
+          "compiler_ms": 1722.6,
+          "traversal_ms": 901.0,
+          "requests": 8714,
+          "node_peak_mib": 235.2
+        },
+        {
+          "round": 3,
+          "build": "before",
+          "total_ms": 2588.3,
+          "tarball_ms": 665.3,
+          "compiler_ms": 1410.7,
+          "traversal_ms": 887.9,
+          "requests": 8714,
+          "node_peak_mib": 242.2
+        },
+        {
+          "round": 3,
+          "build": "after",
+          "total_ms": 2552.9,
+          "tarball_ms": 723.9,
+          "compiler_ms": 1333.4,
+          "traversal_ms": 683.6,
+          "requests": 2293,
+          "node_peak_mib": 208.5
+        }
+      ]
+    }
+  }
+}

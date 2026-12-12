@@ -15,7 +15,7 @@ import { Suspense } from "react";
 import { ArrowLeft, ArrowRight, ArrowUpRight, ChevronRight, PackageOpen, Box } from "lucide-react";
 import { packageHref } from "../lib/address.ts";
 import { packageLinks } from "../lib/links.ts";
-import { navigationItems, publicPath, rootExports, kindInfo } from "../lib/exports.ts";
+import { packEntries, packNavigation, navigationItems, publicPath, rootExports, kindInfo } from "../lib/exports.ts";
 import { resolveDeclaration } from "../lib/declarations.ts";
 import { Implementations } from "./implementations";
 import { crateImplementations } from "../lib/implementations.ts";
@@ -53,7 +53,9 @@ export function ReferencePage({
   }
   const declaration = summary ? view.symbol(summary.id) : undefined;
   const members = declaration && activePath.length ? view.children(activePath, { entryPoint }) : [];
-  const result = exportNavigation(view, entryPoint, search, selected.page, selected.kind);
+  const roots = rootExports(view, entryPoint);
+  const result = exportNavigation(view, entryPoint, search, selected.page, selected.kind, roots);
+  const points = packEntries(entryPoints);
   const overview = packageHref(id, { entryPoint });
   const path = publicPath(activePath, summary?.name);
   const onOverview = !activePath.length && !selected.id;
@@ -66,18 +68,37 @@ export function ReferencePage({
         })
       : hrefFor(entry.export.target);
   }
-  const rows = navigationItems(rootExports(view, entryPoint), href, summary, path);
-  const rail = { rows, id, entryPoint, overview, onOverview, search };
+  // Simple, unique roots already identify their declaration. Share the same
+  // URL and page cache with direct ?symbol= links. Keep IDs for ambiguous paths.
+  const seen = new Set<string>();
+  const ambiguous = new Set<string>();
+  for (const item of roots) {
+    const name = item.export.path.at(-1);
+    if (!name) continue;
+    if (seen.has(name)) ambiguous.add(name);
+    seen.add(name);
+  }
+  function railHref(item: FragmentExport) {
+    const parts = item.export.path;
+    const name = parts.at(-1);
+    if (item.symbol && name && !ambiguous.has(name) && name.length <= 256 &&
+        (parts.length === 1 || (parts.length === 2 && parts[0] === "export="))) {
+      return packageHref(id, { entryPoint: item.export.entry_point, path: [name] });
+    }
+    return href(item);
+  }
+  const rows = navigationItems(roots, railHref, summary, path);
+  const rail = { packed: packNavigation(rows, overview), id, entryPoint, overview, onOverview, search };
   const variants = candidates.filter((item) => item.symbol?.kind === summary?.kind && item.symbol?.overload);
   return (
     <main id="main" className="reference">
       <TypePreviews key={overview}>
         <div className="reference-grid">
           <div className="package-sidebar">
-            <PackageHeading {...{ id, details, entryPoints, entryPoint }}>
+            <PackageHeading {...{ id, details, points, entryPoint }}>
               <MobileExports selection={packageHref(id, selected)}>
                 <div className="package-actions">
-                  <PackageActions {...{ id, details, entryPoints, entryPoint }} />
+                  <PackageActions {...{ id, details, points, entryPoint }} />
                 </div>
                 <SymbolRail {...rail} mobile />
               </MobileExports>

@@ -188,3 +188,16 @@ test("TanStack Start routes forward request context, nested fragments, and cache
   assert.equal(cached.status, 304);
   assert.equal((await GET({ request: request("private.json") })).status, 404);
 });
+
+test("directory responses preserve exact bytes across stream boundaries", async t => {
+  const root = await directory(t);
+  const { GET } = createNextHandlers({ basePath: "/grain", source: createDirectorySource(root) });
+  for (const size of [0, 1, 128 * 1024, 256 * 1024 + 7]) {
+    const bytes = Buffer.alloc(size, "Grain");
+    await writeFile(join(root, "model.json"), bytes);
+    const response = await GET(request("model.json"));
+    assert.equal(response.status, 200);
+    assert.equal(response.headers.get("content-length"), String(size));
+    assert.deepEqual(Buffer.from(await response.arrayBuffer()), bytes);
+  }
+});

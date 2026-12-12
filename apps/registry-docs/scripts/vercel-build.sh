@@ -52,14 +52,21 @@ tar -C "$prefix/lib" --exclude='*/site-packages' --exclude='*/__pycache__' --exc
 "$runtime/python/bin/python3.13" -I -S -c 'import ast, hashlib, zipfile, resource'
 "$runtime/bin/npm" --version
 node "$runtime/typescript/bin/tsc" --version
-cargo build -p grain-cli --locked --release
+cargo build -p grain-cli -p grain-crawler-node --locked --release
+install -m 755 ../../target/release/libgrain_crawler_node.so "$runtime/bin/grain-crawler.node"
+strip "$runtime/bin/grain-crawler.node"
 install -m 755 ../../target/release/grain "$runtime/bin/grain"
 strip "$runtime/bin/grain"
 
+VERCEL=1 node scripts/prebuild-references.mjs
 du -sh "$runtime"/*
 node_modules/.bin/next build
 
 # Native subprocesses are invisible to automatic JavaScript dependency tracing.
 for trace in '.next/server/app/[registry]/[...segments]/page.js.nft.json' .next/server/app/api/preview/route.js.nft.json; do
+  for package in next react discord.js date-fns discord-api-types; do
+    grep -Fq ".grain-runtime/references/$package@" "$trace" || { echo "Missing $package reference in $trace"; exit 1; }
+  done
+  grep -Fq '.grain-runtime/bin/grain-crawler.node' "$trace" || { echo "Missing native crawler in $trace"; exit 1; }
   grep -q '.grain-runtime/bin/grain' "$trace" || { echo "Missing Grain runtime in $trace"; exit 1; }
 done

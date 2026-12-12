@@ -3,11 +3,10 @@ use std::collections::{BTreeMap, BTreeSet};
 use grain_core::{ParsedDocs, parse_docs};
 use grain_model::{Diagnostic, Release, Severity, SymbolId};
 
-use crate::convert::{CompilerOutput, CompilerReference, Node};
+use crate::convert::{CompilerOutput, Node};
 
 pub(super) struct ReleasePlan {
     pub(super) effective: Vec<Release>,
-    exported: BTreeSet<usize>,
     explicit: Vec<Option<Release>>,
     grouped: BTreeMap<usize, BTreeSet<Release>>,
     overload_only: BTreeSet<usize>,
@@ -21,6 +20,11 @@ impl ReleasePlan {
             .iter()
             .map(|node| parse_docs(&node.markdown).releases.first().copied())
             .collect();
+        Self::with_releases(output, explicit)
+    }
+
+    pub(super) fn with_releases(output: &CompilerOutput, explicit: Vec<Option<Release>>) -> Self {
+        debug_assert_eq!(explicit.len(), output.nodes.len());
         let mut grouped = BTreeMap::<usize, BTreeSet<Release>>::new();
         let mut grouped_kinds = BTreeMap::<(usize, &str), BTreeSet<Release>>::new();
         let mut categories = BTreeMap::<usize, bool>::new();
@@ -69,17 +73,8 @@ impl ReleasePlan {
             );
             parent_release.push(inherited_release);
         }
-        let exported = output
-            .exports
-            .iter()
-            .filter_map(|export| match export.reference {
-                CompilerReference::Local { local } => Some(local),
-                _ => None,
-            })
-            .collect();
         Self {
             effective,
-            exported,
             explicit,
             grouped,
             overload_only,
@@ -90,6 +85,7 @@ impl ReleasePlan {
     pub(super) fn check(
         &self,
         index: usize,
+        exported: bool,
         node: &Node,
         docs: &ParsedDocs,
         id: &SymbolId,
@@ -115,7 +111,7 @@ impl ReleasePlan {
                 "has @packageDocumentation outside the top of the entry point",
             );
         }
-        if !self.exported.contains(&index) {
+        if !exported {
             return;
         }
         let group = node.binding.and_then(|binding| self.grouped.get(&binding));
@@ -180,11 +176,11 @@ impl ReleasePlan {
 
     pub(super) fn check_package(
         &self,
-        markdown: &str,
+        docs: &ParsedDocs,
         entry: &SymbolId,
         diagnostics: &mut Vec<Diagnostic>,
     ) {
-        if !parse_docs(markdown).releases.is_empty() {
+        if !docs.releases.is_empty() {
             diagnostics.push(Diagnostic {
                 code: "grain-ts-package-release-tag".to_owned(),
                 severity: Severity::Warning,

@@ -1,8 +1,7 @@
 import type { FragmentTypeView } from "@graindocs/crawler";
 import type { DocNode } from "@graindocs/model";
+import { createApiRenderer } from "@graindocs/react/preload";
 import type { Token } from "./types.ts";
-import { createHighlighterCore } from "shiki/core";
-import { createJavaScriptRegexEngine } from "shiki/engine/javascript";
 
 const languages = new Map([
   ["python", ["python", "Python"]],
@@ -22,10 +21,14 @@ const languages = new Map([
   ["shellscript", ["shellscript", "Shell"]],
 ]);
 
-let highlighter: ReturnType<typeof createHighlighterCore> | undefined;
+const highlighter = createApiRenderer(loadHighlighter);
 const themes = { light: "github-light-default", dark: "github-dark-default" };
-function getHighlighter() {
-  highlighter ??= createHighlighterCore({
+async function loadHighlighter() {
+  const [{ createHighlighterCore }, { createJavaScriptRegexEngine }] = await Promise.all([
+    import("shiki/core"),
+    import("shiki/engine/javascript"),
+  ]);
+  return createHighlighterCore({
     engine: createJavaScriptRegexEngine(),
     themes: [import("@shikijs/themes/github-light-default"), import("@shikijs/themes/github-dark-default")],
     langs: [
@@ -39,8 +42,13 @@ function getHighlighter() {
       import("@shikijs/langs/shellscript"),
     ],
   });
-  return highlighter;
 }
+
+// Shiki compiles its JavaScript regexes on the first nonempty input.
+// Prime only the TypeScript grammar while generating an npm declaration.
+export const prepareTypeScript = createApiRenderer(async () => {
+  await highlightedParts("type List<T> = Array<T>;", "typescript");
+}).preload;
 
 export function languageLabel(language?: string) {
   return languages.get(language?.toLowerCase() ?? "")?.[1] ?? "Code";
@@ -60,7 +68,7 @@ export async function highlightedParts(
   const grammar = languages.get(language?.toLowerCase() ?? "")?.[0];
   const plain = () => regions.map((region) => ({ ...region, tokens: [{ text: region.text }] }));
   if (!grammar || text.length > 120_000) return plain();
-  const { tokens } = (await getHighlighter()).codeToTokens(text, {
+  const { tokens } = (await highlighter.load()).codeToTokens(text, {
     lang: grammar,
     themes,
     defaultColor: "light-dark()",

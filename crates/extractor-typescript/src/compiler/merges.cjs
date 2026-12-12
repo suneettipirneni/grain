@@ -4,6 +4,7 @@ const { symbolDeclarations } = require("./bindings.cjs");
 const mergeable = new Set(["enum", "interface", "namespace"]);
 
 function referenceDeclarations(ts, declarations, collectPart) {
+  if (declarations.length < 2) return declarations;
   const seen = new Set();
   return declarations.filter(node => {
     const kind = declarationKind(ts, node);
@@ -18,6 +19,8 @@ function referenceDeclarations(ts, declarations, collectPart) {
 }
 
 function connectMergedDeclarations(ts, binding, byNode, nodes) {
+  // Avoid resolving native handles for bindings with no possible merge.
+  if (!(binding.declarations?.length > 1)) return;
   const groups = new Map();
   for (const declaration of symbolDeclarations(binding)) {
     const kind = declarationKind(ts, declaration);

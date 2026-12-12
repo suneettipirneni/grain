@@ -115,6 +115,46 @@ export function ApiPage({ query }: { query: PreloadedApiQuery }) {
 
 Call `prepareRoute` from a route loader or navigation event and render `ApiPage` inside Suspense. For a server-to-browser handoff, send the client’s dehydrated artifacts and recreate the query in the browser.
 
+## Stream a custom declaration page
+
+In React 19, start the query in a route loader or a Server Component. `ApiStream` renders your navigation and declaration in separate Suspense boundaries. The renderer starts alongside the artifact requests, so the sidebar can appear while syntax highlighting initializes.
+
+```tsx
+import { createGrainServerClient } from "@graindocs/client/server";
+import { ApiStream, createApiRenderer, loadApiQuery } from "@graindocs/react/stream";
+import "@graindocs/react/stream.css";
+
+// Share only request-independent setup, such as your site's highlighter.
+const renderer = createApiRenderer(async () => {
+  const { highlight } = await import("./highlight");
+  return highlight; // (source: string) => ReactNode
+});
+
+export function Reference({ packageId, symbolId }: { packageId: string; symbolId: string }) {
+  const client = createGrainServerClient("https://docs.example.com/grain");
+  const query = loadApiQuery(client, { package: packageId, symbol: symbolId, renderer });
+  return (
+    <main>
+      <ApiStream
+        query={query}
+        navigation={nav => <header>{nav.package?.id.name}</header>}
+        navigationFallback={<header>Loading package…</header>}
+        fallback={<p role="status">Loading declaration…</p>}
+        transition
+      >
+        {(view, highlight) =>
+          view ? <pre>{highlight(view.signature.signature.text)}</pre> : <p>Declaration unavailable</p>
+        }
+      </ApiStream>
+    </main>
+  );
+}
+```
+
+Keep the query stable across retries. In a browser, create it in a navigation handler or route loader. Keep queries and render callbacks on the same side of a server/client boundary. The renderer is optional. Use `renderer.preload()` to start setup earlier and `renderer.load()` to await the same promise. A failed setup reaches the error boundary when rendered. A new query can retry it. Create separate renderers for different configurations and keep request-specific data out of shared setup.
+
+For a custom data loader, wrap its suspending content in `<ApiBoundary transition fallback={...}>` from the same entry point. On React 19.3 and browsers supporting view transitions, `transition` opts into the stylesheet's short fade between the fallback and content. Use a single element around each slot's content for predictable snapshots. The stylesheet respects reduced motion. Supply a CSS transition class as a string for custom styling, or omit the prop for ordinary Suspense. Browser root transitions are controlled by the host site.
+
 ## Server rendering
 
 In the server component, use `createGrainServerClient` from `@graindocs/client/server`. Await `grain.symbol(id, target)` to preload the declaration and its navigation data, then pass `grain.dehydrate()` as the `initialState` prop. The browser can render the same view from that data and load more declarations as the reader navigates. [Server client setup](../client/README.md#server-rendering)

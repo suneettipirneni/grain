@@ -77,7 +77,14 @@ export function packageHref(id: PackageKey, options: Partial<Selection> = {}) {
   if (options.overload) query.set("overload", String(options.overload));
   if (options.search) query.set("q", options.search);
   if (options.page && options.page > 1) query.set("page", String(options.page));
-  return `/${registryOf(id.ecosystem) ?? "npm"}/${path}${query.size ? `?${query}` : ""}`;
+  const registry = registryOf(id.ecosystem) ?? "npm";
+  if (!exactVersion(id.version, registry)) {
+    query.set("registry", registry);
+    query.set("package", id.name);
+    query.set("version", id.version);
+    return `/open?${query}`;
+  }
+  return `/${registry}/${path}${query.size ? `?${query}` : ""}`;
 }
 
 export function selection(query: Query) {

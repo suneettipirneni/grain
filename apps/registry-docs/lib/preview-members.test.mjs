@@ -15,6 +15,7 @@ function mockView(language, members, exported = true) {
   }));
   return {
     meta: { language, symbols },
+    membersOf: id => symbols.filter(s => s.parent === id),
     exportsOf: () => (exported ? [{ export: { path: ["Item"] } }] : []),
     children: () => symbols.map((symbol) => ({ symbol })),
     symbol: (id) => symbols[Number(id)],

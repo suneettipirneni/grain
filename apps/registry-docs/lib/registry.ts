@@ -1,5 +1,8 @@
 import type { EntryPoint, PackageId } from "@graindocs/model";
 import type { Release, Details } from "./types.ts";
+import { artifactStore } from "./artifact-store.ts";
+import { bundledReleases } from "./bundled.ts";
+import { cache } from "react";
 import { createHash } from "node:crypto";
 import { execFile } from "node:child_process";
 import {
@@ -11,15 +14,26 @@ import {
   rm,
   stat,
   statfs,
+  writeFile,
 } from "node:fs/promises";
 import { dirname, join, resolve } from "node:path";
 import { tmpdir } from "node:os";
 import { promisify } from "node:util";
-import { createFragmentCrawler } from "@graindocs/crawler";
+import { setTimeout as delay } from "node:timers/promises";
+import { releaseCrawlerCache } from "./release-crawler.ts";
 import { registryHeaders } from "./registry-search.ts";
 import { address, exactVersion, validEntry } from "./address.ts";
 
 const run = promisify(execFile);
+// Next bundles the page and preview handler separately. Share one cache
+// when both run in the same production process, even across bundles.
+const cacheKey = Symbol.for("grain.registry.releaseCrawler.v1");
+const host = globalThis as typeof globalThis & {
+  [cacheKey]?: ReturnType<typeof releaseCrawlerCache>;
+};
+const releaseCrawler = process.env.NODE_ENV === "production"
+  ? (host[cacheKey] ??= releaseCrawlerCache())
+  : releaseCrawlerCache();
 const running = new Map<string, Promise<void>>();
 const maxConcurrent = 2;
 const runtime =
@@ -44,7 +58,7 @@ async function reclaimSpace(root: string) {
 }
 
 // Only pass the extractor the paths it needs. Registry downloads are public.
-function hostedEnv(dir: string, stage: string): NodeJS.ProcessEnv {
+export function hostedEnv(dir: string, stage: string, id: PackageId): NodeJS.ProcessEnv {
   return {
     NODE_ENV: "production",
     PATH: [
@@ -60,7 +74,17 @@ function hostedEnv(dir: string, stage: string): NodeJS.ProcessEnv {
     npm_config_cache: join(stage, ".npm"),
     npm_config_update_notifier: "false",
     npm_config_ignore_scripts: "true",
+    // Next's optional SWC and image binaries can exhaust function storage.
+    // Its declarations only need the regular dependencies. Other packages
+    // may expose types through optional dependencies, so keep their defaults.
+    ...(id.ecosystem === "npm" && id.name === "next" && { npm_config_omit: "optional" }),
   };
+}
+
+function bundledReference(id: PackageId) {
+  if (!runtime || process.env.GRAIN_CACHE_DIR || id.ecosystem !== "npm") return;
+  if (bundledReleases.some(({ name, version }) => id.name === name && id.version === version))
+    return join(/*turbopackIgnore: true*/ runtime, "references", `${id.name}@${id.version}`);
 }
 
 export class RegistryError extends Error {}
@@ -103,37 +127,67 @@ export async function releaseFor(id: PackageId) {
   return { ...id, version: published.version };
 }
 
-export async function openRelease(id: PackageId, entryPoint?: EntryPoint) {
-  if (id.ecosystem !== "npm") return loadRelease(id);
-  try {
-    const full = await loadRelease(id);
-    if (
-      !entryPoint ||
-      full.view.entryPoints().some((route) => route.path === entryPoint.path)
-    )
-      return full;
-    if (entryPoint.conditions?.length) return full;
-  } catch (error) {
-    if (
-      !entryPoint ||
-      entryPoint.path === "." ||
-      entryPoint.conditions?.length ||
-      !(error instanceof RegistryError)
-    )
-      throw error;
-  }
-  if (!entryPoint || entryPoint.path === "." || !validEntry(entryPoint.path)) {
-    throw new RegistryError("That entry point is unavailable.");
-  }
-  return loadRelease(id, entryPoint.path);
-}
+type Background = (work: () => Promise<void>) => void;
 
-async function loadRelease(id: PackageId, subpath?: string) {
+export async function openRelease(
+  id: PackageId,
+  entryPoint?: EntryPoint,
+  onGenerate?: () => void,
+  background?: Background,
+): Promise<Release> {
+  const subpath = id.ecosystem === "npm" && entryPoint && !entryPoint.conditions?.length &&
+    entryPoint.path !== "." && validEntry(entryPoint.path) ? entryPoint.path : undefined;
   if (
     !address(id.name, id.version, id.ecosystem) ||
     !exactVersion(id.version, id.ecosystem)
   )
     throw new RegistryError("Invalid package release.");
+  // Route selection and tarball installation share one metadata request and
+  // one timeout, including outside React renders (previews and the warmer).
+  let metadata: ReturnType<typeof npmRelease> | undefined;
+  const npmInfo = () => metadata ??= Promise.race([
+    npmRelease(id.name, id.version).catch(() => undefined),
+    delay(200, undefined, { ref: false }),
+  ]);
+  const full = releaseSource(id, npmInfo);
+  const scoped = subpath ? releaseSource(id, npmInfo, subpath) : undefined;
+  const bundled = bundledReference(id);
+  const available = (bundled ? await readRelease(bundled, id, true) : undefined) ?? await full.local();
+  const covers = (release: Release) => !subpath || release.view.entryPoints().some(point => point.path === subpath);
+  if (available && covers(available)) return available;
+  if (scoped) {
+    const cached = await scoped.local();
+    if (cached) return cached;
+  }
+
+  // A complete snapshot satisfies any entry. Check both local keys before
+  // consulting the network, even when the metadata service is unavailable.
+  const complete = available ?? await full.restore();
+  if (complete && covers(complete)) return complete;
+  if (!scoped || !subpath) return full.build(onGenerate, background);
+  const restored = await scoped.restore();
+  if (restored) return restored;
+  if (complete || process.env.GRAIN_REGISTRY_OFFLINE === "1") return scoped.build(onGenerate, background);
+
+  // Conditional variants can expose different declarations on the same path.
+  // Compile one entry only when npm advertises an unconditional type target.
+  const data = await npmInfo();
+  const advertised = data?.exports?.[subpath];
+  const direct = typeof advertised === "string" ? advertised : advertised?.types;
+  const narrow = typeof direct === "string" && /\.d\.[cm]?ts$/.test(direct);
+  try {
+    if (narrow) return await scoped.build(onGenerate, background);
+    const release = await full.build(onGenerate, background);
+    if (covers(release)) return release;
+  } catch (error) {
+    if (!(error instanceof RegistryError)) throw error;
+  }
+  return (narrow ? full : scoped).build(onGenerate, background);
+}
+
+type NpmInfo = () => ReturnType<typeof npmRelease>;
+
+function releaseSource(id: PackageId, npmInfo: NpmInfo, subpath?: string) {
   // The model cache and compiler are supplied by the Node host at runtime.
   const root = resolve(
     /*turbopackIgnore: true*/ process.env.GRAIN_CACHE_DIR ??
@@ -147,49 +201,70 @@ async function loadRelease(id: PackageId, subpath?: string) {
     id.version,
     id.ecosystem === "pypi" ? process.env.GRAIN_PYTHON : subpath,
   ];
-  const key = createHash("sha256")
-    .update(JSON.stringify(coordinate))
-    .digest("hex");
+  const hash = (parts: typeof coordinate) =>
+    createHash("sha256").update(JSON.stringify(parts)).digest("hex");
+  const key = hash([subpath ? "registry-subpath-v3" : "registry-cache-v2", ...coordinate]);
   const directory = join(/*turbopackIgnore: true*/ root, key);
-  let payload = await readRelease(directory, id);
-  if (!payload) {
-    if (!running.has(key)) {
-      if (running.size >= maxConcurrent)
-        throw new RegistryError(
-          "The server is generating other packages. Try again shortly.",
-        );
-      running.set(
-        key,
-        generate(root, directory, id, subpath).finally(() =>
-          running.delete(key),
-        ),
-      );
-    }
-    await running.get(key);
-    payload = await readRelease(directory, id);
+  const store = artifactStore(key);
+  async function local() {
+    const payload = await readRelease(directory, id);
+    if (payload || process.env.GRAIN_REGISTRY_OFFLINE !== "1") return payload;
+    // Never modify caches from older hosts.
+    const legacy = subpath && await readRelease(join(/*turbopackIgnore: true*/ root,
+      hash(["registry-cache-v2", ...coordinate])), id);
+    return legacy || readRelease(join(/*turbopackIgnore: true*/ root, hash(coordinate)), id);
   }
-  if (!payload)
-    throw new RegistryError("Grain did not produce a usable package index.");
-  return payload;
+
+  async function once(work: () => Promise<void>) {
+    if (!running.has(directory)) {
+      if (running.size >= maxConcurrent)
+        throw new RegistryError("The server is generating other packages. Try again shortly.");
+      running.set(directory, work().finally(() => running.delete(directory)));
+    }
+    await running.get(directory);
+    return readRelease(directory, id);
+  }
+  const restore = async () => {
+    if (!store && !running.has(directory)) return;
+    return once(async () => {
+      if (store) await store.restore(root, directory);
+    });
+  };
+  async function build(onGenerate?: () => void, background?: Background) {
+    // A concurrent caller may be finishing a restore while we resolve npm metadata.
+    if (running.has(directory)) await running.get(directory);
+    const payload = await once(async () => {
+      if (await local()) return;
+      await generate(root, directory, id, npmInfo, subpath, onGenerate);
+      if (store) {
+        if (background) {
+          background(() => store.publish(directory).catch(() => {
+            console.warn("[grain] shared artifact upload failed");
+          }));
+        } else {
+          await store.publish(directory).catch(error => {
+            if (process.env.GRAIN_REQUIRE_PUBLISH === "1") throw error;
+            console.warn("[grain] shared artifact upload failed");
+          });
+        }
+      }
+    });
+    if (!payload) throw new RegistryError("Grain did not produce a usable package index.");
+    return payload;
+  }
+  return { local, restore, build };
 }
 
 async function readRelease(
   directory: string,
   id: PackageId,
+  compressed = false,
 ): Promise<Release | undefined> {
-  const readJson = async (path: string) =>
-    JSON.parse(await readFile(join(directory, path), "utf8"));
-  let manifest;
-  try {
-    manifest = await readJson("manifest.json");
-  } catch (error) {
-    if ((error as NodeJS.ErrnoException).code === "ENOENT") return undefined;
-    throw error;
-  }
-  const crawler = createFragmentCrawler(manifest, readJson);
+  const crawler = await releaseCrawler(directory, compressed);
+  if (!crawler) return undefined;
   const [view, graph] = await Promise.all([
     crawler.openPackage(id),
-    readJson("dependencies.json"),
+    readFile(join(directory, "dependencies.json"), "utf8").then((text) => JSON.parse(text)),
   ]);
   if (!view)
     throw new RegistryError(
@@ -202,7 +277,9 @@ async function generate(
   root: string,
   directory: string,
   id: PackageId,
+  npmInfo: NpmInfo,
   subpath?: string,
+  onGenerate?: () => void,
 ) {
   await mkdir(root, { recursive: true });
   if (runtime && root === temporaryCache) await reclaimSpace(root);
@@ -224,7 +301,7 @@ async function generate(
       ? ["--registry", "https://registry.npmjs.org/", "--typescript", compiler]
       : []),
     "--format",
-    "local-fragments",
+    "registry-cache",
     "--output",
     stage,
     "--graph",
@@ -241,12 +318,29 @@ async function generate(
     );
     try {
       if (runtime) await mkdir(work);
-      await run(grain, args, {
-        env: runtime ? hostedEnv(runtime, work) : undefined,
+      if (id.ecosystem === "npm" && process.env.GRAIN_REGISTRY_OFFLINE !== "1") {
+        const data = await npmInfo();
+        if (
+          data?.dist?.integrity &&
+          (data.types || data.typings || data.exports) &&
+          !data.dependencies &&
+          !data.peerDependencies &&
+          !data.optionalDependencies
+        ) {
+          if (!runtime) await mkdir(work);
+          const metadata = join(work, "release.json");
+          await writeFile(metadata, JSON.stringify(data));
+          args.push(`--public-tarball=${metadata}`);
+        }
+      }
+      const extraction = run(grain, args, {
+        env: runtime ? hostedEnv(runtime, work, id) : { ...process.env, GRAIN_ARTIFACT_TOKEN: undefined },
         timeout: 120_000,
         maxBuffer: 512 * 1024,
         windowsHide: true,
       });
+      onGenerate?.();
+      await extraction;
     } catch (error) {
       if (!(error instanceof Error)) throw error;
       const failure = error as import("node:child_process").ExecFileException;
@@ -269,7 +363,7 @@ async function generate(
       );
     }
     try {
-      if (runtime) await rm(work, { recursive: true, force: true });
+      await rm(work, { recursive: true, force: true });
       await rename(stage, directory);
     } catch (error) {
       const { code } = error as NodeJS.ErrnoException;
@@ -289,7 +383,7 @@ async function metadata(id: PackageId) {
       : "https://pypi.org/pypi/" + id.name + suffix + "/json";
   const response = await fetch(url, {
     headers: registryHeaders,
-    next: { revalidate: 300 },
+    next: { revalidate: suffix ? 2_592_000 : 300 },
     signal: AbortSignal.timeout(10000),
   });
   if (!response.ok) throw new RegistryError("Registry metadata unavailable");
@@ -302,8 +396,27 @@ function site(value: unknown) {
     : undefined;
 }
 
+// The page and cold generator share one exact-version lookup per render.
+const npmRelease = cache(async (name: string, version: string) => {
+  const response = await fetch(
+    `https://registry.npmjs.org/${encodeURIComponent(name)}/${encodeURIComponent(version)}`,
+    {
+      next: { revalidate: 2_592_000 },
+      signal: AbortSignal.timeout(3500),
+    },
+  );
+  if (!response.ok) return;
+  const data = await response.json();
+  if (data.name === name && data.version === version) return data;
+});
+
 // Overview metadata is optional. Cached API pages remain usable offline.
 export async function releaseDetails(id: PackageId): Promise<Details> {
+  const bundled = bundledReference(id);
+  if (bundled) {
+    const details = await readFile(join(bundled, "details.json"), "utf8").catch(() => undefined);
+    if (details) return JSON.parse(details);
+  }
   if (process.env.GRAIN_REGISTRY_OFFLINE === "1") return {};
   try {
     if (id.ecosystem !== "npm") {
@@ -345,16 +458,8 @@ export async function releaseDetails(id: PackageId): Promise<Details> {
         dependencies,
       };
     }
-    const response = await fetch(
-      `https://registry.npmjs.org/${encodeURIComponent(id.name)}/${encodeURIComponent(id.version)}`,
-      {
-        next: { revalidate: 86400 },
-        signal: AbortSignal.timeout(3500),
-      },
-    );
-    if (!response.ok) return {};
-    const data = await response.json();
-    if (data.name !== id.name || data.version !== id.version) return {};
+    const data = await npmRelease(id.name, id.version);
+    if (!data) return {};
     const repository =
       typeof data.repository === "string"
         ? data.repository

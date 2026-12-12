@@ -1,6 +1,6 @@
 {
   "name": "@graindocs/react",
-  "version": "0.1.0",
+  "version": "0.2.1",
   "license": "MIT",
   "repository": {
     "type": "git",
@@ -17,6 +17,14 @@
     "./model": {
       "types": "./src/model.d.ts",
       "default": "./src/model.mjs"
+    },
+    "./stream.css": {
+      "types": "./src/stream.css.d.ts",
+      "default": "./src/stream.css"
+    },
+    "./stream": {
+      "types": "./src/stream.d.ts",
+      "default": "./src/stream.mjs"
     },
     "./preload": {
       "types": "./src/preload.d.ts",
@@ -37,5 +45,5 @@
   "files": [
     "src"
   ],
-  "sideEffects": false
+  "sideEffects": ["**/*.css"]
 }

@@ -1,6 +1,6 @@
 [package]
 name = "grain-server"
-version = "0.1.0"
+version = "0.1.1"
 license.workspace = true
 repository.workspace = true
 edition.workspace = true
@@ -9,7 +9,7 @@ readme = "README.md"
 
 [dependencies]
 axum = { version = "0.8", default-features = false }
-tokio = { version = "1", features = ["fs"] }
+tokio = { version = "1", features = ["fs", "io-util", "rt"] }
 tokio-util = { version = "0.7", features = ["io"] }
 
 [dev-dependencies]

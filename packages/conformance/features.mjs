@@ -116,6 +116,7 @@ export const features = [
   ["hosted-react-client", "grain", "Discover fragments from a server URL and stream React views with on-demand declaration chunks"],
   ["react-client-context", "grain", "Share a Grain client with descendants and scope nested readers to their nearest provider"],
   ["react-server-client-handoff", "grain", "Render from a local Grain handler and reuse prefetched artifacts in React after a serialized handoff"],
+  ["react-stream-renderer", "grain", "Stream navigation during declaration renderer setup and retry failed preloads"],
   ["react-preloaded-views", "grain", "Preload navigation and declaration data and read component-defined views through Suspense"],
   ["deterministic-output", "grain", "Produce byte-identical models across independent extractions and model input orders"],
 ];

@@ -1,9 +1,9 @@
-use std::collections::{BTreeMap, BTreeSet};
+use std::collections::{BTreeSet, HashMap, HashSet};
 
 use grain_model::{ApiModel, Documentation, Export, Reference, Release, Symbol, SymbolId};
 
 pub(crate) struct Surface<'a> {
-    pub(crate) symbols: BTreeMap<&'a SymbolId, &'a Symbol>,
+    pub(crate) symbols: HashMap<&'a SymbolId, &'a Symbol>,
 }
 
 impl<'a> Surface<'a> {
@@ -55,9 +55,13 @@ impl<'a> Surface<'a> {
             .and_then(|id| self.symbols.get(id).copied());
         let mut release = exported.release.unwrap_or_default();
         let mut current = symbol;
+        // Most routes have at most one parent. Only allocate cycle tracking
+        // for deeper chains, where a repeated ancestor still terminates the walk.
         let mut seen = BTreeSet::new();
+        let mut depth = 0;
         while let Some(item) = current {
-            if item.hidden || !seen.insert(&item.id) {
+            depth += 1;
+            if item.hidden || (depth > 2 && !seen.insert(&item.id)) {
                 return None;
             }
             release = release.min(item.release);
@@ -70,7 +74,7 @@ impl<'a> Surface<'a> {
     }
 }
 
-struct RemovedSymbols(BTreeSet<SymbolId>);
+struct RemovedSymbols(HashSet<SymbolId>);
 
 impl RemovedSymbols {
     fn scrub_reference(&self, reference: &mut Reference) {
@@ -109,7 +113,7 @@ pub fn trim(model: &ApiModel, minimum: Release, include_referenced: bool) -> Api
 /// Consume a linked model when the untrimmed version is no longer needed.
 pub fn trim_owned(mut model: ApiModel, minimum: Release, include_referenced: bool) -> ApiModel {
     let surface = Surface::new(&model);
-    let mut retained = BTreeSet::new();
+    let mut retained = HashSet::with_capacity(surface.symbols.len());
     let mut export_masks = Vec::with_capacity(model.packages.len());
     for package in &model.packages {
         let mask = package
@@ -120,21 +124,21 @@ pub fn trim_owned(mut model: ApiModel, minimum: Release, include_referenced: boo
                     .exposed(export)
                     .is_some_and(|(release, _)| release >= minimum);
                 if keep {
-                    retained.extend(export.target.target.iter().cloned());
+                    retained.extend(export.target.target.iter());
                 }
                 keep
             })
             .collect::<Vec<_>>();
         export_masks.push(mask);
         if let Some(entry) = package.symbols.iter().find(|symbol| symbol.path.is_empty()) {
-            retained.insert(entry.id.clone());
+            retained.insert(&entry.id);
         }
     }
 
     if include_referenced {
-        let mut remaining: Vec<_> = retained.iter().cloned().collect();
+        let mut remaining: Vec<_> = retained.iter().copied().collect();
         while let Some(id) = remaining.pop() {
-            if let Some(symbol) = surface.symbols.get(&id) {
+            if let Some(symbol) = surface.symbols.get(id) {
                 let references = symbol
                     .signature
                     .all_references()
@@ -145,9 +149,9 @@ pub fn trim_owned(mut model: ApiModel, minimum: Release, include_referenced: boo
                         .symbols
                         .get(target)
                         .is_some_and(|symbol| !symbol.hidden && symbol.release >= minimum)
-                        && retained.insert(target.clone())
+                        && retained.insert(target)
                     {
-                        remaining.push(target.clone());
+                        remaining.push(target);
                     }
                 }
             }
@@ -163,6 +167,8 @@ pub fn trim_owned(mut model: ApiModel, minimum: Release, include_referenced: boo
             .cloned()
             .collect(),
     );
+    // Only copy each retained ID once, when the model must become mutable.
+    let retained: HashSet<_> = retained.into_iter().cloned().collect();
     for (package, mask) in model.packages.iter_mut().zip(export_masks) {
         let mut mask = mask.into_iter();
         package
@@ -203,10 +209,10 @@ pub fn trim_owned(mut model: ApiModel, minimum: Release, include_referenced: boo
     model
 }
 
-fn retain_bindings(surface: &Surface<'_>, retained: &mut BTreeSet<SymbolId>) {
-    let mut pending: Vec<_> = retained.iter().cloned().collect();
+fn retain_bindings<'a>(surface: &Surface<'a>, retained: &mut HashSet<&'a SymbolId>) {
+    let mut pending: Vec<_> = retained.iter().copied().collect();
     while let Some(id) = pending.pop() {
-        let Some(symbol) = surface.symbols.get(&id) else {
+        let Some(symbol) = surface.symbols.get(id) else {
             continue;
         };
         let expressions = symbol
@@ -224,15 +230,15 @@ fn retain_bindings(surface: &Surface<'_>, retained: &mut BTreeSet<SymbolId>) {
                 .symbols
                 .get(target)
                 .is_some_and(|symbol| crate::is_generic_binding(&symbol.kind))
-                && retained.insert(target.clone())
+                && retained.insert(target)
             {
-                pending.push(target.clone());
+                pending.push(target);
             }
         }
     }
 }
 
-fn clear_if_removed(target: &mut Option<SymbolId>, retained: &BTreeSet<SymbolId>) {
+fn clear_if_removed(target: &mut Option<SymbolId>, retained: &HashSet<SymbolId>) {
     if target.as_ref().is_some_and(|id| !retained.contains(id)) {
         *target = None;
     }

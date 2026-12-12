@@ -1,6 +1,8 @@
 use std::{
     collections::{BTreeMap, HashMap, hash_map::Entry},
     path::Path,
+    sync::mpsc::sync_channel,
+    thread,
 };
 
 use anyhow::{Result, ensure};
@@ -20,6 +22,81 @@ pub(super) struct Chunks<'a> {
 }
 
 pub(super) fn write_chunks<'a>(symbols: &[&'a Symbol], directory: &Path) -> Result<Chunks<'a>> {
+    let _phase = crate::profile::phase("fragments.chunks");
+    let workers = if symbols.len() >= 4096 {
+        thread::available_parallelism().map_or(0, |cores| (cores.get() - 1).min(3))
+    } else {
+        0
+    };
+    write_with_workers(symbols, directory, workers)
+}
+
+fn write_with_workers<'a>(
+    symbols: &[&'a Symbol],
+    directory: &Path,
+    workers: usize,
+) -> Result<Chunks<'a>> {
+    thread::scope(|scope| {
+        let mut senders = Vec::new();
+        let mut writers = Vec::new();
+        for _ in 0..workers {
+            // Bound memory even when serialization outruns the filesystem.
+            let (sender, receiver) = sync_channel::<(usize, Vec<u8>)>(2);
+            let Ok(writer) = thread::Builder::new().spawn_scoped(scope, move || {
+                receiver
+                    .into_iter()
+                    .map(|(ordinal, body)| {
+                        Ok((ordinal, write_fragment_bytes(directory, "chunks", &body)?))
+                    })
+                    .collect::<Result<Vec<_>>>()
+            }) else {
+                break;
+            };
+            writers.push(writer);
+            senders.push(sender);
+        }
+        let mut output = Chunks::default();
+        // Assign ordinals in encoding order, independent of I/O completion.
+        let encoded = encode_chunks(symbols, |mut chunk| {
+            if chunk.symbols.is_empty() {
+                return Ok(());
+            }
+            chunk.body.push(b']');
+            let ordinal = output.files.len();
+            output
+                .assignments
+                .extend(chunk.symbols.into_iter().map(|id| (id, ordinal)));
+            if senders.is_empty() {
+                output
+                    .files
+                    .push(write_fragment_bytes(directory, "chunks", &chunk.body)?);
+            } else {
+                senders[ordinal % senders.len()]
+                    .send((ordinal, chunk.body))
+                    .map_err(|_| anyhow::anyhow!("chunk writer stopped"))?;
+                output.files.push(String::new());
+            }
+            Ok(())
+        });
+        drop(senders);
+        // Propagate the underlying I/O error before any disconnected sender error.
+        for writer in writers {
+            for (ordinal, file) in writer
+                .join()
+                .map_err(|_| anyhow::anyhow!("chunk writer panicked"))??
+            {
+                output.files[ordinal] = file;
+            }
+        }
+        encoded?;
+        Ok(output)
+    })
+}
+
+fn encode_chunks<'a>(
+    symbols: &[&'a Symbol],
+    mut write: impl FnMut(Chunk<'a>) -> Result<()>,
+) -> Result<()> {
     let by_id: HashMap<_, _> = symbols.iter().map(|&symbol| (&symbol.id, symbol)).collect();
     ensure!(
         by_id.len() == symbols.len(),
@@ -33,7 +110,6 @@ pub(super) fn write_chunks<'a>(symbols: &[&'a Symbol], directory: &Path) -> Resu
         families.entry(root).or_default().push(symbol);
     }
 
-    let mut output = Chunks::default();
     let mut pools = BTreeMap::<_, Chunk>::new();
     let mut pooled_bytes = 0;
     let mut encoded = Vec::new();
@@ -48,12 +124,12 @@ pub(super) fn write_chunks<'a>(symbols: &[&'a Symbol], directory: &Path) -> Resu
             serde_json::to_writer(&mut encoded, symbol)?;
             dedicated |= !chunk.fits(encoded.len(), POOLED_FAMILY_LIMIT);
             if dedicated && !chunk.fits(encoded.len(), FAMILY_CHUNK_LIMIT) {
-                output.flush(&mut chunk, directory)?;
+                write(std::mem::take(&mut chunk))?;
             }
             chunk.push(&symbol.id, &encoded);
         }
         if dedicated {
-            output.flush(&mut chunk, directory)?;
+            write(chunk)?;
         } else {
             pooled_bytes += chunk.body.len();
             // Stable buckets keep edits to small families from shifting unrelated chunks.
@@ -61,7 +137,7 @@ pub(super) fn write_chunks<'a>(symbols: &[&'a Symbol], directory: &Path) -> Resu
                 .entry(digest(root.0.as_bytes()) % POOL_COUNT)
                 .or_default();
             if !pool.fits(chunk.body.len() - 1, POOLED_CHUNK_LIMIT) {
-                output.flush(pool, directory)?;
+                write(std::mem::take(pool))?;
             }
             pool.append(chunk);
         }
@@ -72,13 +148,13 @@ pub(super) fn write_chunks<'a>(symbols: &[&'a Symbol], directory: &Path) -> Resu
         for pool in pools.into_values() {
             combined.append(pool);
         }
-        output.flush(&mut combined, directory)?;
+        write(combined)?;
     } else {
-        for mut pool in pools.into_values() {
-            output.flush(&mut pool, directory)?;
+        for pool in pools.into_values() {
+            write(pool)?;
         }
     }
-    Ok(output)
+    Ok(())
 }
 
 fn family_root<'a>(
@@ -139,18 +215,55 @@ impl<'a> Chunk<'a> {
     }
 }
 
-impl<'a> Chunks<'a> {
-    fn flush(&mut self, chunk: &mut Chunk<'a>, directory: &Path) -> Result<()> {
-        if chunk.symbols.is_empty() {
-            return Ok(());
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use std::fs;
+
+    #[test]
+    fn parallel_writes_preserve_ordinals_bytes_and_collision_checks() -> Result<()> {
+        let symbols: Vec<Symbol> = (0..48)
+            .map(|i| {
+                let size = match i {
+                    0 | 1 => FAMILY_CHUNK_LIMIT / 2,
+                    2..=20 => POOLED_FAMILY_LIMIT,
+                    _ => 2048,
+                };
+                serde_json::from_value(serde_json::json!({
+                    "id": format!("item{i:02}"), "name": "item", "path": ["item"],
+                    "parent": (i == 1).then_some("item00"),
+                    "kind": "class", "visibility": "public", "release": "public",
+                    "signature": {"text": "class item"},
+                    "documentation": {"markdown": "x".repeat(size), "summary": ""}
+                }))
+                .unwrap()
+            })
+            .collect();
+        let symbols: Vec<_> = symbols.iter().collect();
+        let serial = tempfile::tempdir()?;
+        let parallel = tempfile::tempdir()?;
+        for dir in [&serial, &parallel] {
+            fs::create_dir(dir.path().join("chunks"))?;
         }
-        chunk.body.push(b']');
-        let ordinal = self.files.len();
-        self.files
-            .push(write_fragment_bytes(directory, "chunks", &chunk.body)?);
-        self.assignments
-            .extend(chunk.symbols.drain(..).map(|id| (id, ordinal)));
-        chunk.body.clear();
+        let expected = write_with_workers(&symbols, serial.path(), 0)?;
+        let actual = write_with_workers(&symbols, parallel.path(), 3)?;
+        assert!(expected.files.len() > 20);
+        assert_eq!(actual.files, expected.files);
+        assert_eq!(actual.assignments, expected.assignments);
+        for file in &expected.files {
+            assert_eq!(
+                fs::read(serial.path().join(file))?,
+                fs::read(parallel.path().join(file))?
+            );
+        }
+
+        let collision = parallel.path().join(&expected.files[0]);
+        fs::write(&collision, "existing")?;
+        let error = write_with_workers(&symbols, parallel.path(), 3)
+            .err()
+            .unwrap();
+        assert!(error.to_string().contains("fragment collision"), "{error}");
+        assert_eq!(fs::read_to_string(collision)?, "existing");
         Ok(())
     }
 }
