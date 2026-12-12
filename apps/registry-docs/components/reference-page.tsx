@@ -27,6 +27,7 @@ import { MobileExports } from "./mobile-exports";
 import { ReferenceContext } from "./reference-context";
 import { DeclarationSkeleton } from "./reference-skeleton";
 import { TypePreviews } from "./type-link";
+import { Identifier } from "./identifier";
 
 export function ReferencePage({
   release,
@@ -70,11 +71,11 @@ export function ReferencePage({
   const variants = candidates.filter((item) => item.symbol?.kind === summary?.kind && item.symbol?.overload);
   return (
     <main id="main" className="reference">
-      <TypePreviews key={JSON.stringify([id, selected])}>
+      <TypePreviews key={overview}>
         <div className="reference-grid">
           <div className="package-sidebar">
             <PackageHeading {...{ id, details, entryPoints, entryPoint }}>
-              <MobileExports>
+              <MobileExports selection={packageHref(id, selected)}>
                 <div className="package-actions">
                   <PackageActions {...{ id, details, entryPoints, entryPoint }} />
                 </div>
@@ -121,8 +122,13 @@ export function ReferencePage({
               {search ? <DocsLink href={overview}>Clear search</DocsLink> : <CopyAction label="Copy link" />}
             </div>
             {declaration ? (
-              <Suspense key={summary?.id} fallback={<DeclarationSkeleton />}>
-                <DeclarationContent {...{ declaration, members, view, hrefFor, href, variants }} />
+              // Reset declaration-specific controls inside the existing boundary so
+              // React can keep the previous article visible while the next one loads.
+              <Suspense fallback={<DeclarationSkeleton />}>
+                <DeclarationContent
+                  key={summary?.id}
+                  {...{ declaration, members, view, hrefFor, href, variants }}
+                />
                 <AdjacentExports rows={rows} />
               </Suspense>
             ) : (
@@ -204,7 +210,7 @@ function AdjacentExports({ rows }: { rows: NavigationRow[] }) {
           <span>
             <ArrowLeft /> Previous
           </span>
-          {previous.label}
+          <Identifier text={previous.label} />
         </DocsLink>
       )}
       {next && (
@@ -212,7 +218,7 @@ function AdjacentExports({ rows }: { rows: NavigationRow[] }) {
           <span>
             Next <ArrowRight />
           </span>
-          {next.label}
+          <Identifier text={next.label} />
         </DocsLink>
       )}
     </nav>

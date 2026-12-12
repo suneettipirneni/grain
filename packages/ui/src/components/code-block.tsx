@@ -4,6 +4,7 @@ import * as React from "react";
 import { cva, type VariantProps } from "class-variance-authority";
 import { cn } from "cn";
 
+import { useCopy } from "@grain/ui/hooks/use-copy";
 import { Button } from "@grain/ui/components/button";
 import { CheckIcon, CopyIcon } from "lucide-react";
 
@@ -87,16 +88,7 @@ function CodeBlockCopyButton({
   onClick,
   ...props
 }: React.ComponentProps<typeof Button> & { value: string }) {
-  const [copied, setCopied] = React.useState(false);
-
-  React.useEffect(() => {
-    if (!copied) {
-      return;
-    }
-
-    const timeout = setTimeout(() => setCopied(false), 2000);
-    return () => clearTimeout(timeout);
-  }, [copied]);
+  const { copied, failed, copyAction } = useCopy();
 
   return (
     <>
@@ -105,21 +97,16 @@ function CodeBlockCopyButton({
         data-copied={copied || undefined}
         variant={variant}
         size={size}
-        aria-label={copied ? "Copied" : "Copy"}
+        aria-label={copied ? "Copied" : failed ? "Try again" : "Copy"}
         className={cn(className)}
-        onClick={(event) => {
-          onClick?.(event);
-          navigator.clipboard
-            .writeText(value)
-            .then(() => setCopied(true))
-            .catch(() => {});
-        }}
+        onClick={onClick}
+        action={() => copyAction(value)}
         {...props}
       >
         {copied ? <CheckIcon /> : <CopyIcon />}
       </Button>
       <span aria-live="polite" className="sr-only">
-        {copied ? "Copied" : ""}
+        {copied ? "Copied" : failed ? "Copy failed" : ""}
       </span>
     </>
   );

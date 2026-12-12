@@ -1,3 +1,5 @@
+"use client";
+
 import * as React from "react";
 
 import { loadHighlighter } from "@grain/ui/lib/highlighter";
@@ -5,27 +7,16 @@ import { loadHighlighter } from "@grain/ui/lib/highlighter";
 export function useHighlightedCode(value: string, language: string) {
   // A trailing newline would render as an extra empty line.
   const code = value.endsWith("\n") ? value.slice(0, -1) : value;
-  const [loaded, setLoaded] = React.useState<{
+  // Render plaintext immediately while React prepares the grammar in the background.
+  const [resource, setResource] = React.useState<{
     language: string;
-    highlighter: Awaited<ReturnType<typeof loadHighlighter>>;
+    promise: Promise<Awaited<ReturnType<typeof loadHighlighter>> | null>;
   } | null>(null);
-  const highlighter = loaded?.language === language ? loaded.highlighter : null;
-
   React.useEffect(() => {
-    let cancelled = false;
-
-    loadHighlighter(language)
-      .then((next) => {
-        if (!cancelled) {
-          setLoaded({ language, highlighter: next });
-        }
-      })
-      .catch(() => {});
-
-    return () => {
-      cancelled = true;
-    };
+    setResource({ language, promise: loadHighlighter(language).catch(() => null) });
   }, [language]);
+  const deferred = React.useDeferredValue(resource);
+  const highlighter = deferred?.language === language ? React.use(deferred.promise) : null;
 
   // The complete lines, highlighted. While the code streams, only the new
   // lines are tokenized, starting from the grammar state of the last one.

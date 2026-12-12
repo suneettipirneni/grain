@@ -9,7 +9,7 @@
   margin-inline: auto;
 }
 .hero h1 {
-  font-size: clamp(2rem, 4vw, 2.25rem);
+  font-size: var(--text-page-title);
   font-weight: 620;
   line-height: 1.2;
   letter-spacing: -0.04em;
@@ -75,18 +75,22 @@
   margin-bottom: 16px;
 }
 .browse-bar h2 {
-  font-size: 1.25rem;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: clamp(1rem, 0.875rem + 0.5vw, 1.125rem);
   letter-spacing: -0.025em;
   font-weight: 600;
   outline: none;
 }
 .total {
-  vertical-align: middle;
-  margin-left: 10px;
   letter-spacing: 0;
 }
 .browse-actions {
   gap: 12px;
+}
+.packages[data-stale] {
+  opacity: 0.75;
 }
 .packages {
   display: grid;
@@ -96,6 +100,7 @@
   padding: 0;
 }
 .package-card {
+  --mark-size: 30px;
   position: relative;
   min-width: 0;
 }
@@ -113,7 +118,7 @@
   outline-offset: 2px;
 }
 .card-main {
-  gap: 10px;
+  gap: 12px;
   padding-right: 30px;
   min-width: 0;
 }
@@ -124,13 +129,14 @@
   object-fit: contain;
   margin-inline-end: 3px;
 }
-.grid .package-mark[data-brand="react"] {
-  width: 34px;
-  margin-left: -2px;
-  margin-right: 1px;
+.card-main .package-mark {
+  width: var(--mark-size);
+  height: var(--mark-size);
+  margin: 0;
 }
-.grid .package-mark[data-brand="tailwindcss"] {
+.grid .package-mark:is([data-brand="react"], [data-brand="tailwindcss"]) {
   width: 34px;
+  margin-inline: -2px;
 }
 .generic-mark {
   color: var(--accent-foreground);
@@ -143,7 +149,7 @@
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 5px 10px;
+  gap: 2px 8px;
   min-width: 0;
 }
 .card-main h3 {
@@ -151,6 +157,14 @@
   font-weight: 610;
   letter-spacing: -0.02em;
   min-width: 0;
+}
+.grid .card-main {
+  align-items: flex-start;
+}
+.grid .card-main h3 {
+  display: grid;
+  align-items: center;
+  min-height: var(--mark-size);
 }
 .open-docs {
   color: var(--ink);
@@ -187,8 +201,8 @@
 }
 .package-card .save-package {
   position: absolute;
-  top: 15px;
-  right: 10px;
+  top: calc(1rem + 1px + (var(--mark-size) - 34px) / 2);
+  right: calc(1rem - 7px);
 }
 .package-card p {
   color: var(--muted-foreground);
@@ -321,10 +335,6 @@
   font-size: 1rem;
   letter-spacing: -0.025em;
 }
-.list .package-mark {
-  width: 30px;
-  height: 30px;
-}
 .list .view-docs {
   margin-left: auto;
 }
@@ -384,9 +394,6 @@
   .hero {
     padding-block: 24px 28px;
   }
-  .hero h1 {
-    font-size: clamp(1.55rem, 7.4vw, 2.25rem);
-  }
   .hero-copy > p {
     font-size: 0.915rem;
     margin-top: 9px;
@@ -408,9 +415,6 @@
   .browse {
     padding-bottom: 56px;
   }
-  .browse-bar h2 {
-    font-size: 1.23rem;
-  }
   .browse-actions {
     gap: 8px;
   }
@@ -431,6 +435,7 @@
     flex: auto;
   }
   .list .package-card {
+    --mark-size: 26px;
     padding: 14px;
     display: flex;
     flex-direction: column;
@@ -440,13 +445,9 @@
   .list .card-main {
     padding-right: 32px;
   }
-  .list .package-mark {
-    width: 26px;
-    height: 26px;
-  }
   .list .save-package {
-    top: 12px;
-    right: 9px;
+    top: 10px;
+    right: 6px;
     transform: none;
   }
   .list .trend {
@@ -467,9 +468,6 @@
     flex-wrap: wrap;
     gap: 14px;
     margin-bottom: 16px;
-  }
-  .browse-bar h2 {
-    font-size: 1.15rem;
   }
   .lookup input::placeholder {
     font-size: 0.9rem;

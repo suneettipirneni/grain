@@ -1,13 +1,28 @@
 "use client";
 
+import { useChangeAction, type WithChangeAction } from "@grain/ui/hooks/use-action";
+
 import * as React from "react";
 import { AlertDialog as AlertDialogPrimitive } from "@base-ui/react/alert-dialog";
 import { cn } from "cn";
 
 import { Button } from "@grain/ui/components/button";
 
-function AlertDialog({ ...props }: AlertDialogPrimitive.Root.Props) {
-  return <AlertDialogPrimitive.Root data-slot="alert-dialog" {...props} />;
+function AlertDialog({
+  open,
+  onOpenChange,
+  changeAction,
+  ...props
+}: WithChangeAction<AlertDialogPrimitive.Root.Props, "open", "onOpenChange">) {
+  const change = useChangeAction(open, changeAction, onOpenChange);
+  return (
+    <AlertDialogPrimitive.Root
+      data-slot="alert-dialog"
+      open={change.value}
+      onOpenChange={change.onChange}
+      {...props}
+    />
+  );
 }
 
 function AlertDialogTrigger({ ...props }: AlertDialogPrimitive.Trigger.Props) {

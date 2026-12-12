@@ -1,14 +1,28 @@
 "use client";
 
 import { Tooltip as TooltipPrimitive } from "@base-ui/react/tooltip";
+import { useChangeAction, type WithChangeAction } from "@grain/ui/hooks/use-action";
 import { cn } from "cn";
 
 function TooltipProvider({ delay = 0, ...props }: TooltipPrimitive.Provider.Props) {
   return <TooltipPrimitive.Provider data-slot="tooltip-provider" delay={delay} {...props} />;
 }
 
-function Tooltip({ ...props }: TooltipPrimitive.Root.Props) {
-  return <TooltipPrimitive.Root data-slot="tooltip" {...props} />;
+function Tooltip({
+  open,
+  onOpenChange,
+  changeAction,
+  ...props
+}: WithChangeAction<TooltipPrimitive.Root.Props, "open", "onOpenChange">) {
+  const change = useChangeAction(open, changeAction, onOpenChange);
+  return (
+    <TooltipPrimitive.Root
+      open={change.value}
+      onOpenChange={change.onChange}
+      data-slot="tooltip"
+      {...props}
+    />
+  );
 }
 
 function TooltipTrigger({ ...props }: TooltipPrimitive.Trigger.Props) {

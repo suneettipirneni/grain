@@ -1,11 +1,26 @@
 "use client";
 
+import { useChangeAction, type WithChangeAction } from "@grain/ui/hooks/use-action";
+
 import * as React from "react";
 import { Popover as PopoverPrimitive } from "@base-ui/react/popover";
 import { cn } from "cn";
 
-function Popover({ ...props }: PopoverPrimitive.Root.Props) {
-  return <PopoverPrimitive.Root data-slot="popover" {...props} />;
+function Popover({
+  open,
+  onOpenChange,
+  changeAction,
+  ...props
+}: WithChangeAction<PopoverPrimitive.Root.Props, "open", "onOpenChange">) {
+  const change = useChangeAction(open, changeAction, onOpenChange);
+  return (
+    <PopoverPrimitive.Root
+      data-slot="popover"
+      open={change.value}
+      onOpenChange={change.onChange}
+      {...props}
+    />
+  );
 }
 
 function PopoverTrigger({ ...props }: PopoverPrimitive.Trigger.Props) {

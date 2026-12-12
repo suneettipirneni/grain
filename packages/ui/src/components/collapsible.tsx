@@ -1,9 +1,25 @@
 "use client";
 
+import { pendingProps, useChangeAction, type WithChangeAction } from "@grain/ui/hooks/use-action";
+
 import { Collapsible as CollapsiblePrimitive } from "@base-ui/react/collapsible";
 
-function Collapsible({ ...props }: CollapsiblePrimitive.Root.Props) {
-  return <CollapsiblePrimitive.Root data-slot="collapsible" {...props} />;
+function Collapsible({
+  open,
+  onOpenChange,
+  changeAction,
+  ...props
+}: WithChangeAction<CollapsiblePrimitive.Root.Props, "open", "onOpenChange">) {
+  const change = useChangeAction(open, changeAction, onOpenChange);
+  return (
+    <CollapsiblePrimitive.Root
+      data-slot="collapsible"
+      open={change.value}
+      onOpenChange={change.onChange}
+      {...pendingProps(change.pending)}
+      {...props}
+    />
+  );
 }
 
 function CollapsibleTrigger({ ...props }: CollapsiblePrimitive.Trigger.Props) {

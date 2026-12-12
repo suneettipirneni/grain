@@ -1,6 +1,7 @@
 "use client";
 
 import * as React from "react";
+import { type Action, useClickAction, pendingProps } from "@grain/ui/hooks/use-action";
 import { Toast as ToastPrimitive } from "@base-ui/react/toast";
 import { cn } from "cn";
 
@@ -91,13 +92,18 @@ function ToastDescription({ className, ...props }: ToastPrimitive.Description.Pr
 }
 
 function ToastAction({
+  action,
+  onClick,
   className,
   render = <Button variant="outline" size="sm" />,
   ...props
-}: ToastPrimitive.Action.Props) {
+}: ToastPrimitive.Action.Props & { action?: Action }) {
+  const click = useClickAction(action, onClick);
   return (
     <ToastPrimitive.Action
       data-slot="toast-action"
+      onClick={click.onClick}
+      {...pendingProps(click.pending)}
       render={render}
       className={cn("shrink-0", className)}
       {...props}

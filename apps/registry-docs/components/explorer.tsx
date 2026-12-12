@@ -23,7 +23,7 @@ import { useRouter } from "next/navigation";
 import { DocsLink } from "./docs-link";
 import type { LibrarySection, PackageItem } from "../lib/types.ts";
 
-import { useEffect, useRef, useState } from "react";
+import { useTransition, useEffect, useLayoutEffect, useRef, useState } from "react";
 import {
   ArrowRight,
   Bookmark,
@@ -37,7 +37,8 @@ import {
   X,
 } from "lucide-react";
 import { packageHref, registries, type Registry } from "../lib/address.ts";
-import { specifier, requestSearch } from "../lib/search.ts";
+import { usePackageSearch } from "./use-package-search";
+import { specifier } from "../lib/search.ts";
 import { featured } from "../lib/featured.ts";
 import { RegistryPicker } from "./registry-picker";
 import { PackageMark, brand } from "./package-mark";
@@ -158,7 +159,13 @@ function PackageCard({ item, grid }: { item: PackageItem; grid: boolean }) {
   );
 }
 
-function CategoryFilter({ category, onSelect }: { category: string; onSelect: (value: string) => void }) {
+function CategoryFilter({
+  category,
+  changeAction,
+}: {
+  category: string;
+  changeAction: (value: string) => void | Promise<void>;
+}) {
   return (
     <DropdownMenu>
       <DropdownMenuTrigger
@@ -172,7 +179,7 @@ function CategoryFilter({ category, onSelect }: { category: string; onSelect: (v
         <ChevronDown data-icon="inline-end" aria-hidden="true" />
       </DropdownMenuTrigger>
       <DropdownMenuContent align="end">
-        <DropdownMenuRadioGroup value={category} onValueChange={onSelect}>
+        <DropdownMenuRadioGroup value={category} changeAction={changeAction}>
           {categories.map((label) => (
             <DropdownMenuRadioItem key={label} value={label} closeOnClick>
               {label}
@@ -206,6 +213,7 @@ export function Explorer({
   invalid?: boolean;
 }) {
   const router = useRouter();
+  const [opening, navigate] = useTransition();
   const library = useLibrary();
   const [registry, setRegistry] = useState(initialRegistry);
   const catalog = featured[registry];
@@ -214,61 +222,22 @@ export function Explorer({
   const [layout, setLayout] = useState("grid");
   const [category, setCategory] = useState(categories[0]);
   const nextPage = useRef<HTMLDivElement>(null);
-  const [results, setResults] = useState<{
-    query: string;
-    items: PackageItem[];
-    next: number;
-    failed?: boolean;
-    loading?: boolean;
-  }>({ query: "", items: [], next: 0 });
-  const [request, setRequest] = useState({ from: 0 });
   const input = useRef<HTMLInputElement>(null);
   const text = value.trim();
   const id = specifier(text, registry);
   const explicit = !!id && (text.lastIndexOf("@") > 0 || text.includes("=="));
   const query = id && explicit ? id.name : text;
-  const loading = !section && !(explicit && id) && query && (results.query !== query || results.loading);
-  useEffect(() => {
+  const results = usePackageSearch(section || explicit ? "" : query, registry);
+  const { loading, loadMore } = results;
+  useLayoutEffect(() => {
     try {
       if (localStorage.getItem("grain.view") === "list") setLayout("list");
     } catch {}
     if (location.hash === "#search") input.current?.focus();
   }, []);
-  useEffect(() => {
-    if (section || !query || (explicit && id)) return;
-    const { from } = request;
-    return requestSearch(
-      query,
-      from,
-      ({ items, total, received }) => {
-        setResults((old) => {
-          const entries = from && old.query === query ? [...old.items, ...items] : items;
-          return {
-            query,
-            items: [...new Map(entries.map((p) => [p.name, p])).values()],
-            next: received && from + received < total ? from + received : 0,
-          };
-        });
-      },
-      () => {
-        setResults((old) => ({
-          query,
-          items: from
-            ? old.items
-            : catalog.filter((p) =>
-                (p.name + " " + p.description).toLowerCase().includes(query.toLowerCase()),
-              ),
-          failed: true,
-          next: from,
-        }));
-      },
-      registry,
-    );
-  }, [query, request, section, explicit, registry]);
 
   function change(next: string) {
     setValue(next);
-    setRequest({ from: 0 });
     if (!section) updateQuery(next.trim(), registry);
   }
   function submit(event: React.FormEvent<HTMLFormElement>) {
@@ -282,7 +251,7 @@ export function Explorer({
         items.some((item) => item.name === text) ||
         (!loading && (results.failed || !items.length)))
     ) {
-      router.push(packageHref(id));
+      navigate(() => router.push(packageHref(id)));
     } else if (text) {
       document.getElementById("browse-heading")?.focus();
     }
@@ -291,9 +260,9 @@ export function Explorer({
     ? library[section].filter((item) => item.name.toLowerCase().includes(text.toLowerCase()))
     : !text
       ? catalog.filter((p) => category === categories[0] || category === p.category)
-      : results.query === query
-        ? results.items
-        : [];
+      : results.failed && !results.next
+        ? catalog.filter((p) => (p.name + " " + p.description).toLowerCase().includes(query.toLowerCase()))
+        : results.items;
   if (!section && explicit && id)
     items = [
       {
@@ -304,13 +273,16 @@ export function Explorer({
           "Open documentation for this release.",
       },
     ];
+  // Show the last page during a same-registry lookup. Submission and pagination
+  // must still consult only the current query.
+  const visible = loading && !items.length ? results.previous : items;
   function choose(mode: string) {
     setLayout(mode);
     try {
       localStorage.setItem("grain.view", mode);
     } catch {}
   }
-  const more = !section && !explicit && query && results.query === query && results.next && !results.failed;
+  const more = results.next && !results.failed;
   useEffect(() => {
     const element = nextPage.current;
     if (!element || loading || !more) return;
@@ -318,14 +290,13 @@ export function Explorer({
       ([entry]) => {
         if (!entry.isIntersecting) return;
         observer.disconnect();
-        setResults((old) => ({ ...old, loading: true }));
-        setRequest({ from: results.next });
+        loadMore();
       },
       { rootMargin: "250px 0px" },
     );
     observer.observe(element);
     return () => observer.disconnect();
-  }, [more, loading, results.next, query]);
+  }, [more, loading, loadMore]);
   const popularHeading =
     category === categories[0] ? "Popular packages" : category === "UI" ? "UI packages" : category;
   const PendingIcon = section === "saved" ? Bookmark : section ? Clock3 : Search;
@@ -395,7 +366,13 @@ export function Explorer({
                     !section && <SearchShortcut />
                   )}
                   {!section && text && (
-                    <Button type="submit" size="icon-sm" aria-label={"Search " + label}>
+                    <Button
+                      type="submit"
+                      disabled={opening}
+                      aria-busy={opening}
+                      size="icon-sm"
+                      aria-label={"Search " + label}
+                    >
                       <ArrowRight aria-hidden="true" />
                     </Button>
                   )}
@@ -405,12 +382,10 @@ export function Explorer({
             {!section && (
               <RegistryPicker
                 value={registry}
-                onChange={(next) => {
+                changeAction={(next) => {
                   if (next !== registry) {
                     setRegistry(next);
                     setCategory(categories[0]);
-                    setRequest({ from: 0 });
-                    setResults({ query: "", items: [], next: 0 });
                     updateQuery(text, next);
                   }
                   input.current?.focus();
@@ -425,7 +400,7 @@ export function Explorer({
           )}
         </div>
       </section>
-      <section className="browse" aria-labelledby="browse-heading">
+      <section className="browse" aria-busy={!!loading} aria-labelledby="browse-heading">
         <div className="browse-bar">
           <h2 id="browse-heading" tabIndex={-1}>
             {section
@@ -445,7 +420,7 @@ export function Explorer({
           </h2>
           <div className="browse-actions">
             {!section && !text && registry === "npm" && (
-              <CategoryFilter category={category} onSelect={setCategory} />
+              <CategoryFilter category={category} changeAction={setCategory} />
             )}
             {section === "recent" && library.recent.length > 0 && <ClearHistory />}
             <ToggleGroup
@@ -454,7 +429,7 @@ export function Explorer({
               size="icon"
               spacing={1}
               value={[layout]}
-              onValueChange={([mode]) => {
+              changeAction={([mode]) => {
                 if (mode) choose(mode);
               }}
             >
@@ -482,7 +457,7 @@ export function Explorer({
           <p className="notice">
             {label} search is unavailable.{" "}
             {results.next ? "Your results are still here." : "Showing matching featured packages."}{" "}
-            <button onClick={() => setRequest({ from: results.next || 0 })}>Retry</button>
+            <button onClick={loadMore}>Retry</button>
           </p>
         )}
         {text && !section && !loading && id && !items.some((p) => p.name === id.name) && (
@@ -490,7 +465,7 @@ export function Explorer({
             Open {text} directly <ArrowRight />
           </DocsLink>
         )}
-        {items.length ? (
+        {visible.length ? (
           <>
             {layout === "list" && !section && !text && registry === "npm" && (
               <div className="list-head" aria-hidden="true">
@@ -501,8 +476,8 @@ export function Explorer({
                 </span>
               </div>
             )}
-            <ul className={"packages " + layout}>
-              {items.map((item) => (
+            <ul className={"packages " + layout} data-stale={visible !== items || undefined}>
+              {visible.map((item) => (
                 <PackageCard item={item} grid={layout === "grid"} key={packageHref(item)} />
               ))}
             </ul>

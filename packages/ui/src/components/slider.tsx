@@ -1,14 +1,21 @@
+"use client";
+
+import { pendingProps, useChangeAction, type WithChangeAction } from "@grain/ui/hooks/use-action";
+
 import { Slider as SliderPrimitive } from "@base-ui/react/slider";
 import { cn } from "cn";
 
 function Slider({
   className,
   defaultValue,
-  value,
   min = 0,
   max = 100,
+  value,
+  onValueChange,
+  changeAction,
   ...props
-}: SliderPrimitive.Root.Props) {
+}: WithChangeAction<SliderPrimitive.Root.Props, "value", "onValueChange">) {
+  const change = useChangeAction(value, changeAction, onValueChange);
   const _values = Array.isArray(value) ? value : Array.isArray(defaultValue) ? defaultValue : [min, max];
 
   return (
@@ -16,10 +23,12 @@ function Slider({
       className={cn("data-horizontal:w-full data-vertical:h-full", className)}
       data-slot="slider"
       defaultValue={defaultValue}
-      value={value}
       min={min}
       max={max}
       thumbAlignment="edge"
+      value={change.value}
+      onValueChange={change.onChange}
+      {...pendingProps(change.pending)}
       {...props}
     >
       <SliderPrimitive.Control className="relative flex w-full touch-none items-center select-none data-disabled:opacity-50 data-vertical:h-full data-vertical:min-h-40 data-vertical:w-auto data-vertical:flex-col">

@@ -2,11 +2,12 @@
 import "@fontsource-variable/inter/wght.css";
 import "@fontsource-variable/jetbrains-mono/wght.css";
 import "./preview.css";
-import { useEffect, useState } from "react";
+import { Suspense, use, useDeferredValue, useEffect, useState, startTransition } from "react";
 import { createRoot } from "react-dom/client";
 import { Check, ChevronRight, Copy, Moon, Search, Sun, X } from "lucide-react";
 import { GrainMark } from "@grain/ui/components/grain-mark";
 import { Badge } from "@grain/ui/components/badge";
+import { useOptimisticChoice } from "@grain/ui/hooks/use-action";
 import { Button } from "@grain/ui/components/button";
 import { LayerCard } from "@grain/ui/components/layer-card";
 import {
@@ -37,23 +38,27 @@ const modules = Object.entries(sources)
   }))
   .sort((a, b) => a.name.localeCompare(b.name));
 
+function SourceText({ source }: { source: Promise<string> }) {
+  return <code>{use(source)}</code>;
+}
+
 function Source({ name, load }: (typeof modules)[number]) {
-  const [source, setSource] = useState("");
+  const [source, setSource] = useState<Promise<string>>();
   const [copyLabel, setCopyLabel] = useState("Copy path");
   const path = "@grain/ui/components/" + name;
   async function copy() {
     try {
       await navigator.clipboard.writeText(path);
-      setCopyLabel("Copied");
+      startTransition(() => setCopyLabel("Copied"));
     } catch {
-      setCopyLabel("Copy unavailable");
+      startTransition(() => setCopyLabel("Copy unavailable"));
     }
   }
   return (
     <Dialog
       onOpenChange={(open) => {
         setCopyLabel("Copy path");
-        if (open) load().then(setSource, () => setSource("Source unavailable. Reopen to retry."));
+        if (open) setSource(load().catch(() => "Source unavailable. Reopen to retry."));
       }}
     >
       <DialogTrigger render={<Button variant="ghost" className="w-full justify-between" />}>
@@ -70,9 +75,9 @@ function Source({ name, load }: (typeof modules)[number]) {
           aria-label="Component source"
           className="max-h-[55dvh] min-w-0 overflow-auto rounded-lg border bg-muted p-4 font-mono text-xs leading-5"
         >
-          <code>{source || "Loading…"}</code>
+          <Suspense fallback="Loading…">{source && <SourceText source={source} />}</Suspense>
         </pre>
-        <Button variant="outline" className="justify-self-end" onClick={copy}>
+        <Button variant="outline" className="justify-self-end" action={copy}>
           {copyLabel === "Copied" ? <Check data-icon="inline-start" /> : <Copy data-icon="inline-start" />}
           {copyLabel}
         </Button>
@@ -88,7 +93,7 @@ const palettes = {
 };
 
 function Palette() {
-  const [palette, setPalette] = useState<keyof typeof palettes>("Content");
+  const [palette, setPalette] = useOptimisticChoice<keyof typeof palettes>("Content");
   const [feedback, setFeedback] = useState("");
   useEffect(() => {
     if (!feedback) return;
@@ -100,9 +105,9 @@ function Palette() {
     const token = "var(--" + role + ")";
     try {
       await navigator.clipboard.writeText(token);
-      setFeedback("Copied " + token);
+      startTransition(() => setFeedback("Copied " + token));
     } catch {
-      setFeedback("Copy unavailable");
+      startTransition(() => setFeedback("Copy unavailable"));
     }
   }
 
@@ -120,7 +125,7 @@ function Palette() {
           variant="joined"
           size="sm"
           value={[palette]}
-          onValueChange={([value]) => {
+          changeAction={([value]) => {
             if (!value || !Object.hasOwn(palettes, value)) return;
             setFeedback("");
             setPalette(value as keyof typeof palettes);
@@ -135,12 +140,13 @@ function Palette() {
       </div>
       <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-6">
         {palettes[palette].map((role) => (
-          <button
+          <Button
+            variant="ghost"
             key={role}
             type="button"
-            className="group flex min-w-0 flex-col gap-2 rounded-lg text-left outline-offset-4 focus-visible:outline-2 focus-visible:outline-ring"
+            className="group h-auto min-w-0 flex-col gap-2 border-0 p-0 text-left font-normal hover:bg-transparent"
             aria-label={role + ", copy CSS variable"}
-            onClick={() => copy(role)}
+            action={() => copy(role)}
           >
             <span
               className="h-10 w-full rounded-lg border border-foreground/10 transition-shadow group-hover:ring-2 group-hover:ring-border group-hover:ring-offset-2 group-hover:ring-offset-background"
@@ -153,7 +159,7 @@ function Palette() {
                 className="size-3 shrink-0 opacity-0 group-hover:opacity-100 group-focus-visible:opacity-100"
               />
             </span>
-          </button>
+          </Button>
         ))}
       </div>
     </section>
@@ -168,8 +174,8 @@ const releases = [
 ] as const;
 
 function ReleaseBadges() {
-  const [shape, setShape] = useState<"rounded" | "pill">("pill");
-  const [dot, setDot] = useState(true);
+  const [shape, setShape] = useOptimisticChoice<"rounded" | "pill">("pill");
+  const [dot, setDot] = useOptimisticChoice<boolean>(true);
   return (
     <LayerCard
       footer={
@@ -179,7 +185,7 @@ function ReleaseBadges() {
             size="sm"
             aria-label="Badge shape"
             value={[shape]}
-            onValueChange={([value]) => {
+            changeAction={([value]) => {
               if (value === "rounded" || value === "pill") setShape(value);
             }}
           >
@@ -187,7 +193,7 @@ function ReleaseBadges() {
             <ToggleGroupItem value="rounded">Rounded</ToggleGroupItem>
           </ToggleGroup>
           <Field orientation="horizontal" className="w-auto">
-            <Switch id="dot" checked={dot} onCheckedChange={setDot} />
+            <Switch id="dot" checked={dot} changeAction={setDot} />
             <FieldLabel htmlFor="dot">Status dot</FieldLabel>
           </Field>
         </div>
@@ -212,9 +218,10 @@ function ReleaseBadges() {
 function Preview() {
   const [dark, setDark] = useState(false);
   const [query, setQuery] = useState("");
-  const [size, setSize] = useState<"sm" | "default" | "lg">("default");
-  const [disabled, setDisabled] = useState(false);
-  const filtered = modules.filter(({ name }) => name.includes(query.trim().toLowerCase()));
+  const [size, setSize] = useOptimisticChoice<"sm" | "default" | "lg">("default");
+  const [disabled, setDisabled] = useOptimisticChoice<boolean>(false);
+  const filter = useDeferredValue(query.trim().toLowerCase());
+  const filtered = modules.filter(({ name }) => name.includes(filter));
   return (
     <TooltipProvider>
       <header className="border-b">
@@ -228,7 +235,7 @@ function Preview() {
             className="ml-auto"
             aria-label="Theme"
             value={[dark ? "dark" : "light"]}
-            onValueChange={([theme]) => {
+            changeAction={([theme]) => {
               if (!theme) return;
               document.documentElement.dataset.theme = theme;
               setDark(theme === "dark");
@@ -245,7 +252,7 @@ function Preview() {
       </header>
       <main className="mx-auto flex max-w-5xl flex-col gap-7 px-5 py-10">
         <div>
-          <h1 className="text-3xl font-semibold tracking-[-0.045em] sm:text-4xl">Design system</h1>
+          <h1 className="text-page-title font-semibold tracking-[-0.04em]">Design system</h1>
           <p className="mt-2 text-sm text-muted-foreground">
             Explore {modules.length} React components, theme tokens, and interaction states.
           </p>
@@ -260,7 +267,7 @@ function Preview() {
                   size="sm"
                   aria-label="Button size"
                   value={[size]}
-                  onValueChange={([value]) => {
+                  changeAction={([value]) => {
                     if (value === "sm" || value === "default" || value === "lg") setSize(value);
                   }}
                 >
@@ -269,7 +276,7 @@ function Preview() {
                   <ToggleGroupItem value="lg">Large</ToggleGroupItem>
                 </ToggleGroup>
                 <Field orientation="horizontal" className="w-auto">
-                  <Switch id="disabled" checked={disabled} onCheckedChange={setDisabled} />
+                  <Switch id="disabled" checked={disabled} changeAction={setDisabled} />
                   <FieldLabel htmlFor="disabled">Disabled</FieldLabel>
                 </Field>
               </div>
@@ -287,7 +294,7 @@ function Preview() {
                     disabled={disabled}
                     variant={variant}
                     size={size}
-                    onClick={() => setSize(size === "sm" ? "default" : size === "default" ? "lg" : "sm")}
+                    action={() => setSize(size === "sm" ? "default" : size === "default" ? "lg" : "sm")}
                   >
                     {variant === "default" ? "Primary" : variant[0].toUpperCase() + variant.slice(1)}
                   </Button>
@@ -301,7 +308,10 @@ function Preview() {
           <FieldGroup>
             <Field>
               <FieldLabel htmlFor="filter" className="text-base font-semibold tracking-tight">
-                Component source <Badge variant="count" aria-hidden="true">{filtered.length}</Badge>
+                Component source{" "}
+                <Badge variant="count" aria-hidden="true">
+                  {filtered.length}
+                </Badge>
               </FieldLabel>
               <InputGroup>
                 <InputGroupAddon>

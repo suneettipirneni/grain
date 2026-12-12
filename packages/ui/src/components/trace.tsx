@@ -74,9 +74,10 @@ function TraceDescription({ className, ...props }: React.ComponentProps<"span">)
 function TraceCollapsible({
   className,
   ...props
-}: Omit<React.ComponentProps<typeof Collapsible>, "open"> &
+}: React.ComponentProps<typeof Collapsible> &
   (
     | { open?: undefined }
+    | { open: boolean; changeAction: NonNullable<React.ComponentProps<typeof Collapsible>["changeAction"]> }
     | {
         open: boolean;
         onOpenChange: NonNullable<React.ComponentProps<typeof Collapsible>["onOpenChange"]>;

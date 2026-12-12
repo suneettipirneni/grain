@@ -1,12 +1,28 @@
 "use client";
 
+import { pendingProps, useChangeAction, type WithChangeAction } from "@grain/ui/hooks/use-action";
+
 import { Radio as RadioPrimitive } from "@base-ui/react/radio";
 import { RadioGroup as RadioGroupPrimitive } from "@base-ui/react/radio-group";
 import { cn } from "cn";
 
-function RadioGroup({ className, ...props }: RadioGroupPrimitive.Props) {
+function RadioGroup({
+  className,
+  value,
+  onValueChange,
+  changeAction,
+  ...props
+}: WithChangeAction<RadioGroupPrimitive.Props, "value", "onValueChange">) {
+  const change = useChangeAction(value, changeAction, onValueChange);
   return (
-    <RadioGroupPrimitive data-slot="radio-group" className={cn("grid w-full gap-2", className)} {...props} />
+    <RadioGroupPrimitive
+      data-slot="radio-group"
+      className={cn("grid w-full gap-2", className)}
+      value={change.value}
+      onValueChange={change.onChange}
+      {...pendingProps(change.pending)}
+      {...props}
+    />
   );
 }
 

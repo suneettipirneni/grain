@@ -25,7 +25,7 @@
   position: sticky;
   top: 0;
   z-index: 1;
-  padding: 12px 14px 12px 20px;
+  padding: 12px 12px 12px 20px;
   border-bottom: 1px solid var(--boundary);
   color: var(--muted-foreground);
 }
@@ -59,7 +59,7 @@
   color: var(--muted-foreground);
   letter-spacing: 0;
   padding: 12px;
-  gap: 7px;
+  gap: 12px;
 }
 .search-options a {
   padding: 11px 12px;
@@ -75,8 +75,8 @@
   background: var(--accent-tint);
 }
 .search-options .package-mark {
-  width: 22px;
-  height: 22px;
+  width: 20px;
+  height: 20px;
   margin: 0;
   flex: none;
 }
@@ -104,5 +104,10 @@
 }
 
 .package-search .registry-picker {
-  margin: 14px 16px 6px;
+  margin: 14px 20px 6px;
+}
+.package-search form > svg,
+.search-options h3 > svg {
+  width: 20px;
+  height: 18px;
 }

@@ -1,5 +1,7 @@
 "use client";
 
+import { pendingProps, useChangeAction, type WithChangeAction } from "@grain/ui/hooks/use-action";
+
 import { Toggle as TogglePrimitive } from "@base-ui/react/toggle";
 import { cva, type VariantProps } from "class-variance-authority";
 import { cn } from "cn";
@@ -36,12 +38,20 @@ function Toggle({
   className,
   variant = "default",
   size = "default",
+  pressed,
+  onPressedChange,
+  changeAction,
   ...props
-}: TogglePrimitive.Props & VariantProps<typeof toggleVariants>) {
+}: WithChangeAction<TogglePrimitive.Props, "pressed", "onPressedChange"> &
+  VariantProps<typeof toggleVariants>) {
+  const change = useChangeAction(pressed, changeAction, onPressedChange);
   return (
     <TogglePrimitive
       data-slot="toggle"
       className={cn(toggleVariants({ variant, size, className }))}
+      pressed={change.value}
+      onPressedChange={change.onChange}
+      {...pendingProps(change.pending)}
       {...props}
     />
   );

@@ -1,13 +1,28 @@
 "use client";
+import { useCopy } from "@grain/ui/hooks/use-copy";
+import { useOptimisticChoice } from "@grain/ui/hooks/use-action";
 import { Button } from "@grain/ui/components/button";
 import { ToggleGroup, ToggleGroupItem } from "@grain/ui/components/toggle-group";
 import Form from "next/form";
+import { useLinkStatus } from "next/link";
 import { useRouter } from "next/navigation";
 import { DocsLink } from "./docs-link";
 import type { EntryPoint } from "@graindocs/model";
 import type { PackageKey, NavigationRow } from "../lib/types.ts";
 
-import { createContext, useContext, useId, useState, useEffect, useRef } from "react";
+import {
+  createContext,
+  useContext,
+  useDeferredValue,
+  memo,
+  useMemo,
+  useTransition,
+  useId,
+  useState,
+  useEffect,
+  useLayoutEffect,
+  useRef,
+} from "react";
 import { Tooltip } from "@base-ui/react/tooltip";
 import { Check, ChevronDown, ChevronRight, Copy, FileText, Link2, ListTree, Search, X } from "lucide-react";
 import { kindInfo, sortGroups } from "../lib/exports.ts";
@@ -35,7 +50,11 @@ export function KindTooltips({ children }: { children: React.ReactNode }) {
   );
 }
 
-export function KindIcon({ kind, standalone = false, triggerId }: {
+export function KindIcon({
+  kind,
+  standalone = false,
+  triggerId,
+}: {
   kind?: string;
   standalone?: boolean;
   triggerId?: string;
@@ -44,8 +63,7 @@ export function KindIcon({ kind, standalone = false, triggerId }: {
   const info = kindInfo(kind);
   const icon = (
     <span
-      className={"kind-icon " + info.tone}
-      data-glyph={info.glyph}
+      className={`kind-icon codicon codicon-${info.icon} ${info.tone}`}
       role={standalone ? "img" : undefined}
       aria-hidden={standalone ? undefined : true}
       aria-label={standalone ? info.label : undefined}
@@ -64,7 +82,11 @@ export function KindIcon({ kind, standalone = false, triggerId }: {
   );
 }
 
-export function DeclarationLink({ kind, href, children }: {
+export function DeclarationLink({
+  kind,
+  href,
+  children,
+}: {
   kind?: string;
   href?: string;
   children: React.ReactNode;
@@ -93,10 +115,36 @@ export function DeclarationLink({ kind, href, children }: {
   );
 }
 
-function Group({ label, rows, expanded }: { label: string; rows: NavigationRow[]; expanded: boolean }) {
+export function PendingSelection() {
+  const { pending } = useLinkStatus();
+  return pending ? (
+    <span className="pending-selection visually-hidden" role="status">
+      Loading
+    </span>
+  ) : null;
+}
+
+const Group = memo(function Group({
+  label,
+  rows,
+  expanded,
+}: {
+  label: string;
+  rows: NavigationRow[];
+  expanded: boolean;
+}) {
   const activeIndex = rows.findIndex((item) => item.active);
+  // About 24 characters fit on one line in the narrow desktop rail.
+  // Use one height for the whole virtual group so its spacers stay accurate.
+  const multiline = rows.some((row) => row.label.length > 24);
+  const group = useRef<HTMLDetailsElement>(null);
+  const [initiallyOpen] = useState(expanded);
+  // Reveal a newly selected row without closing groups the reader opened.
+  useLayoutEffect(() => {
+    if (activeIndex >= 0 && group.current) group.current.open = true;
+  }, [activeIndex]);
   return (
-    <details className="nav-group" open={expanded}>
+    <details className="nav-group" data-multiline={multiline} ref={group} open={initiallyOpen}>
       <summary>
         <KindIcon kind={rows[0]?.kind} />
         {label}
@@ -106,6 +154,7 @@ function Group({ label, rows, expanded }: { label: string; rows: NavigationRow[]
       <ScrollList label={label} items={rows} activeIndex={activeIndex}>
         {({ label, href, active }) => (
           <DocsLink href={href} className="nav-item" aria-current={active} title={label}>
+            <PendingSelection />
             <span>
               <Identifier text={label} />
             </span>
@@ -114,7 +163,7 @@ function Group({ label, rows, expanded }: { label: string; rows: NavigationRow[]
       </ScrollList>
     </details>
   );
-}
+});
 
 export function SymbolRail({
   rows,
@@ -134,13 +183,18 @@ export function SymbolRail({
   mobile?: boolean;
 }) {
   const [filter, setFilter] = useState("");
-  const groups = new Map<string, NavigationRow[]>();
-  for (const row of rows) {
-    if (!row.label.toLowerCase().includes(filter.trim().toLowerCase())) continue;
-    const key = kindInfo(row.kind).plural;
-    if (!groups.has(key)) groups.set(key, []);
-    groups.get(key)?.push(row);
-  }
+  const term = useDeferredValue(filter.trim().toLowerCase());
+  const groups = useMemo(() => {
+    const grouped = new Map<string, NavigationRow[]>();
+    for (const row of rows) {
+      if (!row.label.toLowerCase().includes(term)) continue;
+      const key = kindInfo(row.kind).plural;
+      const group = grouped.get(key);
+      if (group) group.push(row);
+      else grouped.set(key, [row]);
+    }
+    return [...grouped.keys()].sort(sortGroups).map((label) => [label, grouped.get(label)!] as const);
+  }, [rows, term]);
   return (
     <nav className="symbol-rail" aria-label={mobile ? "Browse package exports" : "Package exports"}>
       <Form
@@ -177,7 +231,7 @@ export function SymbolRail({
           </button>
         )}
       </Form>
-      <div className="symbol-scroll">
+      <div className="symbol-scroll" aria-busy={term !== filter.trim().toLowerCase()}>
         <DocsLink
           className="nav-item overview-link"
           href={overview}
@@ -185,43 +239,32 @@ export function SymbolRail({
         >
           <FileText />
           Overview
+          <PendingSelection />
         </DocsLink>
         <div className="nav-label">API reference</div>
-        {[...groups.keys()].sort(sortGroups).map((label, i) => {
-          const entries = groups.get(label) ?? [];
+        {groups.map(([label, entries], i) => {
           return (
             <Group
-              key={label + "-" + filter}
+              key={label + "-" + term}
               rows={entries}
               label={label}
               expanded={
-                Boolean(filter) ||
+                Boolean(term) ||
                 entries.some((row) => row.active) ||
                 (i === 0 && !rows.some((row) => row.active))
               }
             />
           );
         })}
-        {!groups.size && <p className="rail-empty">No matching exports.</p>}
+        {!groups.length && <p className="rail-empty">No matching exports.</p>}
       </div>
     </nav>
   );
 }
 
 export function CopyAction({ text, label }: { text?: string; label: string }) {
-  const [state, setState] = useState("");
-  const timer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
-  useEffect(() => () => clearTimeout(timer.current), []);
-  async function copy() {
-    try {
-      await navigator.clipboard.writeText(text ?? location.href);
-      setState("Copied");
-    } catch {
-      setState("Copy failed");
-    }
-    clearTimeout(timer.current);
-    timer.current = setTimeout(() => setState(""), 1800);
-  }
+  const { copied, failed, copyAction } = useCopy(1800);
+  const state = copied ? "Copied" : failed ? "Copy failed" : "";
   const Icon = state === "Copied" ? Check : text ? Copy : Link2;
   return (
     <Button
@@ -229,7 +272,7 @@ export function CopyAction({ text, label }: { text?: string; label: string }) {
       className="copy-action"
       variant={text ? "ghost" : "outline"}
       size="sm"
-      onClick={copy}
+      action={() => copyAction(text ?? location.href)}
       aria-label={state || label}
       title={state || label}
     >
@@ -240,7 +283,7 @@ export function CopyAction({ text, label }: { text?: string; label: string }) {
 }
 
 export function Install({ id }: { id: PackageKey }) {
-  const [manager, setManager] = useState("npm");
+  const [manager, setManager] = useOptimisticChoice<string>("npm");
   const npm = !id.ecosystem || id.ecosystem === "npm";
   const command =
     id.ecosystem === "cargo"
@@ -257,7 +300,7 @@ export function Install({ id }: { id: PackageKey }) {
           variant="joined"
           size="sm"
           value={[manager]}
-          onValueChange={([name]) => {
+          changeAction={([name]) => {
             if (name) setManager(name);
           }}
         >
@@ -273,7 +316,7 @@ export function Install({ id }: { id: PackageKey }) {
           <span aria-hidden="true">$ </span>
           {command}
         </code>
-        <CopyAction text={command} label="Copy" />
+        <CopyAction key={command} text={command} label="Copy" />
       </div>
     </div>
   );
@@ -281,6 +324,7 @@ export function Install({ id }: { id: PackageKey }) {
 
 export function VersionPicker({ id }: { id: PackageKey }) {
   const router = useRouter();
+  const [pending, navigate] = useTransition();
   const ref = useRef<HTMLDetailsElement>(null);
   useEffect(() => {
     function dismiss(e: PointerEvent | KeyboardEvent) {
@@ -299,7 +343,7 @@ export function VersionPicker({ id }: { id: PackageKey }) {
   }, []);
   return (
     <details className="version-picker" ref={ref}>
-      <summary title="Change package version">
+      <summary title="Change package version" aria-busy={pending}>
         <span>v{id.version}</span>
         <ChevronDown />
       </summary>
@@ -311,7 +355,7 @@ export function VersionPicker({ id }: { id: PackageKey }) {
           if (!target) return;
           event.preventDefault();
           if (ref.current) ref.current.open = false;
-          router.push(packageHref(target));
+          navigate(() => router.push(packageHref(target)));
         }}
       >
         <input name="registry" type="hidden" value={id.ecosystem ?? "npm"} />

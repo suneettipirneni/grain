@@ -1,5 +1,7 @@
 "use client";
 
+import { pendingProps, useChangeAction, type WithChangeAction } from "@grain/ui/hooks/use-action";
+
 import * as React from "react";
 import { Menu as MenuPrimitive } from "@base-ui/react/menu";
 import { Menubar as MenubarPrimitive } from "@base-ui/react/menubar";
@@ -102,12 +104,15 @@ function MenubarItem({
 function MenubarCheckboxItem({
   className,
   children,
-  checked,
   inset,
+  checked,
+  onCheckedChange,
+  changeAction,
   ...props
-}: MenuPrimitive.CheckboxItem.Props & {
+}: WithChangeAction<MenuPrimitive.CheckboxItem.Props, "checked", "onCheckedChange"> & {
   inset?: boolean;
 }) {
+  const change = useChangeAction(checked, changeAction, onCheckedChange);
   return (
     <MenuPrimitive.CheckboxItem
       data-slot="menubar-checkbox-item"
@@ -116,7 +121,9 @@ function MenubarCheckboxItem({
         "relative flex cursor-default items-center gap-1.5 rounded-md py-1 pr-1.5 pl-7 text-sm outline-hidden select-none focus:bg-accent focus:text-accent-foreground focus:**:text-accent-foreground data-inset:pl-7 data-disabled:pointer-events-none data-disabled:opacity-50 [&_svg]:pointer-events-none [&_svg]:shrink-0",
         className,
       )}
-      checked={checked}
+      checked={change.value}
+      onCheckedChange={change.onChange}
+      {...pendingProps(change.pending)}
       {...props}
     >
       <span className="pointer-events-none absolute left-1.5 flex size-4 items-center justify-center [&_svg:not([class*='size-'])]:size-4">

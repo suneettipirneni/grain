@@ -115,6 +115,19 @@
   width: max-content;
   white-space: pre;
 }
+/* Tablet layouts can have a narrower reading column than a phone in landscape. */
+@container (max-width: 46.25rem) {
+  .signature pre:not(:has(.numbered)) {
+    width: auto;
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+  }
+}
+@container (max-width: 540px) {
+  .signature .code-block pre {
+    padding-inline: 12px;
+  }
+}
 .code-block code {
   font: inherit;
 }
@@ -377,7 +390,10 @@ a.code-reference:is(:hover, :focus-visible, [data-popup-open]) {
     display: none;
   }
 }
-@media (max-width: 374px) {
+@container (max-width: 21rem) {
+  .signature-heading:has(.type-views) .source-file {
+    display: none;
+  }
   .signature-heading:has(.type-views) .variants {
     order: 1;
     width: 100%;

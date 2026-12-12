@@ -28,7 +28,7 @@ export default async function PackagePage({ params, searchParams }: Props) {
   const selected = selection(query);
   return (
     <Suspense
-      key={packageHref(requested, selected)}
+      key={packageHref(requested)}
       fallback={<ReferenceSkeleton id={requested} selected={selected} />}
     >
       <PackageRelease requested={requested} selected={selected} />

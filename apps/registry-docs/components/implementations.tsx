@@ -3,7 +3,7 @@ import { ScrollList } from "./scroll-list";
 import { DocSection } from "./doc-section";
 import { DocsLink } from "./docs-link";
 
-import { useState } from "react";
+import { useDeferredValue, useMemo, useState } from "react";
 import { ChevronRight, Search } from "lucide-react";
 import type { crateImplementations } from "../lib/implementations.ts";
 
@@ -12,10 +12,11 @@ const filterThreshold = 8;
 export function Implementations({ rows }: { rows: ReturnType<typeof crateImplementations> }) {
   const [query, setQuery] = useState("");
   const [group, setGroup] = useState("");
-  const groups = [...new Set(rows.map((row) => row.group))];
-  const term = query.trim().toLowerCase();
-  const results = rows.filter(
-    (row) => (!group || row.group === group) && row.signature.toLowerCase().includes(term),
+  const groups = useMemo(() => [...new Set(rows.map((row) => row.group))], [rows]);
+  const term = useDeferredValue(query.trim().toLowerCase());
+  const results = useMemo(
+    () => rows.filter((row) => (!group || row.group === group) && row.signature.toLowerCase().includes(term)),
+    [rows, term, group],
   );
   return (
     <DocSection className="implementations" id="implementations" title="Implementations" count={rows.length}>

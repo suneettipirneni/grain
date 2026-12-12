@@ -6,6 +6,8 @@
 @custom-variant dark (&:where(.dark, .dark *, [data-theme="dark"], [data-theme="dark"] *));
 
 @theme inline {
+  --text-page-title: clamp(1.5rem, 1.25rem + 1vw, 1.75rem);
+  --text-page-title--line-height: 1.2;
   --font-sans: "Inter Variable", Inter, system-ui, sans-serif;
   --font-mono: "JetBrains Mono Variable", ui-monospace, "SF Mono", Consolas, monospace;
   --color-brand: var(--brand);

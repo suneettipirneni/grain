@@ -1,5 +1,7 @@
 "use client";
 
+import { useChangeAction, type WithChangeAction } from "@grain/ui/hooks/use-action";
+
 import * as React from "react";
 import { Dialog as SheetPrimitive } from "@base-ui/react/dialog";
 import { cn } from "cn";
@@ -7,8 +9,16 @@ import { cn } from "cn";
 import { Button } from "@grain/ui/components/button";
 import { XIcon } from "lucide-react";
 
-function Sheet({ ...props }: SheetPrimitive.Root.Props) {
-  return <SheetPrimitive.Root data-slot="sheet" {...props} />;
+function Sheet({
+  open,
+  onOpenChange,
+  changeAction,
+  ...props
+}: WithChangeAction<SheetPrimitive.Root.Props, "open", "onOpenChange">) {
+  const change = useChangeAction(open, changeAction, onOpenChange);
+  return (
+    <SheetPrimitive.Root data-slot="sheet" open={change.value} onOpenChange={change.onChange} {...props} />
+  );
 }
 
 function SheetTrigger({ ...props }: SheetPrimitive.Trigger.Props) {

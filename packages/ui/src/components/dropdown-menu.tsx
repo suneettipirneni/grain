@@ -1,12 +1,33 @@
 "use client";
 
+import {
+  type Action,
+  useClickAction,
+  pendingProps,
+  useChangeAction,
+  type WithChangeAction,
+} from "@grain/ui/hooks/use-action";
+
 import * as React from "react";
 import { Menu as MenuPrimitive } from "@base-ui/react/menu";
 import { cn } from "cn";
 import { ChevronRightIcon, CheckIcon } from "lucide-react";
 
-function DropdownMenu({ ...props }: MenuPrimitive.Root.Props) {
-  return <MenuPrimitive.Root data-slot="dropdown-menu" {...props} />;
+function DropdownMenu({
+  open,
+  onOpenChange,
+  changeAction,
+  ...props
+}: WithChangeAction<MenuPrimitive.Root.Props, "open", "onOpenChange">) {
+  const change = useChangeAction(open, changeAction, onOpenChange);
+  return (
+    <MenuPrimitive.Root
+      data-slot="dropdown-menu"
+      open={change.value}
+      onOpenChange={change.onChange}
+      {...props}
+    />
+  );
 }
 
 function DropdownMenuPortal({ ...props }: MenuPrimitive.Portal.Props) {
@@ -73,11 +94,15 @@ function DropdownMenuItem({
   className,
   inset,
   variant = "default",
+  action,
+  onClick,
   ...props
 }: MenuPrimitive.Item.Props & {
+  action?: Action;
   inset?: boolean;
   variant?: "default" | "destructive";
 }) {
+  const click = useClickAction(action, onClick);
   return (
     <MenuPrimitive.Item
       data-slot="dropdown-menu-item"
@@ -87,6 +112,8 @@ function DropdownMenuItem({
         "group/dropdown-menu-item relative flex cursor-default items-center gap-1.5 rounded-md px-1.5 py-1 text-sm outline-hidden select-none focus:bg-accent focus:text-accent-foreground not-data-[variant=destructive]:focus:**:text-accent-foreground data-inset:pl-7 data-[variant=destructive]:text-destructive data-[variant=destructive]:focus:bg-destructive/10 data-[variant=destructive]:focus:text-destructive dark:data-[variant=destructive]:focus:bg-destructive/20 data-disabled:pointer-events-none data-disabled:opacity-50 [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4 data-[variant=destructive]:*:[svg]:text-destructive",
         className,
       )}
+      onClick={click.onClick}
+      {...pendingProps(click.pending)}
       {...props}
     />
   );
@@ -147,12 +174,15 @@ function DropdownMenuSubContent({
 function DropdownMenuCheckboxItem({
   className,
   children,
-  checked,
   inset,
+  checked,
+  onCheckedChange,
+  changeAction,
   ...props
-}: MenuPrimitive.CheckboxItem.Props & {
+}: WithChangeAction<MenuPrimitive.CheckboxItem.Props, "checked", "onCheckedChange"> & {
   inset?: boolean;
 }) {
+  const change = useChangeAction(checked, changeAction, onCheckedChange);
   return (
     <MenuPrimitive.CheckboxItem
       data-slot="dropdown-menu-checkbox-item"
@@ -161,7 +191,9 @@ function DropdownMenuCheckboxItem({
         "relative flex cursor-default items-center gap-1.5 rounded-md py-2 pr-8 pl-2.5 text-sm outline-hidden select-none focus:bg-accent focus:text-accent-foreground focus:**:text-accent-foreground data-inset:pl-7 data-disabled:pointer-events-none data-disabled:opacity-50 [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4",
         className,
       )}
-      checked={checked}
+      checked={change.value}
+      onCheckedChange={change.onChange}
+      {...pendingProps(change.pending)}
       {...props}
     >
       <span
@@ -177,8 +209,22 @@ function DropdownMenuCheckboxItem({
   );
 }
 
-function DropdownMenuRadioGroup({ ...props }: MenuPrimitive.RadioGroup.Props) {
-  return <MenuPrimitive.RadioGroup data-slot="dropdown-menu-radio-group" {...props} />;
+function DropdownMenuRadioGroup({
+  value,
+  onValueChange,
+  changeAction,
+  ...props
+}: WithChangeAction<MenuPrimitive.RadioGroup.Props, "value", "onValueChange">) {
+  const change = useChangeAction(value, changeAction, onValueChange);
+  return (
+    <MenuPrimitive.RadioGroup
+      data-slot="dropdown-menu-radio-group"
+      value={change.value}
+      onValueChange={change.onChange}
+      {...pendingProps(change.pending)}
+      {...props}
+    />
+  );
 }
 
 function DropdownMenuRadioItem({

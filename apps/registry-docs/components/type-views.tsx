@@ -1,12 +1,22 @@
 "use client";
 
-import { useState, type ReactNode } from "react";
+import { startTransition, useActionState, useOptimistic, type ReactNode } from "react";
 import { Minus, Plus } from "lucide-react";
 import { DocSection } from "./doc-section";
 import { CopyCode } from "./copy-code";
 import { loadSignature } from "./load-signature";
 
 type Display = { text: string; code: ReactNode; canExpand: boolean };
+
+type ViewState = {
+  level: number;
+  cache: Record<number, Display>;
+  ceiling: number;
+  simplified: boolean;
+  notice: string;
+};
+
+const original: ViewState = { level: 0, cache: {}, ceiling: 6, simplified: false, notice: "" };
 
 export function TypeViews({
   href,
@@ -21,39 +31,44 @@ export function TypeViews({
   tools: ReactNode;
   source?: ReactNode;
 }) {
-  const [level, setLevel] = useState(0);
-  const [cache, setCache] = useState<Record<number, Display>>({});
-  const [pending, setPending] = useState(false);
-  const [notice, setNotice] = useState("");
-  const [ceiling, setCeiling] = useState(6);
-  const [simplified, setSimplified] = useState(false);
-  const active = cache[level];
-  async function select(next: number) {
-    setNotice("");
-    if (!next || cache[next]) {
-      setLevel(next);
-      return;
-    }
-    setPending(true);
+  const [state, resolve, pending] = useActionState(async (previous: ViewState, next: number) => {
+    const { level, cache } = previous;
+    if (!next || cache[next]) return { ...previous, level: next, notice: "" };
     try {
       const view = await loadSignature(href, next);
       if (!view) throw new Error();
-      if (view.limited || view.text === (active?.text ?? text)) {
-        if (next < 0) setSimplified(true);
-        else setCeiling(level);
-        setNotice(
-          view.limited ? "Expansion limit reached" : next < 0 ? "Already simplified" : "Fully expanded",
-        );
-        return;
+      if (view.limited || view.text === (cache[level]?.text ?? text)) {
+        return {
+          ...previous,
+          ...(next < 0 ? { simplified: true } : { ceiling: level }),
+          notice: view.limited
+            ? "Expansion limit reached"
+            : next < 0
+              ? "Already simplified"
+              : "Fully expanded",
+        };
       }
-      if (next > 0 && !view.canExpand) setCeiling(next);
-      setCache((old) => ({ ...old, [next]: view }));
-      setLevel(next);
+      return {
+        ...previous,
+        cache: { ...cache, [next]: view },
+        ceiling: next > 0 && !view.canExpand ? next : previous.ceiling,
+        level: next,
+        notice: "",
+      };
     } catch {
-      setNotice("Couldn’t resolve types. Try again.");
-    } finally {
-      setPending(false);
+      return { ...previous, notice: "Couldn’t resolve types. Try again." };
     }
+  }, original);
+  const [level, showLevel] = useOptimistic(state.level);
+  const { ceiling, simplified } = state;
+  // Only the control previews the requested depth. Copy always uses the visible code.
+  const active = state.cache[state.level];
+  const notice = pending ? "" : state.notice;
+  function select(next: number) {
+    startTransition(() => {
+      showLevel(next);
+      resolve(next);
+    });
   }
   const down = level > 0 ? "Collapse one type level" : "Simplify types";
   const up = level < 0 ? "Restore original signature" : "Expand one type level";
@@ -83,7 +98,7 @@ export function TypeViews({
                 disabled={pending || !level}
                 onClick={() => select(0)}
               >
-                {pending ? "…" : level < 0 ? "−1" : level}
+                {level < 0 ? "−1" : level}
               </button>
               <button
                 type="button"

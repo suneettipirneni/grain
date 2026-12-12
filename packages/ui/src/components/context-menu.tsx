@@ -1,12 +1,33 @@
 "use client";
 
+import {
+  type Action,
+  useClickAction,
+  pendingProps,
+  useChangeAction,
+  type WithChangeAction,
+} from "@grain/ui/hooks/use-action";
+
 import * as React from "react";
 import { ContextMenu as ContextMenuPrimitive } from "@base-ui/react/context-menu";
 import { cn } from "cn";
 import { ChevronRightIcon, CheckIcon } from "lucide-react";
 
-function ContextMenu({ ...props }: ContextMenuPrimitive.Root.Props) {
-  return <ContextMenuPrimitive.Root data-slot="context-menu" {...props} />;
+function ContextMenu({
+  open,
+  onOpenChange,
+  changeAction,
+  ...props
+}: WithChangeAction<ContextMenuPrimitive.Root.Props, "open", "onOpenChange">) {
+  const change = useChangeAction(open, changeAction, onOpenChange);
+  return (
+    <ContextMenuPrimitive.Root
+      data-slot="context-menu"
+      open={change.value}
+      onOpenChange={change.onChange}
+      {...props}
+    />
+  );
 }
 
 function ContextMenuPortal({ ...props }: ContextMenuPrimitive.Portal.Props) {
@@ -79,11 +100,15 @@ function ContextMenuItem({
   className,
   inset,
   variant = "default",
+  action,
+  onClick,
   ...props
 }: ContextMenuPrimitive.Item.Props & {
+  action?: Action;
   inset?: boolean;
   variant?: "default" | "destructive";
 }) {
+  const click = useClickAction(action, onClick);
   return (
     <ContextMenuPrimitive.Item
       data-slot="context-menu-item"
@@ -93,6 +118,8 @@ function ContextMenuItem({
         "group/context-menu-item relative flex cursor-default items-center gap-1.5 rounded-md px-1.5 py-1 text-sm outline-hidden select-none focus:bg-accent focus:text-accent-foreground data-inset:pl-7 data-[variant=destructive]:text-destructive data-[variant=destructive]:focus:bg-destructive/10 data-[variant=destructive]:focus:text-destructive dark:data-[variant=destructive]:focus:bg-destructive/20 data-disabled:pointer-events-none data-disabled:opacity-50 [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4 focus:*:[svg]:text-accent-foreground data-[variant=destructive]:*:[svg]:text-destructive",
         className,
       )}
+      onClick={click.onClick}
+      {...pendingProps(click.pending)}
       {...props}
     />
   );
@@ -135,12 +162,15 @@ function ContextMenuSubContent({ ...props }: React.ComponentProps<typeof Context
 function ContextMenuCheckboxItem({
   className,
   children,
-  checked,
   inset,
+  checked,
+  onCheckedChange,
+  changeAction,
   ...props
-}: ContextMenuPrimitive.CheckboxItem.Props & {
+}: WithChangeAction<ContextMenuPrimitive.CheckboxItem.Props, "checked", "onCheckedChange"> & {
   inset?: boolean;
 }) {
+  const change = useChangeAction(checked, changeAction, onCheckedChange);
   return (
     <ContextMenuPrimitive.CheckboxItem
       data-slot="context-menu-checkbox-item"
@@ -149,7 +179,9 @@ function ContextMenuCheckboxItem({
         "relative flex cursor-default items-center gap-1.5 rounded-md py-1 pr-8 pl-1.5 text-sm outline-hidden select-none focus:bg-accent focus:text-accent-foreground data-inset:pl-7 data-disabled:pointer-events-none data-disabled:opacity-50 [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4",
         className,
       )}
-      checked={checked}
+      checked={change.value}
+      onCheckedChange={change.onChange}
+      {...pendingProps(change.pending)}
       {...props}
     >
       <span className="pointer-events-none absolute right-2">
@@ -162,8 +194,22 @@ function ContextMenuCheckboxItem({
   );
 }
 
-function ContextMenuRadioGroup({ ...props }: ContextMenuPrimitive.RadioGroup.Props) {
-  return <ContextMenuPrimitive.RadioGroup data-slot="context-menu-radio-group" {...props} />;
+function ContextMenuRadioGroup({
+  value,
+  onValueChange,
+  changeAction,
+  ...props
+}: WithChangeAction<ContextMenuPrimitive.RadioGroup.Props, "value", "onValueChange">) {
+  const change = useChangeAction(value, changeAction, onValueChange);
+  return (
+    <ContextMenuPrimitive.RadioGroup
+      data-slot="context-menu-radio-group"
+      value={change.value}
+      onValueChange={change.onChange}
+      {...pendingProps(change.pending)}
+      {...props}
+    />
+  );
 }
 
 function ContextMenuRadioItem({

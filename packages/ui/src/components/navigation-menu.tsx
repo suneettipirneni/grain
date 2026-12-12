@@ -1,3 +1,7 @@
+"use client";
+
+import { pendingProps, useChangeAction, type WithChangeAction } from "@grain/ui/hooks/use-action";
+
 import { NavigationMenu as NavigationMenuPrimitive } from "@base-ui/react/navigation-menu";
 import { cva } from "class-variance-authority";
 import { cn } from "cn";
@@ -7,8 +11,13 @@ function NavigationMenu({
   align = "start",
   className,
   children,
+  value,
+  onValueChange,
+  changeAction,
   ...props
-}: NavigationMenuPrimitive.Root.Props & Pick<NavigationMenuPrimitive.Positioner.Props, "align">) {
+}: WithChangeAction<NavigationMenuPrimitive.Root.Props, "value", "onValueChange"> &
+  Pick<NavigationMenuPrimitive.Positioner.Props, "align">) {
+  const change = useChangeAction(value, changeAction, onValueChange);
   return (
     <NavigationMenuPrimitive.Root
       data-slot="navigation-menu"
@@ -16,6 +25,9 @@ function NavigationMenu({
         "group/navigation-menu relative flex max-w-max flex-1 items-center justify-center",
         className,
       )}
+      value={change.value}
+      onValueChange={change.onChange}
+      {...pendingProps(change.pending)}
       {...props}
     >
       {children}
