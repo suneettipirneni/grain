@@ -1,0 +1,41 @@
+---
+title: Introduction
+description: Generate, publish, and query API documentation for TypeScript, Rust, and Python with Grain.
+icon: BookOpen
+---
+
+## Start here
+
+New to Grain? Learn the [core concepts](/concepts), then follow one bookshop from a local reader to a package release. Each lesson includes a short video and a task you can verify in your own browser.
+
+<Lessons />
+
+## Choose a guide
+
+<GuideLinks />
+
+## Explore a declaration
+
+Choose an export from the catalog below. The reader uses [Grain’s client](/client) to fetch the signature and summary from [a real fragment manifest](/sample/manifest.json). Try the two `findBook` overloads to see how the parameter type changes.
+
+<Example />
+
+## How Grain works
+
+1. **Extract** the public names, signatures, comments, and source locations from a package. Each declaration gets an identity that includes the package version.
+2. **Link** the models with a dependency graph. A reference to `Book` can point to the declaration in the exact version of the catalog your application uses.
+3. **Publish** the result as a [static site](/hosting) or split the JSON into [fragments](/artifacts) for a custom reader.
+
+This site uses Grain to generate its own [API reference](/api). To explore a public package without setting up a project, open the [package explorer](https://grain-docs-nine.vercel.app).
+
+## Choose a framework
+
+| Your project | First deployment | When it grows |
+| --- | --- | --- |
+| A React app with its own backend | [Vite, React Router and Hono](/vite-hono) | [Retain multiple snapshots](/releases#compare-two-snapshots) |
+| A public SDK with server-rendered pages | [Next.js App Router](/nextjs) | [Cache popular versions](/scale-nextjs) |
+| A developer portal with partner access | [TanStack Start](/tanstack-start) | [Isolate audiences](/scale-tanstack) |
+
+## Deploy at scale
+
+Use [shared artifact storage](/shared-storage) when package releases outpace site builds. Follow the [Next.js launch guide](/scale-nextjs) for a public SDK or the [TanStack Start portal guide](/scale-tanstack) for teams with different access rights.

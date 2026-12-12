@@ -1,0 +1,760 @@
+{
+  "format_version": 1,
+  "packages": [
+    {
+      "id": {
+        "ecosystem": "cargo",
+        "name": "shop-core",
+        "version": "1.0.0"
+      },
+      "language": "rust",
+      "symbols": [
+        {
+          "id": "cargo:shop-core@1.0.0#:module",
+          "name": "shop_core",
+          "kind": "module",
+          "path": [],
+          "visibility": "public",
+          "release": "public",
+          "signature": {
+            "text": "mod shop_core"
+          },
+          "documentation": {
+            "markdown": "Catalog utilities for the bookshop.",
+            "summary": "Catalog utilities for the bookshop.",
+            "content": [
+              {
+                "kind": "paragraph",
+                "children": [
+                  {
+                    "kind": "text",
+                    "text": "Catalog utilities for the bookshop."
+                  }
+                ]
+              }
+            ]
+          },
+          "source": {
+            "file": "src/lib.rs",
+            "start": [
+              1,
+              1
+            ],
+            "end": [
+              6,
+              2
+            ]
+          }
+        },
+        {
+          "id": "cargo:shop-core@1.0.0#title_length:function",
+          "name": "title_length",
+          "kind": "function",
+          "path": [
+            "title_length"
+          ],
+          "parent": "cargo:shop-core@1.0.0#:module",
+          "visibility": "public",
+          "release": "public",
+          "signature": {
+            "text": "fn title_length(title: &str) -> usize",
+            "excerpt_references": [
+              {
+                "spelling": "str",
+                "span": [
+                  24,
+                  27
+                ],
+                "reference": {
+                  "path": [
+                    "str"
+                  ],
+                  "kind": "builtin",
+                  "url": "https://doc.rust-lang.org/std/primitive.str.html",
+                  "absolute": true
+                }
+              },
+              {
+                "spelling": "usize",
+                "span": [
+                  32,
+                  37
+                ],
+                "reference": {
+                  "path": [
+                    "usize"
+                  ],
+                  "kind": "builtin",
+                  "url": "https://doc.rust-lang.org/std/primitive.usize.html",
+                  "absolute": true
+                }
+              }
+            ],
+            "parameters": [
+              {
+                "name": "title",
+                "type_text": "&str",
+                "type": {
+                  "text": "&str",
+                  "references": [
+                    {
+                      "spelling": "str",
+                      "span": [
+                        1,
+                        4
+                      ],
+                      "reference": {
+                        "path": [
+                          "str"
+                        ],
+                        "kind": "builtin",
+                        "url": "https://doc.rust-lang.org/std/primitive.str.html",
+                        "absolute": true
+                      }
+                    }
+                  ]
+                }
+              }
+            ],
+            "result": "usize",
+            "result_type": {
+              "text": "usize",
+              "references": [
+                {
+                  "spelling": "usize",
+                  "span": [
+                    0,
+                    5
+                  ],
+                  "reference": {
+                    "path": [
+                      "usize"
+                    ],
+                    "kind": "builtin",
+                    "url": "https://doc.rust-lang.org/std/primitive.usize.html",
+                    "absolute": true
+                  }
+                }
+              ]
+            }
+          },
+          "documentation": {
+            "markdown": "Count the characters in a {@link npm:@shop/catalog#Book | book} title.",
+            "summary": "Count the characters in a {@link npm:@shop/catalog#Book | book} title.",
+            "content": [
+              {
+                "kind": "paragraph",
+                "children": [
+                  {
+                    "kind": "text",
+                    "text": "Count the characters in a "
+                  },
+                  {
+                    "kind": "link",
+                    "children": [
+                      {
+                        "kind": "text",
+                        "text": "book"
+                      }
+                    ],
+                    "reference": {
+                      "package": {
+                        "ecosystem": "npm",
+                        "name": "@shop/catalog"
+                      },
+                      "path": [
+                        "Book"
+                      ],
+                      "target": "npm:@shop/catalog@1.1.0#Book:interface",
+                      "absolute": true
+                    }
+                  },
+                  {
+                    "kind": "text",
+                    "text": " title."
+                  }
+                ]
+              }
+            ],
+            "links": [
+              {
+                "label": "book",
+                "reference": {
+                  "package": {
+                    "ecosystem": "npm",
+                    "name": "@shop/catalog"
+                  },
+                  "path": [
+                    "Book"
+                  ],
+                  "target": "npm:@shop/catalog@1.1.0#Book:interface",
+                  "absolute": true
+                }
+              }
+            ]
+          },
+          "source": {
+            "file": "src/lib.rs",
+            "start": [
+              4,
+              1
+            ],
+            "end": [
+              6,
+              2
+            ]
+          },
+          "extensions": {
+            "rust": {
+              "has_body": true
+            }
+          }
+        }
+      ],
+      "exports": [
+        {
+          "path": [],
+          "target": {
+            "kind": "module",
+            "target": "cargo:shop-core@1.0.0#:module",
+            "absolute": true
+          }
+        },
+        {
+          "path": [
+            "title_length"
+          ],
+          "target": {
+            "path": [
+              "title_length"
+            ],
+            "kind": "function",
+            "target": "cargo:shop-core@1.0.0#title_length:function",
+            "absolute": true
+          }
+        }
+      ]
+    },
+    {
+      "id": {
+        "ecosystem": "npm",
+        "name": "@shop/catalog",
+        "version": "1.1.0"
+      },
+      "language": "typescript",
+      "symbols": [
+        {
+          "id": "npm:@shop/catalog@1.1.0#:module",
+          "name": "@shop/catalog",
+          "kind": "module",
+          "path": [],
+          "visibility": "public",
+          "release": "public",
+          "signature": {
+            "text": "package @shop/catalog"
+          },
+          "documentation": {
+            "markdown": "",
+            "summary": ""
+          }
+        },
+        {
+          "id": "npm:@shop/catalog@1.1.0#Book/title:property",
+          "name": "title",
+          "kind": "property",
+          "path": [
+            "Book",
+            "title"
+          ],
+          "parent": "npm:@shop/catalog@1.1.0#Book:interface",
+          "visibility": "public",
+          "release": "public",
+          "signature": {
+            "text": "title: string;",
+            "excerpt_references": [
+              {
+                "spelling": "string",
+                "span": [
+                  7,
+                  13
+                ],
+                "reference": {
+                  "path": [
+                    "string"
+                  ],
+                  "kind": "builtin",
+                  "absolute": true
+                }
+              }
+            ],
+            "result": "string",
+            "declared_type": {
+              "text": "string",
+              "references": [
+                {
+                  "spelling": "string",
+                  "span": [
+                    0,
+                    6
+                  ],
+                  "reference": {
+                    "path": [
+                      "string"
+                    ],
+                    "kind": "builtin",
+                    "absolute": true
+                  }
+                }
+              ]
+            }
+          },
+          "documentation": {
+            "markdown": "Display title.\n@public",
+            "summary": "Display title.",
+            "content": [
+              {
+                "kind": "paragraph",
+                "children": [
+                  {
+                    "kind": "text",
+                    "text": "Display title."
+                  }
+                ]
+              }
+            ]
+          },
+          "source": {
+            "file": "index.d.ts",
+            "start": [
+              8,
+              3
+            ],
+            "end": [
+              8,
+              17
+            ]
+          }
+        },
+        {
+          "id": "npm:@shop/catalog@1.1.0#Book:interface",
+          "name": "Book",
+          "kind": "interface",
+          "path": [
+            "Book"
+          ],
+          "visibility": "public",
+          "release": "public",
+          "signature": {
+            "text": "export interface Book"
+          },
+          "documentation": {
+            "markdown": "A catalog record shared with the web app.\n@public",
+            "summary": "A catalog record shared with the web app.",
+            "content": [
+              {
+                "kind": "paragraph",
+                "children": [
+                  {
+                    "kind": "text",
+                    "text": "A catalog record shared with the web app."
+                  }
+                ]
+              }
+            ]
+          },
+          "source": {
+            "file": "index.d.ts",
+            "start": [
+              4,
+              1
+            ],
+            "end": [
+              9,
+              2
+            ]
+          }
+        }
+      ],
+      "exports": [
+        {
+          "path": [],
+          "target": {
+            "kind": "module",
+            "target": "npm:@shop/catalog@1.1.0#:module",
+            "absolute": true
+          }
+        },
+        {
+          "path": [
+            "Book"
+          ],
+          "target": {
+            "path": [
+              "Book"
+            ],
+            "kind": "interface",
+            "target": "npm:@shop/catalog@1.1.0#Book:interface",
+            "absolute": true
+          }
+        },
+        {
+          "path": [
+            "Book",
+            "title"
+          ],
+          "target": {
+            "path": [
+              "Book",
+              "title"
+            ],
+            "kind": "property",
+            "target": "npm:@shop/catalog@1.1.0#Book/title:property",
+            "absolute": true
+          }
+        }
+      ]
+    },
+    {
+      "id": {
+        "ecosystem": "npm",
+        "name": "@shop/web",
+        "version": "1.0.0"
+      },
+      "language": "typescript",
+      "symbols": [
+        {
+          "id": "npm:@shop/web@1.0.0#:module",
+          "name": "@shop/web",
+          "kind": "module",
+          "path": [],
+          "visibility": "public",
+          "release": "public",
+          "signature": {
+            "text": "package @shop/web"
+          },
+          "documentation": {
+            "markdown": "",
+            "summary": ""
+          }
+        },
+        {
+          "id": "npm:@shop/web@1.0.0#display:function",
+          "name": "display",
+          "kind": "function",
+          "path": [
+            "display"
+          ],
+          "visibility": "public",
+          "release": "public",
+          "signature": {
+            "text": "export declare function display(book: Book): string;",
+            "excerpt_references": [
+              {
+                "spelling": "Book",
+                "span": [
+                  38,
+                  42
+                ],
+                "reference": {
+                  "package": {
+                    "ecosystem": "npm",
+                    "name": "@shop/catalog",
+                    "version": "1.1.0"
+                  },
+                  "path": [
+                    "Book"
+                  ],
+                  "target": "npm:@shop/catalog@1.1.0#Book:interface",
+                  "absolute": true
+                }
+              },
+              {
+                "spelling": "string",
+                "span": [
+                  45,
+                  51
+                ],
+                "reference": {
+                  "path": [
+                    "string"
+                  ],
+                  "kind": "builtin",
+                  "absolute": true
+                }
+              }
+            ],
+            "parameters": [
+              {
+                "name": "book",
+                "type_text": "Book",
+                "type": {
+                  "text": "Book",
+                  "references": [
+                    {
+                      "spelling": "Book",
+                      "span": [
+                        0,
+                        4
+                      ],
+                      "reference": {
+                        "package": {
+                          "ecosystem": "npm",
+                          "name": "@shop/catalog",
+                          "version": "1.1.0"
+                        },
+                        "path": [
+                          "Book"
+                        ],
+                        "target": "npm:@shop/catalog@1.1.0#Book:interface",
+                        "absolute": true
+                      }
+                    }
+                  ]
+                }
+              }
+            ],
+            "result": "string",
+            "result_type": {
+              "text": "string",
+              "references": [
+                {
+                  "spelling": "string",
+                  "span": [
+                    0,
+                    6
+                  ],
+                  "reference": {
+                    "path": [
+                      "string"
+                    ],
+                    "kind": "builtin",
+                    "absolute": true
+                  }
+                }
+              ]
+            },
+            "references": [
+              {
+                "package": {
+                  "ecosystem": "npm",
+                  "name": "@shop/catalog",
+                  "version": "1.1.0"
+                },
+                "path": [
+                  "Book"
+                ],
+                "target": "npm:@shop/catalog@1.1.0#Book:interface",
+                "absolute": true
+              }
+            ]
+          },
+          "documentation": {
+            "markdown": "Show a title after calling {@link pypi:shop-tools@1.0.0#normalize_title}.\n@public",
+            "summary": "Show a title after calling {@link pypi:shop-tools@1.0.0#normalize_title}.",
+            "content": [
+              {
+                "kind": "paragraph",
+                "children": [
+                  {
+                    "kind": "text",
+                    "text": "Show a title after calling "
+                  },
+                  {
+                    "kind": "link",
+                    "children": [
+                      {
+                        "kind": "text",
+                        "text": "pypi:shop-tools@1.0.0#normalize_title"
+                      }
+                    ],
+                    "reference": {
+                      "package": {
+                        "ecosystem": "pypi",
+                        "name": "shop-tools",
+                        "version": "1.0.0"
+                      },
+                      "path": [
+                        "normalize_title"
+                      ],
+                      "target": "pypi:shop-tools@1.0.0#normalize_title:function",
+                      "absolute": true
+                    }
+                  },
+                  {
+                    "kind": "text",
+                    "text": "."
+                  }
+                ]
+              }
+            ],
+            "links": [
+              {
+                "label": "pypi:shop-tools@1.0.0#normalize_title",
+                "reference": {
+                  "package": {
+                    "ecosystem": "pypi",
+                    "name": "shop-tools",
+                    "version": "1.0.0"
+                  },
+                  "path": [
+                    "normalize_title"
+                  ],
+                  "target": "pypi:shop-tools@1.0.0#normalize_title:function",
+                  "absolute": true
+                }
+              }
+            ]
+          },
+          "source": {
+            "file": "index.d.ts",
+            "start": [
+              6,
+              1
+            ],
+            "end": [
+              6,
+              53
+            ]
+          }
+        }
+      ],
+      "exports": [
+        {
+          "path": [],
+          "target": {
+            "kind": "module",
+            "target": "npm:@shop/web@1.0.0#:module",
+            "absolute": true
+          }
+        },
+        {
+          "path": [
+            "display"
+          ],
+          "target": {
+            "path": [
+              "display"
+            ],
+            "kind": "function",
+            "target": "npm:@shop/web@1.0.0#display:function",
+            "absolute": true
+          }
+        }
+      ]
+    },
+    {
+      "id": {
+        "ecosystem": "pypi",
+        "name": "shop-tools",
+        "version": "1.0.0"
+      },
+      "language": "python",
+      "symbols": [
+        {
+          "id": "pypi:shop-tools@1.0.0#normalize_title:function",
+          "name": "normalize_title",
+          "kind": "function",
+          "path": [
+            "normalize_title"
+          ],
+          "visibility": "public",
+          "release": "public",
+          "signature": {
+            "text": "def normalize_title(title: str) -> str:",
+            "parameters": [
+              {
+                "name": "title",
+                "type_text": "str",
+                "type": {
+                  "text": "str"
+                }
+              }
+            ],
+            "result": "str",
+            "result_type": {
+              "text": "str"
+            }
+          },
+          "documentation": {
+            "markdown": "Trim whitespace before measuring with {@link cargo:shop-core@1.0.0#title_length}.",
+            "summary": "Trim whitespace before measuring with {@link cargo:shop-core@1.0.0#title_length}.",
+            "content": [
+              {
+                "kind": "paragraph",
+                "children": [
+                  {
+                    "kind": "text",
+                    "text": "Trim whitespace before measuring with "
+                  },
+                  {
+                    "kind": "link",
+                    "children": [
+                      {
+                        "kind": "text",
+                        "text": "cargo:shop-core@1.0.0#title_length"
+                      }
+                    ],
+                    "reference": {
+                      "package": {
+                        "ecosystem": "cargo",
+                        "name": "shop-core",
+                        "version": "1.0.0"
+                      },
+                      "path": [
+                        "title_length"
+                      ],
+                      "target": "cargo:shop-core@1.0.0#title_length:function",
+                      "absolute": true
+                    }
+                  },
+                  {
+                    "kind": "text",
+                    "text": "."
+                  }
+                ]
+              }
+            ],
+            "links": [
+              {
+                "label": "cargo:shop-core@1.0.0#title_length",
+                "reference": {
+                  "package": {
+                    "ecosystem": "cargo",
+                    "name": "shop-core",
+                    "version": "1.0.0"
+                  },
+                  "path": [
+                    "title_length"
+                  ],
+                  "target": "cargo:shop-core@1.0.0#title_length:function",
+                  "absolute": true
+                }
+              }
+            ]
+          },
+          "source": {
+            "file": "titles.py",
+            "start": [
+              1,
+              1
+            ],
+            "end": [
+              3,
+              25
+            ]
+          }
+        }
+      ],
+      "exports": [
+        {
+          "path": [
+            "normalize_title"
+          ],
+          "target": {
+            "target": "pypi:shop-tools@1.0.0#normalize_title:function"
+          }
+        }
+      ]
+    }
+  ]
+}

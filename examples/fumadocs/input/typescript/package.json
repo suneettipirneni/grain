@@ -1,1 +1,1 @@
-{ "name": "@example/catalog", "version": "1.0.0", "types": "index.d.ts" }
+{ "name": "@example/catalog", "version": "1.0.0", "type": "module", "types": "index.d.ts" }

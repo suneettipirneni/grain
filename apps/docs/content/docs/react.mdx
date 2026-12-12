@@ -1,0 +1,62 @@
+---
+title: React hooks
+description: Render a package browser with independent loading states for navigation and declaration details.
+icon: Atom
+---
+
+Use React 19 with `@graindocs/react` for hosted data. Keep one stable client per browser dataset. The example below mounts against the same [sample files](/sample/manifest.json) used in the [client guide](/client).
+
+## Load navigation first
+
+```tsx title="Catalog.tsx"
+"use client";
+
+import { Suspense, useEffect, useState } from "react";
+import {
+  createGrainClient, useApiNavigation, useApiSymbol, type GrainClient,
+} from "@graindocs/react";
+
+const id = "npm:@example/catalog@1.0.0";
+
+function Declaration({ client, target }: { client: GrainClient; target: string }) {
+  const view = useApiSymbol(client, id, target);
+  return view ? <pre>{view.signature.signature.text}</pre> : <p>Missing export</p>;
+}
+
+function Contents({ client }: { client: GrainClient }) {
+  const nav = useApiNavigation(client, id);
+  const [target, select] = useState<string>();
+  const first = nav.children.find(entry => entry.symbol)?.symbol;
+  const selected = target ?? first?.id;
+  return (
+    <>
+      {nav.children.map(({ symbol }) => symbol && (
+        <button key={symbol.id} onClick={() => select(symbol.id)}>
+          {symbol.name} {symbol.overload}
+        </button>
+      ))}
+      <Suspense fallback={<p role="status">Loading signature…</p>}>
+        {selected && <Declaration client={client} target={selected} />}
+      </Suspense>
+    </>
+  );
+}
+
+export function Catalog() {
+  const [client, setClient] = useState<GrainClient>();
+  useEffect(() => setClient(createGrainClient("/sample")), []);
+  const loading = <p role="status">Loading catalog…</p>;
+  if (!client) return loading;
+  return <Suspense fallback={loading}><Contents client={client} /></Suspense>;
+}
+```
+
+The effect creates the client in the browser. The outer boundary waits for navigation. Selecting an export can suspend just the signature. Pair Suspense with an error boundary for failed requests and reset it after calling `client.refresh()`.
+
+## Render richer views
+
+<ApiLink package="@graindocs/react" entryPoint="." symbol="useApiSymbol" /> exposes a structured view. Iterate over `view.signature.excerpt.parts` for linked types. Pass an `hrefFor` callback to control link destinations. Use `useApiOverview` for root navigation or `useApiRoute` for a known public path.
+
+## Reuse server data
+
+For an SSR app, open the initial route with a [request-scoped client](/client#server-rendering). Supply its dehydrated state when constructing the client and use an absolute URL if the component renders on the server. For a complete in-memory model, use the crawler-based hooks from `@graindocs/react/model` instead. Those hooks take a crawler as the first argument.

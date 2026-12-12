@@ -1,0 +1,76 @@
+---
+title: Configuration
+description: Put the inputs, output paths, and release policy for a reproducible build in grain.json.
+icon: Files
+---
+
+Run `grain run --config grain.json` after the project emits declarations. Paths are relative to the configuration file that declares them. The following example belongs beside your TypeScript package’s `package.json`.
+
+## One input, several outputs
+
+```json title="grain.json"
+{
+  "input": { "language": "typescript", "manifest": "./package.json" },
+  "outputs": {
+    "model": { "path": "dist/site.api.json", "minimum": "public" },
+    "fragments": { "path": "dist/api", "minimum": "public" },
+    "markdown": { "path": "dist/reference" }
+  }
+}
+```
+
+Use the model for [an in-memory crawler](/model), the fragment directory for a [custom client](/client), or the Markdown directory for an existing content pipeline. Omit unused outputs.
+
+## Add a subpath
+
+For an explicit package, give Grain the root and additional declaration files together. Replace the preceding `input` with the following value.
+
+```json
+{
+  "language": "typescript",
+  "manifest": "./package.json",
+  "entry": "./dist/index.d.ts",
+  "entry_points": [
+    { "path": "./http", "conditions": ["import"], "file": "./dist/http.d.mts" }
+  ]
+}
+```
+
+This maps the ES module entry point `my-sdk/http` to its declaration file. Match the `import` condition in your package’s exports map and use the same condition when looking up an export. The primary entry remains the root for declaration rollups.
+
+## Discover a workspace
+
+```json title="grain.json"
+{
+  "input": {
+    "language": "typescript-workspace",
+    "root": ".",
+    "manager": "pnpm",
+    "packages": ["@acme/core", "@acme/sdk"]
+  },
+  "outputs": {
+    "model": { "path": "./dist/site.api.json", "minimum": "public" },
+    "graph": "./dist/dependencies.json"
+  }
+}
+```
+
+Remove `packages` to discover public typed members. Grain reads the workspace and lockfile through npm or pnpm. Omit `manager` for automatic detection. Use `include_private` for private members or `exclude` to skip named packages. Missing advertised declarations fail the run by default. With `skip_missing`, check the logs for packages or subpaths that were omitted.
+
+## Combine languages
+
+Use `inputs` in place of `input`. Grain links the results before it writes the outputs. This is the layout used by the [catalog example](/quickstart).
+
+```json
+{
+  "inputs": [
+    { "language": "typescript", "manifest": "input/typescript/package.json" },
+    { "language": "python", "source": "input/catalog.py", "name": "catalog-tools", "version": "1.0.0" }
+  ],
+  "outputs": { "model": { "path": "catalog.api.json" } }
+}
+```
+
+## Share settings
+
+Use `"extends": "../grain.base.json"` in a child configuration. Objects merge, arrays replace inherited arrays, and `null` clears an optional value. A base file declaring `dist/api` resolves it against its own directory. Override the path in each child to prevent two packages from writing into the same destination.

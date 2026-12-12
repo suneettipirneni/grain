@@ -1,0 +1,49 @@
+---
+title: API review
+description: Detect public API changes before the release job updates documentation.
+icon: GitPullRequest
+---
+
+## Select a release tier
+
+The tier sets the least stable API to include. `public` is the narrowest selection. `beta` adds beta declarations, `alpha` also includes alpha, and `internal` includes every tier. Export visibility and hidden ancestors can further restrict what a reader sees.
+
+```ts
+/** Look up a book by its catalog number.
+ * @public
+ */
+export declare function findBook(id: number): Book;
+
+/** Search unpublished records.
+ * @beta
+ */
+export declare function preview(query: string): Book[];
+```
+
+Choose the same explicit minimum for the report, published model, and renderer. Reports default to `internal`.
+
+## Establish a baseline
+
+Run this once on a reviewed release. Use a distinct path for each package and release tier.
+
+```bash
+mkdir -p etc .grain
+grain report examples/vite-hono/catalog.api.json --minimum public \
+  --baseline etc/catalog.api.md --update
+```
+
+Commit the approved report to the project that owns the API. On a pull request, regenerate the model and compare it against that baseline.
+
+```bash
+grain run --config examples/vite-hono/grain.json
+grain report examples/vite-hono/catalog.api.json --minimum public \
+  --baseline etc/catalog.api.md --output .grain/current.api.md
+```
+
+A difference fails the check and leaves a candidate to inspect. Review removed exports, type changes, new overloads, and diagnostics. A textual difference alone does not classify backward compatibility. If the change is intentional, update the baseline in the same review as the API change.
+
+## Handle a forgotten export
+
+An exported function can use a type that consumers cannot import. Run the report with `--include-forgotten` to inspect these cases. Export the type when it belongs to the public contract. When readers only need its definition, review the result of `grain trim --minimum public --include-referenced`.
+
+Keep `--update` out of the [CI comparison job](/github-actions). Otherwise every build would approve its own output.

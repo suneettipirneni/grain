@@ -1,0 +1,100 @@
+---
+title: TanStack Start
+description: Serve Grain artifacts from a React Start app with one splat route and a typed client.
+icon: Plug
+---
+
+## Prepare your app
+
+Copy the [quickstart model](/quickstart) from `examples/vite-hono/catalog.api.json` into your Start app root. Install the runtime packages and generate the fragments outside Vite’s output folder.
+
+```bash
+npm install @graindocs/server @graindocs/client @graindocs/react
+npm install --save-dev @graindocs/cli
+npx grain fragment catalog.api.json -o artifacts
+```
+
+If you are using the [source build](/sdk#install-from-source), install the local tarballs and run `grain fragment catalog.api.json -o artifacts` directly.
+
+## Add the server route
+
+Create `$.ts` under `src/routes/api/grain`. The [Start splat route](https://tanstack.com/start/latest/docs/framework/react/guide/server-routes) accepts nested paths. With `@graindocs/server@0.1.0`, adapt Start's request context to the Fetch handler exported by the main package.
+
+```ts title="src/routes/api/grain/$.ts"
+import { createFileRoute } from "@tanstack/react-router";
+import { createGrainHandler } from "@graindocs/server";
+import { createDirectorySource } from "@graindocs/server/node";
+
+const handle = createGrainHandler({
+  basePath: "/api/grain",
+  source: createDirectorySource("artifacts"),
+});
+
+const serve = ({ request }: { request: Request }) => handle(request);
+
+export const Route = createFileRoute("/api/grain/$")({
+  server: { handlers: { GET: serve, HEAD: serve } },
+});
+```
+
+Start the development server to regenerate the route tree. Check that `/api/grain/manifest.json` and a nested `packages/…json` URL both return JSON. The mount prefix excludes the wildcard.
+
+## Use the adapter when available
+
+If your installed version exports `@graindocs/server/tanstack-start`, <ApiLink package="@graindocs/server" symbol="createTanStackStartHandlers" /> wraps the same Fetch handler. Keep the router and filesystem imports above and replace the handler setup and route with the following code. This subpath is absent from 0.1.0.
+
+```ts
+import { createTanStackStartHandlers } from "@graindocs/server/tanstack-start";
+
+export const Route = createFileRoute("/api/grain/$")({
+  server: {
+    handlers: createTanStackStartHandlers({
+      basePath: "/api/grain",
+      source: createDirectorySource("artifacts"),
+    }),
+  },
+});
+```
+
+## Read in a browser
+
+```ts
+import { createGrainClient } from "@graindocs/client";
+
+export async function listPackages() {
+  const client = createGrainClient("/api/grain");
+  return client.packages();
+}
+```
+
+Call this function in a browser event or effect. A route loader can run on the server too. For server rendering, use an absolute URL or an in-process handler with [the server client](/client#server-rendering). Pass only the data that the browser should receive.
+
+## Build a declaration page
+
+For the catalog, replace the list-only experiment with a real page. Use the [Catalog component](/react#load-navigation-first) as `src/components/Catalog.tsx`. In that component change `createGrainClient("/sample")` to `createGrainClient("/api/grain")`. Its effect creates the client in the browser after hydration.
+
+```tsx title="src/routes/books.tsx"
+import { createFileRoute } from "@tanstack/react-router";
+import { Catalog } from "../components/Catalog";
+
+export const Route = createFileRoute("/books")({
+  component: Catalog,
+  errorComponent: ({ reset }) => (
+    <button onClick={() => { reset(); window.location.reload(); }}>
+      Reload the catalog
+    </button>
+  ),
+});
+```
+
+Visit `/books` in a fresh tab. Select the second `findBook` button and look for `isbn: string`. Throttle the network and reload. The route can show its loading message before the client reads the manifest. For server-rendered content in the initial HTML, use the [server function in stage 2](/scale-tanstack).
+
+## Deploy
+
+Include `artifacts` beside the server’s working directory on the Node host. If the deployment uses object storage, replace the filesystem source with a function that maps artifact keys to [body factories](/artifacts#mount-a-handler). Keep the same base path and client code.
+
+After a package release, stage a complete new directory and switch it together with its manifest. See [continuous delivery](/releases) for a tested version change.
+
+## Grow beyond one deployment
+
+[Scale a TanStack Start portal](/scale-tanstack) with shared storage, versioned releases, and production checks.

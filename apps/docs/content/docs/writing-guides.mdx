@@ -1,0 +1,90 @@
+---
+title: Write guides in React
+description: Put a live signature inside a hand-written tutorial and keep it aligned with the release your reader selected.
+icon: BookOpen
+---
+
+A reference tells readers what `findBook` accepts. A guide should tell them which overload to choose, how to call it, and how to recognize the right result. In this lesson you’ll add a short ISBN recipe to the [React reader](/vite-hono).
+
+## Choose what to write by hand
+
+Start with the reader's task. A librarian has a printed ISBN, including dashes. Keep it as a string. Converting it to a number loses the original representation and selects the wrong overload.
+
+Let Grain supply the exact declaration, its summary and type links. Write the reason for choosing it and the worked example in React. Keep the prose independent of the package’s source layout.
+
+## Load the intended declaration
+
+Add this component beside `main.jsx` in `examples/vite-hono`. It selects the second overload by its metadata. It also checks the expected parameter before displaying the recipe. That guard catches the case where an SDK author reorders the overloads.
+
+```jsx title="IsbnGuide.jsx"
+import React from "react";
+import { Link } from "react-router";
+import { useApiNavigation, useApiSymbol } from "@graindocs/react";
+
+export function IsbnGuide({ client, pkg, href }) {
+  const { matches } = useApiNavigation(client, pkg, { path: ["findBook"] });
+  const isbn = matches.find(item => item.symbol?.overload === 2);
+  const view = useApiSymbol(client, pkg, isbn?.symbol.id);
+  if (!view?.signature.signature.text.includes("isbn: string")) {
+    return <p>This guide needs review for {pkg.version}.</p>;
+  }
+
+  return (
+    <aside aria-label="Using a printed ISBN">
+      <h2>Look up a printed ISBN</h2>
+      <p>Keep the dashes and any leading zeros. Pass the ISBN as a string.</p>
+      <pre>{view.signature.signature.text}</pre>
+      <pre>{'const book = findBook("978-1-23456-789-0");\nconsole.log(book.title);'}</pre>
+      <p>The result is a Book. Read its title property for the display name.</p>
+      <Link to={href}>Inspect the ISBN overload</Link>
+    </aside>
+  );
+}
+```
+
+This starter checks a short signature excerpt. For a real SDK, validate the parameter name and type in the model during CI and type-check examples against the shipped declarations. The catalog contains declaration files only. The example illustrates the call and does not execute a library implementation.
+
+## Mount it in the reader
+
+In `main.jsx`, import `IsbnGuide` from `"./IsbnGuide.jsx"`. In `Declaration`, add the following block immediately before the footer. It gives readers on the numeric overload a way to find the string version.
+
+```jsx
+{pkg.name === "@example/catalog" && symbol.name === "findBook" &&
+  symbol.overload === 1 && (
+    <Suspense fallback={<p role="status">Loading ISBN example…</p>}>
+      <IsbnGuide client={client} pkg={pkg}
+        href={pathFor(release, pkg, "findBook", 2)} />
+    </Suspense>
+  )}
+```
+
+With Hono running, start `npm --prefix examples/vite-hono run dev` from the project root. On port 5173, open **findBook (1)** and follow **Inspect the ISBN overload**. The guide should disappear when you reach overload 2. Use the Back button to return to the recipe.
+
+## Render the source comment
+
+A plain summary may contain an inline link directive. The reader uses `view.documentation.content` for the full comment. Each node can have text, children and a resolved link. This subset handles the bookshop's paragraphs and internal links.
+
+```jsx
+function Prose({ nodes }) {
+  return nodes.map((node, i) => {
+    const children = node.text ?? (node.children && <Prose nodes={node.children} />);
+    if (node.kind === "paragraph") return <p key={i}>{children}</p>;
+    if (node.link?.href?.startsWith("/docs/")) {
+      return <Link key={i} to={node.link.href}>{children}</Link>;
+    }
+    return <React.Fragment key={i}>{children}</React.Fragment>;
+  });
+}
+```
+
+The [reader’s link callback](/vite-hono#add-links-to-the-signature) supplies the URLs. The downloaded version displays the target path as a shorter label. Keep a fallback for unknown nodes. Treat comments from published packages as data. Render text through React and avoid evaluating third-party content as JSX.
+
+<Screenshot image="display" caption="The sentence links to normalize_title. The signature separately links to Book, the parameter type." />
+
+## Maintain guides across releases
+
+- **Pinned guide.** Use the same snapshot for the guide, navigation and all linked declarations. Keep that snapshot available as long as the guide is supported.
+- **Latest guide.** Recheck selectors and example calls during the [release job](/github-actions). Fail the candidate if a required overload disappears.
+- **Removed method.** Write a migration note, link to the replacement, and keep an archived link for readers who still use the previous SDK.
+
+For framework-specific rendering, continue to [Next.js](/nextjs), [TanStack Start](/tanstack-start) or the [Vite reader](/vite-hono).

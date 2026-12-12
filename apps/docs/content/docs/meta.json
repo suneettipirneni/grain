@@ -1,0 +1,11 @@
+{
+  "pages": [
+    "---Get started---", "index", "concepts", "quickstart",
+    "---Generate docs---", "extraction", "registries", "configuration", "polyglot", "linking",
+    "---Build a reader---", "react", "writing-guides", "vite-hono", "nextjs", "tanstack-start",
+    "---Publish---", "hosting", "artifacts", "github-actions", "releases",
+    "---Advanced deployments---", "shared-storage", "scale-nextjs", "scale-tanstack",
+    "---API guides---", "sdk", "model", "client", "api",
+    "---Resources---", "cli", "review", "troubleshooting"
+  ]
+}

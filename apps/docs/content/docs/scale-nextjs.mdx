@@ -1,0 +1,80 @@
+---
+title: Scale a Next.js site
+description: Serve a public SDK launch, preserve versioned links, and update declarations independently of the Next.js deployment.
+icon: Globe
+---
+
+A package manager links to your docs on release day. Thousands of readers might land on one new symbol while existing integrations still depend on a previous major version. The right cache boundary depends on which pages change and which URLs readers expect to keep.
+
+## Stage 1 · Publish static pages
+
+Start with the [App Router page](/nextjs) and the local catalog files. For a build-time read, inspect the route summary after `npm run build` and verify that `/books` was prerendered. Ship the HTML and API data together. A prerendered declaration needs no compiler work at request time.
+
+Keep a stable guide such as `/docs/authentication` and link to the exact SDK release it describes. For archived releases use a versioned prefix and include the version in search results. Keep old deep links alive for supported majors.
+
+Measure the full time from publishing a package to a searchable production page. If it exceeds your release window, break down extraction, page generation, upload, and promotion before changing the architecture.
+
+## Stage 2 · Split the reader from the build
+
+Keep the guides static. For a large or frequently released API, move the model to [shared storage](/shared-storage) and run Next.js with a server runtime. Remove `output: "export"` from this app or place the dynamic reader in its own project. The base [App Router guide](/nextjs) shows an in-process handler for a smaller deployment.
+
+Copy the [catalog module](/shared-storage#resolve-a-release-once-per-request) to `lib/catalog.ts`. With the test origin running and `GRAIN_ORIGIN` set, add this page.
+
+```tsx title="app/reference/page.tsx"
+import { cache } from "react";
+import { connection } from "next/server";
+import { readCatalog } from "../../lib/catalog";
+
+const current = cache(() => readCatalog(process.env.GRAIN_ORIGIN!));
+
+export default async function Reference() {
+  await connection();
+  const book = await current();
+  return (
+    <main>
+      <h1>Book · {book.version}</h1>
+      <p>{book.summary}</p>
+      <pre>{book.signature}</pre>
+      <small>Release {book.revision}</small>
+    </main>
+  );
+}
+```
+
+[Next.js connection](https://nextjs.org/docs/app/api-reference/functions/connection) makes the read happen at request time. React’s `cache` shares the promise in a server render. If the sidebar needs the same snapshot, export the cached function from a shared server module and call that function from both components.
+
+Run `npm run build`, then `npm start` with the same origin setting. Check `/reference` before and after [switching the pointer](/shared-storage#test-a-version-change). The HTML should change without a new Next.js build.
+
+## Stage 3 · Cache hot versioned pages
+
+The moving page above still performs a pointer read per server render. If most visitors want the same release, redirect the latest URL to a versioned page. Cache **public versioned responses** at the page layer and use the CDN for immutable artifacts. Add this route for a small set of supported releases.
+
+```tsx title="app/reference/[revision]/page.tsx"
+import { notFound } from "next/navigation";
+import { readCatalog } from "../../../lib/catalog";
+
+const supported = ["build-100", "build-110"];
+export const dynamicParams = false;
+export const generateStaticParams = () =>
+  supported.map(revision => ({ revision }));
+
+export default async function Version({
+  params,
+}: { params: Promise<{ revision: string }> }) {
+  const { revision } = await params;
+  if (!supported.includes(revision)) notFound();
+  const book = await readCatalog(process.env.GRAIN_ORIGIN!, revision);
+  return <main><h1>Book · {book.version}</h1><pre>{book.signature}</pre></main>;
+}
+```
+
+Publish both snapshots before the build. This bounded list gives old customers durable links and returns 404 for unsupported revisions. It requires a build when the list changes. For immediate publication, serve the moving page from stage 2 until the new versioned pages and search index are ready. In a larger catalog, prebuild the high-traffic routes and resolve other public paths at request time against a validated inventory.
+
+## Stage 4 · Rehearse the launch
+
+- **Direct entry.** Load a declaration in a fresh browser without visiting the homepage. Time the first usable signature, then repeat with a warm CDN cache.
+- **A realistic large package.** Extract [discord-api-types at the v10 subpath](/registries#npm). Exercise `RESTPutAPIApplicationCommandsResult`, then follow a linked type. Measure transferred bytes, origin requests, and memory per render. Replace the bookshop selectors with the exact package and symbol from that manifest.
+- **Partial outage.** Make a candidate chunk unavailable in staging. The pre-promotion reader check should fail. Keep the previous release active. For runtime failures use an error boundary with a retry action and a link to the last supported version.
+- **A breaking release.** Test both old and new deep links. Search for a removed symbol. Keep the archive result labeled with its version and omit it from the latest index.
+
+Set an alert on the 95th percentile of time to a usable declaration, the rate of missing fragments, and the age of the latest visible version. Choose thresholds from your own traffic and release promises. See [release reconciliation](/releases) and [GitHub Actions](/github-actions) to automate the checks.

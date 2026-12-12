@@ -1,0 +1,87 @@
+---
+title: Host your docs
+description: Deploy a React reader and its API data together or serve the same app as static files on Vercel.
+icon: Globe
+---
+
+Start with the working [React reader](/quickstart). Choose a deployment by deciding which server work you need on each request.
+
+| If you need | Start here |
+| --- | --- |
+| Public docs with no server logic | [Vite static build](#build-and-preview) |
+| One service that handles API requests and serves React | [Hono on Node](#serve-from-your-own-server) |
+| Server-rendered declarations | [Next.js](/nextjs) or [TanStack Start](/tanstack-start) |
+| Frequent releases across multiple replicas | [Shared artifact storage](/shared-storage) |
+
+## Prepare the site
+
+In the quickstart, `/api/releases` returns an array of dataset names and `/api/grain/catalog/manifest.json` describes the catalog. A static host can provide exactly those responses as files. React Router still needs the document shell for direct entry at `/docs/*`.
+
+Run the following commands from the project root. Build first because Vite clears its output directory. Copy only public fragments. Keep the model, source declarations and environment files outside `dist`.
+
+```bash
+set -e
+npm --prefix examples/vite-hono run build
+npm --prefix examples/vite-hono test
+cd examples/vite-hono
+mkdir -p dist/api/grain
+cp -R .grain/catalog dist/api/grain/catalog
+printf '%s\n' '["catalog"]' > dist/api/releases.json
+```
+
+## Build and preview
+
+Save the following file in `examples/vite-hono/dist` **after building**. Vercel will resolve the inventory request and document routes internally. Keep the asset and fragment URLs outside the SPA fallback.
+
+```json title="dist/vercel.json"
+{
+  "rewrites": [
+    { "source": "/api/releases", "destination": "/api/releases.json" },
+    { "source": "/docs/:path*", "destination": "/index.html" }
+  ]
+}
+```
+
+Preview the app locally before deployment. From `examples/vite-hono`, create a temporary configuration for the local static server. This uses the same two rules with the local server's path syntax.
+
+```bash
+printf '%s\n' '{"rewrites":[{"source":"api/releases","destination":"/api/releases.json"},{"source":"docs/**","destination":"/index.html"}]}' > dist/serve.json
+npx serve dist
+```
+
+Open the printed origin. Choose **findBook (2)**, refresh, and follow **Book**. Check that `/api/releases` returns JSON and `/api/grain/catalog/missing.json` returns 404. Stop the preview server and move `dist/serve.json` out of the publish directory before uploading.
+
+## Deploy on Vercel
+
+From `examples/vite-hono`, use the [Vercel CLI](https://vercel.com/docs/cli/deploy) with a new project. Select the **Other** preset, keep the project root at `.` and skip the build command. The Vite bundle is already built.
+
+```bash
+cd dist
+vercel link
+vercel deploy --prod --skip-domain
+```
+
+Open the staged deployment while signed in. Test the direct declaration URL and the JSON paths from the previous step. Compare the package version in the UI with the manifest. Run `vercel promote DEPLOYMENT_URL` with the verified URL and repeat on the public domain in a fresh session.
+
+A new Vite build clears `dist`, including any project link there. Repeat the copy, routing and linking steps on the next release. In automation use the existing project and team IDs. [Reconcile the complete inventory](/releases#build-the-static-site) when a package changes.
+
+## Serve from your own server
+
+For the Hono variant, skip the static copy and rewrites. Start from the project root and build in the same environment that will run the Node process.
+
+```bash
+npm --prefix examples/vite-hono ci
+npm --prefix examples/vite-hono run build
+npm --prefix examples/vite-hono test
+HOST=0.0.0.0 PORT=8080 npm --prefix examples/vite-hono start
+```
+
+This assumes the public `.grain/catalog` directory was generated in the app as in the quickstart. The final command listens on all interfaces. Run it in the intended network behind your HTTPS proxy. Forward both document and API paths to the same service. A health check should read a manifest and a real nested file.
+
+Deploy the reader with its npm lockfile, server entry point, runtime dependencies, and public fragments. Copying only `dist` to a Node service would omit both the server and its data. For multiple instances, keep revisions available across deployments and test old tabs during a rolling upgrade.
+
+## Export search with the site
+
+The example browses exports by package. If you add search, generate a public index **from the release you are serving**. For a small site, flatten the top-level navigation entries into records with the display name, exact coordinate, overload and the same URL function as the reader. For larger catalogs, shard by revision and package or query a search service from Hono.
+
+Before promotion, search for one added name and one removed name. Open each result directly. Exclude private names and descriptions from every public index. If you retain old versions, label each result with its version and pin its URL.

@@ -1,0 +1,31 @@
+# Bookshop reader
+
+This is a standalone Vite application with React Router, Grain React hooks and a Node Hono server. Use Node 24.2+ and npm. The [standalone download](https://grain-handbook.vercel.app/reader.tar.gz) includes the catalog model and source files. From the unpacked `vite-hono` directory, run the following commands.
+
+```sh
+npm install
+npm install --save-dev @graindocs/cli
+npx grain fragment catalog.api.json -o .grain/catalog
+npm run build
+npm test
+npm start
+```
+
+If npm returns 404 for a Grain package, follow [Install Grain from source](https://grain-handbook.vercel.app/quickstart#install-grain).
+
+For the full exercise with TypeScript and Python, follow the [quickstart](https://grain-handbook.vercel.app/quickstart) from its project root.
+
+If you are developing Grain in its own repository, the nested pnpm workspace uses local library overrides. Run these commands at the Grain checkout root.
+
+```sh
+pnpm install --frozen-lockfile
+pnpm --dir examples/vite-hono install --frozen-lockfile
+cargo run --locked -p grain-cli -- fragment examples/fumadocs/catalog.api.json -o examples/vite-hono/.grain/catalog
+pnpm --dir examples/vite-hono build
+pnpm --dir examples/vite-hono test
+pnpm --dir examples/vite-hono start
+```
+
+Open http://127.0.0.1:4101. For hot reload, leave Hono running and use `npm run dev` from the app directory in another terminal. Open http://127.0.0.1:5173. Vite proxies /api to Hono.
+
+To compare two public [bookshop snapshots](https://grain-handbook.vercel.app/releases), copy the contents of each snapshot's api directory to .grain/build-100 and .grain/build-110 inside this app and restart Hono. Open /docs/build-100/@shop~web/display and follow the references. The example assumes one version per unique package name per snapshot, top-level declarations with simple names, and the sample prose and link formats. The catalog and bookshop use different starting routes. For production, package the server dependencies, dist, and the selected public snapshots together. Keep private data out of these directories.

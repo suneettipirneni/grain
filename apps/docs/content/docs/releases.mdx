@@ -1,0 +1,127 @@
+---
+title: Continuous delivery
+description: Keep the site in sync when one package changes, including references from packages that did not change.
+icon: Cloud
+---
+
+Suppose `@shop/catalog` moves from 1.0.0 to 1.1.0. The name `Book` stays the same, but its declaration ID changes. The Rust documentation and the TypeScript web package both refer to it. Replacing just the catalog’s pages would leave those links pointing at the previous version.
+
+<Walkthrough id="compare" />
+
+Choose **Try in browser** to test the two saved snapshots. This preview changes only the version in your tab. The publishing steps below explain how to update the site for all visitors.
+
+## Decide which releases belong on the site
+
+For a **latest-only site**, keep one exact version per package in the release inventory. In the [bookshop](/polyglot) that inventory comes from package manifests, the lockfile, and the configured Python version. A registry-backed site can store the exact coordinates in a reviewed file.
+
+For a **version archive**, keep the old models and add the new one. Qualify MDX selectors with an exact coordinate such as `npm:@shop/catalog@1.1.0`. Decide whether a stable guide URL tracks the newest release or stays pinned.
+
+<Callout type="warn" title="A manifest describes the complete published set">
+If a deployment includes only the package that changed, other packages disappear from discovery. Supply all desired packages to the linker and publisher on every run.
+</Callout>
+
+## Reconcile the bookshop
+
+From a [prepared project](/polyglot#run-the-workspace), generate a snapshot. The script prints its directory only after validation.
+
+```bash
+set -e
+before=$(node examples/polyglot/release.mjs)
+cat "$before/reference/index.md"
+```
+
+In a disposable copy, update `examples/polyglot/packages/catalog/package.json` to 1.1.0. Run the script again.
+
+```bash
+after=$(node examples/polyglot/release.mjs)
+cat "$after/reference/index.md"
+```
+
+The new reference lists four packages. Only the catalog’s version changes. The check verifies the manifest against the model, the TypeScript parameter, the Rust link, and both exact cross-language links. Each snapshot gets an empty output directory. Reusing a Markdown directory can leave a previous version’s page accessible even after it disappears from the index.
+
+For larger repositories, cache per-package extractions by compiler version, options, source, declarations, and resolved dependencies. Invalidate any consumer whose inputs changed. Always relink the complete desired set before rendering.
+
+## Compare two snapshots
+
+Start the exercise above with the catalog at 1.0.0. In the same shell, stage both snapshots for the [React reader](/vite-hono). If you already installed `build-100` in the polyglot lesson, keep that verified directory. Use a fresh working copy for repeated experiments. The commands deliberately refuse to nest a new release inside an existing directory.
+
+```bash
+root=examples/vite-hono/.grain
+mkdir -p "$root"
+if [ ! -e "$root/build-100" ]; then cp -R "$before/api" "$root/build-100"; fi
+test ! -e "$root/build-110" && cp -R "$after/api" "$root/build-110"
+```
+
+Stop and restart the Hono process. It discovers installed releases at startup. Open [the old Rust function](http://127.0.0.1:4101/docs/build-100/shop-core/title_length) and leave this tab open.
+
+<Steps>
+<Step>
+### Check the old link
+
+Follow **Book** from the Rust function. Read the full ID at the bottom. Keep this URL as a regression check for customers on the older SDK.
+
+<Screenshot image="original" caption="The old snapshot resolves Book to npm:@shop/catalog@1.0.0#Book:interface." />
+</Step>
+<Step>
+### Test the unchanged consumer
+
+Go back to **title_length** and select **build-110** in the header. The Rust package remains at 1.0.0. Check the catalog in the sidebar.
+
+<Screenshot image="rust-after" caption="Only @shop/catalog moved to 1.1.0. The Rust declaration has the same signature as before." />
+</Step>
+<Step>
+### Verify the new destination
+
+Follow **Book** again. Select **build-100** on this page to confirm that the old bookmark can still render. This switches your local view. It does not change what other readers see.
+
+<Screenshot image="upgraded" caption="The new snapshot opens the same interface name with a different version in its ID." />
+</Step>
+</Steps>
+
+If both links open 1.0.0, compare `after/shop.json` with the served manifest. A wrong target in the model points to the dependency graph or scope. A correct model with the old manifest points to staging or caching. If both files are right, check that the client cache key includes the snapshot.
+
+## Build the static site
+
+For the [static Vite deployment](/hosting), start at the project root. Complete the comparison above, build once, and stage both datasets. The reader opens the first entry by default. Listing the new snapshot first promotes it for visitors to the root while old URLs stay pinned.
+
+```bash
+set -e
+npm --prefix examples/vite-hono run build
+cd examples/vite-hono
+mkdir -p dist/api/grain
+cp -R .grain/build-100 .grain/build-110 dist/api/grain/
+printf '%s\n' '["build-110","build-100"]' > dist/api/releases.json
+```
+
+Apply the [two routing rules](/hosting#build-and-preview) and stage the whole `dist` directory as [one deployment](/hosting#deploy-on-vercel). Check both deep links before promotion. If the destination is a latest-only site, test a removed version against your redirect or missing-page policy. Rebuild any search index against the same inventory. Return to the project root before continuing.
+
+## Publish only changed fragments
+
+A hosted client can update without rebuilding a frontend that reads data at runtime. The R2 Worker supports an optional publishing endpoint.
+
+```js title="src/worker.js"
+import { createCloudflareWorker } from "@graindocs/server/cloudflare";
+export default createCloudflareWorker({
+  publishTokenBinding: "GRAIN_PUBLISH_TOKEN",
+  cacheImmutable: true,
+});
+```
+
+Bind the R2 bucket as `GRAIN_DOCS` and store the token as a Worker secret. Supply that same secret only to the trusted publish step. Use a dedicated bucket or prefix for the site.
+
+```bash
+npm install --save-dev @graindocs/client
+npx grain-push "$after/api" https://api.example.com/
+```
+
+For a [source install](/sdk#install-from-source), run `node grain-source/packages/client/bin/grain-push.mjs "$after/api" https://api.example.com/` from the project root instead.
+
+The client compares the staged manifest with the remote one, sends changed artifacts, and can patch compatible indexes. The Worker validates the files and switches the manifest conditionally. Existing readers can finish using older chunks. Call `client.refresh()` before the next read to pick up changes.
+
+## Recover from a failed release
+
+- **Extraction or link checks fail.** Keep serving the current snapshot. Fix the input, scope, or version pin and build a new candidate.
+- **HTTP 409.** Another writer changed the manifest. Start from the current desired package set. Blindly retrying an old build could undo the newer release.
+- **A bad release reached readers.** Restore the previous static deployment or republish the previous complete fragment snapshot using the same publisher. Verify the live manifest and a representative symbol. Correct the inventory before the next automated run.
+
+The [GitHub Actions guide](/github-actions) includes a release-triggered publish job.

@@ -1,0 +1,53 @@
+---
+title: CLI reference
+description: Choose a command by its input and the artifact you need.
+icon: Terminal
+---
+
+Install the CLI locally to pin it in your lockfile. Run these commands at the project root on Node 24.
+
+```bash
+npm install --save-dev @graindocs/cli
+export PATH="$PWD/node_modules/.bin:$PATH"
+grain --help
+```
+
+If your registry returns 404, use the [source build](/quickstart#install-grain). For a one-off invocation use `npx @graindocs/cli --help`. Run `grain COMMAND --help` to see all arguments for your installed version. Examples below use paths relative to the working directory.
+
+## Extract and link
+
+| Command | Inputs and result |
+| --- | --- |
+| `grain run --config grain.json` | Run the [configured pipeline](/configuration) and write all outputs |
+| `grain extract --manifest-path Cargo.toml` | Extract a Rust library with default features |
+| `grain extract-typescript --manifest package.json` | Read a declaration entry point |
+| `grain extract-python src --name sdk --version 1.0` | Inspect Python files or stubs |
+| `grain registry npm 'zod@4.1.12'` | Extract a published package. Also supports Cargo and PyPI |
+| `grain resolve pnpm . -o deps.json` | Resolve the locked graph. Other managers include npm, Cargo, and uv |
+| `grain link a.json b.json --graph deps.json -o site.json` | Link models and optionally fail on warnings with `--deny-warnings` |
+
+Use `-o` or `--output` to save extraction results. A directory path is expected by fragment, Markdown, and YAML writers.
+
+## Render and review
+
+```bash
+grain trim site.json --minimum public -o public.json
+grain markdown public.json -o dist/markdown
+grain yaml public.json -o dist/docfx
+grain fragment public.json -o dist/api
+grain report site.json --minimum public -o current.api.md
+```
+
+Markdown and DocFX output include navigation. `fragment` produces JSON for [hosted clients](/client). `report` can also compare a [review baseline](/review).
+
+## Bundle declarations
+
+```bash
+grain rollup --manifest package.json --minimum public --bundle '@acme/*' -o dist/sdk.d.ts
+```
+
+Rollup reads the original TypeScript package. Repeat `--bundle` for additional dependency names or scope patterns. Add `--omit-trimming-comments` to omit exclusion comments. Check the result against a consuming project before distributing it.
+
+## Inspect metadata
+
+`grain metadata` describes the interchange format. Use `grain metadata --tsdoc` for TypeScript documentation tooling. The separate experimental commands `build`, `check`, and `dev` operate on Grain’s Markdown site generator. The [React reader](/vite-hono) uses Vite for its frontend build.

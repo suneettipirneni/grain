@@ -1,0 +1,67 @@
+---
+title: Concepts
+description: Follow one call from a package on disk to the signature a reader sees in the browser.
+icon: Layers
+---
+
+Imagine someone asks, “Can I pass an ISBN to `findBook`, and what do I get back?” To answer that, the reader has to choose a package version, find the right declaration and follow its return type. Try changing the selector to **findBook · string**.
+
+<Example />
+
+## Packages and coordinates
+
+A **package** is one version of a library. Grain uses an ecosystem, a name and a version together as a **coordinate**. For `npm:@example/catalog@1.0.0`, the ecosystem is `npm`, the scoped name is `@example/catalog` and the version is `1.0.0`. That first `@` belongs to the name. A Rust crate might use `cargo:shop-core@1.0.0`, and a Python module might use `pypi:shop-tools@1.0.0`.
+
+A **workspace** contains multiple projects you can develop together. Each member retains its own coordinate. Publishing a new catalog does not require the Rust crate to change version.
+
+## Exports and declarations
+
+A **declaration** describes something defined in the source, such as a function or interface. Grain represents it as a **symbol**. Its **signature** shows how to call or use it. Its documentation contains prose, examples and references.
+
+An **export** is a way a caller reaches a declaration. An **entry point** selects the package root (`.`) or a subpath such as `./http`. **Conditions** such as `import` and `require` can select different declarations there. An **export path** is a sequence of names within that surface. For the title property, use `["Book", "title"]`. Re-exports can give one declaration more than one public path.
+
+An **overload** is one of several signatures for the same function. In this catalog, the first accepts a number and the second accepts a string. Picking the first match by name gives the wrong answer for an ISBN.
+
+<Screenshot image="string" caption="The second overload takes isbn as a string. The linked return type opens the Book interface." />
+
+The footer shows the **symbol ID**, `npm:@example/catalog@1.0.0#findBook:function~2`. It identifies this declaration in this model. Use the IDs returned by Grain. A package upgrade or a change to overload order can change the ID. For durable URLs, decide whether the link means a specific release or the current public path.
+
+## Extraction and linking
+
+<Steps>
+<Step>
+### Extract the public surface
+
+An **extractor** reads language-specific inputs. For example, the TypeScript extractor reads declarations, the Rust extractor uses rustdoc, and the Python extractor can read annotations and docstrings. An **API model** is the common JSON representation. A **release tier** controls which stability levels you include. [Check the public surface](/review) before exposing a dataset.
+</Step>
+<Step>
+### Resolve references
+
+The return type `Book` is a **reference**. The linker looks for a target declaration. A **dependency graph** records which versions a package can see. A **scope** lets one package use another project's graph to resolve a link. In the [bookshop](/polyglot), a Rust comment can therefore point to the npm catalog used by the web app.
+</Step>
+<Step>
+### Render the answer
+
+For one local model, a [crawler](/model) traverses packages, exports and symbols in memory. For hosted data, a [client](/client) loads JSON over HTTP. [React hooks](/react) turn the data into navigation, signatures, and linked prose. You choose the URL structure and render the HTML.
+</Step>
+</Steps>
+
+## Manifests and fragments
+
+An **artifact** is an output file. **Fragmenting** splits a model into files a browser can request independently. Open the [live manifest](/sample/manifest.json) and find `@example/catalog`.
+
+| File | Question it answers |
+| --- | --- |
+| `manifest.json` | Which packages are available and where are their files? |
+| Package metadata and indexes | Which names can I browse and which chunk contains a declaration? |
+| A chunk | What are the full signature and documentation for this group of declarations? |
+
+A package manager’s manifest, such as `package.json`, describes an input project. The fragment manifest above describes the published dataset. A package index serves lookup within that dataset. A full-text search index is a separate output if your site builds one.
+
+## Releases and snapshots
+
+A **snapshot** is a consistent set of files for the entire site or dataset. A **revision** names it. In these tutorials, `build-110` is a revision containing four packages. Only one of them is at 1.1.0. The number in that label is a convention for this exercise.
+
+**Reconciliation** means comparing the desired package inventory to what's live, rebuilding affected references, and publishing a complete, verified result. **Promotion** switches readers to that result. **Rollback** restores a previous known-good revision. A bookmark pinned to a retained snapshot can keep working through both operations.
+
+Start with the [guided reader](/quickstart), or [rehearse a catalog upgrade](/releases) if you already have a model.

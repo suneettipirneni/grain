@@ -1,0 +1,53 @@
+---
+title: Cross-package links
+description: Resolve a public name to the right declaration, even when several versions or ecosystems are involved.
+icon: Network
+---
+
+## Write a reference
+
+A package link includes the ecosystem, package name, optional version, and a public path after `#`. Put the link inside a documentation comment preserved by your compiler.
+
+```ts
+/** See {@link npm:@example/catalog@1.0.0#Book | the catalog record}. */
+export declare function checkout(isbn: string): void;
+```
+
+The exact coordinate selects one release. A link such as `{@link npm:@example/catalog#Book}` lets the dependency graph choose a version. Use `cargo:library@1.2.0#Client::new` for a Rust method. Leave the path after `#` empty to link to a package overview.
+
+## Link using the lockfile
+
+Suppose `shop.api.json` contains references to a separately extracted catalog. Run the resolver at the project root, then supply both models and the resolved graph.
+
+```bash
+grain resolve pnpm . -o deps.json
+grain link shop.api.json catalog.api.json --graph deps.json -o site.api.json
+```
+
+The graph tells Grain which release to use. The destination model supplies declarations for that release. For npm projects, substitute `npm` for `pnpm`. You can also use `cargo` and `uv` for their corresponding projects.
+
+## Choose a companion project
+
+A Rust crate does not normally declare npm dependencies. Tell Grain which frontend’s lockfile should resolve npm links in the Rust documentation.
+
+```bash
+grain link library.api.json frontend.api.json catalog.api.json --graph deps.json \
+  --scope 'cargo:library@1.2.0=npm:frontend@1.0.0' -o site.api.json
+```
+
+Both sides of `--scope` require exact coordinates. With several graphs, repeat `--graph` for each one.
+
+## Override a destination
+
+Add rules to `grain.json` to send a reference to a guide instead of its declaration page.
+
+```json
+{
+  "symbol_links": [
+    { "path": ["Book"], "package": { "name": "@example/catalog" }, "url": "/guides/books" },
+    { "language": "typescript", "path": ["string"], "url": "https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/String" }
+  ]
+}
+```
+
+The first matching rule wins. A link override sets `reference.link_url` and retains `reference.target` for programmatic resolution. When multiple declarations still match an unqualified path, display the original spelling or ask the reader to select a version. See [the model contract](/model) for entry points and aliases.

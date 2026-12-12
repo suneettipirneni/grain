@@ -1,0 +1,89 @@
+---
+title: Choose an SDK
+description: Find the Grain package that fits your application and follow a call into the generated reference.
+icon: Package
+---
+
+## Pick an entry point
+
+| Package | Start here | Use it for |
+| --- | --- | --- |
+| `@graindocs/model` | <ApiLink package="@graindocs/model" symbol="parseApiModel" /> | Validate a complete JSON file |
+| `@graindocs/crawler` | <ApiLink package="@graindocs/crawler" symbol="createCrawler" /> | Look up exports and follow references locally |
+| `@graindocs/fumadocs` | <ApiLink package="@graindocs/fumadocs" symbol="createGrainSource" /> | Generate static pages and MDX helpers |
+| `@graindocs/server` | <ApiLink package="@graindocs/server" symbol="createGrainHandler" /> | Serve files from a directory or object store |
+| `@graindocs/client` | <ApiLink package="@graindocs/client" symbol="createGrainClient" /> | Read a remote API model on demand |
+| `@graindocs/react` | <ApiLink package="@graindocs/react" symbol="useApiNavigation" entryPoint="." /> | Suspend while loading a navigation view |
+
+## Install from npm
+
+In an existing project, install only the libraries you import. If the registry returns 404 for a Grain package, [install from source](#install-from-source). Use the CLI during development and in CI to generate the files your app will read.
+
+<Tabs items={["React reader", "Node server", "Local model"]}>
+<Tab>
+
+```bash
+npm install @graindocs/react @graindocs/client
+```
+
+Add React and React DOM if your app does not already include them. The [React guide](/react) uses React 19.
+</Tab>
+<Tab>
+
+```bash
+npm install @graindocs/server @graindocs/client
+```
+
+Use the `/node` entry point for a filesystem source and the `/next` or `/hono` entry point for framework handlers.
+</Tab>
+<Tab>
+
+```bash
+npm install @graindocs/model @graindocs/crawler
+```
+
+Follow [Model and crawler](/model) to inspect declarations without running an HTTP server.
+</Tab>
+</Tabs>
+
+```bash
+npm install --save-dev @graindocs/cli
+npx grain --help
+```
+
+Commit your npm lockfile and use `npm ci` on the build runner. Keep optional dependencies enabled for the CLI. A server reading previously generated files only needs the runtime packages.
+
+## Use ES modules
+
+Save standalone Node scripts as `.mjs`, or set `"type": "module"` in the nearest `package.json` for `.js` files. Include the file extension on relative imports in Node. Package imports use the entry points declared by the package.
+
+```js title="inspect-client.mjs"
+import { createGrainClient } from "@graindocs/client";
+
+const client = createGrainClient("https://grain-handbook.vercel.app/sample");
+for (const pkg of await client.packages()) {
+  console.log(pkg.name, pkg.version);
+}
+```
+
+Run `node inspect-client.mjs`. You should see `@example/catalog` and `catalog-tools`, both on version 1.0.0.
+
+## Install from source
+
+Follow **From source** under [Install Grain](/quickstart#install-grain). To use the resulting packages in another React app, run the command below from that app. Replace the path with the absolute location of the tutorial directory.
+
+```bash
+npm install /path/to/grain-tutorial/packs/*.tgz
+```
+
+The archives include the model, crawler, client, server and React packages. Import them by the same `@graindocs/*` names used in these guides. Keep the archives available for later installs. Use the source build’s `grain` executable directly in place of `npx grain`. Once you switch to registry packages, update the dependencies and regenerate the lockfile together.
+
+## Install workspace packages
+
+If you are developing Grain itself, use `workspace:*` for internal dependencies in the monorepo. The downloadable app uses public npm package names.
+
+## Trace a request
+
+A [React component](/react) calling `useApiNavigation` asks the [client](/client) to open a package. The client reads a manifest and index through the [artifact host](/artifacts). Opening a declaration fetches its chunk. A static renderer can do the work ahead of time using the model and crawler during the build.
+
+The [API reference](/api) comes directly from the workspace declaration files. Open a package to see its exported paths, then select a declaration to inspect its signature, parameters, and source location.

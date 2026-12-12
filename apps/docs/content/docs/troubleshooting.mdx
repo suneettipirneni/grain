@@ -1,0 +1,36 @@
+---
+title: Troubleshooting
+description: Trace a missing declaration or stale page from the input through the deployed site.
+icon: Wrench
+---
+
+## An export is missing
+
+1. Inspect the emitted declaration, rustdoc feature set, or Python stub. Regenerate from the same inputs delivered to users.
+2. Look for the public path in `packages[].exports` and the declaration in `packages[].symbols`. Check `diagnostics` when present.
+3. Verify the entry point and release tier. A root lookup will miss an export available only under `./http`. A public renderer omits beta declarations.
+4. If the model contains the export, compare the served manifest with the local release. Confirm the [React reader](/vite-hono) passes the correct package, path and overload.
+
+## A selector finds multiple symbols
+
+Inspect `pkg.lookup(["findBook"])`. Qualify the package, entry point, condition, kind or overload. Select `symbol.overload === 2` for the catalog’s ISBN signature. For names containing literal dots, pass the name as one path segment.
+
+## A reference renders as plain text
+
+Check the originating package’s resolved graph and verify that the exact target model is present. A Rust-to-npm link may need a [companion scope](/linking#choose-a-companion-project). Ensure the destination survived the public trim. For code snippets, give local aliases an explicit binding.
+
+## Search works locally but fails after export
+
+Fetch the exact index URL from the Network panel and inspect its content type and first bytes. An HTML response usually means a fallback route intercepted the request. Check that the release contains the [search index](/hosting#export-search-with-the-site) and that its revision matches the reader.
+
+## Requests fail after deployment
+
+| Symptom | What to check |
+| --- | --- |
+| Both manifest and model return 404 | The base URL and the server’s working directory |
+| Manifest works, chunks return 404 | The catch-all route, copied subdirectories, and publish order |
+| Browser fails but curl works | The response’s allowed origin and any browser authentication |
+| An old declaration survives a refresh | Compare the live manifest and search index to the staged snapshot |
+| Publisher returns 409 | Rebuild from the latest [release inventory](/releases) |
+
+A client keeps its snapshot until `refresh()`. For an old static HTML page, inspect the deployed release itself. A client refresh only affects reads from the hosted API.
