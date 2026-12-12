@@ -1,5 +1,9 @@
 # grain-cli
 
+## 0.3.0
+
+- Run the nearest grain.json with bare `grain`. Group independent configs with `projects`, use `${projectDir}` in shared paths, and select builds with `--list`, `--filter`, or repeated `--config` flags. Configure Rust features, linker diagnostics, warning policy, and report diagnostics in project files.
+
 ## 0.2.1
 
 - Update grain-registry to 1.1.0.
