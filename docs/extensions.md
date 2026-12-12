@@ -9,8 +9,8 @@ Use [custom documentation parsers](doc-parsers.md) to interpret bespoke comments
 The example uses Python 3.9 or later and its standard library AST. It reads one stub and models public top-level classes and functions, including links from return annotations to local declarations.
 
 ```sh
-cargo run -p grain -- run --config examples/extensions/python/grain.json
-cargo run -p grain -- markdown .grain/python-extension/example.api.json -o .grain/python-extension/docs
+cargo run -p grain-cli -- run --config examples/extensions/python/grain.json
+cargo run -p grain-cli -- markdown .grain/python-extension/example.api.json -o .grain/python-extension/docs
 ```
 
 Open `.grain/python-extension/docs/index.md` and follow the package link. In the return type of `make_pair`, each `Widget` links to the class declaration. See the [example implementation](../examples/extensions/python/extract.py), [input stub](../examples/extensions/python/example.pyi), and [Grain configuration](../examples/extensions/python/grain.json).
@@ -94,6 +94,6 @@ Extensions can return parsed prose as `documentation.content` and inline declara
 
 The [Sphinx HTML importer](../examples/extensions/sphinx/extract.py) shows how to retain an existing documentation site's overloaded signatures, source links, version annotations, and field lists. The [JSDoc enrichment example](../examples/extensions/jsdoc/enrich.cjs) adds authored runtime comments to a TypeScript model without changing its compiler-derived signatures.
 
-Use `grain run` to test protocol compatibility and linking. Read the produced model with `@grain/model`, follow a local and an external reference with `@grain/crawler`, and generate Markdown from the linked result. The [format guide](format.md) documents the remaining model fields.
+Use `grain run` to test protocol compatibility and linking. Read the produced model with `@graindocs/model`, follow a local and an external reference with `@graindocs/crawler`, and generate Markdown from the linked result. The [format guide](format.md) documents the remaining model fields.
 
 Rust tools that embed Grain can reuse the `grain_extension::Request` and `grain_extension::Response` types or call `grain_extension::extract` to run an extension. An in-process adapter can implement `grain_core::Extractor` and optionally `grain_core::PackageResolver`.

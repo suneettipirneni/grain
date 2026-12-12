@@ -1,6 +1,13 @@
 {
-  "name": "@grain/server",
+  "name": "@graindocs/server",
   "version": "0.1.0",
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/suneettipirneni/grain.git",
+    "directory": "packages/server"
+  },
+  "publishConfig": { "access": "public" },
   "type": "module",
   "exports": {
     ".": {
@@ -36,10 +43,10 @@
     "test": "node --test"
   },
   "dependencies": {
-    "@grain/model": "workspace:^"
+    "@graindocs/model": "workspace:^"
   },
   "devDependencies": {
-    "@grain/client": "workspace:*",
+    "@graindocs/client": "workspace:*",
     "hono": "^4.0.0"
   }
 }

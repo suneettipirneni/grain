@@ -2,7 +2,7 @@
 
 A Grain model is a UTF-8 JSON document. The top-level `format_version` identifies the wire contract and `packages` contains the documented packages. A consumer should reject a version it cannot interpret. Within the same version, it should ignore unknown fields and preserve them if it rewrites the document.
 
-The schema is shipped by `@grain/model` as `@grain/model/schema-v1.json`. The Rust definitions live in `crates/model`. Clients can consume the file without the compiler, package manager, lockfile, or extraction workspace.
+The schema is shipped by `@graindocs/model` as `@graindocs/model/schema-v1.json`. The Rust definitions live in `crates/model`. Clients can consume the file without the compiler, package manager, lockfile, or extraction workspace.
 
 ## Identity and navigation
 
@@ -36,7 +36,7 @@ Grain core parses examples during extraction. Call `grain_core::parse_docs_for_l
 - Rustdoc blocks default to Rust. Grain hides setup lines prefixed with `# ` and restores escaped `##` for display. The original fence options, such as `no_run`, remain in `attributes.info` when the language was normalized.
 - Python supports fenced snippets, interactive `>>>` transcripts, Google-style indented examples, NumPy example headings and reStructuredText literal and code blocks. Prompts and expected output remain visible.
 
-Use Rust's `symbol.documentation.examples()` or `documentationExamples(symbol.documentation)` from `@grain/model` to read the public code blocks in document order. Each entry has `code` and an optional `language`. These helpers work on the parsed content tree and return an empty list for older documents without one. They include standalone blocks, including output and shell snippets. The strings are for display and may contain incomplete programs.
+Use Rust's `symbol.documentation.examples()` or `documentationExamples(symbol.documentation)` from `@graindocs/model` to read the public code blocks in document order. Each entry has `code` and an optional `language`. These helpers work on the parsed content tree and return an empty list for older documents without one. They include standalone blocks, including output and shell snippets. The strings are for display and may contain incomplete programs.
 
 Render `documentation.content` directly to retain captions, surrounding prose and links. Example sections use `role` values `example` or `examples`. Code blocks can also appear inline with the rest of the documentation. A `code-block` node carries its language in `attributes.language` and its source in `text` and ordered text children. The model stores a single copy of the parsed blocks in the tree.
 
@@ -54,4 +54,4 @@ The linker, report renderer, model trimmer, and Markdown generator consume the s
 
 Rust consumers can call `grain_core::parse_excerpt(text, language)` to obtain a `TypeExpression` containing candidate paths and UTF-8 byte spans. For a linked model, use `ReferenceResolver::resolve_excerpt(&origin, &scope, text)` to resolve candidates with Grain's existing package and scope lookup. `grain_core::symbols_in_excerpt(&expression)` iterates unique linked symbol IDs in first-occurrence order. For compiler-produced expressions, pass the original expression directly to this iterator.
 
-JavaScript consumers can use `parseExcerpt` and `resolveExcerptReferences` from `@grain/model` or the higher-level [crawler excerpt methods](../packages/crawler/README.md#resolve-symbols-in-a-code-excerpt). Ranges are byte offsets into the UTF-8 representation of the original text in both runtimes.
+JavaScript consumers can use `parseExcerpt` and `resolveExcerptReferences` from `@graindocs/model` or the higher-level [crawler excerpt methods](../packages/crawler/README.md#resolve-symbols-in-a-code-excerpt). Ranges are byte offsets into the UTF-8 representation of the original text in both runtimes.

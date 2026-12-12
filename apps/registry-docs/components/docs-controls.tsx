@@ -4,7 +4,7 @@ import { ToggleGroup, ToggleGroupItem } from "@grain/ui/components/toggle-group"
 import Form from "next/form";
 import { useRouter } from "next/navigation";
 import { DocsLink } from "./docs-link";
-import type { EntryPoint } from "@grain/model";
+import type { EntryPoint } from "@graindocs/model";
 import type { PackageKey, NavigationRow } from "../lib/types.ts";
 
 import { createContext, useContext, useId, useState, useEffect, useRef } from "react";

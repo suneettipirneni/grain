@@ -1,7 +1,7 @@
 "use client";
 
 import { useMemo } from "react";
-import { createCrawler } from "@grain/crawler";
+import { createCrawler } from "@graindocs/crawler";
 import { resolveDocumentation } from "./documentation.mjs";
 import { resolveSignature, resolveType, resolveSymbol } from "./symbol.mjs";
 

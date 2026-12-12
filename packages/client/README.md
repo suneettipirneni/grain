@@ -1,9 +1,9 @@
-# @grain/client
+# @graindocs/client
 
 Open a hosted Grain model with its base URL. The client discovers fragments automatically and loads symbol chunks only when you open a declaration. It can also read a server's single `model.json`.
 
 ```js
-import { createGrainClient } from "@grain/client";
+import { createGrainClient } from "@graindocs/client";
 
 const grain = createGrainClient("https://docs.example.com/grain");
 const [id] = await grain.packages();
@@ -23,8 +23,8 @@ Use `grain.resolveSummaries(packageId, reference)` to find a re-export's owning 
 Create one `createGrainServerClient` per request and share it across the render. It accepts a Grain request handler for in-process access or an absolute URL for a separate server. Both forms accept per-request `headers` and an abort `signal`; the URL form also accepts a custom `fetch`.
 
 ```ts
-import { createGrainServerClient } from "@grain/client/server";
-import type { PackageId, SymbolId } from "@grain/model";
+import { createGrainServerClient } from "@graindocs/client/server";
+import type { PackageId, SymbolId } from "@graindocs/model";
 import { handleGrain } from "./grain-handler";
 
 export async function loadDeclaration(pkg: PackageId, id: SymbolId) {

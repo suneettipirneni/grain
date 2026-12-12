@@ -5,7 +5,7 @@ The explorer is a React and TypeScript app using Next.js. Choose npm, Cargo, or 
 Use Node 24, pnpm, Cargo and the Grain CLI. The server needs npm for JavaScript packages, curl for Rust and Python downloads, and Python 3.9+ to parse Python declarations. Use Python 3.13 or newer for modern generic syntax and type parameter defaults. Run these commands from the workspace root.
 
 ```sh
-cargo build --locked -p grain
+cargo build --locked -p grain-cli
 pnpm --filter @grain/registry-docs dev --hostname 127.0.0.1 --port 3100
 ```
 

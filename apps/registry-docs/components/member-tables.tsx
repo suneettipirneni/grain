@@ -1,5 +1,5 @@
 import { DocSection } from "./doc-section";
-import type { Event, InheritedMember } from "@grain/model";
+import type { Event, InheritedMember } from "@graindocs/model";
 import type { ReferenceProps } from "../lib/types.ts";
 import { TypeLink } from "./type-link";
 import { ApiTable } from "./api-table";

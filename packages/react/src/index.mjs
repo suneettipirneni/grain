@@ -3,7 +3,7 @@
 import { use, useMemo } from "react";
 import { navigationView, rootPath, symbolView } from "./hosted.mjs";
 
-export { createGrainClient } from "@grain/client";
+export { createGrainClient } from "@graindocs/client";
 export { defineApiView, useApiView, usePreloadedApiQuery } from "./query.mjs";
 export { loadApiQuery } from "./preload.mjs";
 

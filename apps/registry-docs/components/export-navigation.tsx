@@ -1,6 +1,6 @@
 import { DocsLink } from "./docs-link";
-import type { FragmentPackage, FragmentExport } from "@grain/crawler";
-import type { EntryPoint } from "@grain/model";
+import type { FragmentPackage, FragmentExport } from "@graindocs/crawler";
+import type { EntryPoint } from "@graindocs/model";
 import type { PackageKey, Selection, RouteHref } from "../lib/types.ts";
 import { ArrowLeft, ArrowRight } from "lucide-react";
 import { packageHref } from "../lib/address.ts";

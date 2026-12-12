@@ -1,4 +1,4 @@
-import { packageCoordinate, parseApiModel } from "@grain/model";
+import { packageCoordinate, parseApiModel } from "@graindocs/model";
 import { excerptMethods } from "./excerpt.mjs";
 import { resolveType } from "./types.mjs";
 

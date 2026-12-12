@@ -1,4 +1,4 @@
-import { isFragmentPath, packageCoordinate, parseFragmentManifest, parsePackageMeta, parseSymbolChunk } from "@grain/model";
+import { isFragmentPath, packageCoordinate, parseFragmentManifest, parsePackageMeta, parseSymbolChunk } from "@graindocs/model";
 import { sameJson, validateOverviewIndex, validateRouteIndex } from "./publish-validation.mjs";
 
 const encoder = new TextEncoder();

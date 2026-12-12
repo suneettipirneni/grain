@@ -1,4 +1,4 @@
-# @grain/fumadocs
+# @graindocs/fumadocs
 
 Add Grain-generated API references to a Fumadocs site and use declarations directly in hand-written MDX. The adapter reads a linked Grain v1 JSON model on the server. Your existing Fumadocs loader builds the sidebar, search index, and static routes.
 
@@ -8,19 +8,19 @@ From the Grain workspace root, run the following commands and open `/docs` on th
 
 ```sh
 pnpm install --frozen-lockfile
-pnpm --filter @grain/fumadocs build
+pnpm --filter @graindocs/fumadocs build
 pnpm --filter @grain/example-fumadocs dev
 ```
 
-To regenerate the sample model after editing the declarations, run `cargo run -p grain -- run --config examples/fumadocs/grain.json`. For your own project, extract and link the packages you want to document. The [Grain setup guide](../../README.md#getting-started) shows the commands for TypeScript, Python, and Rust.
+To regenerate the sample model after editing the declarations, run `cargo run -p grain-cli -- run --config examples/fumadocs/grain.json`. For your own project, extract and link the packages you want to document. The [Grain setup guide](../../README.md#getting-started) shows the commands for TypeScript, Python, and Rust.
 
 ## Add the source to Fumadocs
 
-In this workspace, add `"@grain/fumadocs": "workspace:^"` to the site's dependencies. The adapter targets Fumadocs Core 16.20.4 or newer in the 16.x series and React 19.2+. Use the same copy of `fumadocs-core` as your site. For a separate project before registry publication, pack the Grain model, crawler, and adapter packages with pnpm and install those tarballs together.
+In this workspace, add `"@graindocs/fumadocs": "workspace:^"` to the site's dependencies. The adapter targets Fumadocs Core 16.20.4 or newer in the 16.x series and React 19.2+. Use the same copy of `fumadocs-core` as your site. For a separate project before registry publication, pack the Grain model, crawler, and adapter packages with pnpm and install those tarballs together.
 
 ```ts
 // lib/source.ts
-import { createGrainSource } from '@grain/fumadocs';
+import { createGrainSource } from '@graindocs/fumadocs';
 import { loader } from 'fumadocs-core/source';
 import { defineDocs } from 'fumadocs-mdx/macro';
 import model from './sdk.api.json';
@@ -82,7 +82,7 @@ The adapter can link ordinary fenced examples and extracted documentation code b
 
 1. In the Fumadocs MDX config, set `mdxOptions.rehypeCodeOptions.tokens` to `'jsx'` and enable `addLanguageClass: true`. This exposes the highlighted token elements to the adapter.
 2. Pass your current `pre` renderer as `Pre` and register the returned `pre` in your MDX components. This preserves your code block's syntax colors, copy controls, and line markup.
-3. Import `@grain/fumadocs/style.css` and wrap the article or docs layout in `GrainReferencePreviews` from `@grain/fumadocs/previews`. Linked tokens show the declaration and its opening documentation on hover or keyboard focus. Clicking follows the host loader's URL.
+3. Import `@graindocs/fumadocs/style.css` and wrap the article or docs layout in `GrainReferencePreviews` from `@graindocs/fumadocs/previews`. Linked tokens show the declaration and its opening documentation on hover or keyboard focus. Clicking follows the host loader's URL.
 
 ```tsx
 const components = {

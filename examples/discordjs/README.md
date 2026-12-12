@@ -10,7 +10,7 @@ From the Grain checkout, install the workspace dependencies and build the Grain 
 
 ```sh
 pnpm install --frozen-lockfile
-cargo build --locked -p grain
+cargo build --locked -p grain-cli
 export GRAIN_REPO="$PWD"
 export GRAIN_PREVIEW="$(mktemp -d)"
 mkdir -p "$GRAIN_PREVIEW/models"

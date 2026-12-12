@@ -1,5 +1,5 @@
-import type { FragmentPackage, FragmentExport } from "@grain/crawler";
-import type { PackageId, Reference, SymbolSummary, Symbol } from "@grain/model";
+import type { FragmentPackage, FragmentExport } from "@graindocs/crawler";
+import type { PackageId, Reference, SymbolSummary, Symbol } from "@graindocs/model";
 import type { selection } from "./address.ts";
 
 export type Query = Record<string, string | string[] | undefined>;

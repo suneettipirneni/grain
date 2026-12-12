@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
-import { createFragmentCrawler } from "@grain/crawler";
-import { parseFragmentManifest, parsePackageMeta, parseSymbolChunk } from "@grain/model";
+import { createFragmentCrawler } from "@graindocs/crawler";
+import { parseFragmentManifest, parsePackageMeta, parseSymbolChunk } from "@graindocs/model";
 import { createDiscordDocsClient } from "../../../examples/discordjs/site-client.mjs";
 import { checkRouteIndexes } from "./route-indexes.mjs";
 import { checkOverviewIndexes } from "./overview-indexes.mjs";

@@ -1,4 +1,4 @@
-import { packageCoordinate, parseFragmentManifest, parsePackageMeta, parseSymbolChunk } from "@grain/model";
+import { packageCoordinate, parseFragmentManifest, parsePackageMeta, parseSymbolChunk } from "@graindocs/model";
 import { indexPackages } from "./crawler.mjs";
 import { excerptMethods } from "./excerpt.mjs";
 import { resolveType } from "./types.mjs";

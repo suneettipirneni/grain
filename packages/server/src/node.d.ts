@@ -1,2 +1,2 @@
-import type { ArtifactSource } from "@grain/server";
+import type { ArtifactSource } from "@graindocs/server";
 export function createDirectorySource(directory: string): ArtifactSource;

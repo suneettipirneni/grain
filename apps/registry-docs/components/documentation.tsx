@@ -1,6 +1,6 @@
 import { DocSection } from "./doc-section";
 import { DocsLink } from "./docs-link";
-import type { Documentation as Docs, DocNode } from "@grain/model";
+import type { Documentation as Docs, DocNode } from "@graindocs/model";
 import type { HrefFor } from "../lib/types.ts";
 import { codePath, fallbackNodes } from "../lib/documentation.ts";
 import { TypeLink } from "./type-link";

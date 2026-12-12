@@ -1,6 +1,8 @@
 [package]
 name = "grain-server"
-version.workspace = true
+version = "0.1.0"
+license.workspace = true
+repository.workspace = true
 edition.workspace = true
 description = "Serve generated Grain API artifacts with Axum"
 readme = "README.md"

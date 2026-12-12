@@ -1,5 +1,5 @@
-import { createNextHandlers } from "@grain/server/next";
-import { createDirectorySource } from "@grain/server/node";
+import { createNextHandlers } from "@graindocs/server/next";
+import { createDirectorySource } from "@graindocs/server/node";
 
 export const runtime = "nodejs";
 

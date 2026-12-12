@@ -1,7 +1,10 @@
 [package]
 name = "grain-core"
-version.workspace = true
+version = "0.1.0"
+license.workspace = true
+repository.workspace = true
 edition.workspace = true
+description = "Parse, link, and review Grain API models"
 
 [dependencies]
 anyhow.workspace = true

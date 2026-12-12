@@ -1,5 +1,5 @@
-import type { Crawler, CrawlOptions, ExportEntry } from "@grain/crawler";
-import type { Documentation, Package, PackageId, Signature, Symbol, SymbolId, TypeExpression } from "@grain/model";
+import type { Crawler, CrawlOptions, ExportEntry } from "@graindocs/crawler";
+import type { Documentation, Package, PackageId, Signature, Symbol, SymbolId, TypeExpression } from "@graindocs/model";
 import type * as Views from "./views.js";
 
 export type HrefFor<LinkedSymbol = Symbol> = Views.HrefFor<LinkedSymbol>;

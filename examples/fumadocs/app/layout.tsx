@@ -1,7 +1,7 @@
 import type { ReactNode } from "react";
 import { RootProvider } from "fumadocs-ui/provider/next";
 import "fumadocs-ui/style.css";
-import "@grain/fumadocs/style.css";
+import "@graindocs/fumadocs/style.css";
 
 export default function Layout({ children }: { children: ReactNode }) {
   return (

@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { readdirSync, writeFileSync } from "node:fs";
-import { createSymbolLinkResolver, parseApiModel } from "@grain/model";
+import { createSymbolLinkResolver, parseApiModel } from "@graindocs/model";
 import { createDiscordDocsClient } from "../../../examples/discordjs/site-client.mjs";
 import { symbol, target } from "./environment.mjs";
 

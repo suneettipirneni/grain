@@ -9,6 +9,7 @@ pub const RUSTDOC_TOOLCHAIN: &str = "nightly-2026-08-21";
 
 #[derive(Parser)]
 #[command(
+    name = "grain",
     version,
     about = "Extract, link, and review portable API documentation"
 )]

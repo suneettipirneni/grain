@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { cpSync, mkdirSync, symlinkSync, writeFileSync } from "node:fs";
 import { basename, join } from "node:path";
-import { createCrawler } from "@grain/crawler";
+import { createCrawler } from "@graindocs/crawler";
 
 function workspace(env, manager, scenario = "discovery") {
   const folder = `workspace-${manager}-${scenario}`;

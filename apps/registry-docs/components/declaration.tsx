@@ -1,8 +1,8 @@
 import { implementationTitle } from "../lib/implementations.ts";
 import { TypeViews } from "./type-views";
 import { DocsLink } from "./docs-link";
-import type { FragmentExport } from "@grain/crawler";
-import type { Symbol } from "@grain/model";
+import type { FragmentExport } from "@graindocs/crawler";
+import type { Symbol } from "@graindocs/model";
 import type { ReferenceProps, RouteHref } from "../lib/types.ts";
 import { Suspense } from "react";
 import { Tag } from "lucide-react";

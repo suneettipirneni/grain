@@ -1,0 +1,14 @@
+{
+  "name": "@graindocs/cli",
+  "version": "0.1.0",
+  "description": "Extract, link, and review portable API documentation with Grain",
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/suneettipirneni/grain.git",
+    "directory": "packages/cli"
+  },
+  "publishConfig": { "access": "public" },
+  "bin": { "grain": "bin/grain.cjs" },
+  "files": ["bin"]
+}

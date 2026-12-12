@@ -1,5 +1,5 @@
 import { DocSection } from "./doc-section";
-import type { Symbol, TypeExpression } from "@grain/model";
+import type { Symbol, TypeExpression } from "@graindocs/model";
 import type { ReferenceProps } from "../lib/types.ts";
 import type { signatureDocs } from "../lib/signature-docs.ts";
 import { DocumentContent } from "./documentation";

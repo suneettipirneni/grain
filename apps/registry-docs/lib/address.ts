@@ -1,4 +1,4 @@
-import type { EntryPoint, PackageId } from "@grain/model";
+import type { EntryPoint, PackageId } from "@graindocs/model";
 import type { Query, PackageKey, Selection } from "./types.ts";
 export const registries = { npm: "npm", cargo: "Cargo", pypi: "pip" } as const;
 export type Registry = keyof typeof registries;

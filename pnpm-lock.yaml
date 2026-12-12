@@ -8,9 +8,15 @@ importers:
 
   .:
     devDependencies:
+      '@changesets/parse':
+        specifier: ^1.1.0
+        version: 1.1.0
       grain-typescript:
         specifier: npm:typescript@7.1.1-rc
         version: typescript@7.1.1-rc
+      semver:
+        specifier: ^7.8.6
+        version: 7.8.6
       turbo:
         specifier: ^2.0.0
         version: 2.11.13
@@ -26,18 +32,18 @@ importers:
       '@fontsource-variable/jetbrains-mono':
         specifier: ^5.3.1
         version: 5.3.1
-      '@grain/crawler':
-        specifier: workspace:*
-        version: link:../../packages/crawler
-      '@grain/model':
-        specifier: workspace:*
-        version: link:../../packages/model
-      '@grain/server':
-        specifier: workspace:^
-        version: link:../../packages/server
       '@grain/ui':
         specifier: workspace:*
         version: link:../../packages/ui
+      '@graindocs/crawler':
+        specifier: workspace:*
+        version: link:../../packages/crawler
+      '@graindocs/model':
+        specifier: workspace:*
+        version: link:../../packages/model
+      '@graindocs/server':
+        specifier: workspace:^
+        version: link:../../packages/server
       '@shikijs/langs':
         specifier: ^4.6.0
         version: 4.6.0
@@ -84,7 +90,7 @@ importers:
 
   examples/fumadocs:
     dependencies:
-      '@grain/fumadocs':
+      '@graindocs/fumadocs':
         specifier: workspace:*
         version: link:../../packages/fumadocs
       '@types/mdx':
@@ -122,30 +128,32 @@ importers:
         specifier: 5.9.3
         version: 5.9.3
 
+  packages/cli: {}
+
   packages/client:
     dependencies:
-      '@grain/crawler':
+      '@graindocs/crawler':
         specifier: workspace:^
         version: link:../crawler
-      '@grain/model':
+      '@graindocs/model':
         specifier: workspace:^
         version: link:../model
 
   packages/conformance:
     dependencies:
-      '@grain/client':
+      '@graindocs/client':
         specifier: workspace:*
         version: link:../client
-      '@grain/crawler':
+      '@graindocs/crawler':
         specifier: workspace:*
         version: link:../crawler
-      '@grain/model':
+      '@graindocs/model':
         specifier: workspace:*
         version: link:../model
-      '@grain/react':
+      '@graindocs/react':
         specifier: workspace:*
         version: link:../react
-      '@grain/server':
+      '@graindocs/server':
         specifier: workspace:*
         version: link:../server
     devDependencies:
@@ -170,7 +178,7 @@ importers:
 
   packages/crawler:
     dependencies:
-      '@grain/model':
+      '@graindocs/model':
         specifier: workspace:^
         version: link:../model
 
@@ -179,10 +187,10 @@ importers:
       '@base-ui/react':
         specifier: ^1.9.0
         version: 1.9.0(@date-fns/tz@1.5.0)(@types/react@19.3.3)(date-fns@4.4.0)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
-      '@grain/crawler':
+      '@graindocs/crawler':
         specifier: workspace:^
         version: link:../crawler
-      '@grain/model':
+      '@graindocs/model':
         specifier: workspace:^
         version: link:../model
       react-markdown:
@@ -212,13 +220,13 @@ importers:
 
   packages/react:
     dependencies:
-      '@grain/client':
+      '@graindocs/client':
         specifier: workspace:^
         version: link:../client
-      '@grain/crawler':
+      '@graindocs/crawler':
         specifier: workspace:^
         version: link:../crawler
-      '@grain/model':
+      '@graindocs/model':
         specifier: workspace:^
         version: link:../model
       react:
@@ -227,11 +235,11 @@ importers:
 
   packages/server:
     dependencies:
-      '@grain/model':
+      '@graindocs/model':
         specifier: workspace:^
         version: link:../model
     devDependencies:
-      '@grain/client':
+      '@graindocs/client':
         specifier: workspace:*
         version: link:../client
       hono:
@@ -481,6 +489,14 @@ packages:
     peerDependenciesMeta:
       '@types/react':
         optional: true
+
+  '@changesets/parse@1.1.0':
+    resolution: {integrity: sha512-1c3Y1Xjw3z+DZrHuzV6qZjZE1GnyWswOkVWzhB0MkyY6s/WZb7HdckmMMvrFXVj0Fx7gwFsPyZDHa1Gsag+2EQ==}
+    engines: {node: ^22.11 || ^24 || >=26}
+
+  '@changesets/types@7.1.0':
+    resolution: {integrity: sha512-UmpOTft7EIMCJRpLy5oy8rLNXdyhTBMMOaNi5t4B/2zEiluyys3pKc1jBXDE22SXmmwMgKtJ/m2qxgD/w1iJJA==}
+    engines: {node: ^22.11 || ^24 || >=26}
 
   '@date-fns/tz@1.5.0':
     resolution: {integrity: sha512-lwYN/vDPeNRULcepoE/LO2Pgx+7/RV+S9ARfbc9lr2DtGkOD7pAiruHvbR1RX3Qyf6ja47EWJDMsNK5vK08DJg==}
@@ -3747,6 +3763,13 @@ snapshots:
       use-sync-external-store: 1.7.0(react@19.3.1)
     optionalDependencies:
       '@types/react': 19.3.3
+
+  '@changesets/parse@1.1.0':
+    dependencies:
+      '@changesets/types': 7.1.0
+      yaml: 2.9.1
+
+  '@changesets/types@7.1.0': {}
 
   '@date-fns/tz@1.5.0': {}
 

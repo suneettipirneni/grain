@@ -1,8 +1,8 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { publishApiChanges } from "@grain/client/publish";
-import { createGrainServerClient } from "@grain/client/server";
-import { createCloudflareWorker } from "@grain/server/cloudflare";
+import { publishApiChanges } from "@graindocs/client/publish";
+import { createGrainServerClient } from "@graindocs/client/server";
+import { createCloudflareWorker } from "@graindocs/server/cloudflare";
 
 function fragment(folder, data) {
   const text = JSON.stringify(data);

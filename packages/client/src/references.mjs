@@ -1,4 +1,4 @@
-import { packageCoordinate } from "@grain/model";
+import { packageCoordinate } from "@graindocs/model";
 
 export function createReferenceResolver(list, open) {
   let catalog;

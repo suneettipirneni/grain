@@ -1,4 +1,4 @@
-import { createGrainSource } from "@grain/fumadocs";
+import { createGrainSource } from "@graindocs/fumadocs";
 import { loader } from "fumadocs-core/source";
 import { defineDocs } from "fumadocs-mdx/macro";
 import model from "../catalog.api.json";

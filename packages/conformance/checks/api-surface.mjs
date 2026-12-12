@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { writeFileSync } from "node:fs";
-import { createCrawler } from "@grain/crawler";
+import { createCrawler } from "@graindocs/crawler";
 
 export function extractedSurface(env) {
   return env.memo("api-surface", () => {

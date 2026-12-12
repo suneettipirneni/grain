@@ -3,12 +3,16 @@
   "private": true,
   "packageManager": "pnpm@11.25.0",
   "scripts": {
+    "release:plan": "node scripts/release/version.mjs",
+    "release:version": "node scripts/release/version.mjs --write",
     "build": "turbo run build",
     "test": "turbo run test",
     "conformance": "turbo run conformance"
   },
   "devDependencies": {
+    "@changesets/parse": "^1.1.0",
     "grain-typescript": "npm:typescript@7.1.1-rc",
+    "semver": "^7.8.6",
     "turbo": "^2.0.0"
   }
 }

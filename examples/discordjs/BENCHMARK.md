@@ -120,7 +120,7 @@ pnpm exec turbo run build --filter 'discord.js^...' --filter '@discordjs/scripts
 
 cd "$GRAIN_CHECKOUT"
 pnpm install --frozen-lockfile
-cargo build --locked --release -p grain
+cargo build --locked --release -p grain-cli
 node examples/discordjs/benchmark-generation.mjs \
   "$DISCORDJS_CHECKOUT" target/release/grain "$BENCHMARK_OUTPUT" 5
 ```

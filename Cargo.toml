@@ -4,7 +4,8 @@ members = ["crates/*"]
 exclude = ["fixtures/rust-api"]
 
 [workspace.package]
-version = "0.1.0"
+license = "MIT"
+repository = "https://github.com/suneettipirneni/grain"
 edition = "2024"
 
 [workspace.dependencies]
@@ -16,14 +17,14 @@ pulldown-cmark = { version = "0.13", default-features = false }
 serde = { version = "1", features = ["derive"] }
 serde_json = "1"
 tempfile = "3"
-grain-model = { path = "crates/model" }
-grain-core = { path = "crates/core" }
-grain-extension = { path = "crates/extension" }
-grain-resolver = { path = "crates/resolver" }
-grain-extractor-python = { path = "crates/extractor-python" }
-grain-extractor-rust = { path = "crates/extractor-rust" }
-grain-extractor-typescript = { path = "crates/extractor-typescript" }
-grain-registry = { path = "crates/registry" }
-grain-content = { path = "crates/content" }
-grain-build = { path = "crates/build" }
-grain-site = { path = "crates/site" }
+grain-model = { version = "0.1.0", path = "crates/model" }
+grain-core = { version = "0.1.0", path = "crates/core" }
+grain-extension = { version = "0.1.0", path = "crates/extension" }
+grain-resolver = { version = "0.1.0", path = "crates/resolver" }
+grain-extractor-python = { version = "0.1.0", path = "crates/extractor-python" }
+grain-extractor-rust = { version = "0.1.0", path = "crates/extractor-rust" }
+grain-extractor-typescript = { version = "0.1.0", path = "crates/extractor-typescript" }
+grain-registry = { version = "0.1.0", path = "crates/registry" }
+grain-content = { version = "0.1.0", path = "crates/content" }
+grain-build = { version = "0.1.0", path = "crates/build" }
+grain-site = { version = "0.1.0", path = "crates/site" }

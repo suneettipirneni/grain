@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { createCloudflareWorker } from "@grain/server/cloudflare";
+import { createCloudflareWorker } from "@graindocs/server/cloudflare";
 
 test("the Cloudflare edge cache reuses immutable fragments and reads the current manifest", async t => {
   const entries = new Map();

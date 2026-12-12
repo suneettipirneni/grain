@@ -64,7 +64,7 @@ test("highlights Python and Rust declarations using the model language", async (
 });
 
 test("example consumers get the same source as the renderer for both fragment encodings", async () => {
-  const { documentationExamples } = await import("@grain/model");
+  const { documentationExamples } = await import("@graindocs/model");
   const blocks = [
     { kind: "code-block", attributes: { language: "rust" }, text: "run();\n" },
     { kind: "code-block", attributes: { language: "python" }, children: [

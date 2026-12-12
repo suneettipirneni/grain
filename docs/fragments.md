@@ -12,7 +12,7 @@ Use `"fragments": { "path": "./dist/api", "minimum": "public", "include_referenc
 ## Read the table of contents
 
 ```js
-import { createFragmentCrawler } from "@grain/crawler";
+import { createFragmentCrawler } from "@graindocs/crawler";
 
 const base = new URL("/api/", window.location.origin);
 const load = async path => {
@@ -32,7 +32,7 @@ The loader is called with paths relative to `manifest.json`. It can read from an
 
 ## Wire format
 
-The [fragment schema](../packages/model/schema-fragments-v1.json) is shipped as `@grain/model/schema-fragments-v1.json`.
+The [fragment schema](../packages/model/schema-fragments-v1.json) is shipped as `@graindocs/model/schema-fragments-v1.json`.
 
 - `manifest.json` has `fragment_version: 1`, `format_version: 1`, and `packages`. A package entry has `id` and `meta`, the relative path to its metadata. If the CLI can write a smaller index, it also includes `index`. Current Grain clients use that index automatically. Older readers use `meta`.
 - A package entry may include `prefetch`, a table of likely chunk reads for larger declaration families. It maps ASCII-lowercased export paths encoded as JSON arrays to ordinals into its `chunks` list. The generator limits hints to 96 routes per package and four chunks per route. Hints refer to existing chunks and readers can still resolve a declaration through the complete index.
@@ -67,7 +67,7 @@ The optional manifest `routes` map uses the same JSON-encoded, ASCII-folded publ
 
 Each page index has its own compact chunk table pointing to existing declaration bodies. It omits unrelated chunk addresses, so an unrelated dedicated-chunk edit does not invalidate the page. No declaration bodies are duplicated. `grain-push` uploads the new page indexes before publishing the manifest and checks their summaries, exports, parent relationships and chunk ownership against the canonical package. Existing Node, Next, Hono, Workers and Axum artifact servers serve the same paths. Upgrade the publishing client and publishing server together when enabling page indexes.
 
-Server dehydration includes opened page indexes. `useApiRoute(client, packageId, publicPath)` in `@grain/react` suspends on the same client operation and can reuse those artifacts after hydration. Full-package navigation hooks keep using `openPackage`.
+Server dehydration includes opened page indexes. `useApiRoute(client, packageId, publicPath)` in `@graindocs/react` suspends on the same client operation and can reuse those artifacts after hydration. Full-package navigation hooks keep using `openPackage`.
 
 ## Compact package overviews
 

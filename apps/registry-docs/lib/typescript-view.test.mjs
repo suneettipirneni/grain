@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import ts from "typescript";
-import { typescriptSignature } from "@grain/model/typescript";
+import { typescriptSignature } from "@graindocs/model/typescript";
 
 function expression(text, names = {}) {
   const references = [];
