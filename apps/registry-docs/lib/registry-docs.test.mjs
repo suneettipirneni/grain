@@ -285,3 +285,42 @@ test("unversioned links resolve once and retain the selected entry and overload"
   const invalid = await GET(new Request("https://grain.local/open?package=react"));
   assert.match(invalid.headers.get("location"), /^\/\?invalid=1/);
 });
+
+test("a scoped declaration follows the entry path when another module has the old ID", () => {
+  const v10 = { path: "./v10" };
+  const points = [{ path: "./v9" }, v10];
+  const correct = { name: "Shared", id: "qualified" };
+  const scoped = {
+    meta: { extensions: { registry: { entry_points: points } } },
+    entryPoints: () => [v10],
+    summary: () => ({ name: "Shared", id: "unqualified" }),
+    lookup: () => [{ symbol: correct, export: { path: ["Shared"] } }],
+  };
+  const result = resolveDeclaration(scoped, selection({ entry: "./v10", id: "unqualified", symbol: "Shared" }));
+  assert.deepEqual(result.entryPoints, points);
+  assert.equal(result.summary, correct);
+});
+
+test("compact rail URLs round trip overloads, conditions, external links and active rows", async () => {
+  const { packNavigation, unpackNavigation } = await import("./exports.ts");
+  const overview = "/npm/example/1.0.0?entry=.%2Fv10&condition=import";
+  const rows = [
+    { label: "Root", kind: "interface", href: overview + "&symbol=Root", active: "location" },
+    { label: "run", kind: "function", href: overview + "&symbol=run&id=overload-2", active: "page" },
+    { label: "link", kind: undefined, href: "https://example.org/", active: undefined },
+  ];
+  const packed = packNavigation(rows, overview);
+  assert.equal(packed.rows[0][2], 0);
+  assert.deepEqual(unpackNavigation(JSON.parse(JSON.stringify(packed))), rows);
+});
+
+
+test("the deferred entry picker keeps every condition set in source order", async () => {
+  const { packEntries, unpackEntries } = await import("./exports.ts");
+  const points = [".", "./a", "./b"].flatMap(path =>
+    [["import", "node"], ["require"]].map(conditions => ({ path, conditions })));
+  const packed = packEntries(points);
+  assert.equal(packed.paths.length, 3);
+  assert.equal(packed.variants.length, 2);
+  assert.deepEqual(unpackEntries(packed), points);
+});

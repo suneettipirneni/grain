@@ -13,18 +13,27 @@ export function lookupPath(view: FragmentPackage, path: string[], entryPoint?: E
 
 // Use the same routing rules for the full reference and inline previews.
 export function resolveDeclaration(view: FragmentPackage, selected: Selection) {
-  const entryPoints = view.entryPoints();
+  const available = view.entryPoints();
+  const registry = view.meta?.extensions?.registry as { entry_points?: EntryPoint[] } | undefined;
+  const advertised = registry?.entry_points;
+  const entryPoints = advertised?.length
+    ? [...advertised, ...available.filter(point => !advertised.some(other => other.path === point.path))]
+    : available;
   const entryPoint =
     selected.entryPoint ??
-    (entryPoints.some((p) => p.path === "." && !p.conditions?.length) ? undefined : entryPoints[0]);
+    (available.some((p) => p.path === "." && !p.conditions?.length) ? undefined : available[0]);
   const { path, kind, overload } = selected;
   const candidates = lookupPath(view, path, entryPoint);
   const exact = candidates.filter(
     (item) => (!kind || item.symbol?.kind === kind) && (!overload || item.symbol?.overload === overload),
   );
   const matches = exact.length ? exact : candidates;
+  // A collision in a sibling module can qualify an ID in the full build.
+  // A stale ID must never override the explicit entry and path in the URL.
+  const byId = selected.id ? view.summary(selected.id) : undefined;
   const summary =
-    (selected.id ? view.summary(selected.id) : undefined) ??
+    (byId && (!selected.entryPoint || !candidates.length || candidates.some(item => item.symbol?.id === byId.id))
+      ? byId : undefined) ??
     (matches.length === 1 ||
     (matches.length &&
       matches.every((item) => item.symbol?.overload && item.symbol.kind === matches[0].symbol?.kind))

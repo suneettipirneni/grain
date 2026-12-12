@@ -1,3 +1,4 @@
+import { after } from "next/server";
 import { DocsLink } from "../../../components/docs-link";
 import type { PackageId } from "@graindocs/model";
 import type { Query, Selection } from "../../../lib/types.ts";
@@ -69,7 +70,7 @@ async function renderRelease(requested: PackageId, selected: Selection, cached: 
     info = releaseDetails(id);
     const prepare =
       id.ecosystem === "npm" && (selected.id || selected.path.length) ? prepareTypeScript : undefined;
-    const [release, details] = await Promise.all([openRelease(id, selected.entryPoint, prepare), info]);
+    const [release, details] = await Promise.all([openRelease(id, selected.entryPoint, prepare, after), info]);
     return <ReferencePage release={release} selected={selected} details={details} />;
   } catch (error) {
     if (!(error instanceof RegistryError)) throw error;

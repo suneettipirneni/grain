@@ -95,7 +95,12 @@ export function navigationItems(
     }
     const destination = href(item);
     if (destination)
-      items.set(key, { label: publicPath(item.export.path, symbol?.name).join("."), kind, href: destination, active });
+      items.set(key, {
+        label: publicPath(item.export.path, symbol?.name).join("."),
+        kind,
+        href: destination,
+        active,
+      });
   }
   const rows = Array.from(items.values());
   if (path.length > 1 && !rows.some((row) => row.active)) {
@@ -107,4 +112,69 @@ export function navigationItems(
     if (parent) parent.active = "location";
   }
   return rows;
+}
+
+// Keep each destination prefix only once, including cross-package re-exports.
+// Any URL that cannot round-trip exactly stays verbatim (e.g. overload IDs).
+type PackedRow = [string, string | null, (string | number)?, NavigationRow["active"]?];
+export type PackedNavigation = { prefixes: string[]; rows: PackedRow[] };
+
+function symbolPrefix(overview: string) {
+  return overview + (overview.includes("?") ? "&" : "?") + "symbol=";
+}
+
+export function packNavigation(rows: NavigationRow[], overview: string): PackedNavigation {
+  const prefixes = new Map([[symbolPrefix(overview), 0]]);
+  const packed = rows.map(({ label, kind, href, active }) => {
+    const row: PackedRow = [label, kind ?? null];
+    let target: number | string = href;
+    if (href.endsWith(label)) {
+      const prefix = href.slice(0, href.length - label.length);
+      if (prefix.endsWith("symbol=")) {
+        if (!prefixes.has(prefix)) prefixes.set(prefix, prefixes.size);
+        target = prefixes.get(prefix)!;
+      }
+    }
+    if (target !== 0 || active) row.push(target);
+    if (active) row.push(active);
+    return row;
+  });
+  return { prefixes: [...prefixes.keys()], rows: packed };
+}
+
+export function unpackNavigation({ rows, prefixes }: PackedNavigation): NavigationRow[] {
+  return rows.map(([label, kind, target = 0, active]) => ({
+    label,
+    kind: kind ?? undefined,
+    href: typeof target === "number" ? prefixes[target] + label : target,
+    active,
+  }));
+}
+
+// Many packages repeat import and require conditions on every subpath.
+export type EntryTable = { paths: [string, ...number[]][]; variants: string[][] };
+
+export function packEntries(points: EntryPoint[]): EntryTable {
+  const variants: string[][] = [];
+  const keys = new Map<string, number>();
+  const paths: EntryTable["paths"] = [];
+  for (const point of points) {
+    const conditions = point.conditions ?? [];
+    const key = JSON.stringify(conditions);
+    if (!keys.has(key)) {
+      keys.set(key, variants.length);
+      variants.push(conditions);
+    }
+    const index = keys.get(key)!;
+    const last = paths.at(-1);
+    if (last && last[0] === point.path) last.push(index);
+    else paths.push([point.path, index]);
+  }
+  return { paths, variants };
+}
+
+export function unpackEntries({ paths, variants }: EntryTable): EntryPoint[] {
+  return paths.flatMap(([path, ...indices]) =>
+    indices.map((index) => ({ path, conditions: variants[index] })),
+  );
 }

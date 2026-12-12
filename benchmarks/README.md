@@ -392,3 +392,25 @@ target/release/grain registry npm react@19.3.1 --registry https://registry.npmjs
 | Peak Node bridge RSS | 611 MiB | 404 MiB | 310 MiB |
 
 The traversal prototype and final build both skipped 284 empty fallback declarations and reduced native traversal requests from 23,363 to 7,321. The final guard checks that the entire declaration file consists of empty interfaces with only local bases. All nine public outputs matched byte for byte, including the dependency graph. The small sample and network variation limit conclusions about end-to-end speed on other hosts.
+
+## Scoped registry generation and native navigation
+
+Run these commands from the workspace root after installing the pinned dependencies.
+
+```sh
+cargo build --release --locked -p grain-cli
+node benchmarks/registry-scope.mjs 3
+```
+
+[Three alternating pairs](results/shared-registry.json) compared full-package extraction with `--subpath ./v10` using the same release binary and `discord-api-types@0.38.62`. Each invocation used a fresh home, npm cache and output directory. Wall time includes the public download. After timing, the harness opens the requested signature and compares ordered export paths, names, kinds, overloads and the number of advertised entry points.
+
+| Median | Full release | v10 only |
+| --- | ---: | ---: |
+| Cold CLI | 1,937 ms | 1,044 ms |
+| TypeScript compilation | 1,192 ms | 556 ms |
+| Native traversal requests | 1,701 | 565 |
+| Node bridge peak RSS | 306 MiB | 170 MiB |
+
+All 5,516 v10 export routes matched and both modes advertised 31 entry points. Seven internal IDs have different disambiguation suffixes across scopes. The website resolves the requested export within its entry point when following a saved link.
+
+The same results file includes a separate comparison of the native crawler on a complete snapshot. Looking up members of 256 parents took 6.81 ms before indexing and 1.56 ms afterwards, with both indexes warm and identical ordered member IDs. The browser samples measure response sizes. The two-server test used a loopback store and measured complete HTTP responses. Neither measures time to a visible signature in production.

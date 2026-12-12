@@ -31,7 +31,7 @@ export function packageLinks({ id, view, graph }: Release, entryPoint?: EntryPoi
       const routes = view.exportsOf(symbol.id);
       const route = routes.find(({ export: item }) => sameEntry(item.entry_point, entryPoint)) ?? routes[0];
       return packageHref(id, {
-        ...(route ? { path: route.export.path, entryPoint: route.export.entry_point } : {}),
+        ...(route ? { path: route.export.path, entryPoint: route.export.entry_point } : { entryPoint }),
         id: symbol.id,
       });
     }
