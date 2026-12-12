@@ -11,7 +11,13 @@ Use Node 24, the pnpm version in `package.json`, and Rust with edition 2024 supp
 
 ## Indicating versions in a PR
 
-Create a uniquely named `.changeset/<short-description>.md` file. Use the exact names from `Cargo.toml` and `package.json`. Quote scoped npm names. Give each affected module its own bump and describe the observable change in the body. Split unrelated changes into separate files.
+Use Conventional Commits for each commit and the PR title. Write `type(scope): description` with a lower-case verb. For a publishable change, scope it to the exact name in `Cargo.toml` or `package.json`. CI runs commitlint on the title and commit range.
+
+- Before committing, run `pnpm release:note -m 'feat(grain-core): expand nested aliases'`. After committing, use `pnpm release:note` for HEAD or `pnpm release:note <sha>` for a specific commit. Choose one method per change.
+- `feat` recommends minor. `fix`, `perf` and `revert` recommend patch. A `!` before the colon or a `BREAKING CHANGE:` footer recommends major. Include migration guidance. Other types such as `docs` and `chore` normally skip releases.
+- Review the generated Markdown and commit it with the PR. Only changesets drive publishing. Use a general scope like `release` for tooling. When a PR spans several modules, edit the note or write one manually with the bump each module needs.
+
+For a manual note, create a uniquely named `.changeset/<short-description>.md` file. Quote scoped npm names and describe the observable change in the body. Split unrelated changes into separate files.
 
 ```md
 ---

@@ -1,6 +1,24 @@
 # Releasing Grain
 
-Include a uniquely named Markdown file under `.changeset/` in each PR with user-facing changes. One file can cover multiple crates and npm packages. For example, `.changeset/linked-signatures.md` might contain the following.
+## From a Conventional Commit
+
+Use Conventional Commits for both the PR title and commits. The scope identifies a public crate or npm package. To draft a changeset before committing, reuse the message in both commands.
+
+```sh
+message='fix(@graindocs/server): preserve query strings on redirects'
+pnpm release:note -m "$message"
+pnpm release:plan
+# Review and stage the feature, tests and generated Markdown.
+git commit -m "$message"
+```
+
+For an existing commit, run `pnpm release:note` (HEAD) or `pnpm release:note <sha>`. Commit the resulting file in the same PR. For multiple modules with the same change, use comma-separated scopes such as `feat(grain-core,grain-cli): expand aliases`.
+
+The Conventional Changelog preset recommends minor for `feat` and patch for `fix`, `perf` or `revert`. A breaking header like `feat(grain-cli)!: remove the legacy flag` or a `BREAKING CHANGE:` footer selects major even before 1.0. Include migration steps in the footer or add them to the draft. Ordinary docs, tests, chores and internal refactors produce no note. CI checks titles and commits with commitlint. To check locally, run `pnpm exec commitlint --from origin/main --to HEAD`.
+
+## Review or write a changeset
+
+Only the committed Markdown determines releases. Edit the recommendation or add a file manually for different bumps, a general commit scope or an initial release. Include a uniquely named Markdown file under `.changeset/` in each PR with user-facing changes. For example, `.changeset/linked-signatures.md` might contain the following.
 
 ```md
 ---

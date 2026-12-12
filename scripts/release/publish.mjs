@@ -23,7 +23,7 @@ export function releases(commit) {
 // The version commit is the durable queue. Only advance after GitHub has
 // created a release tag for every uploaded package in the previous batch.
 function pending() {
-  const previous = git("log", "--first-parent", "-1", "--format=%H", "--grep=^chore: release packages$",
+  const previous = git("log", "--first-parent", "-1", "--format=%H", "--grep=^chore(release): version packages$",
     "--", "crates/*/CHANGELOG.md", "packages/*/CHANGELOG.md");
   if (!previous) return;
   const tags = new Set(git("tag", "--points-at", previous).split("\n"));

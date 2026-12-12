@@ -42,7 +42,7 @@ jobs:
         run: |
           if ! git diff --quiet "$BASE" HEAD -- 'crates/*/src/**' 'packages/*/src/**' 'packages/cli/bin/**' &&
             git diff --quiet "$BASE" HEAD -- '.changeset/*.md' ':!.changeset/README.md'; then
-            echo "::warning::Add a .changeset/*.md file if this change should ship to users."
+            echo "::warning::For user-facing changes, run pnpm release:note <commit> or add a .changeset/*.md file."
           fi
       - name: Preview versions and changelogs
         id: plan
@@ -194,7 +194,7 @@ jobs:
           fi
           git config user.name 'github-actions[bot]'
           git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
-          git commit -m 'chore: release packages'
+          git commit -m 'chore(release): version packages'
           git push origin HEAD:main
       - name: Publish packages and create GitHub Releases
         if: needs.check.outputs.changes == 'true'
