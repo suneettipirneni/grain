@@ -1,0 +1,29 @@
+name: Python documentation
+
+on:
+  pull_request:
+    paths:
+      - ".github/workflows/python-docs.yml"
+      - "Cargo.lock"
+      - "crates/core/**"
+      - "crates/model/**"
+      - "crates/extractor-python/**"
+      - "apps/registry-docs/lib/**"
+
+permissions:
+  contents: read
+
+jobs:
+  regression:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - name: Parse documentation blocks
+        run: cargo test --locked -p grain-core --lib docs::
+      - name: Extract Python signatures and docstrings
+        run: cargo test --locked -p grain-extractor-python
+      - name: Place documentation in signature panels
+        run: node --test apps/registry-docs/lib/signature-docs.test.mjs
