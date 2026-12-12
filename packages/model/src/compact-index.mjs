@@ -1,4 +1,4 @@
-import { apiExport } from "./validate.mjs";
+import { apiExport, entryPoint } from "./validate.mjs";
 
 const visibilities = ["private", "package", "protected", "public"];
 const releases = ["internal", "alpha", "beta", "public"];
@@ -6,7 +6,14 @@ const ordinal = (number, length) => Number.isSafeInteger(number) && number >= 0 
 
 export function decodeCompactIndex(index) {
   const { index_version, strings, symbols: rows, exports: routes, ...meta } = index;
-  if (index_version !== 1 || !Array.isArray(strings) || !strings.every(value => typeof value === "string")) {
+  const points = index_version === 2 ? meta.entry_points : undefined;
+  if (index_version === 2) {
+    if (!Array.isArray(points) || !points.every(entryPoint)) {
+      throw new TypeError("Invalid compact Grain entry points");
+    }
+    delete meta.entry_points;
+  }
+  if ((index_version !== 1 && index_version !== 2) || !Array.isArray(strings) || !strings.every(value => typeof value === "string")) {
     throw new TypeError("Invalid compact Grain package index");
   }
   const { ecosystem, name, version } = meta.id;
@@ -40,6 +47,14 @@ export function decodeCompactIndex(index) {
     if (parent !== null) symbols[i].parent = typeof parent === "string" ? parent : symbols[parent].id;
   }
   const exports = routes.map(row => {
+    let point;
+    if (points && Array.isArray(row)) {
+      if (row.length !== 2 || !Number.isSafeInteger(row[0]) || !ordinal(row[1], points.length)) {
+        throw new TypeError("Invalid compact Grain export");
+      }
+      point = points[row[1]];
+      row = row[0];
+    }
     if (typeof row !== "number") {
       if (!apiExport(row)) throw new TypeError("Invalid compact Grain export");
       return row;
@@ -55,6 +70,7 @@ export function decodeCompactIndex(index) {
     target.target = symbol.id;
     target.absolute = true;
     const exported = { path: symbol.path, target };
+    if (point) exported.entry_point = point;
     if (typeOnly) exported.type_only = true;
     return exported;
   });

@@ -35,6 +35,8 @@ pub(super) struct Node {
     pub(super) name: String,
     pub(super) kind: String,
     pub(super) parent: Option<usize>,
+    #[serde(default)]
+    children: Vec<usize>,
     pub(super) source: Source,
     pub(super) visibility: Visibility,
     #[serde(default)]
@@ -51,6 +53,8 @@ pub(super) struct Node {
     events: Vec<CompilerEvent>,
     #[serde(default)]
     inherited_members: Vec<CompilerInheritedMember>,
+    #[serde(default)]
+    inherited_property_types: Vec<CompilerType>,
     pub(super) template: Option<crate::rollup::Template>,
 }
 
@@ -63,7 +67,14 @@ struct CompilerEvent {
 }
 
 #[derive(Deserialize)]
-struct CompilerInheritedMember {
+#[serde(rename_all = "snake_case")]
+enum CompilerInheritedMember {
+    Property(CompilerReference, String, usize),
+    Method(Box<CompilerMethod>),
+}
+
+#[derive(Deserialize)]
+struct CompilerMethod {
     target: CompilerReference,
     signature: Signature,
     signature_types: CompilerSignatureTypes,
@@ -110,7 +121,7 @@ struct CompilerTypeReference {
 
 #[derive(Deserialize)]
 pub(super) struct CompilerExport {
-    pub(super) entry_point: Option<grain_model::EntryPoint>,
+    entry_index: usize,
     pub(super) path: Vec<String>,
     pub(super) reference: CompilerReference,
     #[serde(default)]
@@ -126,11 +137,78 @@ pub(super) enum CompilerReference {
     External(Box<Reference>),
 }
 
-pub(super) fn convert(package: PackageId, output: CompilerOutput) -> Package {
-    let _timing = grain_core::profile::phase("ts.convert");
-    let identities = identities(&package, &output.nodes);
+fn expand_exports(
+    roots: Vec<CompilerExport>,
+    entry_points: &[Option<grain_model::EntryPoint>],
+    nodes: &[Node],
+    reference: impl Fn(&CompilerReference) -> Reference,
+) -> (Vec<Export>, Vec<bool>) {
+    let mut exports = Vec::with_capacity(roots.len() + entry_points.len());
+    let mut exported = vec![false; nodes.len()];
+    // Preserve depth-first order even when multiple routes share a declaration.
+    // Use the exposed path, which can differ from the declaration's own path.
+    let mut pending = Vec::new();
+    let mut ancestors = Vec::new();
+    for export in roots {
+        let root_depth = export.path.len();
+        let entry = &entry_points[export.entry_index];
+        pending.push((export.reference, export.path));
+        while let Some((target, path)) = pending.pop() {
+            if let CompilerReference::Local { local } = target {
+                let node = &nodes[local];
+                if node.visibility == Visibility::Private || node.kind == "type-parameter" {
+                    continue;
+                }
+                // Namespace re-exports can form cycles. Only exclude ancestors
+                // on this path, as siblings may legitimately alias the same node.
+                ancestors.truncate(path.len() - root_depth);
+                if ancestors.contains(&local) {
+                    continue;
+                }
+                ancestors.push(local);
+                exported[local] = true;
+                for &child in node.children.iter().rev() {
+                    let mut exposed = Vec::with_capacity(path.len() + 1);
+                    exposed.extend_from_slice(&path);
+                    exposed.push(nodes[child].name.clone());
+                    pending.push((CompilerReference::Local { local: child }, exposed));
+                }
+            }
+            exports.push(Export {
+                entry_point: entry.clone(),
+                path,
+                target: reference(&target),
+                type_only: export.type_only,
+                glob: false,
+                generated: false,
+                release: None,
+                documentation: None,
+            });
+        }
+    }
+    (exports, exported)
+}
 
-    let reference = |value: &CompilerReference| match value {
+pub(super) fn convert(package: PackageId, mut output: CompilerOutput) -> Package {
+    let _timing = grain_core::profile::phase("ts.convert");
+    let roots = std::mem::take(&mut output.exports);
+    let parse = || {
+        let _timing = grain_core::profile::phase("ts.docs_and_releases");
+        let parsed: Vec<_> = output
+            .nodes
+            .iter()
+            .map(|node| parse_docs_for_language(&node.markdown, "typescript", &[]))
+            .collect();
+        let plan = ReleasePlan::with_releases(
+            &output,
+            parsed
+                .iter()
+                .map(|docs| docs.releases.first().copied())
+                .collect(),
+        );
+        (parsed, plan)
+    };
+    let resolve = |identities: &[Identity], value: &CompilerReference| match value {
         CompilerReference::Local { local } => Reference {
             path: identities[*local].path.clone(),
             kind: Some(output.nodes[*local].kind.clone()),
@@ -142,6 +220,35 @@ pub(super) fn convert(package: PackageId, output: CompilerOutput) -> Package {
         CompilerReference::External(reference) => reference.as_ref().clone(),
     };
 
+    let index = || {
+        let _timing = grain_core::profile::phase("ts.identities_and_exports");
+        let identities = identities(&package, &output.nodes);
+        let exports = expand_exports(roots, &output.entry_points, &output.nodes, |value| {
+            resolve(&identities, value)
+        });
+        (identities, exports)
+    };
+
+    // Both passes only read declarations. Keep small packages and constrained
+    // hosts serial and fall back if the OS cannot start another thread.
+    let ((identities, (mut exports, exported)), (parsed, plan)) = if output.nodes.len() >= 4096
+        && std::thread::available_parallelism().is_ok_and(|n| n.get() > 1)
+    {
+        std::thread::scope(|scope| {
+            let Ok(worker) = std::thread::Builder::new().spawn_scoped(scope, parse) else {
+                return (index(), parse());
+            };
+            (
+                index(),
+                worker
+                    .join()
+                    .unwrap_or_else(|error| std::panic::resume_unwind(error)),
+            )
+        })
+    } else {
+        (index(), parse())
+    };
+    let reference = |value: &CompilerReference| resolve(&identities, value);
     let expression = |entry: &CompilerType| TypeExpression {
         text: entry.text.clone(),
         references: entry
@@ -154,13 +261,18 @@ pub(super) fn convert(package: PackageId, output: CompilerOutput) -> Package {
             })
             .collect(),
     };
-    let plan = ReleasePlan::from(&output);
-    let mut diagnostics = output.diagnostics.clone();
-    let mut symbols = Vec::new();
-    for (index, node) in output.nodes.iter().enumerate() {
+    let mut diagnostics = output.diagnostics;
+    let mut symbols = Vec::with_capacity(output.nodes.len() + 1);
+    for (index, (node, docs)) in output.nodes.iter().zip(parsed).enumerate() {
         let identity = &identities[index];
-        let docs = parse_docs_for_language(&node.markdown, "typescript", &[]);
-        plan.check(index, node, &docs, &identity.id, &mut diagnostics);
+        plan.check(
+            index,
+            exported[index],
+            node,
+            &docs,
+            &identity.id,
+            &mut diagnostics,
+        );
         docs::check(
             &docs,
             &output.doc_config,
@@ -194,14 +306,23 @@ pub(super) fn convert(package: PackageId, output: CompilerOutput) -> Package {
         let inherited_members = node
             .inherited_members
             .iter()
-            .map(|member| InheritedMember {
-                target: reference(&member.target),
-                signature: Some(signature_with_types(
-                    member.signature.clone(),
-                    &member.signature_types,
-                    &expression,
-                    &identities,
-                )),
+            .map(|member| match member {
+                CompilerInheritedMember::Property(target, prefix, type_id) => {
+                    let declared = expression(&node.inherited_property_types[*type_id]);
+                    InheritedMember {
+                        target: reference(target),
+                        signature: Some(property_signature(prefix, declared)),
+                    }
+                }
+                CompilerInheritedMember::Method(method) => InheritedMember {
+                    target: reference(&method.target),
+                    signature: Some(signature_with_types(
+                        method.signature.clone(),
+                        &method.signature_types,
+                        &expression,
+                        &identities,
+                    )),
+                },
             })
             .collect();
         symbols.push(Symbol {
@@ -242,6 +363,15 @@ pub(super) fn convert(package: PackageId, output: CompilerOutput) -> Package {
         });
     }
     let entry = package.symbol_id(&[], "module", None);
+    let package_docs = parse_docs_for_language(&output.package_documentation, "typescript", &[]);
+    plan.check_package(&package_docs, &entry, &mut diagnostics);
+    docs::check(
+        &package_docs,
+        &output.doc_config,
+        &entry,
+        None,
+        &mut diagnostics,
+    );
     symbols.push(Symbol {
         inherited_members: Vec::new(),
         events: Vec::new(),
@@ -258,35 +388,12 @@ pub(super) fn convert(package: PackageId, output: CompilerOutput) -> Package {
             text: format!("package {}", package.name),
             ..Signature::default()
         },
-        documentation: parse_docs_for_language(&output.package_documentation, "typescript", &[])
-            .documentation,
+        documentation: package_docs.documentation,
         source: None,
         deprecation: None,
         relations: Vec::new(),
         extensions: BTreeMap::new(),
     });
-    let mut exports: Vec<_> = output
-        .exports
-        .into_iter()
-        .map(|export| Export {
-            entry_point: export.entry_point,
-            path: export.path,
-            target: reference(&export.reference),
-            type_only: export.type_only,
-            glob: false,
-            generated: false,
-            release: None,
-            documentation: None,
-        })
-        .collect();
-    plan.check_package(&output.package_documentation, &entry, &mut diagnostics);
-    docs::check(
-        &parse_docs_for_language(&output.package_documentation, "typescript", &[]),
-        &output.doc_config,
-        &entry,
-        None,
-        &mut diagnostics,
-    );
     let root = Export {
         entry_point: None,
         path: Vec::new(),
@@ -323,6 +430,25 @@ pub(super) fn convert(package: PackageId, output: CompilerOutput) -> Package {
     };
     accessors::collapse(&mut result, &output.nodes, &identities);
     result
+}
+
+// Reconstruct the excerpt here instead of sending a second copy of the
+// rendered type and every reference over the compiler pipe. Spans are UTF-8.
+fn property_signature(prefix: &str, declared: TypeExpression) -> Signature {
+    let mut excerpt_references = declared.references.clone();
+    for link in &mut excerpt_references {
+        if let Some([start, end]) = &mut link.span {
+            *start += prefix.len();
+            *end += prefix.len();
+        }
+    }
+    Signature {
+        text: format!("{prefix}{}", declared.text),
+        result: Some(declared.text.clone()),
+        declared_type: Some(declared),
+        excerpt_references,
+        ..Signature::default()
+    }
 }
 
 fn signature_with_types(

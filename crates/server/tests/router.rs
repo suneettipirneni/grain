@@ -89,3 +89,52 @@ async fn serves_artifacts_under_a_prefix() {
         StatusCode::NOT_FOUND,
     );
 }
+
+#[tokio::test]
+async fn streams_across_block_boundaries_and_honors_opened_length() {
+    let directory = tempfile::tempdir().unwrap();
+    let app = Artifacts::new(directory.path()).router();
+    let path = directory.path().join("model.json");
+    for len in [0, 1, 128 * 1024, 256 * 1024 + 7] {
+        let bytes: Vec<_> = (0..len).map(|i| (i % 251) as u8).collect();
+        std::fs::write(&path, &bytes).unwrap();
+        let response = app
+            .clone()
+            .oneshot(Request::get("/model.json").body(Body::empty()).unwrap())
+            .await
+            .unwrap();
+        assert_eq!(response.status(), StatusCode::OK);
+        assert_eq!(response.headers()[header::CONTENT_LENGTH], len.to_string());
+        // A mutable file can grow while the response is in flight.
+        std::fs::OpenOptions::new()
+            .write(true)
+            .open(&path)
+            .unwrap()
+            .set_len(len as u64 + 1)
+            .unwrap();
+        assert_eq!(to_bytes(response.into_body(), len).await.unwrap(), bytes);
+    }
+}
+
+#[cfg(unix)]
+#[tokio::test]
+async fn rechecks_directory_containment_after_replacement() {
+    let directory = tempfile::tempdir().unwrap();
+    let outside = tempfile::tempdir().unwrap();
+    let router = Artifacts::new(directory.path()).router();
+    let path = directory.path().join("manifest.json");
+    let other = outside.path().join("manifest.json");
+    std::fs::write(&path, "{}").unwrap();
+    std::fs::write(&other, "{}").unwrap();
+    let request = || Request::get("/manifest.json").body(Body::empty()).unwrap();
+    assert_eq!(
+        router.clone().oneshot(request()).await.unwrap().status(),
+        StatusCode::OK
+    );
+    std::fs::remove_file(&path).unwrap();
+    std::os::unix::fs::symlink(other, path).unwrap();
+    assert_eq!(
+        router.oneshot(request()).await.unwrap().status(),
+        StatusCode::NOT_FOUND
+    );
+}

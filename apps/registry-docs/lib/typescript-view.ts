@@ -53,9 +53,8 @@ export async function displaySignature(
     },
     async (current) => {
       const [pkg, entry] = context(current);
-      const fields = pkg.view.meta.symbols.filter(
+      const fields = pkg.view.membersOf(current.id).filter(
         (s) =>
-          s.parent === current.id &&
           s.visibility === "public" &&
           !s.hidden &&
           ["property", "method", "index-signature", "call-signature"].includes(s.kind),

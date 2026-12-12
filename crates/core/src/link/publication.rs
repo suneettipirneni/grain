@@ -1,7 +1,4 @@
-use super::{
-    LinkOptions,
-    index::{Entry, Index},
-};
+use super::{LinkOptions, index::Index};
 use anyhow::{Result, ensure};
 use grain_model::{ApiModel, DependencyGraph, FORMAT_VERSION, PackageId, Reference};
 use std::collections::BTreeMap;
@@ -38,42 +35,12 @@ impl<'a> ReferenceResolver<'a> {
                 package.id.coordinate()
             );
             for symbol in &package.symbols {
-                let entry = Entry {
-                    package: package.id.clone(),
-                    kind: symbol.kind.clone(),
-                    overload: symbol.overload,
-                    release: symbol.release,
-                    hidden: symbol.hidden,
-                    exported: false,
-                };
-                ensure!(
-                    index.entries.insert(symbol.id.clone(), entry).is_none(),
-                    "duplicate symbol {}",
-                    symbol.id.0
-                );
-                index
-                    .declarations
-                    .entry((package.id.clone(), symbol.path.clone()))
-                    .or_default()
-                    .insert(symbol.id.clone());
+                index.declare(&package.id, symbol)?;
             }
         }
         for package in &model.packages {
             for export in package.exports.iter().filter(|e| !e.glob) {
-                if let Some(id) = &export.target.target {
-                    if let Some(entry) = index.entries.get_mut(id) {
-                        entry.exported = true;
-                    }
-                    index
-                        .exports
-                        .entry((
-                            package.id.clone(),
-                            export.path.clone(),
-                            export.entry_point.clone(),
-                        ))
-                        .or_default()
-                        .insert(id.clone());
-                }
+                super::exports::register(&mut index, &package.id, export);
             }
         }
         Ok(Self { index, languages })

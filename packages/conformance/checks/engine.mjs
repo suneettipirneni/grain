@@ -20,7 +20,7 @@ function fixture(env,key){
 }
 export const checks={
   'engine-typescript-bridge-output':env=>{
-    const {writeOutput}=createRequire(import.meta.url)(join(env.root,'crates/extractor-typescript/src/compiler/output.cjs'));
+    const {writeOutput,writeRecords}=createRequire(import.meta.url)(join(env.root,'crates/extractor-typescript/src/compiler/output.cjs'));
     const value={omitted:undefined,empty:[],nil:null,number:-0,scalar:'🌾\ud800\n\t"\\',
       nodes:Array.from({length:2000},(_,i)=>({id:i,text:'é🌾'.repeat(80),missing:undefined,values:[undefined,null,NaN,Infinity]})),
       sparse:[,undefined,'tail'],large:['🌾'.repeat(40000)]};
@@ -36,6 +36,15 @@ export const checks={
     const framed=[];
     writeOutput({nodes:['line\nbreak']},buffer=>{framed.push(Buffer.from(buffer.subarray(0,1)));return 1;},'\n');
     assert.equal(Buffer.concat(framed).toString(),JSON.stringify({nodes:['line\nbreak']})+'\n');
+    const blocks=[];
+    const rows={...value,exports:[{path:['line\nbreak','🌾']} ]};
+    writeRecords(rows,buffer=>{const n=Math.min(1097,buffer.length);blocks.push(Buffer.from(buffer.subarray(0,n)));return n;});
+    const lines=Buffer.concat(blocks).toString().split('\n');
+    assert.equal(lines.pop(),'');
+    const [nodes,exports,header]=JSON.parse(lines.shift());
+    assert.equal(nodes,rows.nodes.length);
+    assert.equal(exports,rows.exports.length);
+    assert.deepEqual({...header,nodes:lines.splice(0,nodes).map(JSON.parse),exports:lines.map(JSON.parse)},JSON.parse(JSON.stringify(rows)));
     const failure=Object.assign(new Error('closed pipe'),{code:'EPIPE'});
     assert.throws(()=>writeOutput({nodes:[]},()=>{throw failure;}),error=>error===failure);
   },
@@ -45,10 +54,22 @@ export const checks={
     writeFileSync(join(root,'index.d.ts'),`export class Derived extends Base<Café> {}
       declare class Base<T> { first: ["🌾", T, string]; second: { "🌾": T; value: number }; third: readonly T[]; }
       export interface Café { label: string }
+      export function make(value: string): Café;
+      export function make(value: number): Café;
+      export const pair: ["🌾", Café, typeof make, Café];
       export class Other extends Base<number> {}`);
     env.run(['extract-typescript','--manifest',manifest,'--typescript',env.compiler(),'-o',join(root,'model.json')]);
     const pkg=JSON.parse(readFileSync(join(root,'model.json'))).packages[0];
     const cafe=pkg.symbols.find(s=>s.name==='Café').id;
+    const pair=pkg.symbols.find(s=>s.name==='pair').signature;
+    assert.ok(pair.text.startsWith('const pair:'));
+    for(const [text,links] of [[pair.text,pair.excerpt_references],[pair.declared_type.text,pair.declared_type.references]]){
+      assert.deepEqual(links.map(link=>link.spelling),['Café','make','make','Café']);
+      assert.deepEqual(links[1].span,links[2].span);
+      assert.notEqual(links[1].reference.target,links[2].reference.target);
+      assert.notDeepEqual(links[0].span,links[3].span);
+      for(const link of links)assert.equal(Buffer.from(text).subarray(...link.span).toString(),link.spelling);
+    }
     const derived=pkg.symbols.find(s=>s.name==='Derived').inherited_members;
     assert.equal(derived.length,3);
     for(const member of derived){

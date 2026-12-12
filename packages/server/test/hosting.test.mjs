@@ -170,3 +170,16 @@ test("directory hosting keeps unrelated files and external symlinks out of artif
   assert.equal((await GET(request("unrelated.json"))).status, 404);
   assert.equal((await GET(new Request("http://grain.test/grain-copy/manifest.json"))).status, 404);
 });
+
+test("directory responses preserve exact bytes across stream boundaries", async t => {
+  const root = await directory(t);
+  const { GET } = createNextHandlers({ basePath: "/grain", source: createDirectorySource(root) });
+  for (const size of [0, 1, 128 * 1024, 256 * 1024 + 7]) {
+    const bytes = Buffer.alloc(size, "Grain");
+    await writeFile(join(root, "model.json"), bytes);
+    const response = await GET(request("model.json"));
+    assert.equal(response.status, 200);
+    assert.equal(response.headers.get("content-length"), String(size));
+    assert.deepEqual(Buffer.from(await response.arrayBuffer()), bytes);
+  }
+});

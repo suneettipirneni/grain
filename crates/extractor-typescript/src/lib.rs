@@ -13,7 +13,7 @@ pub use session::{SessionExtraction, TypeScriptSession};
 
 use std::{
     fs,
-    io::Write,
+    io::{BufRead, BufReader, Write},
     path::{Path, PathBuf},
     process::{Command, Stdio},
 };
@@ -134,14 +134,20 @@ fn compile(
     let request = serde_json::to_vec(&arguments)?;
     let mut child = Command::new("node")
         .arg(dir.path().join("bridge.cjs"))
+        .arg("--records")
         .stdin(Stdio::piped())
         .stdout(Stdio::piped())
         .stderr(Stdio::piped())
         .spawn()
         .context("run the TypeScript compiler bridge")?;
     let sent = child.stdin.take().unwrap().write_all(&request);
-    let result = child
-        .wait_with_output()
+    // Drain stderr concurrently so diagnostics cannot block the stdout pipe.
+    let stdout = child.stdout.take().unwrap();
+    let waiter = std::thread::spawn(move || child.wait_with_output());
+    let decoded = read_records(BufReader::with_capacity(64 * 1024, stdout));
+    let result = waiter
+        .join()
+        .map_err(|_| anyhow::anyhow!("compiler waiter panicked"))?
         .context("wait for the TypeScript compiler bridge")?;
     drop(bridge);
     if grain_core::profile::enabled() {
@@ -156,11 +162,43 @@ fn compile(
         String::from_utf8_lossy(&result.stderr).trim()
     );
     sent.context("send the TypeScript compiler request")?;
-    let _decode = grain_core::profile::phase("ts.decode");
-    Ok((
-        coordinate,
-        serde_json::from_slice(&result.stdout).context("decode compiler output")?,
-    ))
+    Ok((coordinate, decoded.context("decode compiler output")?))
+}
+
+fn read_records(mut input: impl BufRead) -> Result<convert::CompilerOutput> {
+    let mut line = Vec::new();
+    input.read_until(b'\n', &mut line)?;
+    ensure!(line.last() == Some(&b'\n'), "truncated compiler header");
+    let _decode = grain_core::profile::phase("ts.decode_stream");
+    let (nodes, exports, mut output): (usize, usize, convert::CompilerOutput) =
+        serde_json::from_slice(&line)?;
+    ensure!(
+        output.nodes.is_empty() && output.exports.is_empty(),
+        "unexpected inline compiler rows"
+    );
+    read_rows(&mut input, &mut line, nodes, &mut output.nodes)?;
+    read_rows(&mut input, &mut line, exports, &mut output.exports)?;
+    ensure!(
+        input.fill_buf()?.is_empty(),
+        "unexpected trailing compiler records"
+    );
+    Ok(output)
+}
+
+fn read_rows<T: serde::de::DeserializeOwned>(
+    input: &mut impl BufRead,
+    line: &mut Vec<u8>,
+    count: usize,
+    rows: &mut Vec<T>,
+) -> Result<()> {
+    rows.try_reserve_exact(count)?;
+    for _ in 0..count {
+        line.clear();
+        input.read_until(b'\n', line)?;
+        ensure!(line.last() == Some(&b'\n'), "truncated compiler record");
+        rows.push(serde_json::from_slice(line)?);
+    }
+    Ok(())
 }
 
 fn prepare(
@@ -308,4 +346,20 @@ fn compiler_directory() -> Result<tempfile::TempDir> {
         fs::write(dir.path().join(name), source)?;
     }
     Ok(dir)
+}
+
+#[test]
+fn streamed_compiler_records_require_complete_frames() {
+    let header =
+        r#"{"nodes":[],"exports":[],"diagnostics":[],"doc_config":{},"package_documentation":""}"#;
+    let empty = format!("[0,0,{header}]\n");
+    assert!(read_records(empty.as_bytes()).is_ok());
+    for invalid in [
+        format!("[0,0,{header}]"),
+        format!("[1,0,{header}]\n"),
+        format!("[0,1,{header}]\n{{}}"),
+        format!("{empty}{{}}\n"),
+    ] {
+        assert!(read_records(invalid.as_bytes()).is_err());
+    }
 }

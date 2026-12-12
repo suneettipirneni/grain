@@ -49,6 +49,10 @@ enum Source {
         /// Registry URL. Defaults to the npm configuration.
         #[arg(long)]
         registry: Option<String>,
+        /// Try a verified direct download for eligible pinned public npm packages.
+        /// Optionally supply trusted public registry metadata for that exact version.
+        #[arg(long, num_args = 0..=1, require_equals = true, value_name = "METADATA_JSON")]
+        public_tarball: Option<Option<PathBuf>>,
         /// Read configuration and scoped authentication from this .npmrc.
         #[arg(long)]
         npmrc: Option<PathBuf>,
@@ -90,6 +94,8 @@ enum Format {
     Fragments,
     /// Complete package metadata and declaration chunks for local server reads.
     LocalFragments,
+    /// Private on-disk cache for the matching Grain registry server.
+    RegistryCache,
     Markdown,
     Yaml,
     Report,
@@ -114,6 +120,7 @@ pub fn run(args: RegistryArgs) -> Result<()> {
         Source::Npm {
             spec,
             registry,
+            public_tarball,
             npmrc,
             typescript,
             subpath,
@@ -122,6 +129,7 @@ pub fn run(args: RegistryArgs) -> Result<()> {
         } => RegistryPackage::Npm(NpmOptions {
             spec,
             registry,
+            public_tarball,
             npmrc,
             typescript,
             subpath,
@@ -158,7 +166,11 @@ pub fn run(args: RegistryArgs) -> Result<()> {
     };
     if matches!(
         args.format,
-        Format::Fragments | Format::LocalFragments | Format::Markdown | Format::Yaml
+        Format::Fragments
+            | Format::LocalFragments
+            | Format::RegistryCache
+            | Format::Markdown
+            | Format::Yaml
     ) {
         ensure!(
             args.output.is_some(),
@@ -178,25 +190,23 @@ pub fn run(args: RegistryArgs) -> Result<()> {
     link(&mut model, &extraction.dependencies, &Default::default())?;
     let minimum = args.minimum.map(Into::into);
     match args.format {
-        Format::Json | Format::Fragments | Format::LocalFragments => {
+        Format::Json | Format::Fragments | Format::LocalFragments | Format::RegistryCache => {
             if let Some(minimum) = minimum {
                 let _phase = grain_core::profile::phase("registry.trim");
                 model = trim_owned(model, minimum, args.include_referenced);
             }
-            if matches!(args.format, Format::Fragments | Format::LocalFragments) {
-                let write = if matches!(args.format, Format::LocalFragments) {
-                    grain_core::write_local_fragments
-                } else {
-                    grain_core::write_fragments
-                };
-                write(
-                    &model,
-                    args.output
-                        .as_deref()
-                        .context("fragments require --output")?,
-                )?;
-            } else {
+            if matches!(args.format, Format::Json) {
                 write_json(args.output.as_deref(), &model)?;
+            } else {
+                let directory = args
+                    .output
+                    .as_deref()
+                    .context("fragments require --output")?;
+                match args.format {
+                    Format::LocalFragments => grain_core::write_local_fragments(&model, directory)?,
+                    Format::RegistryCache => grain_core::write_registry_cache(&model, directory)?,
+                    _ => grain_core::write_fragments(&model, directory)?,
+                }
             }
         }
         Format::Report => {

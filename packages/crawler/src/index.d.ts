@@ -69,6 +69,7 @@ export interface FragmentPackage {
   walk(options?: WalkOptions): IterableIterator<FragmentExport>;
   exportsOf(id: SymbolId, options?: CrawlOptions): FragmentExport[];
   summary(id: SymbolId): SymbolSummary | undefined;
+  membersOf(id: SymbolId): SymbolSummary[];
   symbol(id: SymbolId): Promise<Symbol | undefined>;
   resolveType(expression: TypeExpression): FragmentTypeView;
   resolveSignature(signature: Signature): FragmentTypeView;

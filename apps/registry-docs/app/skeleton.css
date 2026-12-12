@@ -84,3 +84,13 @@
     }
   }
 }
+
+/* Only the reference changes. Keep the rest of the document stationary. */
+:root:has(.reference)::view-transition-group(root),
+:root:has(.reference)::view-transition-new(root) {
+  animation: none;
+}
+:root:has(.reference)::view-transition-old(root) {
+  animation: none;
+  opacity: 0;
+}

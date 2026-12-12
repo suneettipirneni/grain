@@ -1,4 +1,5 @@
 const config = {
+  cacheComponents: true,
   transpilePackages: ["@grain/ui"],
   serverExternalPackages: ["typescript"],
   outputFileTracingIncludes: {

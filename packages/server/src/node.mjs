@@ -3,6 +3,18 @@ import { isAbsolute, relative, resolve, sep } from "node:path";
 import { Readable } from "node:stream";
 import { isFragmentPath } from "@graindocs/model";
 
+const blockSize = 128 * 1024;
+
+function streamFile(handle, size) {
+  // Stop at Content-Length without an extra EOF read. Size the Web stream
+  // queue in bytes so a slow reader cannot buffer thousands of blocks.
+  const end = size > 0n && size <= Number.MAX_SAFE_INTEGER ? Number(size - 1n) : undefined;
+  const stream = handle.createReadStream({ highWaterMark: blockSize, end });
+  return Readable.toWeb(stream, {
+    strategy: { highWaterMark: blockSize, size: chunk => chunk.byteLength },
+  });
+}
+
 export function createDirectorySource(directory) {
   const rootPath = resolve(directory);
   return async key => {
@@ -23,7 +35,7 @@ export function createDirectorySource(directory) {
       return {
         size: info.size,
         etag: `W/"${info.mtimeNs}-${info.size}"`,
-        body: () => Readable.toWeb(handle.createReadStream()),
+        body: () => streamFile(handle, info.size),
         close: () => handle.close(),
       };
     } catch (error) {

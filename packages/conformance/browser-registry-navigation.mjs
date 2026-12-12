@@ -15,6 +15,8 @@ try {
   const rail = page.locator(".desktop-export-rail");
   const filter = rail.getByRole("textbox", { name: "Find a symbol" });
   await filter.fill("use");
+  // The filter is deferred. Measure the filtered list after React replaces the initial groups.
+  await rail.locator('.symbol-scroll[aria-busy="false"]').waitFor();
   const target = rail.locator('a[title="useState"]');
   await target.scrollIntoViewIfNeeded();
   const list = rail.locator('ul[aria-label="Functions"]');

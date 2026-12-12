@@ -6,8 +6,6 @@ import { openRelease, RegistryError } from "../../../lib/registry.ts";
 import { highlightedParts } from "../../../lib/highlighting.ts";
 import { previewRequest, resolveDeclaration } from "../../../lib/declarations.ts";
 
-export const runtime = "nodejs";
-
 export async function GET(request: Request) {
   const params = new URL(request.url).searchParams;
   const target = previewRequest(params.get("href"));
@@ -39,7 +37,7 @@ export async function GET(request: Request) {
         summary: previewDocs(symbol.documentation, hrefFor),
         ...page,
       } satisfies PreviewData,
-      { headers: { "Cache-Control": "private, max-age=3600" } },
+      { headers: { "Cache-Control": "public, max-age=86400, s-maxage=2592000, stale-while-revalidate=604800" } },
     );
   } catch (error) {
     if (!(error instanceof RegistryError)) throw error;

@@ -250,3 +250,38 @@ test("export assignments display their declaration name without rewriting the ro
     ["_", "/export="], ["map", "/export=/map"], ["alias", "/alias"],
   ]);
 });
+
+test("unversioned links resolve once and retain the selected entry and overload", async (t) => {
+  const { GET } = await import("../app/open/route.ts");
+  const selected = {
+    entryPoint: { path: "./api", conditions: ["import", "node"] },
+    path: ["Client", "login"],
+    overload: 2,
+    id: "symbol-2",
+  };
+  const lookup = t.mock.method(globalThis, "fetch", async (url, options) => {
+    assert.equal(options.next.revalidate, 300);
+    if (url.includes("crates.io"))
+      return Response.json({ crate: { name: "serde", max_stable_version: "1.2.3", max_version: "2.0.0-rc" } });
+    if (url.includes("pypi.org")) return Response.json({ info: { name: "Some_Pkg", version: "3.4" } });
+    return Response.json({ name: "@scope/pkg", version: "4.5.6" });
+  });
+  for (const [id, version] of [
+    [specifier("@scope/pkg"), "4.5.6"],
+    [specifier("@scope/pkg@beta"), "4.5.6"],
+    [specifier("serde", "cargo"), "1.2.3"],
+    [specifier("some-pkg", "pypi"), "3.4"],
+  ]) {
+    const href = packageHref(id, selected);
+    assert.match(href, /^\/open\?/);
+    const response = await GET(new Request(new URL(href, "https://grain.local")));
+    assert.equal(response.status, 303);
+    assert.equal(response.headers.get("location"), packageHref({ ...id, version }, selected));
+  }
+  const pinned = await GET(new Request("https://grain.local/open?package=react@19.3.1"));
+  assert.equal(pinned.headers.get("location"), "/npm/react/19.3.1");
+  assert.equal(lookup.mock.callCount(), 4);
+  lookup.mock.mockImplementation(async () => Response.json({ name: "react", version: "latest" }));
+  const invalid = await GET(new Request("https://grain.local/open?package=react"));
+  assert.match(invalid.headers.get("location"), /^\/\?invalid=1/);
+});

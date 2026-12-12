@@ -1,0 +1,20 @@
+[package]
+name = "grain-crawler-node"
+version = "0.1.0"
+edition.workspace = true
+publish = false
+
+[lib]
+# Static musl CLI builds cannot emit a Node addon. Keep the crate buildable
+# as a Rust library there while producing the addon on dynamic targets.
+crate-type = ["cdylib", "rlib"]
+
+[dependencies]
+grain-model.workspace = true
+napi = "3"
+napi-derive = "3"
+serde.workspace = true
+serde_json.workspace = true
+
+[build-dependencies]
+napi-build = "2"

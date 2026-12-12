@@ -71,14 +71,14 @@ python3 benchmarks/typescript-dependency-edit.py \
 
 This copies Collection and Discord.js declarations and redirects their dependency symlinks within the fixture. It adds a member to `Collection`, checks that `LimitedCollection` inherits it, and checks that linking resolves it to the edited dependency symbol. Original declarations stay untouched. This is a correctness check, not a timing benchmark. See the [allocation follow-up](../docs/typescript-allocation.md) for measured outcomes and limitations.
 
-For a Node sampling profile, invoke `crates/extractor-typescript/src/compiler/bridge.cjs` directly with `node --cpu-prof`. Its positional arguments are entry, package manifest, tsconfig (empty for discovery), compiler package, bundled-package JSON, hosted-entry JSON, additional-entry JSON, primary-route JSON, and rollup boolean. For example:
+For a Node sampling profile, pipe the bridge request as a JSON array of strings on standard input. The fields are entry, package manifest, tsconfig (empty for discovery), compiler package, bundled-package JSON, hosted-entry JSON, additional-entry JSON, primary-route JSON and rollup boolean. The bridge output is private to the matching Rust extractor. Compare the CLI models for parity when that internal representation changes.
 
 ```sh
-GRAIN_PROFILE=1 node --cpu-prof --cpu-prof-dir=/tmp \
-  crates/extractor-typescript/src/compiler/bridge.cjs \
+node -e 'console.log(JSON.stringify(process.argv.slice(1)))' \
   /path/to/index.d.ts /path/to/package.json "" \
-  "$PWD/node_modules/grain-typescript" '[]' 'null' '[]' 'null' false \
-  > /tmp/compiler-output.json
+  "$PWD/node_modules/grain-typescript" '[]' 'null' '[]' 'null' false |
+  GRAIN_PROFILE=1 node --cpu-prof --cpu-prof-dir=/tmp \
+  crates/extractor-typescript/src/compiler/bridge.cjs > /tmp/compiler-output.json
 ```
 
 See [findings and measured limits](../docs/typescript-engine-performance.md) and [raw comparison](results/typescript-engine.json).
@@ -224,3 +224,171 @@ The `registry.acquire_extract` timer includes installation, compilation and conv
 On the recorded arm64 macOS run, the median time to the Discord v10 signature across three cold visits per build fell from 4.206 s to 3.301 s. Repeat visits took 234 ms and 235 ms. A separate profiled run of the candidate spent 1.068 s writing full HTTP fragments and 0.299 s writing the registry server's local fragments. Both layouts produced byte-identical Discord package metadata, compact indexes, dependency graphs and all 881 declaration chunks. The full layout also publishes indexes for remote clients. See the [raw samples, stage profiles and binary hashes](results/registry-cold-visits.json).
 
 For a Discord-only comparison, set `BENCH_RELEASE=/npm/discord-api-types/0.38.62` on the browser benchmark command above. Pass the same built app twice to isolate engine changes and supply a different CLI binary for each side. The [Discord cold-visit follow-up](results/discord-api-types-cold.json) includes the paired browser samples, separate npm and compiler measurements, fragment and graph digests, and peak individual-process memory.
+
+### Parallel fragment writes and registry index reuse
+
+The [Discord API Types results](results/discord-api-types-fragments.json) separate a CLI-only change on a fixed production site from the full comparison with both sites rebuilt. To include hover previews, set `BENCH_PREVIEW=1` with `BENCH_RELEASE=/npm/discord-api-types/0.38.62` and run seven rounds. After the warm navigation the harness checks the signature in four consecutive local preview responses. The first includes any route startup work. The other three measure reuse without a browser HTTP cache.
+
+For packages with at least 4,096 symbols, Grain assigns chunk ordinals during serialization and sends completed bodies to up to three writer threads. Each queue holds at most two waiting chunks. The writer stage finishes before index and manifest publication. The `fragments.chunks` profile covers both serialization and writing and is included in `fragments.write`.
+
+The fixed-site comparison measured 281 to 142 ms for fragment publication, 120 to 86 ms for TypeScript conversion, and 2.90 to 2.67 s to a visible cold signature. CLI peak individual-process RSS fell from 329 to 307 MiB. npm timing varied between samples. All 881 chunks, the dependency graph, Grain diagnostics and both indexes excluding diagnostics matched. Both binaries showed the existing intermittent TypeScript `ts2559` diagnostic in `payloads/v8/guild.d.ts`.
+
+With both the CLI and server changes, the seven paired browser runs measured a median 3.69 to 3.26 s for cold signatures and 443 to 151 ms for warm signatures. First previews fell from 163 to 50 ms and subsequent previews from 91 to 3 ms. The two complete builds showed more timing variation than the fixed-site runs, including a cold visit over five seconds on each side. These are local results with the page and preview sharing one Node process.
+
+An isolated Node heap check on the Discord package measured about 31 MiB of extra retained heap with the crawler cache enabled after three visits and forced garbage collection. The [registry cache limits](../apps/registry-docs/README.md) apply to encoded bytes and idle time.
+
+## TypeScript bridge and linker follow-up
+
+The [paired results](results/discord-api-types-edge.json) use the optimized CLI from the preceding comparison as the baseline. Both CLIs ran against the same production site. Across seven alternating pairs on macOS arm64, the new CLI generated all Discord API Types entry points faster in every pair. The requested v10 signature also appeared sooner in every cold pair.
+
+| Median | Previous CLI | Updated CLI |
+| --- | ---: | ---: |
+| Fresh generation including npm | 2,355 ms | 2,210 ms |
+| npm install | 560 ms | 560 ms |
+| Native checker requests during traversal | 2,619 | 1,818 |
+| Bridge serialization and Rust decoding, summed stage medians | 124 ms | 97 ms |
+| Linking | 109 ms | 57 ms |
+| Public API filtering | 50 ms | 41 ms |
+| Visible signature on a cold visit | 2,694 ms | 2,575 ms |
+| Visible signature on a warm visit | 73 ms | 74 ms |
+| Peak RSS of the largest individual process | 307 MiB | 304 MiB |
+
+The bridge batches inherited property queries across sibling declarations and sends export roots with entry-point indexes. Rust reconstructs member paths for each alias. A separate preinstalled run reduced bridge output from 20.37 MB to 15.22 MB. The linker now indexes routes by package and path, sorts offsets for large records, and preserves the input order of ties.
+
+All 881 chunks, the graph, both indexes excluding diagnostics and the Grain diagnostics matched. Both CLIs produced the same two variants of TypeScript diagnostic output. Complete single-entry models matched byte for byte on Discord.js, Discord API Types and TypeScript with the native compiler, and on Discord API Types with TypeScript 5.9.3.
+
+## Verified npm archive and streaming compiler output
+
+The [paired samples and output hashes](results/discord-api-types-public-tarball.json) use the preceding optimized release binary and its production site as the baseline. The candidate CLI adds `--public-tarball` to the fresh-cache command above and fetches its own metadata. The candidate site reuses the exact-version metadata requested for the package page. All seven candidate browser generations fetched the archive directly. The baseline used npm seven times.
+
+| Median over seven cold pairs | Previous | Updated |
+| --- | ---: | ---: |
+| Package acquisition | 550 ms | 305 ms |
+| TypeScript compilation including decoding | 1,166 ms | 1,122 ms |
+| Fresh CLI generation | 2,213 ms | 1,877 ms |
+| Visible signature on a cold visit | 2,634 ms | 2,316 ms |
+| Visible signature on a warm visit | 75 ms | 73 ms |
+| Peak RSS of the largest process | 305 MiB | 305 MiB |
+
+The baseline acquisition measurement times npm install. The candidate measures the `npm.public_tarball` stage including metadata, download, integrity verification and extraction. In the one-shot compiler path, `ts.decode_stream` now overlaps serialization within `ts.bridge_process`. Compare `ts.compile_total` across these builds. Standalone bridge profiling and retained compiler sessions still use the JSON envelope.
+
+Cold CLI generation improved in six of seven pairs. The requested signature appeared sooner in all seven cold browser pairs. The graph, all 881 chunks, both indexes excluding diagnostics and Grain diagnostics matched across every run. Both builds produced the same two variants of TypeScript diagnostic output. Network timings vary. The direct acquisition results apply to eligible public packages with embedded declarations and no runtime dependencies.
+
+## Private registry index and artifact serving
+
+[Discord API Types measurements](results/discord-api-types-registry-cache.json) compare the previous public-tarball build with the new private registry layout on the same machine. Both CLIs use the verified archive path. The seven paired production visits measure the visible `RESTPutAPIApplicationCommandsResult` signature under `./v10`. Every warm visit reused the cold generation.
+
+| Median | Previous | Updated |
+| --- | ---: | ---: |
+| Fragment writing | 161 ms | 109 ms |
+| Fresh CLI generation | 1,944 ms | 1,855 ms |
+| Cold visible signature | 2,424 ms | 2,318 ms |
+| Warm visible signature | 77 ms | 79 ms |
+| Peak RSS of largest CLI process | 306 MiB | 305 MiB |
+| Package indexes on disk | 27.90 MB | 3.39 MB |
+| All fragments including indexes | 52.30 MB | 27.78 MB |
+| First declaration from a prebuilt directory | 165.6 ms | 73.6 ms |
+| Retained crawler heap | 28.1 MiB | 15.4 MiB |
+
+The cold signature appeared sooner in five of seven pairs. Network and machine load vary between runs. All 14 CLI runs matched on the dependency graph, 881 declaration chunks, decoded metadata for 13,623 symbols and 34,542 exports, and diagnostics. The public fragment format stays unchanged. The last two rows use a separate ten-pair local test with a fresh Node process per observation after one warm-up pair. Startup is excluded. Heap measures the change in Node heap after explicit garbage collection with the view still reachable.
+
+```sh
+target/release/grain registry npm discord-api-types@0.38.62 --public-tarball --registry https://registry.npmjs.org/ --typescript node_modules/grain-typescript --minimum public --include-referenced --format local-fragments -o .grain/bench-local
+target/release/grain registry npm discord-api-types@0.38.62 --public-tarball --registry https://registry.npmjs.org/ --typescript node_modules/grain-typescript --minimum public --include-referenced --format registry-cache -o .grain/bench-private
+node --expose-gc benchmarks/registry-open.mjs .grain/bench-local .grain/bench-private
+cargo build --release --locked -p grain-server --features example-server --example serve
+node benchmarks/artifact-server.mjs .grain/bench-local target/release/examples/serve
+```
+
+The HTTP comparison uses the same public files on localhost ports 3101 and 3102. It measures complete sequential GETs with keep-alive. Each of five rounds verifies response digests and then averages 100 manifest requests, 100 declaration requests and five index requests. Pass additional server executables before the final Axum executable to include older builds. The benchmark also sends requests through a minimal Node HTTP proxy to that last executable.
+
+| Median time per GET | Manifest | 32 KB chunk | 12.57 MB index |
+| --- | ---: | ---: | ---: |
+| Previous Node Fetch handler | 0.41 ms | 0.39 ms | 12.25 ms |
+| Updated Node Fetch handler | 0.40 ms | 0.36 ms | 10.62 ms |
+| Previous Rust Axum server | 0.20 ms | 0.26 ms | 46.76 ms |
+| Updated Rust Axum server | 0.15 ms | 0.16 ms | 5.98 ms |
+| Node HTTP proxy to updated Axum | 0.34 ms | 0.31 ms | 9.96 ms |
+
+These are local transfer times. The proxy experiment uses two processes and omits Fetch conversion. In-process native bindings, concurrent load and wide-area network performance remain unmeasured. Registry pages open fragments directly through the crawler, so these HTTP savings apply to artifact hosting only.
+
+## In-process Rust crawler
+
+[Paired measurements and raw observations](results/discord-api-types-native-crawler.json) compare JavaScript with a Node-API addon in the same production build on macOS arm64. Both read the same compact registry format. The complete decoded metadata, 4,990 diagnostics, 13,623 symbols, 34,542 exports, ordered walks and root navigation for all 31 entry points matched. The selected Discord API Types declaration also matched.
+
+| Median | JavaScript | Node-API |
+| --- | ---: | ---: |
+| First declaration in a fresh Node process | 44.63 ms | 15.65 ms |
+| First sidebar batch of 1,719 rows | 1.60 ms | 2.68 ms |
+| Peak process RSS | 111.1 MiB | 76.0 MiB |
+| Visible signature with prebuilt files, fresh Next process | 652 ms | 470 ms |
+| Visible signature after fresh npm generation | 2,325 ms | 2,325 ms |
+| Warm revisit after generation | 73.4 ms | 72.7 ms |
+
+The first three rows use ten alternating pairs after one warm-up pair. The first declaration includes addon loading, manifest, index, navigation and symbol chunk. Process startup is excluded. Peak RSS includes native memory and was sampled after the first sidebar batch. Retained JS heap alone excludes the Rust index. Cached symbol lookups including a promise round trip were about five microseconds on both implementations.
+
+The remaining rows use seven alternating browser pairs per cache condition. The prebuilt case starts a new offline server with previously generated files. The cold case includes npm network access and compiler work. Each warm navigation uses a new browser context on the same server. Browser signature visibility includes streaming and rendering. With prebuilt files, response end moved from 338 to 308 ms, so the larger visible-signature difference cannot be attributed entirely to server computation. Preview and warm timings varied. A separate instrumented run verified one native index open across both visits and four previews per server.
+
+To reproduce, use the same registry cache directory for both crawler arguments. Pass a root containing one generated Discord API Types model under its registry cache key, including `dependencies.json`, as `BENCH_MODELS` for the prebuilt visits. The root is copied into an isolated temporary directory per sample.
+
+```sh
+export BENCH_NATIVE="$(node packages/crawler/scripts/build-native.mjs)"
+node --expose-gc benchmarks/registry-open.mjs "$MODEL" "$MODEL"
+export BENCH_RELEASE=/npm/discord-api-types/0.38.62 BENCH_PREVIEW=1
+BENCH_MODELS="$ROOT" node benchmarks/registry-visits.mjs apps/registry-docs target/release/grain apps/registry-docs target/release/grain 7
+node benchmarks/registry-visits.mjs apps/registry-docs target/release/grain apps/registry-docs target/release/grain 7
+```
+
+## TypeScript extraction on a cold registry visit
+
+[Seven alternating release pairs](results/discord-api-types-compiler.json) compare the previous registry-cache CLI with the optimized extractor on macOS arm64. Both generated every route for `discord-api-types@0.38.62` from a fresh public tarball. Browser runs used the same production site and default JavaScript crawler, with a new server and empty caches for each cold visit. Each visit loaded the requested v10 signature and its warm revisit reused the generated model.
+
+| Median | Previous | Optimized |
+| --- | ---: | ---: |
+| TypeScript traversal traffic received | 44.51 MB | 36.88 MB |
+| TypeScript traversal | 1,079 ms | 1,020 ms |
+| Rust conversion | 100.6 ms | 72.2 ms |
+| Full CLI generation | 2,283 ms | 2,175 ms |
+| Peak individual process RSS | 306.9 MiB | 292.7 MiB |
+| Cold response end | 2,142 ms | 2,061 ms |
+| Cold visible signature | 2,322 ms | 2,327 ms |
+| Warm visible signature | 73.1 ms | 73.2 ms |
+
+The bridge skips redundant property lookups for simple, unmerged interfaces and loads wildcard export tables on demand. Rust assigns IDs in compiler order and processes documentation alongside export expansion for large inputs. The two parallel stages overlap within conversion.
+
+The graph, 881 chunks, decoded index excluding diagnostics, and Grain diagnostics matched for all 13,623 symbols and 34,542 exports. Two optimized samples omitted the compiler's intermittent `ts2559` for `payloads/v8/guild.d.ts`. Both diagnostic hashes also occur in the [earlier fragment comparison](results/discord-api-types-fragments.json). Separate single-entry extractions of discord.js, Discord API Types and TypeScript matched byte for byte under both TypeScript 7.1.1-rc and 5.9.3.
+
+The faster response did not improve time to a visible signature. In six additional cold visits with the optimized CLI, three per crawler, React scheduled its streamed reveal callback (`$RV`) for 2,300 ms after navigation start. Each callback waited 210–278 ms. The trace recorded the original timer delays without changing them. This behavior depends on the React build and when the response arrives.
+
+## Streaming a declaration with the redesigned registry
+
+[Seven alternating Chromium pairs](results/discord-api-types-react-stream.json) used the design merged in #5 and the same optimized CLI on macOS arm64. Both builds preserve the sidebar during navigation. The second build imports Shiki on demand, prepares its TypeScript grammar during cold generation and animates the package reveal. The benchmark opens the v10 `RESTPutAPIApplicationCommandsResult` declaration of `discord-api-types@0.38.62`.
+
+| Median | Previous Suspense boundary | Preload and view transition |
+| --- | ---: | ---: |
+| Cold response end | 2,072 ms | 1,945 ms |
+| Cold signature in layout | 2,332 ms | 2,011 ms |
+| Warm signature in layout | 76.5 ms | 78.7 ms |
+
+Each cold visit used fresh npm, model and Next fetch caches. Its warm revisit opened a new browser context on the same server without regenerating the package. The monitored signature had to contain the requested symbol and occupy space. Chrome reported one view transition per cold visit with the new build and none on warm revisits. The median transition finished at 2,151 ms. In two samples the declaration arrived after the transition finished. The 321 ms median layout improvement includes React scheduling and network variability. It does not predict the savings on an individual visit.
+
+Use `BENCH_RELEASE=/npm/discord-api-types/0.38.62` with `benchmarks/registry-visits.mjs` and pass the same release binary for both builds. Set `BENCH_TRANSITIONS=1` to collect view transition timing alongside the signature measurement.
+
+### React cold generation
+
+[Three rotating rounds](results/react-cold-generation.json) on macOS arm64 used React 19.3.1 and @types/react 19.3.3. Each invocation started with a new npm cache, temporary home, process and model directory. The measurements include npm installation and declaration discovery. They exclude the website and its deployment bundles. Run the release CLI with `GRAIN_PROFILE=1` and `NODE_ENV=production` to collect stage timings.
+
+```sh
+target/release/grain registry npm react@19.3.1 --registry https://registry.npmjs.org/ \
+  --typescript node_modules/grain-typescript --format registry-cache --minimum public \
+  --include-referenced -o "$output" --graph "$output/dependencies.json"
+```
+
+| Median | Before | Skip redundant DOM fallbacks | Also assemble inherited properties in Rust |
+| --- | ---: | ---: | ---: |
+| Full invocation | 7,139 ms | 3,257 ms | 3,019 ms |
+| Successful compiler pass | 5,267 ms | 1,609 ms | 1,393 ms |
+| Bridge serialization | 1,227 ms | 243 ms | 55 ms |
+| Peak Node bridge RSS | 611 MiB | 404 MiB | 310 MiB |
+
+The traversal prototype and final build both skipped 284 empty fallback declarations and reduced native traversal requests from 23,363 to 7,321. The final guard checks that the entire declaration file consists of empty interfaces with only local bases. All nine public outputs matched byte for byte, including the dependency graph. The small sample and network variation limit conclusions about end-to-end speed on other hosts.

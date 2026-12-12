@@ -1,0 +1,1455 @@
+{
+  "package": "discord-api-types@0.38.62",
+  "entry": "./v10",
+  "symbol": "RESTPutAPIApplicationCommandsResult",
+  "platform": "macOS-27.2.1-arm64-arm-64bit",
+  "baseline": "Previous optimized release CLI from discord-api-types-public-tarball.json (after)",
+  "node": "v24.22.3",
+  "method": "Alternating paired release CLIs, all entry points, local-fragments before vs registry-cache after, public with referenced declarations. GRAIN_PROFILE enabled for CLI samples. Fresh npm caches and outputs. npm times rounded to 10 ms by Darwin time. Peak RSS is the maximum for a single process. Browser samples use benchmarks/registry-visits.mjs on the respective local production builds with new npm, model and Next fetch caches for each cold visit and a new browser context for each navigation. OS and upstream caches retained. Both CLIs use --public-tarball with a fresh metadata fetch. The npm_ms field is null when npm was skipped. Both apps can reuse the release metadata they fetch for the page. ts.decode_stream overlaps Node serialization inside ts.bridge_process. Stages overlap or nest.",
+  "binary_sha256": {
+    "before": "5c672609f34fc9b26e107290f10f240bd3b7a84b94ccf650d820d442f3d192c5",
+    "after": "29ed91d4316354353fff376cdeef15350aa70c89c90213c343bf106d1283aee9"
+  },
+  "medians": {
+    "before": {
+      "ms": 1943.74,
+      "peak_mib": 305.58,
+      "metadata_bytes": 27903995,
+      "served_index_bytes": 12573925,
+      "cache_bytes": 52302219,
+      "npm_ms": null,
+      "native_requests": 1818,
+      "stages_ms": {
+        "npm.public_tarball": 312.22,
+        "ts.setup": 2.38,
+        "ts.decode_stream": 68.6,
+        "ts.bridge_process": 1177.05,
+        "ts.compiler_startup": 33.93,
+        "ts.program_and_diagnostics": 173.92,
+        "ts.traversal": 856.39,
+        "ts.input_discovery": 0.67,
+        "ts.serialize": 59.66,
+        "ts.compile_total": 1180.57,
+        "ts.convert": 89.5,
+        "registry.acquire_extract": 1652.18,
+        "link.index": 8.75,
+        "link.exports": 14.3,
+        "link.references": 8.25,
+        "link.inheritance": 1.89,
+        "link.sort": 19.52,
+        "link.total": 56.61,
+        "registry.trim": 40.67,
+        "fragments.chunks": 97.91,
+        "fragments.write": 160.72,
+        "json.write": 0.19
+      },
+      "cold_browser_ms": {
+        "usable": 2423.8,
+        "ttfb": 157.7,
+        "end": 2388.2
+      },
+      "warm_browser_ms": {
+        "usable": 76.9,
+        "ttfb": 8.7,
+        "end": 44.6
+      }
+    },
+    "after": {
+      "ms": 1855.0,
+      "peak_mib": 305.11,
+      "metadata_bytes": 3385469,
+      "served_index_bytes": 3385469,
+      "cache_bytes": 27783642,
+      "npm_ms": null,
+      "native_requests": 1818,
+      "stages_ms": {
+        "npm.public_tarball": 303.58,
+        "ts.setup": 2.59,
+        "ts.decode_stream": 69.86,
+        "ts.bridge_process": 1153.91,
+        "ts.compiler_startup": 32.32,
+        "ts.program_and_diagnostics": 160.76,
+        "ts.traversal": 849.0,
+        "ts.input_discovery": 0.66,
+        "ts.serialize": 60.79,
+        "ts.compile_total": 1157.06,
+        "ts.convert": 90.82,
+        "registry.acquire_extract": 1598.31,
+        "link.index": 8.81,
+        "link.exports": 14.04,
+        "link.references": 8.43,
+        "link.inheritance": 1.91,
+        "link.sort": 19.33,
+        "link.total": 55.82,
+        "registry.trim": 42.15,
+        "fragments.chunks": 84.88,
+        "fragments.write": 108.59,
+        "json.write": 0.17
+      },
+      "cold_browser_ms": {
+        "usable": 2318.1,
+        "ttfb": 129.5,
+        "end": 2225.6
+      },
+      "warm_browser_ms": {
+        "usable": 79,
+        "ttfb": 8.4,
+        "end": 44.2
+      }
+    }
+  },
+  "parity": {
+    "symbols": 13623,
+    "exports": 34542,
+    "chunk_count": 881,
+    "graph_sha256": "e615ba3e6a3ec2133a9e555a9cb9c6a4e566042e45b4b553784217d501f472da",
+    "chunks_sha256": "a8d44805ad0b02d810f3671818851b3a25825b7a9573aa9488f37c30bb095e7e",
+    "metadata_without_diagnostics_sha256": "88af27c47940a94578da83b373f4ac91d949fc1a639da76fd6f0c32030a309f7",
+    "grain_diagnostics_sha256": "693945969c0c41389f1090e09af3037c44d3ae586ec503bde051b901a8674af6",
+    "method": "SHA-256 over graph bytes, concatenated declaration chunks in metadata order, and sorted-key JSON of each decoded index without diagnostics and of Grain diagnostics. Compiler diagnostics compared separately."
+  },
+  "diagnostic_variants": {
+    "76262e5f743d88f8ba06cc7837f000f1852ce2d79cef88ed73be854114f5c691": [
+      {
+        "code": "ts2559",
+        "severity": "error",
+        "message": "Type 'APIPartialGuild' has no properties in common with type 'Pick<APIGuild, \"welcome_screen\">'.",
+        "source": {
+          "file": "payloads/v6/guild.d.ts",
+          "start": [
+            22,
+            18
+          ],
+          "end": [
+            22,
+            33
+          ]
+        }
+      },
+      {
+        "code": "ts2559",
+        "severity": "error",
+        "message": "Type 'APIPartialGuild' has no properties in common with type 'Pick<APIGuild, \"welcome_screen\">'.",
+        "source": {
+          "file": "payloads/v8/guild.d.ts",
+          "start": [
+            34,
+            18
+          ],
+          "end": [
+            34,
+            33
+          ]
+        }
+      }
+    ]
+  },
+  "cli": [
+    {
+      "round": 1,
+      "label": "before",
+      "ms": 2023.47,
+      "metadata_bytes": 27903995,
+      "served_index_bytes": 12573925,
+      "cache_bytes": 52302219,
+      "npm_ms": null,
+      "peak_mib": 303.94,
+      "stages_ms": {
+        "npm.public_tarball": 296.73,
+        "ts.setup": 2.76,
+        "ts.decode_stream": 66.98,
+        "ts.bridge_process": 1275.93,
+        "ts.compiler_startup": 39.65,
+        "ts.program_and_diagnostics": 191.61,
+        "ts.traversal": 927.55,
+        "ts.input_discovery": 0.65,
+        "ts.serialize": 59.07,
+        "ts.compile_total": 1279.68,
+        "ts.convert": 92.08,
+        "registry.acquire_extract": 1734.41,
+        "link.index": 10.3,
+        "link.exports": 15.82,
+        "link.references": 8.25,
+        "link.inheritance": 2.16,
+        "link.sort": 19.79,
+        "link.total": 59.99,
+        "registry.trim": 40.67,
+        "fragments.chunks": 84.56,
+        "fragments.write": 145.2,
+        "json.write": 6.14
+      },
+      "native_requests": 1818,
+      "diagnostic_hash": "76262e5f743d88f8ba06cc7837f000f1852ce2d79cef88ed73be854114f5c691",
+      "meta": "packages/71aee4a1211e2027-15330070.json",
+      "index": "packages/5b23c9a971c81372-12573925.json"
+    },
+    {
+      "round": 1,
+      "label": "after",
+      "ms": 2029.59,
+      "metadata_bytes": 3385469,
+      "served_index_bytes": 3385469,
+      "cache_bytes": 27783642,
+      "npm_ms": null,
+      "peak_mib": 303.8,
+      "stages_ms": {
+        "npm.public_tarball": 303.58,
+        "ts.setup": 4.11,
+        "ts.decode_stream": 69.43,
+        "ts.bridge_process": 1258.17,
+        "ts.compiler_startup": 41.04,
+        "ts.program_and_diagnostics": 182.25,
+        "ts.traversal": 909.1,
+        "ts.input_discovery": 0.63,
+        "ts.serialize": 61.15,
+        "ts.compile_total": 1263.3,
+        "ts.convert": 94.95,
+        "registry.acquire_extract": 1736.23,
+        "link.index": 10.4,
+        "link.exports": 16.25,
+        "link.references": 11.36,
+        "link.inheritance": 2.7,
+        "link.sort": 28.28,
+        "link.total": 75.9,
+        "registry.trim": 47.38,
+        "fragments.chunks": 107.35,
+        "fragments.write": 130.22,
+        "json.write": 0.74
+      },
+      "native_requests": 1818,
+      "diagnostic_hash": "76262e5f743d88f8ba06cc7837f000f1852ce2d79cef88ed73be854114f5c691",
+      "meta": "packages/57c5027958618999-3385469.json",
+      "index": null
+    },
+    {
+      "round": 2,
+      "label": "after",
+      "ms": 2023.51,
+      "metadata_bytes": 3385469,
+      "served_index_bytes": 3385469,
+      "cache_bytes": 27783642,
+      "npm_ms": null,
+      "peak_mib": 307.92,
+      "stages_ms": {
+        "npm.public_tarball": 344.93,
+        "ts.setup": 3.24,
+        "ts.decode_stream": 70.65,
+        "ts.bridge_process": 1278.02,
+        "ts.compiler_startup": 36.14,
+        "ts.program_and_diagnostics": 195.06,
+        "ts.traversal": 928.98,
+        "ts.input_discovery": 0.66,
+        "ts.serialize": 60.96,
+        "ts.compile_total": 1282.58,
+        "ts.convert": 91.03,
+        "registry.acquire_extract": 1784.03,
+        "link.index": 8.49,
+        "link.exports": 13.59,
+        "link.references": 8.31,
+        "link.inheritance": 1.91,
+        "link.sort": 19.33,
+        "link.total": 55.28,
+        "registry.trim": 42.15,
+        "fragments.chunks": 84.88,
+        "fragments.write": 108.59,
+        "json.write": 0.17
+      },
+      "native_requests": 1818,
+      "diagnostic_hash": "76262e5f743d88f8ba06cc7837f000f1852ce2d79cef88ed73be854114f5c691",
+      "meta": "packages/57c5027958618999-3385469.json",
+      "index": null
+    },
+    {
+      "round": 2,
+      "label": "before",
+      "ms": 1943.74,
+      "metadata_bytes": 27903995,
+      "served_index_bytes": 12573925,
+      "cache_bytes": 52302219,
+      "npm_ms": null,
+      "peak_mib": 308.66,
+      "stages_ms": {
+        "npm.public_tarball": 316.74,
+        "ts.setup": 2.27,
+        "ts.decode_stream": 67.27,
+        "ts.bridge_process": 1177.05,
+        "ts.compiler_startup": 33.93,
+        "ts.program_and_diagnostics": 178.28,
+        "ts.traversal": 853.92,
+        "ts.input_discovery": 0.61,
+        "ts.serialize": 57.89,
+        "ts.compile_total": 1180.57,
+        "ts.convert": 88.7,
+        "registry.acquire_extract": 1652.18,
+        "link.index": 8.52,
+        "link.exports": 13.78,
+        "link.references": 8.07,
+        "link.inheritance": 1.88,
+        "link.sort": 19.2,
+        "link.total": 55.05,
+        "registry.trim": 40.47,
+        "fragments.chunks": 103.38,
+        "fragments.write": 163.74,
+        "json.write": 0.19
+      },
+      "native_requests": 1818,
+      "diagnostic_hash": "76262e5f743d88f8ba06cc7837f000f1852ce2d79cef88ed73be854114f5c691",
+      "meta": "packages/71aee4a1211e2027-15330070.json",
+      "index": "packages/5b23c9a971c81372-12573925.json"
+    },
+    {
+      "round": 3,
+      "label": "before",
+      "ms": 1920.27,
+      "metadata_bytes": 27903995,
+      "served_index_bytes": 12573925,
+      "cache_bytes": 52302219,
+      "npm_ms": null,
+      "peak_mib": 303.67,
+      "stages_ms": {
+        "npm.public_tarball": 359.21,
+        "ts.setup": 2.14,
+        "ts.decode_stream": 68.6,
+        "ts.bridge_process": 1128.22,
+        "ts.compiler_startup": 32.04,
+        "ts.program_and_diagnostics": 157.99,
+        "ts.traversal": 826.71,
+        "ts.input_discovery": 0.63,
+        "ts.serialize": 60.2,
+        "ts.compile_total": 1131.33,
+        "ts.convert": 88.55,
+        "registry.acquire_extract": 1645.46,
+        "link.index": 8.63,
+        "link.exports": 13.77,
+        "link.references": 8.2,
+        "link.inheritance": 1.89,
+        "link.sort": 19.22,
+        "link.total": 55.39,
+        "registry.trim": 44.25,
+        "fragments.chunks": 81.73,
+        "fragments.write": 142.71,
+        "json.write": 0.18
+      },
+      "native_requests": 1818,
+      "diagnostic_hash": "76262e5f743d88f8ba06cc7837f000f1852ce2d79cef88ed73be854114f5c691",
+      "meta": "packages/71aee4a1211e2027-15330070.json",
+      "index": "packages/5b23c9a971c81372-12573925.json"
+    },
+    {
+      "round": 3,
+      "label": "after",
+      "ms": 1812.76,
+      "metadata_bytes": 3385469,
+      "served_index_bytes": 3385469,
+      "cache_bytes": 27783642,
+      "npm_ms": null,
+      "peak_mib": 303.8,
+      "stages_ms": {
+        "npm.public_tarball": 270.42,
+        "ts.setup": 2.16,
+        "ts.decode_stream": 68.68,
+        "ts.bridge_process": 1153.91,
+        "ts.compiler_startup": 31.61,
+        "ts.program_and_diagnostics": 161.7,
+        "ts.traversal": 849.0,
+        "ts.input_discovery": 0.6,
+        "ts.serialize": 59.96,
+        "ts.compile_total": 1157.06,
+        "ts.convert": 88.28,
+        "registry.acquire_extract": 1581.68,
+        "link.index": 8.81,
+        "link.exports": 13.74,
+        "link.references": 8.34,
+        "link.inheritance": 1.94,
+        "link.sort": 19.24,
+        "link.total": 55.74,
+        "registry.trim": 39.82,
+        "fragments.chunks": 80.62,
+        "fragments.write": 102.81,
+        "json.write": 0.18
+      },
+      "native_requests": 1818,
+      "diagnostic_hash": "76262e5f743d88f8ba06cc7837f000f1852ce2d79cef88ed73be854114f5c691",
+      "meta": "packages/57c5027958618999-3385469.json",
+      "index": null
+    },
+    {
+      "round": 4,
+      "label": "after",
+      "ms": 1971.82,
+      "metadata_bytes": 3385469,
+      "served_index_bytes": 3385469,
+      "cache_bytes": 27783642,
+      "npm_ms": null,
+      "peak_mib": 307.28,
+      "stages_ms": {
+        "npm.public_tarball": 304.04,
+        "ts.setup": 2.67,
+        "ts.decode_stream": 75.34,
+        "ts.bridge_process": 1190.08,
+        "ts.compiler_startup": 32.35,
+        "ts.program_and_diagnostics": 160.76,
+        "ts.traversal": 876.77,
+        "ts.input_discovery": 0.68,
+        "ts.serialize": 65.1,
+        "ts.compile_total": 1194.11,
+        "ts.convert": 95.03,
+        "registry.acquire_extract": 1664.11,
+        "link.index": 9.83,
+        "link.exports": 16.25,
+        "link.references": 8.97,
+        "link.inheritance": 2.03,
+        "link.sort": 21.35,
+        "link.total": 62.14,
+        "registry.trim": 46.37,
+        "fragments.chunks": 132.29,
+        "fragments.write": 160.84,
+        "json.write": 0.17
+      },
+      "native_requests": 1818,
+      "diagnostic_hash": "76262e5f743d88f8ba06cc7837f000f1852ce2d79cef88ed73be854114f5c691",
+      "meta": "packages/57c5027958618999-3385469.json",
+      "index": null
+    },
+    {
+      "round": 4,
+      "label": "before",
+      "ms": 2136.38,
+      "metadata_bytes": 27903995,
+      "served_index_bytes": 12573925,
+      "cache_bytes": 52302219,
+      "npm_ms": null,
+      "peak_mib": 308.88,
+      "stages_ms": {
+        "npm.public_tarball": 289.64,
+        "ts.setup": 2.38,
+        "ts.decode_stream": 77.17,
+        "ts.bridge_process": 1343.44,
+        "ts.compiler_startup": 33.95,
+        "ts.program_and_diagnostics": 173.92,
+        "ts.traversal": 1012.15,
+        "ts.input_discovery": 0.72,
+        "ts.serialize": 65.85,
+        "ts.compile_total": 1347.3,
+        "ts.convert": 96.45,
+        "registry.acquire_extract": 1806.56,
+        "link.index": 9.36,
+        "link.exports": 14.75,
+        "link.references": 8.75,
+        "link.inheritance": 2.02,
+        "link.sort": 20.01,
+        "link.total": 58.67,
+        "registry.trim": 47.21,
+        "fragments.chunks": 124.94,
+        "fragments.write": 187.72,
+        "json.write": 0.2
+      },
+      "native_requests": 1818,
+      "diagnostic_hash": "76262e5f743d88f8ba06cc7837f000f1852ce2d79cef88ed73be854114f5c691",
+      "meta": "packages/71aee4a1211e2027-15330070.json",
+      "index": "packages/5b23c9a971c81372-12573925.json"
+    },
+    {
+      "round": 5,
+      "label": "before",
+      "ms": 1921.88,
+      "metadata_bytes": 27903995,
+      "served_index_bytes": 12573925,
+      "cache_bytes": 52302219,
+      "npm_ms": null,
+      "peak_mib": 304.61,
+      "stages_ms": {
+        "npm.public_tarball": 280.98,
+        "ts.setup": 2.39,
+        "ts.decode_stream": 67.96,
+        "ts.bridge_process": 1186.56,
+        "ts.compiler_startup": 34.7,
+        "ts.program_and_diagnostics": 180.98,
+        "ts.traversal": 856.39,
+        "ts.input_discovery": 0.68,
+        "ts.serialize": 59.66,
+        "ts.compile_total": 1190.27,
+        "ts.convert": 88.84,
+        "registry.acquire_extract": 1627.0,
+        "link.index": 8.69,
+        "link.exports": 13.88,
+        "link.references": 8.15,
+        "link.inheritance": 1.88,
+        "link.sort": 19.29,
+        "link.total": 55.46,
+        "registry.trim": 40.1,
+        "fragments.chunks": 100.08,
+        "fragments.write": 166.13,
+        "json.write": 0.18
+      },
+      "native_requests": 1818,
+      "diagnostic_hash": "76262e5f743d88f8ba06cc7837f000f1852ce2d79cef88ed73be854114f5c691",
+      "meta": "packages/71aee4a1211e2027-15330070.json",
+      "index": "packages/5b23c9a971c81372-12573925.json"
+    },
+    {
+      "round": 5,
+      "label": "after",
+      "ms": 1855.0,
+      "metadata_bytes": 3385469,
+      "served_index_bytes": 3385469,
+      "cache_bytes": 27783642,
+      "npm_ms": null,
+      "peak_mib": 309.44,
+      "stages_ms": {
+        "npm.public_tarball": 301.81,
+        "ts.setup": 2.59,
+        "ts.decode_stream": 70.98,
+        "ts.bridge_process": 1133.08,
+        "ts.compiler_startup": 31.98,
+        "ts.program_and_diagnostics": 155.01,
+        "ts.traversal": 831.63,
+        "ts.input_discovery": 0.69,
+        "ts.serialize": 58.35,
+        "ts.compile_total": 1136.65,
+        "ts.convert": 89.04,
+        "registry.acquire_extract": 1594.67,
+        "link.index": 8.94,
+        "link.exports": 13.87,
+        "link.references": 8.43,
+        "link.inheritance": 1.88,
+        "link.sort": 19.16,
+        "link.total": 55.82,
+        "registry.trim": 41.45,
+        "fragments.chunks": 103.57,
+        "fragments.write": 128.87,
+        "json.write": 0.17
+      },
+      "native_requests": 1818,
+      "diagnostic_hash": "76262e5f743d88f8ba06cc7837f000f1852ce2d79cef88ed73be854114f5c691",
+      "meta": "packages/57c5027958618999-3385469.json",
+      "index": null
+    },
+    {
+      "round": 6,
+      "label": "after",
+      "ms": 1813.33,
+      "metadata_bytes": 3385469,
+      "served_index_bytes": 3385469,
+      "cache_bytes": 27783642,
+      "npm_ms": null,
+      "peak_mib": 305.11,
+      "stages_ms": {
+        "npm.public_tarball": 278.82,
+        "ts.setup": 2.19,
+        "ts.decode_stream": 69.86,
+        "ts.bridge_process": 1119.89,
+        "ts.compiler_startup": 31.52,
+        "ts.program_and_diagnostics": 157.0,
+        "ts.traversal": 819.12,
+        "ts.input_discovery": 0.61,
+        "ts.serialize": 60.79,
+        "ts.compile_total": 1123.16,
+        "ts.convert": 90.18,
+        "registry.acquire_extract": 1573.29,
+        "link.index": 8.48,
+        "link.exports": 14.04,
+        "link.references": 8.28,
+        "link.inheritance": 1.85,
+        "link.sort": 19.22,
+        "link.total": 55.43,
+        "registry.trim": 46.41,
+        "fragments.chunks": 84.04,
+        "fragments.write": 105.73,
+        "json.write": 0.17
+      },
+      "native_requests": 1818,
+      "diagnostic_hash": "76262e5f743d88f8ba06cc7837f000f1852ce2d79cef88ed73be854114f5c691",
+      "meta": "packages/57c5027958618999-3385469.json",
+      "index": null
+    },
+    {
+      "round": 6,
+      "label": "before",
+      "ms": 1964.66,
+      "metadata_bytes": 27903995,
+      "served_index_bytes": 12573925,
+      "cache_bytes": 52302219,
+      "npm_ms": null,
+      "peak_mib": 305.58,
+      "stages_ms": {
+        "npm.public_tarball": 317.72,
+        "ts.setup": 2.36,
+        "ts.decode_stream": 73.5,
+        "ts.bridge_process": 1174.5,
+        "ts.compiler_startup": 32.12,
+        "ts.program_and_diagnostics": 161.52,
+        "ts.traversal": 863.71,
+        "ts.input_discovery": 0.71,
+        "ts.serialize": 59.89,
+        "ts.compile_total": 1177.83,
+        "ts.convert": 92.56,
+        "registry.acquire_extract": 1659.64,
+        "link.index": 9.57,
+        "link.exports": 16.07,
+        "link.references": 9.12,
+        "link.inheritance": 1.98,
+        "link.sort": 21.71,
+        "link.total": 62.65,
+        "registry.trim": 46.54,
+        "fragments.chunks": 97.91,
+        "fragments.write": 160.72,
+        "json.write": 0.19
+      },
+      "native_requests": 1818,
+      "diagnostic_hash": "76262e5f743d88f8ba06cc7837f000f1852ce2d79cef88ed73be854114f5c691",
+      "meta": "packages/71aee4a1211e2027-15330070.json",
+      "index": "packages/5b23c9a971c81372-12573925.json"
+    },
+    {
+      "round": 7,
+      "label": "before",
+      "ms": 1893.94,
+      "metadata_bytes": 27903995,
+      "served_index_bytes": 12573925,
+      "cache_bytes": 52302219,
+      "npm_ms": null,
+      "peak_mib": 311.78,
+      "stages_ms": {
+        "npm.public_tarball": 312.22,
+        "ts.setup": 2.79,
+        "ts.decode_stream": 71.33,
+        "ts.bridge_process": 1143.43,
+        "ts.compiler_startup": 32.09,
+        "ts.program_and_diagnostics": 160.45,
+        "ts.traversal": 835.09,
+        "ts.input_discovery": 0.67,
+        "ts.serialize": 58.27,
+        "ts.compile_total": 1147.15,
+        "ts.convert": 89.5,
+        "registry.acquire_extract": 1615.61,
+        "link.index": 8.75,
+        "link.exports": 14.3,
+        "link.references": 8.53,
+        "link.inheritance": 1.88,
+        "link.sort": 19.52,
+        "link.total": 56.61,
+        "registry.trim": 39.98,
+        "fragments.chunks": 84.77,
+        "fragments.write": 148.56,
+        "json.write": 0.19
+      },
+      "native_requests": 1818,
+      "diagnostic_hash": "76262e5f743d88f8ba06cc7837f000f1852ce2d79cef88ed73be854114f5c691",
+      "meta": "packages/71aee4a1211e2027-15330070.json",
+      "index": "packages/5b23c9a971c81372-12573925.json"
+    },
+    {
+      "round": 7,
+      "label": "after",
+      "ms": 1834.24,
+      "metadata_bytes": 3385469,
+      "served_index_bytes": 3385469,
+      "cache_bytes": 27783642,
+      "npm_ms": null,
+      "peak_mib": 304.66,
+      "stages_ms": {
+        "npm.public_tarball": 304.57,
+        "ts.setup": 2.31,
+        "ts.decode_stream": 68.52,
+        "ts.bridge_process": 1132.53,
+        "ts.compiler_startup": 32.32,
+        "ts.program_and_diagnostics": 158.41,
+        "ts.traversal": 827.85,
+        "ts.input_discovery": 0.66,
+        "ts.serialize": 60.14,
+        "ts.compile_total": 1135.82,
+        "ts.convert": 90.82,
+        "registry.acquire_extract": 1598.31,
+        "link.index": 8.68,
+        "link.exports": 14.15,
+        "link.references": 8.43,
+        "link.inheritance": 1.87,
+        "link.sort": 19.46,
+        "link.total": 56.14,
+        "registry.trim": 39.87,
+        "fragments.chunks": 84.1,
+        "fragments.write": 106.83,
+        "json.write": 0.19
+      },
+      "native_requests": 1818,
+      "diagnostic_hash": "76262e5f743d88f8ba06cc7837f000f1852ce2d79cef88ed73be854114f5c691",
+      "meta": "packages/57c5027958618999-3385469.json",
+      "index": null
+    }
+  ],
+  "browser": [
+    {
+      "round": 1,
+      "label": "before",
+      "state": "cold",
+      "generations": 1,
+      "usable": 2405.6,
+      "ttfb": 203.1,
+      "end": 2388.2
+    },
+    {
+      "round": 1,
+      "label": "before",
+      "state": "warm",
+      "generations": 1,
+      "usable": 73.5,
+      "ttfb": 8.6,
+      "end": 42.2
+    },
+    {
+      "round": 1,
+      "label": "after",
+      "state": "cold",
+      "generations": 1,
+      "usable": 2310.9,
+      "ttfb": 149.6,
+      "end": 2134.8
+    },
+    {
+      "round": 1,
+      "label": "after",
+      "state": "warm",
+      "generations": 1,
+      "usable": 79,
+      "ttfb": 8.4,
+      "end": 44.2
+    },
+    {
+      "round": 2,
+      "label": "after",
+      "state": "cold",
+      "generations": 1,
+      "usable": 2408.4,
+      "ttfb": 151,
+      "end": 2393.4
+    },
+    {
+      "round": 2,
+      "label": "after",
+      "state": "warm",
+      "generations": 1,
+      "usable": 75.2,
+      "ttfb": 8.2,
+      "end": 45
+    },
+    {
+      "round": 2,
+      "label": "before",
+      "state": "cold",
+      "generations": 1,
+      "usable": 2353.9,
+      "ttfb": 157.7,
+      "end": 2339.4
+    },
+    {
+      "round": 2,
+      "label": "before",
+      "state": "warm",
+      "generations": 1,
+      "usable": 76.5,
+      "ttfb": 9,
+      "end": 44.1
+    },
+    {
+      "round": 3,
+      "label": "before",
+      "state": "cold",
+      "generations": 1,
+      "usable": 2423.8,
+      "ttfb": 159.4,
+      "end": 2377.1
+    },
+    {
+      "round": 3,
+      "label": "before",
+      "state": "warm",
+      "generations": 1,
+      "usable": 76.9,
+      "ttfb": 8.7,
+      "end": 46.1
+    },
+    {
+      "round": 3,
+      "label": "after",
+      "state": "cold",
+      "generations": 1,
+      "usable": 2312.3,
+      "ttfb": 115.5,
+      "end": 2267.5
+    },
+    {
+      "round": 3,
+      "label": "after",
+      "state": "warm",
+      "generations": 1,
+      "usable": 79,
+      "ttfb": 8.9,
+      "end": 45.9
+    },
+    {
+      "round": 4,
+      "label": "after",
+      "state": "cold",
+      "generations": 1,
+      "usable": 2651.6,
+      "ttfb": 129.5,
+      "end": 2634.7
+    },
+    {
+      "round": 4,
+      "label": "after",
+      "state": "warm",
+      "generations": 1,
+      "usable": 86,
+      "ttfb": 10.3,
+      "end": 39
+    },
+    {
+      "round": 4,
+      "label": "before",
+      "state": "cold",
+      "generations": 1,
+      "usable": 3093.1,
+      "ttfb": 161.8,
+      "end": 3074.6
+    },
+    {
+      "round": 4,
+      "label": "before",
+      "state": "warm",
+      "generations": 1,
+      "usable": 164.6,
+      "ttfb": 9.9,
+      "end": 50.6
+    },
+    {
+      "round": 5,
+      "label": "before",
+      "state": "cold",
+      "generations": 1,
+      "usable": 2512.5,
+      "ttfb": 140.8,
+      "end": 2468
+    },
+    {
+      "round": 5,
+      "label": "before",
+      "state": "warm",
+      "generations": 1,
+      "usable": 147.6,
+      "ttfb": 9.2,
+      "end": 47.2
+    },
+    {
+      "round": 5,
+      "label": "after",
+      "state": "cold",
+      "generations": 1,
+      "usable": 2318.1,
+      "ttfb": 113.3,
+      "end": 2190.8
+    },
+    {
+      "round": 5,
+      "label": "after",
+      "state": "warm",
+      "generations": 1,
+      "usable": 72.5,
+      "ttfb": 8.1,
+      "end": 40.1
+    },
+    {
+      "round": 6,
+      "label": "after",
+      "state": "cold",
+      "generations": 1,
+      "usable": 2323.2,
+      "ttfb": 145.1,
+      "end": 2130
+    },
+    {
+      "round": 6,
+      "label": "after",
+      "state": "warm",
+      "generations": 1,
+      "usable": 72,
+      "ttfb": 8.2,
+      "end": 40.5
+    },
+    {
+      "round": 6,
+      "label": "before",
+      "state": "cold",
+      "generations": 1,
+      "usable": 2313.7,
+      "ttfb": 144.8,
+      "end": 2215.1
+    },
+    {
+      "round": 6,
+      "label": "before",
+      "state": "warm",
+      "generations": 1,
+      "usable": 72.5,
+      "ttfb": 8.3,
+      "end": 41.2
+    },
+    {
+      "round": 7,
+      "label": "before",
+      "state": "cold",
+      "generations": 1,
+      "usable": 2516.1,
+      "ttfb": 145,
+      "end": 2500.1
+    },
+    {
+      "round": 7,
+      "label": "before",
+      "state": "warm",
+      "generations": 1,
+      "usable": 77.1,
+      "ttfb": 8,
+      "end": 44.6
+    },
+    {
+      "round": 7,
+      "label": "after",
+      "state": "cold",
+      "generations": 1,
+      "usable": 2311,
+      "ttfb": 109.3,
+      "end": 2225.6
+    },
+    {
+      "round": 7,
+      "label": "after",
+      "state": "warm",
+      "generations": 1,
+      "usable": 92.4,
+      "ttfb": 12.8,
+      "end": 52.6
+    }
+  ],
+  "browser_acquisition_commands": [
+    "curl",
+    "curl",
+    "curl",
+    "curl",
+    "curl",
+    "curl",
+    "curl",
+    "curl",
+    "curl",
+    "curl",
+    "curl",
+    "curl",
+    "curl",
+    "curl"
+  ],
+  "fallback_smoke_checks": {
+    "method": "One cold and warm navigation per build and route with fresh cache directories. Each check required one generation and a visible signature. Functional checks only.",
+    "routes": [
+      "/cargo/serde/1.0.230?symbol=Serialize&kind=trait",
+      "/npm/@discordjs/core/2.7.0?symbol=Client",
+      "/npm/lodash/4.18.1?symbol=LoDashStatic&symbol=toFinite",
+      "/pypi/requests/2.32.5?symbol=PreparedRequest"
+    ]
+  },
+  "crawler": {
+    "method": "Ten alternating pairs after a warm-up pair in a fresh Node process per sample, with startup excluded. New fragment crawler per sample reading prebuilt directories. Index includes manifest and opening the package. Navigation includes entry-point and symbol lookup. Chunk includes loading the declaration. Total ends at the full declaration. Times in ms. Heap is the change in heapUsed in MiB after explicit GC with the view retained. Repeated is the mean of 100 in-memory lookups and symbol loads.",
+    "medians": {
+      "before": {
+        "index": 117.52739,
+        "nav": 28.88123,
+        "chunk": 1.74996,
+        "total": 165.5675,
+        "heap": 28.11735,
+        "repeated": 0.00491
+      },
+      "after": {
+        "index": 48.29989,
+        "nav": 13.06729,
+        "chunk": 7.44414,
+        "total": 73.619,
+        "heap": 15.40063,
+        "repeated": 0.00735
+      }
+    },
+    "samples": [
+      {
+        "round": 1,
+        "label": "after",
+        "index": 54.24025,
+        "nav": 19.74183,
+        "chunk": 7.69483,
+        "total": 81.67692,
+        "heap": 15.46509,
+        "repeated": 0.01187
+      },
+      {
+        "round": 1,
+        "label": "before",
+        "index": 134.20971,
+        "nav": 38.58963,
+        "chunk": 22.58408,
+        "total": 195.38342,
+        "heap": 28.11708,
+        "repeated": 0.00455
+      },
+      {
+        "round": 2,
+        "label": "before",
+        "index": 143.29054,
+        "nav": 34.39904,
+        "chunk": 1.45904,
+        "total": 179.14863,
+        "heap": 28.11591,
+        "repeated": 0.0048
+      },
+      {
+        "round": 2,
+        "label": "after",
+        "index": 64.06633,
+        "nav": 24.17825,
+        "chunk": 0.73475,
+        "total": 88.97933,
+        "heap": 15.40392,
+        "repeated": 0.01313
+      },
+      {
+        "round": 3,
+        "label": "after",
+        "index": 52.31083,
+        "nav": 15.14588,
+        "chunk": 9.90021,
+        "total": 77.35692,
+        "heap": 15.40111,
+        "repeated": 0.00496
+      },
+      {
+        "round": 3,
+        "label": "before",
+        "index": 125.493,
+        "nav": 59.13758,
+        "chunk": 10.43646,
+        "total": 195.06704,
+        "heap": 28.11761,
+        "repeated": 0.00457
+      },
+      {
+        "round": 4,
+        "label": "before",
+        "index": 126.77933,
+        "nav": 23.36342,
+        "chunk": 45.23708,
+        "total": 195.37983,
+        "heap": 28.11501,
+        "repeated": 0.01315
+      },
+      {
+        "round": 4,
+        "label": "after",
+        "index": 46.36071,
+        "nav": 19.6715,
+        "chunk": 8.21404,
+        "total": 74.24625,
+        "heap": 15.40208,
+        "repeated": 0.01726
+      },
+      {
+        "round": 5,
+        "label": "after",
+        "index": 104.14033,
+        "nav": 15.78358,
+        "chunk": 11.02246,
+        "total": 130.94638,
+        "heap": 15.40519,
+        "repeated": 0.01693
+      },
+      {
+        "round": 5,
+        "label": "before",
+        "index": 167.30758,
+        "nav": 74.84087,
+        "chunk": 3.07221,
+        "total": 245.22067,
+        "heap": 28.11761,
+        "repeated": 0.00468
+      },
+      {
+        "round": 6,
+        "label": "before",
+        "index": 109.56179,
+        "nav": 40.62604,
+        "chunk": 1.79854,
+        "total": 151.98638,
+        "heap": 28.11678,
+        "repeated": 0.01331
+      },
+      {
+        "round": 6,
+        "label": "after",
+        "index": 50.23908,
+        "nav": 10.98871,
+        "chunk": 11.76396,
+        "total": 72.99175,
+        "heap": 15.39956,
+        "repeated": 0.00492
+      },
+      {
+        "round": 7,
+        "label": "after",
+        "index": 43.44783,
+        "nav": 9.57654,
+        "chunk": 7.19346,
+        "total": 60.21783,
+        "heap": 15.39886,
+        "repeated": 0.00481
+      },
+      {
+        "round": 7,
+        "label": "before",
+        "index": 86.50479,
+        "nav": 19.29429,
+        "chunk": 1.26679,
+        "total": 107.06587,
+        "heap": 28.11658,
+        "repeated": 0.00469
+      },
+      {
+        "round": 8,
+        "label": "before",
+        "index": 81.24388,
+        "nav": 17.9065,
+        "chunk": 1.70138,
+        "total": 100.85175,
+        "heap": 28.11768,
+        "repeated": 0.00506
+      },
+      {
+        "round": 8,
+        "label": "after",
+        "index": 38.25692,
+        "nav": 9.48392,
+        "chunk": 4.95825,
+        "total": 52.69908,
+        "heap": 15.39906,
+        "repeated": 0.00974
+      },
+      {
+        "round": 9,
+        "label": "after",
+        "index": 37.24975,
+        "nav": 8.10329,
+        "chunk": 4.10304,
+        "total": 49.45608,
+        "heap": 15.40016,
+        "repeated": 0.00465
+      },
+      {
+        "round": 9,
+        "label": "before",
+        "index": 79.92687,
+        "nav": 16.28508,
+        "chunk": 1.02133,
+        "total": 97.23329,
+        "heap": 28.11768,
+        "repeated": 0.00503
+      },
+      {
+        "round": 10,
+        "label": "before",
+        "index": 68.61992,
+        "nav": 16.60796,
+        "chunk": 1.00492,
+        "total": 86.23279,
+        "heap": 28.11768,
+        "repeated": 0.01204
+      },
+      {
+        "round": 10,
+        "label": "after",
+        "index": 33.59921,
+        "nav": 7.42412,
+        "chunk": 4.63204,
+        "total": 45.65537,
+        "heap": 15.39878,
+        "repeated": 0.00473
+      }
+    ]
+  },
+  "http": {
+    "method": "Five alternating rounds on localhost over one HTTP/1.1 keep-alive connection per server. Each sample is mean wall time per completed GET in ms. Each file was verified by SHA-256 before timing. Node uses a node:http bridge to the Fetch handler. The proxy pipes node:http directly to the updated Axum serve example through loopback. Startup, app rendering, JS parsing, TLS and concurrency are excluded.",
+    "files": [
+      "manifest",
+      "chunk",
+      "index"
+    ],
+    "bytes": [
+      227,
+      31974,
+      12573925
+    ],
+    "requests": [
+      100,
+      100,
+      5
+    ],
+    "medians_ms": {
+      "node-after": [
+        0.40477,
+        0.3603,
+        10.61797
+      ],
+      "node-before": [
+        0.41306,
+        0.38548,
+        12.25238
+      ],
+      "axum-before": [
+        0.2012,
+        0.26101,
+        46.76052
+      ],
+      "axum-after": [
+        0.14958,
+        0.1605,
+        5.97672
+      ],
+      "proxy": [
+        0.3351,
+        0.30536,
+        9.96102
+      ]
+    },
+    "samples": [
+      {
+        "round": 1,
+        "server": "node-after",
+        "ms": [
+          0.65608,
+          0.93775,
+          15.90223
+        ]
+      },
+      {
+        "round": 2,
+        "server": "node-after",
+        "ms": [
+          0.40477,
+          0.34159,
+          11.78421
+        ]
+      },
+      {
+        "round": 3,
+        "server": "node-after",
+        "ms": [
+          0.41649,
+          0.3628,
+          9.81588
+        ]
+      },
+      {
+        "round": 4,
+        "server": "node-after",
+        "ms": [
+          0.39332,
+          0.33835,
+          9.34377
+        ]
+      },
+      {
+        "round": 5,
+        "server": "node-after",
+        "ms": [
+          0.40196,
+          0.3603,
+          10.61797
+        ]
+      },
+      {
+        "round": 1,
+        "server": "node-before",
+        "ms": [
+          0.47353,
+          0.4757,
+          18.8678
+        ]
+      },
+      {
+        "round": 2,
+        "server": "node-before",
+        "ms": [
+          0.72432,
+          0.39316,
+          11.37851
+        ]
+      },
+      {
+        "round": 3,
+        "server": "node-before",
+        "ms": [
+          0.40792,
+          0.38548,
+          11.83957
+        ]
+      },
+      {
+        "round": 4,
+        "server": "node-before",
+        "ms": [
+          0.39682,
+          0.36675,
+          12.25238
+        ]
+      },
+      {
+        "round": 5,
+        "server": "node-before",
+        "ms": [
+          0.41306,
+          0.38245,
+          12.95205
+        ]
+      },
+      {
+        "round": 1,
+        "server": "axum-before",
+        "ms": [
+          0.23103,
+          0.31947,
+          46.76052
+        ]
+      },
+      {
+        "round": 2,
+        "server": "axum-before",
+        "ms": [
+          0.17908,
+          0.26112,
+          69.12895
+        ]
+      },
+      {
+        "round": 3,
+        "server": "axum-before",
+        "ms": [
+          0.21634,
+          0.26101,
+          40.97195
+        ]
+      },
+      {
+        "round": 4,
+        "server": "axum-before",
+        "ms": [
+          0.1707,
+          0.22775,
+          48.9311
+        ]
+      },
+      {
+        "round": 5,
+        "server": "axum-before",
+        "ms": [
+          0.2012,
+          0.20403,
+          38.30605
+        ]
+      },
+      {
+        "round": 1,
+        "server": "axum-after",
+        "ms": [
+          0.13749,
+          0.22109,
+          5.97672
+        ]
+      },
+      {
+        "round": 2,
+        "server": "axum-after",
+        "ms": [
+          0.19155,
+          0.14936,
+          5.98172
+        ]
+      },
+      {
+        "round": 3,
+        "server": "axum-after",
+        "ms": [
+          0.14958,
+          0.1605,
+          5.59681
+        ]
+      },
+      {
+        "round": 4,
+        "server": "axum-after",
+        "ms": [
+          0.16375,
+          0.16083,
+          7.3406
+        ]
+      },
+      {
+        "round": 5,
+        "server": "axum-after",
+        "ms": [
+          0.14763,
+          0.15716,
+          5.56622
+        ]
+      },
+      {
+        "round": 1,
+        "server": "proxy",
+        "ms": [
+          0.33764,
+          0.31671,
+          10.72361
+        ]
+      },
+      {
+        "round": 2,
+        "server": "proxy",
+        "ms": [
+          0.33762,
+          0.29565,
+          10.69997
+        ]
+      },
+      {
+        "round": 3,
+        "server": "proxy",
+        "ms": [
+          0.32014,
+          0.29877,
+          9.57541
+        ]
+      },
+      {
+        "round": 4,
+        "server": "proxy",
+        "ms": [
+          0.31859,
+          0.30536,
+          9.96102
+        ]
+      },
+      {
+        "round": 5,
+        "server": "proxy",
+        "ms": [
+          0.3351,
+          0.30939,
+          9.89844
+        ]
+      }
+    ]
+  }
+}

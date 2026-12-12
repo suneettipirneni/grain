@@ -2,10 +2,13 @@
 
 `grain registry` takes a package name and writes the same API model as local extraction. Pass `--format markdown` or `--format yaml` for reference pages, or `--format report` for API review. Use `--output` to select an output file or directory.
 
+Use `--format fragments` for HTTP hosting or `--format local-fragments` for a local crawler. The registry site uses a private `--format registry-cache` layout with a single compact index in each package's `meta` file. Its version 2 encoding stores repeated entry points once and refers to them by ordinal. It requires a matching crawler. Use the public fragment formats for publishing.
+
 ## npm
 
 ```sh
 grain registry npm 'zod@4.1.12' -o zod.api.json
+grain registry npm 'discord-api-types@0.38.62' --registry https://registry.npmjs.org/ --public-tarball -o discord.api.json
 grain registry npm 'zod@4.1.12' --subpath ./v4 --format markdown -o zod-docs
 grain registry npm 'lodash@4.17.21' -o lodash.api.json
 grain registry npm 'lodash@4.17.21' --types-package '@types/lodash@4.17.28'
@@ -13,6 +16,10 @@ grain registry npm '@scope/package@next' --registry https://npm.example.com --np
 ```
 
 npm selects the exact published version from the name, range, or dist-tag. Grain installs the package and its dependencies in a temporary directory with lifecycle scripts disabled. It reads the package’s published TypeScript declarations using Node’s import or require conditions. Use `--mode import` or `--mode require` when the package exposes both, and `--subpath` to document a secondary export.
+
+For an exact public npm release on Unix, `--public-tarball` can skip npm installation when the package provides declarations and needs no dependency resolution. Explicitly select `--registry https://registry.npmjs.org/`. Grain uses curl to download the canonical archive, verifies npm’s SHA-512 integrity value before unpacking, and checks the package identity and dependency fields again in the extracted manifest. A digest mismatch fails generation. The direct path accepts at most 16 MiB compressed, 64 MiB decoded and 8,192 regular files.
+
+The default CLI path still uses npm. Offline requests, explicit npm configuration files, companion typing packages, unsupported archives and packages with runtime dependencies go through npm as well. Direct downloads do not populate npm’s offline cache. A host that has already fetched trusted version metadata can use `--public-tarball=/path/to/version.json` to reuse that registry response. The file supplies the integrity digest, so only use metadata obtained from the public registry for that version.
 
 By default, the model also includes built declaration subpaths and conditional entry points advertised in the installed declaration provider’s `exports` map. When `--subpath` is supplied, its original import path is retained in the model.
 

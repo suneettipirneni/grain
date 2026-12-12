@@ -53,6 +53,9 @@ importers:
       '@graindocs/model':
         specifier: workspace:*
         version: link:../../packages/model
+      '@graindocs/react':
+        specifier: workspace:*
+        version: link:../../packages/react
       '@graindocs/server':
         specifier: workspace:^
         version: link:../../packages/server

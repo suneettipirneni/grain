@@ -10,6 +10,10 @@
   "publishConfig": { "access": "public" },
   "type": "module",
   "exports": {
+    "./native": {
+      "types": "./src/native.d.ts",
+      "default": "./src/native.mjs"
+    },
     ".": {
       "types": "./src/index.d.ts",
       "default": "./src/index.mjs"

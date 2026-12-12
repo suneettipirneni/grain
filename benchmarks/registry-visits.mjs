@@ -44,6 +44,23 @@ async function visit(browser, url, needle) {
   const context = await browser.newContext();
   try {
     const page = await context.newPage();
+    const traceTransitions = process.env.BENCH_TRANSITIONS === "1";
+    if (traceTransitions) await page.addInitScript(() => {
+      const start = document.startViewTransition;
+      window.reveals = [];
+      if (!start) return;
+      document.startViewTransition = function (...args) {
+        const entry = { start: performance.now() };
+        window.reveals.push(entry);
+        const transition = start.apply(this, args);
+        transition.ready.then(() => {
+          entry.ready = performance.now();
+          entry.names = document.getAnimations().map(a => [a.animationName, a.effect.getTiming().duration]);
+        }, error => { entry.error = error.message; });
+        transition.finished.then(() => { entry.finished = performance.now(); });
+        return transition;
+      };
+    });
     await page.addInitScript(expected => {
       const observer = new MutationObserver(() => {
         const signature = document.querySelector(".signature pre");
@@ -56,9 +73,14 @@ async function visit(browser, url, needle) {
     }, needle);
     await page.goto(url, { waitUntil: "commit" });
     await page.waitForFunction(() => typeof window.signatureVisible === "number", null, { timeout: 130000 });
+    // Leave time to collect completion events after the measured signature.
+    if (traceTransitions) await page.waitForTimeout(450);
     return await page.evaluate(() => {
       const navigation = performance.getEntriesByType("navigation")[0];
-      return { usable: window.signatureVisible, ttfb: navigation.responseStart, end: navigation.responseEnd };
+      return {
+        usable: window.signatureVisible, ttfb: navigation.responseStart, end: navigation.responseEnd,
+        transitions: window.reveals,
+      };
     });
   } finally {
     await context.close();
@@ -68,11 +90,16 @@ async function visit(browser, url, needle) {
 async function sample(browser, build, label, binary, round, route, needle) {
   const tmp = await fs.mkdtemp(path.join(scratch, "visit-"));
   const models = path.join(tmp, "models");
+  const prebuilt = process.env.BENCH_MODELS;
+  if (prebuilt) await fs.cp(prebuilt, models, { recursive: true });
   const log = await fs.open(path.join(tmp, "next.log"), "w");
   const readLog = () => fs.readFile(path.join(tmp, "next.log"), "utf8");
   const server = spawn(process.execPath, [build.next, "start", "-H", "127.0.0.1", "-p", port], {
     cwd: build.app, stdio: ["ignore", log.fd, log.fd],
-    env: { ...process.env, GRAIN_CACHE_DIR: models, GRAIN_BIN: path.resolve(binary),
+    env: { ...process.env,
+      GRAIN_CRAWLER_NATIVE: label === "after" ? process.env.BENCH_NATIVE : undefined,
+      GRAIN_REGISTRY_OFFLINE: prebuilt ? "1" : process.env.GRAIN_REGISTRY_OFFLINE,
+      GRAIN_CACHE_DIR: models, GRAIN_BIN: path.resolve(binary),
       npm_config_cache: path.join(tmp, "npm"), GRAIN_TYPESCRIPT: process.env.GRAIN_TYPESCRIPT || build.compiler },
   });
   const stopped = once(server, "exit");
@@ -82,15 +109,32 @@ async function sample(browser, build, label, binary, round, route, needle) {
       await delay(50);
     }
     assert((await readLog()).includes("Ready"), "Next failed to start");
-    for (const state of ["cold", "warm"]) {
+    for (const state of [prebuilt ? "prebuilt" : "cold", "warm"]) {
       const timings = await visit(browser, "http://127.0.0.1:" + port + route, needle);
+      // Measure server-side preview reuse separately, after both navigations.
+      // Node fetch has no browser HTTP cache to satisfy repeat requests.
+      if (state === "warm" && process.env.BENCH_PREVIEW === "1") {
+        timings.previewMs = [];
+        const url = "http://127.0.0.1:" + port + "/api/preview?href=" + encodeURIComponent(route);
+        for (let i = 0; i < 4; i++) {
+          const start = performance.now();
+          const response = await fetch(url);
+          assert.equal(response.status, 200);
+          const preview = await response.json();
+          timings.previewMs.push(performance.now() - start);
+          assert(preview.tokens.map(token => token.text).join("").includes(needle), "missing preview signature");
+        }
+      }
       const generations = (await readLog()).split("[grain] generating").length - 1;
-      assert.equal(generations, 1, "expected one cold generation and reuse on revisit");
+      assert.equal(generations, prebuilt ? 0 : 1, "unexpected registry generation count");
       const entries = await fs.readdir(models);
       assert.equal(entries.length, 1);
       await fs.access(path.join(models, entries[0], "manifest.json"));
       console.log(JSON.stringify({ round, label, route, state, generations, ...timings }));
     }
+  } catch (error) {
+    console.error(await readLog());
+    throw error;
   } finally {
     server.kill();
     await stopped;

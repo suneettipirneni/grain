@@ -151,12 +151,16 @@ def main():
                        'GRAIN_MEMORY_GC': '1' if mode == 'gc' else '0',
                        'GRAIN_MEMORY_GO_HEAP': '1' if mode == 'gc' else '0',
                        'GRAIN_MEMORY_ALLOCATIONS': '1' if mode == 'allocations' else '0'}
-                command = ['node', '--expose-gc', '--require', preload, str(Path(bridge).resolve()),
-                           workload['entry'], workload['manifest'], workload.get('tsconfig', ''),
+                request = [workload['entry'], workload['manifest'], workload.get('tsconfig', ''),
                            workload['typescript'], '[]', 'null', '[]', 'null', 'false']
+                # Current bridges read stdin. Keep argv for historical baseline variants.
+                command = ['node', '--expose-gc', '--require', preload, str(Path(bridge).resolve()), *request]
+                request_file = work / 'request.json'
+                request_file.write_text(json.dumps(request))
                 peaks = {'node_bytes': 0, 'go_bytes': 0, 'tree_bytes': 0, 'samples': 0}
                 with (directory / 'bridge-output.json').open('w') as output, (work / 'stderr').open('w') as stderr:
-                    process = subprocess.Popen(command, stdout=output, stderr=stderr, env=env)
+                    with request_file.open() as source:
+                        process = subprocess.Popen(command, stdin=source, stdout=output, stderr=stderr, env=env)
                     while process.poll() is None:
                         listing = subprocess.run(['ps', '-axo', 'pid=,ppid=,rss='], capture_output=True, text=True, check=True)
                         rows = [tuple(map(int, line.split())) for line in listing.stdout.splitlines() if line.strip()]
@@ -176,7 +180,8 @@ def main():
                 if process.returncode:
                     raise RuntimeError((work / 'stderr').read_text())
                 records = [json.loads(line.removeprefix('GRAIN_PROFILE ')) for line in (work / 'stderr').read_text().splitlines() if line.startswith('GRAIN_PROFILE ')]
-                row = {'sampled_rss': peaks, 'memory': [record for record in records if record['stage'].startswith('memory.') or record['stage'] == 'ts.node_memory']}
+                row = {'sampled_rss': peaks, 'output_bytes': (directory / 'bridge-output.json').stat().st_size,
+                       'memory': [record for record in records if record['stage'].startswith('memory.') or record['stage'] == 'ts.node_memory']}
                 if mode == 'gc':
                     row['go_heap'] = {record['stage']: go_heap(record['file']) for record in records if record['stage'].startswith('memory.go.')}
                 if mode == 'allocations':

@@ -9,10 +9,16 @@ function builtinTypeReferences(ts) {
 function signatureTypes(ts, node, excerpt, referencesOf, indexOf, builtins) {
   function expression(type, text, prefix = 0) {
     if (!type) return undefined;
-    const references = new Map();
+    const references = [];
     const file = type.getSourceFile();
     const start = type.getStart(file);
     const end = text === undefined ? type.end : start + text.length - prefix;
+    // AST children normally appear in source order. Count each intervening
+    // UTF-8 slice once, including any synthetic variable declaration prefix.
+    const prefixBytes = prefix ? Buffer.byteLength(text.slice(0, prefix)) : 0;
+    let previous = start;
+    let bytes = prefixBytes;
+    let needsDeduplication = false;
     function visit(child) {
       if (child.pos >= end) return;
       if (child.end <= end && child.parent?.name !== child) {
@@ -21,10 +27,18 @@ function signatureTypes(ts, node, excerpt, referencesOf, indexOf, builtins) {
         const found = builtin && (child.kind !== ts.SyntaxKind.NullKeyword || child.parent?.kind === ts.SyntaxKind.LiteralType)
           ? [builtin] : isName ? referencesOf(child) : [];
         if (found.length) {
-          for (const reference of found) {
-            const link = { spelling: child.getText(file), span: [child.getStart(file), child.end], reference };
-            references.set(JSON.stringify(link), link);
+          const from = child.getStart(file);
+          const spelling = child.getText(file);
+          if (from < previous) {
+            previous = start;
+            bytes = prefixBytes;
+            needsDeduplication = true;
           }
+          const left = bytes + Buffer.byteLength(file.text.slice(previous, from));
+          bytes = left + Buffer.byteLength(file.text.slice(from, child.end));
+          previous = child.end;
+          if (found.length > 1 || from === child.end) needsDeduplication = true;
+          for (const reference of found) references.push({ spelling, span: [left, bytes], reference });
           // A qualified name already names its leaf declaration.
           return;
         }
@@ -32,17 +46,9 @@ function signatureTypes(ts, node, excerpt, referencesOf, indexOf, builtins) {
       ts.forEachChild(child, visit);
     }
     visit(type);
-    const links = [...references.values()];
-    const positions = new Set(links.flatMap(link => link.span));
-    const offsets = new Map();
-    let previous = start;
-    let bytes = text === undefined ? 0 : Buffer.byteLength(text.slice(0, prefix));
-    for (const position of [...positions].sort((a, b) => a - b)) {
-      bytes += Buffer.byteLength(file.text.slice(previous, position));
-      offsets.set(position, bytes);
-      previous = position;
-    }
-    for (const link of links) link.span = link.span.map(position => offsets.get(position));
+    const links = needsDeduplication
+      ? [...new Map(references.map(link => [JSON.stringify(link), link])).values()]
+      : references;
     return { text: text ?? type.getText(file), references: links };
   }
 

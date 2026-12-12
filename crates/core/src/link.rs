@@ -28,7 +28,7 @@ pub struct LinkOptions {
 }
 
 use documentation::{apply_inheritance, resolve_doc};
-use index::{Entry, Index};
+use index::Index;
 
 pub fn link(
     model: &mut ApiModel,
@@ -54,24 +54,7 @@ pub fn link(
             package.id.coordinate()
         );
         for symbol in &package.symbols {
-            let entry = Entry {
-                package: package.id.clone(),
-                kind: symbol.kind.clone(),
-                overload: symbol.overload,
-                release: symbol.release,
-                hidden: symbol.hidden,
-                exported: false,
-            };
-            ensure!(
-                index.entries.insert(symbol.id.clone(), entry).is_none(),
-                "duplicate symbol {}",
-                symbol.id.0
-            );
-            index
-                .declarations
-                .entry((package.id.clone(), symbol.path.clone()))
-                .or_default()
-                .insert(symbol.id.clone());
+            index.declare(&package.id, symbol)?;
         }
     }
     drop(build_index);
@@ -184,8 +167,8 @@ pub fn link(
         package.diagnostics.sort_by(|a, b| {
             (&a.code, &a.symbol, &a.message).cmp(&(&b.code, &b.symbol, &b.message))
         });
-        package.symbols.sort_by(|a, b| a.id.cmp(&b.id));
-        package.exports.sort_by(|a, b| {
+        sort_records(&mut package.symbols, |a, b| a.id.cmp(&b.id));
+        sort_records(&mut package.exports, |a, b| {
             (&a.entry_point, &a.path, &a.target, a.glob, a.generated).cmp(&(
                 &b.entry_point,
                 &b.path,
@@ -203,6 +186,40 @@ pub fn link(
     }
     model.packages.sort_by(|a, b| a.id.cmp(&b.id));
     Ok(())
+}
+
+// Symbols and exports are large. Sort offsets stably, then move each record
+// into place once per permutation cycle. Equal exports must keep their input
+// order because deduplication below the sort retains the first one's metadata.
+fn sort_records<T>(records: &mut [T], compare: impl Fn(&T, &T) -> std::cmp::Ordering) {
+    if records.is_sorted_by(|a, b| !compare(a, b).is_gt()) {
+        return;
+    }
+    let mut order: Vec<_> = (0..records.len()).collect();
+    order.sort_by(|&a, &b| compare(&records[a], &records[b]));
+    for start in 0..order.len() {
+        let mut current = start;
+        while order[current] != start {
+            let next = order[current];
+            records.swap(current, next);
+            order[current] = current;
+            current = next;
+        }
+        order[current] = current;
+    }
+}
+
+#[test]
+fn record_order_matches_stable_sort() {
+    for len in [0, 1, 2, 7, 128, 1025] {
+        let mut records: Vec<_> = (0..len).map(|i| ((i * 23 + 4) % 13, i)).collect();
+        let mut expected = records.clone();
+        expected.sort_by_key(|record| record.0);
+        sort_records(&mut records, |a, b| a.0.cmp(&b.0));
+        assert_eq!(records, expected);
+        sort_records(&mut records, |a, b| a.0.cmp(&b.0));
+        assert_eq!(records, expected);
+    }
 }
 
 fn reference_name(reference: &Reference) -> String {

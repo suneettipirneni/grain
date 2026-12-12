@@ -65,16 +65,29 @@ struct SymbolIndex<'a> {
 
 /// Write compact JSON fragments and publish their manifest after all fragments exist.
 pub fn write_fragments(model: &ApiModel, directory: &Path) -> Result<()> {
-    write_package_fragments(model, directory, true)
+    write_package_fragments(model, directory, Layout::Http)
 }
 
 /// Write the same declaration chunks and complete package metadata for local server reads.
 /// HTTP clients additionally benefit from the optional overview, route and prefetch indexes.
 pub fn write_local_fragments(model: &ApiModel, directory: &Path) -> Result<()> {
-    write_package_fragments(model, directory, false)
+    write_package_fragments(model, directory, Layout::Local)
 }
 
-fn write_package_fragments(model: &ApiModel, directory: &Path, http_indexes: bool) -> Result<()> {
+/// Write one compact index for the matching registry server. This private
+/// cache omits the legacy metadata required by older clients and publishers.
+pub fn write_registry_cache(model: &ApiModel, directory: &Path) -> Result<()> {
+    write_package_fragments(model, directory, Layout::Registry)
+}
+
+#[derive(Clone, Copy, PartialEq, Eq)]
+enum Layout {
+    Http,
+    Local,
+    Registry,
+}
+
+fn write_package_fragments(model: &ApiModel, directory: &Path, layout: Layout) -> Result<()> {
     let _phase = crate::profile::phase("fragments.write");
     ensure!(
         model.format_version == grain_model::FORMAT_VERSION,
@@ -87,7 +100,7 @@ fn write_package_fragments(model: &ApiModel, directory: &Path, http_indexes: boo
     packages.sort_by_key(|package| &package.id);
     let packages = packages
         .into_iter()
-        .map(|package| package_index(package, directory, http_indexes))
+        .map(|package| package_index(package, directory, layout))
         .collect::<Result<_>>()?;
     let manifest = Manifest {
         fragment_version: FRAGMENT_VERSION,
@@ -104,7 +117,7 @@ fn write_package_fragments(model: &ApiModel, directory: &Path, http_indexes: boo
 fn package_index<'a>(
     package: &'a Package,
     directory: &Path,
-    http_indexes: bool,
+    layout: Layout,
 ) -> Result<PackageEntry<'a>> {
     let mut sorted: Vec<&Symbol> = package.symbols.iter().collect();
     sorted.sort_by_key(|symbol| &symbol.id);
@@ -132,6 +145,17 @@ fn package_index<'a>(
             .collect(),
         chunks: chunks.files,
     };
+    if layout == Layout::Registry {
+        let bytes = serde_json::to_vec(&compact::PackageIndex::registry(&index))?;
+        return Ok(PackageEntry {
+            id: &package.id,
+            meta: write_fragment_bytes(directory, "packages", &bytes)?,
+            index: None,
+            prefetch: None,
+            routes: BTreeMap::new(),
+            overview: None,
+        });
+    }
     let write_meta = || -> Result<_> {
         let bytes = serde_json::to_vec(&index)?;
         let path = write_fragment_bytes(directory, "packages", &bytes)?;
@@ -140,7 +164,7 @@ fn package_index<'a>(
     let encode_compact = || serde_json::to_vec(&compact::PackageIndex::new(&index));
     // Large local packages expose two independent encodings of the same index.
     // Publish the legacy index while the requesting thread builds the compact one.
-    let parallel = !http_indexes
+    let parallel = layout == Layout::Local
         && index.symbols.len() >= 4096
         && std::thread::available_parallelism().is_ok_and(|cores| cores.get() > 1);
     let ((meta, meta_len), compact) = if parallel {
@@ -160,7 +184,7 @@ fn package_index<'a>(
     let compact_path = (compact.len() < meta_len)
         .then(|| write_fragment_bytes(directory, "packages", &compact))
         .transpose()?;
-    if !http_indexes {
+    if layout == Layout::Local {
         return Ok(PackageEntry {
             id: &package.id,
             meta,
