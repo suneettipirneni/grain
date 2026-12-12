@@ -5,7 +5,22 @@ import { parsePackageMeta } from "@graindocs/model";
 import { entryKey, rank, rootKey, selects } from "./crawler.mjs";
 import { createFragmentCrawler } from "./fragments.mjs";
 
-export function createNativeFragmentCrawler(input, read, addonPath) {
+// Full export objects must cross back to JS for validation. On metadata
+// dominated by aliases or external links, parsing those objects twice costs
+// more than building the JS index. Sample the encoded export table in place.
+function preferJS(bytes) {
+  if (bytes.length < 256 * 1024) return true;
+  const start = bytes.indexOf('"exports":[');
+  if (start < 0) return true;
+  const sample = bytes.subarray(start, start + 64 * 1024);
+  let objects = 0;
+  for (let i = sample.indexOf('"target":{'); i !== -1; i = sample.indexOf('"target":{', i + 10)) {
+    if (++objects >= 128) return true;
+  }
+  return false;
+}
+
+export function createNativeFragmentCrawler(input, read, addonPath, { adaptive = false } = {}) {
   if (!isAbsolute(addonPath)) throw new TypeError("Expected an absolute path to the Grain Node addon");
   const { openIndex } = createRequire(import.meta.url)(/* turbopackIgnore: true */ addonPath);
   const load = async (file, optional) => JSON.parse((await read(file, optional)).toString("utf8"));
@@ -13,7 +28,7 @@ export function createNativeFragmentCrawler(input, read, addonPath) {
     if (entry.index || entry.routes || entry.overview) return;
     const bytes = await read(entry.meta);
     // Legacy metadata, including offline caches, uses the ordinary JS parser.
-    if (!bytes.toString("utf8", 0, 17).startsWith('{"index_version":')) {
+    if (!bytes.toString("utf8", 0, 17).startsWith('{"index_version":') || (adaptive && preferJS(bytes))) {
       return { meta: parsePackageMeta(bytes.toString("utf8")) };
     }
     return navigation(await openIndex(bytes));
@@ -38,7 +53,16 @@ function navigation(index) {
   const entries = groups.map(([point, highest], i) => ({ point, highest: highest === null ? -1 : rank(highest), i }));
   const all = entries.map(e => e.i);
   const root = entries.filter(e => entryKey(e.point) === rootKey).map(e => e.i);
-  const selected = point => entries.filter(e => selects(point, e.point)).map(e => e.i);
+  const byPath = new Map();
+  for (const entry of entries) {
+    const group = byPath.get(entry.point.path);
+    if (group) group.push(entry.i);
+    else byPath.set(entry.point.path, [entry.i]);
+  }
+  function selected(point) {
+    const ids = byPath.get(point.path) ?? [];
+    return point.conditions?.length ? ids.filter(i => selects(point, entries[i].point)) : ids;
+  }
 
   function route([item, code, release]) {
     const symbol = remember(item);

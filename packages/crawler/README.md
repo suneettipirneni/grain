@@ -72,3 +72,5 @@ const view = await crawler.openPackage(id);
 Supply the absolute path of a trusted addon from the same revision. The loader takes a function returning file buffers. Rust parses the package index on a libuv worker and retains it for the lifetime of the view. Lookups transfer matching summaries in batches. Declaration chunks still use the shared asynchronous JavaScript loader. Use `view.membersOf(id)` to list immediate member summaries in model order, including hidden members. Accessing `view.meta.symbols`, `view.meta.exports` or `view.meta.diagnostics` materializes the corresponding complete array in JavaScript.
 
 Use the standard crawler for browsers, Workers and published artifacts. The Node adapter delegates legacy metadata and public route indexes to that crawler.
+
+Pass `{ adaptive: true }` as the fourth argument to `createNativeFragmentCrawler` to select the parser per package. Small indexes and export tables with many full objects use JavaScript to avoid transferring those objects twice. Large compact indexes use the addon. Both backends index member relationships on first use and preserve declaration order in `membersOf` results.

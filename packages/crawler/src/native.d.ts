@@ -6,4 +6,6 @@ export function createNativeFragmentCrawler(
   input: unknown,
   read: (relativePath: string, allowMissing?: boolean) => Promise<Buffer>,
   addonPath: string,
+  /** Prefer JS for small indexes and export tables dominated by full objects. */
+  options?: { adaptive?: boolean },
 ): FragmentCrawler;
