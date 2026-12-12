@@ -5,7 +5,9 @@ edition.workspace = true
 publish = false
 
 [lib]
-crate-type = ["cdylib"]
+# Static musl CLI builds cannot emit a Node addon. Keep the crate buildable
+# as a Rust library there while producing the addon on dynamic targets.
+crate-type = ["cdylib", "rlib"]
 
 [dependencies]
 grain-model.workspace = true
