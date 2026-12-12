@@ -4,6 +4,7 @@ import { TypeLink } from "./type-link";
 import { Fragment } from "react";
 import { CodeXml } from "lucide-react";
 import { highlightedParts, languageLabel } from "../lib/highlighting.ts";
+import { exampleCopyText } from "../lib/example-copy.ts";
 import { CopyCode } from "./copy-code";
 
 export async function CodeBlock({
@@ -30,7 +31,7 @@ export async function CodeBlock({
             {language === "ts" ? <b className="ts-mark">TS</b> : <CodeXml aria-hidden="true" />}
             {languageLabel(language)}
           </span>
-          <CopyCode text={text} />
+          <CopyCode text={exampleCopyText(text, language)} />
         </div>
       )}
       <div
