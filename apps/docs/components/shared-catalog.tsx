@@ -1,34 +1,22 @@
 "use client";
 
 import { NativeSelect } from "@grain/ui/components/native-select";
-import { Suspense, useEffect, useId, useState } from "react";
-import {
-  createGrainClient,
-  GrainProvider,
-  useApiNavigation,
-  useApiSymbol,
-  useGrainClient,
-  type GrainClient,
-} from "@graindocs/react";
+import { Suspense, useId, useState } from "react";
+import { createApiHooks, GrainProvider } from "@graindocs/react";
+import { catalog } from "../lib/grain.gen";
 
-const id = "npm:@example/catalog@1.0.0";
+const { useApiDeclaration } = createApiHooks(catalog);
 
-function Signature({ target }: { target: string }) {
-  const client = useGrainClient();
-  const view = useApiSymbol(client, id, target);
+function Signature({ overload }: { overload: 1 | 2 }) {
+  const view = useApiDeclaration("@example/catalog", "findBook", { overload });
   return (
-    <pre>{view?.signature.signature.text ?? "Declaration unavailable"}</pre>
+    <pre>{view?.signature.text ?? "Declaration unavailable"}</pre>
   );
 }
 
 function Picker() {
   const field = useId();
-  const client = useGrainClient();
-  const { matches } = useApiNavigation(client, id, { path: ["findBook"] });
-  const [number, choose] = useState(1);
-  const selected = matches.find(
-    (row) => row.symbol?.overload === number,
-  )?.symbol;
+  const [number, choose] = useState<1 | 2>(1);
   return (
     <div className="example not-prose">
       <div>
@@ -37,7 +25,7 @@ function Picker() {
           id={field}
           size="sm"
           value={number}
-          onChange={(event) => choose(Number(event.target.value))}
+          onChange={(event) => choose(event.target.value === "2" ? 2 : 1)}
         >
           <option value={1}>Catalog number</option>
           <option value={2}>ISBN</option>
@@ -45,11 +33,7 @@ function Picker() {
       </div>
       <div aria-live="polite">
         <Suspense fallback={<p>Loading signature…</p>}>
-          {selected ? (
-            <Signature target={selected.id} />
-          ) : (
-            <p>Missing overload</p>
-          )}
+          <Signature overload={number} />
         </Suspense>
       </div>
     </div>
@@ -57,14 +41,17 @@ function Picker() {
 }
 
 export function SharedCatalog() {
-  const [client, setClient] = useState<GrainClient>();
-  useEffect(() => setClient(createGrainClient("/sample")), []);
-  if (!client) return <p>Opening catalog…</p>;
   return (
-    <GrainProvider client={client}>
-      <Suspense fallback={<p>Loading catalog…</p>}>
-        <Picker />
-      </Suspense>
+    <GrainProvider
+      baseUrl="/sample"
+      fallback={<p>Loading catalog…</p>}
+      errorFallback={({ retry }) => (
+        <p role="alert">
+          Catalog unavailable. <button onClick={retry}>Try again</button>
+        </p>
+      )}
+    >
+      <Picker />
     </GrainProvider>
   );
 }

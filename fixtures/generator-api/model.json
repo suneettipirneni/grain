@@ -452,8 +452,42 @@
           "visibility": "public",
           "release": "public",
           "signature": {
-            "text": "impl<T, U> Into<U> for Container<T> where U: From<T>",
+            "text": "impl<T, U> Into<U> for Container<T>\nwhere\n    U: From<T>,",
             "excerpt_references": [
+              {
+                "spelling": "T",
+                "span": [
+                  5,
+                  6
+                ],
+                "reference": {
+                  "path": [
+                    "Container",
+                    "impl<T, U> Into<U> for Container<T> where U: From<T>",
+                    "T"
+                  ],
+                  "kind": "type-parameter",
+                  "target": "cargo:grain-site-rust@0.1.0#Container/impl%3CT%2C%20U%3E%20Into%3CU%3E%20for%20Container%3CT%3E%20where%20U%3A%20From%3CT%3E/T:type-parameter~implementation",
+                  "absolute": true
+                }
+              },
+              {
+                "spelling": "U",
+                "span": [
+                  8,
+                  9
+                ],
+                "reference": {
+                  "path": [
+                    "Container",
+                    "impl<T, U> Into<U> for Container<T> where U: From<T>",
+                    "U"
+                  ],
+                  "kind": "type-parameter",
+                  "target": "cargo:grain-site-rust@0.1.0#Container/impl%3CT%2C%20U%3E%20Into%3CU%3E%20for%20Container%3CT%3E%20where%20U%3A%20From%3CT%3E/U:type-parameter~implementation",
+                  "absolute": true
+                }
+              },
               {
                 "spelling": "Into",
                 "span": [
@@ -526,8 +560,8 @@
               {
                 "spelling": "U",
                 "span": [
-                  42,
-                  43
+                  46,
+                  47
                 ],
                 "reference": {
                   "path": [
@@ -543,8 +577,8 @@
               {
                 "spelling": "From",
                 "span": [
-                  45,
-                  49
+                  49,
+                  53
                 ],
                 "reference": {
                   "package": {
@@ -563,8 +597,8 @@
               {
                 "spelling": "T",
                 "span": [
-                  50,
-                  51
+                  54,
+                  55
                 ],
                 "reference": {
                   "path": [
@@ -817,7 +851,64 @@
           "extensions": {
             "rust": {
               "is_blanket": true,
-              "is_synthetic": false
+              "is_negative": false,
+              "is_synthetic": false,
+              "receiver_arguments": [
+                {
+                  "kind": "type",
+                  "parameter": "T",
+                  "value": {
+                    "references": [
+                      {
+                        "reference": {
+                          "absolute": true,
+                          "kind": "type-parameter",
+                          "path": [
+                            "Container",
+                            "impl<T, U> Into<U> for Container<T> where U: From<T>",
+                            "T"
+                          ],
+                          "target": "cargo:grain-site-rust@0.1.0#Container/impl%3CT%2C%20U%3E%20Into%3CU%3E%20for%20Container%3CT%3E%20where%20U%3A%20From%3CT%3E/T:type-parameter~implementation"
+                        },
+                        "span": [
+                          0,
+                          1
+                        ],
+                        "spelling": "T"
+                      }
+                    ],
+                    "text": "T"
+                  }
+                }
+              ],
+              "trait_arguments": [
+                {
+                  "kind": "type",
+                  "parameter": null,
+                  "value": {
+                    "references": [
+                      {
+                        "reference": {
+                          "absolute": true,
+                          "kind": "type-parameter",
+                          "path": [
+                            "Container",
+                            "impl<T, U> Into<U> for Container<T> where U: From<T>",
+                            "U"
+                          ],
+                          "target": "cargo:grain-site-rust@0.1.0#Container/impl%3CT%2C%20U%3E%20Into%3CU%3E%20for%20Container%3CT%3E%20where%20U%3A%20From%3CT%3E/U:type-parameter~implementation"
+                        },
+                        "span": [
+                          0,
+                          1
+                        ],
+                        "spelling": "U"
+                      }
+                    ],
+                    "text": "U"
+                  }
+                }
+              ]
             }
           }
         },
@@ -1255,8 +1346,42 @@
           "visibility": "public",
           "release": "public",
           "signature": {
-            "text": "impl<T, U> TryFrom<U> for Container<T> where U: Into<T>",
+            "text": "impl<T, U> TryFrom<U> for Container<T>\nwhere\n    U: Into<T>,",
             "excerpt_references": [
+              {
+                "spelling": "T",
+                "span": [
+                  5,
+                  6
+                ],
+                "reference": {
+                  "path": [
+                    "Container",
+                    "impl<T, U> TryFrom<U> for Container<T> where U: Into<T>",
+                    "T"
+                  ],
+                  "kind": "type-parameter",
+                  "target": "cargo:grain-site-rust@0.1.0#Container/impl%3CT%2C%20U%3E%20TryFrom%3CU%3E%20for%20Container%3CT%3E%20where%20U%3A%20Into%3CT%3E/T:type-parameter~implementation",
+                  "absolute": true
+                }
+              },
+              {
+                "spelling": "U",
+                "span": [
+                  8,
+                  9
+                ],
+                "reference": {
+                  "path": [
+                    "Container",
+                    "impl<T, U> TryFrom<U> for Container<T> where U: Into<T>",
+                    "U"
+                  ],
+                  "kind": "type-parameter",
+                  "target": "cargo:grain-site-rust@0.1.0#Container/impl%3CT%2C%20U%3E%20TryFrom%3CU%3E%20for%20Container%3CT%3E%20where%20U%3A%20Into%3CT%3E/U:type-parameter~implementation",
+                  "absolute": true
+                }
+              },
               {
                 "spelling": "TryFrom",
                 "span": [
@@ -1329,8 +1454,8 @@
               {
                 "spelling": "U",
                 "span": [
-                  45,
-                  46
+                  49,
+                  50
                 ],
                 "reference": {
                   "path": [
@@ -1346,8 +1471,8 @@
               {
                 "spelling": "Into",
                 "span": [
-                  48,
-                  52
+                  52,
+                  56
                 ],
                 "reference": {
                   "package": {
@@ -1366,8 +1491,8 @@
               {
                 "spelling": "T",
                 "span": [
-                  53,
-                  54
+                  57,
+                  58
                 ],
                 "reference": {
                   "path": [
@@ -1620,7 +1745,64 @@
           "extensions": {
             "rust": {
               "is_blanket": true,
-              "is_synthetic": false
+              "is_negative": false,
+              "is_synthetic": false,
+              "receiver_arguments": [
+                {
+                  "kind": "type",
+                  "parameter": "T",
+                  "value": {
+                    "references": [
+                      {
+                        "reference": {
+                          "absolute": true,
+                          "kind": "type-parameter",
+                          "path": [
+                            "Container",
+                            "impl<T, U> TryFrom<U> for Container<T> where U: Into<T>",
+                            "T"
+                          ],
+                          "target": "cargo:grain-site-rust@0.1.0#Container/impl%3CT%2C%20U%3E%20TryFrom%3CU%3E%20for%20Container%3CT%3E%20where%20U%3A%20Into%3CT%3E/T:type-parameter~implementation"
+                        },
+                        "span": [
+                          0,
+                          1
+                        ],
+                        "spelling": "T"
+                      }
+                    ],
+                    "text": "T"
+                  }
+                }
+              ],
+              "trait_arguments": [
+                {
+                  "kind": "type",
+                  "parameter": null,
+                  "value": {
+                    "references": [
+                      {
+                        "reference": {
+                          "absolute": true,
+                          "kind": "type-parameter",
+                          "path": [
+                            "Container",
+                            "impl<T, U> TryFrom<U> for Container<T> where U: Into<T>",
+                            "U"
+                          ],
+                          "target": "cargo:grain-site-rust@0.1.0#Container/impl%3CT%2C%20U%3E%20TryFrom%3CU%3E%20for%20Container%3CT%3E%20where%20U%3A%20Into%3CT%3E/U:type-parameter~implementation"
+                        },
+                        "span": [
+                          0,
+                          1
+                        ],
+                        "spelling": "U"
+                      }
+                    ],
+                    "text": "U"
+                  }
+                }
+              ]
             }
           }
         },
@@ -2107,8 +2289,42 @@
           "visibility": "public",
           "release": "public",
           "signature": {
-            "text": "impl<T, U> TryInto<U> for Container<T> where U: TryFrom<T>",
+            "text": "impl<T, U> TryInto<U> for Container<T>\nwhere\n    U: TryFrom<T>,",
             "excerpt_references": [
+              {
+                "spelling": "T",
+                "span": [
+                  5,
+                  6
+                ],
+                "reference": {
+                  "path": [
+                    "Container",
+                    "impl<T, U> TryInto<U> for Container<T> where U: TryFrom<T>",
+                    "T"
+                  ],
+                  "kind": "type-parameter",
+                  "target": "cargo:grain-site-rust@0.1.0#Container/impl%3CT%2C%20U%3E%20TryInto%3CU%3E%20for%20Container%3CT%3E%20where%20U%3A%20TryFrom%3CT%3E/T:type-parameter~implementation",
+                  "absolute": true
+                }
+              },
+              {
+                "spelling": "U",
+                "span": [
+                  8,
+                  9
+                ],
+                "reference": {
+                  "path": [
+                    "Container",
+                    "impl<T, U> TryInto<U> for Container<T> where U: TryFrom<T>",
+                    "U"
+                  ],
+                  "kind": "type-parameter",
+                  "target": "cargo:grain-site-rust@0.1.0#Container/impl%3CT%2C%20U%3E%20TryInto%3CU%3E%20for%20Container%3CT%3E%20where%20U%3A%20TryFrom%3CT%3E/U:type-parameter~implementation",
+                  "absolute": true
+                }
+              },
               {
                 "spelling": "TryInto",
                 "span": [
@@ -2181,8 +2397,8 @@
               {
                 "spelling": "U",
                 "span": [
-                  45,
-                  46
+                  49,
+                  50
                 ],
                 "reference": {
                   "path": [
@@ -2198,8 +2414,8 @@
               {
                 "spelling": "TryFrom",
                 "span": [
-                  48,
-                  55
+                  52,
+                  59
                 ],
                 "reference": {
                   "package": {
@@ -2218,8 +2434,8 @@
               {
                 "spelling": "T",
                 "span": [
-                  56,
-                  57
+                  60,
+                  61
                 ],
                 "reference": {
                   "path": [
@@ -2472,7 +2688,64 @@
           "extensions": {
             "rust": {
               "is_blanket": true,
-              "is_synthetic": false
+              "is_negative": false,
+              "is_synthetic": false,
+              "receiver_arguments": [
+                {
+                  "kind": "type",
+                  "parameter": "T",
+                  "value": {
+                    "references": [
+                      {
+                        "reference": {
+                          "absolute": true,
+                          "kind": "type-parameter",
+                          "path": [
+                            "Container",
+                            "impl<T, U> TryInto<U> for Container<T> where U: TryFrom<T>",
+                            "T"
+                          ],
+                          "target": "cargo:grain-site-rust@0.1.0#Container/impl%3CT%2C%20U%3E%20TryInto%3CU%3E%20for%20Container%3CT%3E%20where%20U%3A%20TryFrom%3CT%3E/T:type-parameter~implementation"
+                        },
+                        "span": [
+                          0,
+                          1
+                        ],
+                        "spelling": "T"
+                      }
+                    ],
+                    "text": "T"
+                  }
+                }
+              ],
+              "trait_arguments": [
+                {
+                  "kind": "type",
+                  "parameter": null,
+                  "value": {
+                    "references": [
+                      {
+                        "reference": {
+                          "absolute": true,
+                          "kind": "type-parameter",
+                          "path": [
+                            "Container",
+                            "impl<T, U> TryInto<U> for Container<T> where U: TryFrom<T>",
+                            "U"
+                          ],
+                          "target": "cargo:grain-site-rust@0.1.0#Container/impl%3CT%2C%20U%3E%20TryInto%3CU%3E%20for%20Container%3CT%3E%20where%20U%3A%20TryFrom%3CT%3E/U:type-parameter~implementation"
+                        },
+                        "span": [
+                          0,
+                          1
+                        ],
+                        "spelling": "U"
+                      }
+                    ],
+                    "text": "U"
+                  }
+                }
+              ]
             }
           }
         },
@@ -2622,8 +2895,25 @@
           "visibility": "public",
           "release": "public",
           "signature": {
-            "text": "impl<T> Any for Container<T> where T: 'static + ?Sized",
+            "text": "impl<T> Any for Container<T>\nwhere\n    T: 'static + ?Sized,",
             "excerpt_references": [
+              {
+                "spelling": "T",
+                "span": [
+                  5,
+                  6
+                ],
+                "reference": {
+                  "path": [
+                    "Container",
+                    "impl<T> Any for Container<T> where T: 'static + ?Sized",
+                    "T"
+                  ],
+                  "kind": "type-parameter",
+                  "target": "cargo:grain-site-rust@0.1.0#Container/impl%3CT%3E%20Any%20for%20Container%3CT%3E%20where%20T%3A%20%27static%20%2B%20%3FSized/T:type-parameter~implementation",
+                  "absolute": true
+                }
+              },
               {
                 "spelling": "Any",
                 "span": [
@@ -2679,8 +2969,8 @@
               {
                 "spelling": "T",
                 "span": [
-                  35,
-                  36
+                  39,
+                  40
                 ],
                 "reference": {
                   "path": [
@@ -2694,10 +2984,29 @@
                 }
               },
               {
+                "spelling": "'static",
+                "span": [
+                  42,
+                  49
+                ],
+                "reference": {
+                  "package": {
+                    "ecosystem": "cargo",
+                    "name": "core"
+                  },
+                  "path": [
+                    "'static"
+                  ],
+                  "kind": "builtin",
+                  "url": "https://doc.rust-lang.org/book/ch10-03-lifetime-syntax.html#the-static-lifetime",
+                  "absolute": true
+                }
+              },
+              {
                 "spelling": "Sized",
                 "span": [
-                  49,
-                  54
+                  53,
+                  58
                 ],
                 "reference": {
                   "package": {
@@ -2743,6 +3052,25 @@
                       ],
                       "kind": "type-parameter",
                       "target": "cargo:grain-site-rust@0.1.0#Container/impl%3CT%3E%20Any%20for%20Container%3CT%3E%20where%20T%3A%20%27static%20%2B%20%3FSized/T:type-parameter~implementation",
+                      "absolute": true
+                    }
+                  },
+                  {
+                    "spelling": "'static",
+                    "span": [
+                      3,
+                      10
+                    ],
+                    "reference": {
+                      "package": {
+                        "ecosystem": "cargo",
+                        "name": "core"
+                      },
+                      "path": [
+                        "'static"
+                      ],
+                      "kind": "builtin",
+                      "url": "https://doc.rust-lang.org/book/ch10-03-lifetime-syntax.html#the-static-lifetime",
                       "absolute": true
                     }
                   },
@@ -2912,7 +3240,36 @@
           "extensions": {
             "rust": {
               "is_blanket": true,
-              "is_synthetic": false
+              "is_negative": false,
+              "is_synthetic": false,
+              "receiver_arguments": [
+                {
+                  "kind": "type",
+                  "parameter": "T",
+                  "value": {
+                    "references": [
+                      {
+                        "reference": {
+                          "absolute": true,
+                          "kind": "type-parameter",
+                          "path": [
+                            "Container",
+                            "impl<T> Any for Container<T> where T: 'static + ?Sized",
+                            "T"
+                          ],
+                          "target": "cargo:grain-site-rust@0.1.0#Container/impl%3CT%3E%20Any%20for%20Container%3CT%3E%20where%20T%3A%20%27static%20%2B%20%3FSized/T:type-parameter~implementation"
+                        },
+                        "span": [
+                          0,
+                          1
+                        ],
+                        "spelling": "T"
+                      }
+                    ],
+                    "text": "T"
+                  }
+                }
+              ]
             }
           }
         },
@@ -3050,8 +3407,25 @@
           "visibility": "public",
           "release": "public",
           "signature": {
-            "text": "impl<T> Borrow<T> for Container<T> where T: ?Sized",
+            "text": "impl<T> Borrow<T> for Container<T>\nwhere\n    T: ?Sized,",
             "excerpt_references": [
+              {
+                "spelling": "T",
+                "span": [
+                  5,
+                  6
+                ],
+                "reference": {
+                  "path": [
+                    "Container",
+                    "impl<T> Borrow<T> for Container<T> where T: ?Sized",
+                    "T"
+                  ],
+                  "kind": "type-parameter",
+                  "target": "cargo:grain-site-rust@0.1.0#Container/impl%3CT%3E%20Borrow%3CT%3E%20for%20Container%3CT%3E%20where%20T%3A%20%3FSized/T:type-parameter~implementation",
+                  "absolute": true
+                }
+              },
               {
                 "spelling": "Borrow",
                 "span": [
@@ -3124,8 +3498,8 @@
               {
                 "spelling": "T",
                 "span": [
-                  41,
-                  42
+                  45,
+                  46
                 ],
                 "reference": {
                   "path": [
@@ -3141,8 +3515,8 @@
               {
                 "spelling": "Sized",
                 "span": [
-                  45,
-                  50
+                  49,
+                  54
                 ],
                 "reference": {
                   "package": {
@@ -3374,7 +3748,64 @@
           "extensions": {
             "rust": {
               "is_blanket": true,
-              "is_synthetic": false
+              "is_negative": false,
+              "is_synthetic": false,
+              "receiver_arguments": [
+                {
+                  "kind": "type",
+                  "parameter": "T",
+                  "value": {
+                    "references": [
+                      {
+                        "reference": {
+                          "absolute": true,
+                          "kind": "type-parameter",
+                          "path": [
+                            "Container",
+                            "impl<T> Borrow<T> for Container<T> where T: ?Sized",
+                            "T"
+                          ],
+                          "target": "cargo:grain-site-rust@0.1.0#Container/impl%3CT%3E%20Borrow%3CT%3E%20for%20Container%3CT%3E%20where%20T%3A%20%3FSized/T:type-parameter~implementation"
+                        },
+                        "span": [
+                          0,
+                          1
+                        ],
+                        "spelling": "T"
+                      }
+                    ],
+                    "text": "T"
+                  }
+                }
+              ],
+              "trait_arguments": [
+                {
+                  "kind": "type",
+                  "parameter": null,
+                  "value": {
+                    "references": [
+                      {
+                        "reference": {
+                          "absolute": true,
+                          "kind": "type-parameter",
+                          "path": [
+                            "Container",
+                            "impl<T> Borrow<T> for Container<T> where T: ?Sized",
+                            "T"
+                          ],
+                          "target": "cargo:grain-site-rust@0.1.0#Container/impl%3CT%3E%20Borrow%3CT%3E%20for%20Container%3CT%3E%20where%20T%3A%20%3FSized/T:type-parameter~implementation"
+                        },
+                        "span": [
+                          0,
+                          1
+                        ],
+                        "spelling": "T"
+                      }
+                    ],
+                    "text": "T"
+                  }
+                }
+              ]
             }
           }
         },
@@ -3507,8 +3938,25 @@
           "visibility": "public",
           "release": "public",
           "signature": {
-            "text": "impl<T> BorrowMut<T> for Container<T> where T: ?Sized",
+            "text": "impl<T> BorrowMut<T> for Container<T>\nwhere\n    T: ?Sized,",
             "excerpt_references": [
+              {
+                "spelling": "T",
+                "span": [
+                  5,
+                  6
+                ],
+                "reference": {
+                  "path": [
+                    "Container",
+                    "impl<T> BorrowMut<T> for Container<T> where T: ?Sized",
+                    "T"
+                  ],
+                  "kind": "type-parameter",
+                  "target": "cargo:grain-site-rust@0.1.0#Container/impl%3CT%3E%20BorrowMut%3CT%3E%20for%20Container%3CT%3E%20where%20T%3A%20%3FSized/T:type-parameter~implementation",
+                  "absolute": true
+                }
+              },
               {
                 "spelling": "BorrowMut",
                 "span": [
@@ -3581,8 +4029,8 @@
               {
                 "spelling": "T",
                 "span": [
-                  44,
-                  45
+                  48,
+                  49
                 ],
                 "reference": {
                   "path": [
@@ -3598,8 +4046,8 @@
               {
                 "spelling": "Sized",
                 "span": [
-                  48,
-                  53
+                  52,
+                  57
                 ],
                 "reference": {
                   "package": {
@@ -3831,7 +4279,64 @@
           "extensions": {
             "rust": {
               "is_blanket": true,
-              "is_synthetic": false
+              "is_negative": false,
+              "is_synthetic": false,
+              "receiver_arguments": [
+                {
+                  "kind": "type",
+                  "parameter": "T",
+                  "value": {
+                    "references": [
+                      {
+                        "reference": {
+                          "absolute": true,
+                          "kind": "type-parameter",
+                          "path": [
+                            "Container",
+                            "impl<T> BorrowMut<T> for Container<T> where T: ?Sized",
+                            "T"
+                          ],
+                          "target": "cargo:grain-site-rust@0.1.0#Container/impl%3CT%3E%20BorrowMut%3CT%3E%20for%20Container%3CT%3E%20where%20T%3A%20%3FSized/T:type-parameter~implementation"
+                        },
+                        "span": [
+                          0,
+                          1
+                        ],
+                        "spelling": "T"
+                      }
+                    ],
+                    "text": "T"
+                  }
+                }
+              ],
+              "trait_arguments": [
+                {
+                  "kind": "type",
+                  "parameter": null,
+                  "value": {
+                    "references": [
+                      {
+                        "reference": {
+                          "absolute": true,
+                          "kind": "type-parameter",
+                          "path": [
+                            "Container",
+                            "impl<T> BorrowMut<T> for Container<T> where T: ?Sized",
+                            "T"
+                          ],
+                          "target": "cargo:grain-site-rust@0.1.0#Container/impl%3CT%3E%20BorrowMut%3CT%3E%20for%20Container%3CT%3E%20where%20T%3A%20%3FSized/T:type-parameter~implementation"
+                        },
+                        "span": [
+                          0,
+                          1
+                        ],
+                        "spelling": "T"
+                      }
+                    ],
+                    "text": "T"
+                  }
+                }
+              ]
             }
           }
         },
@@ -3985,6 +4490,23 @@
             "text": "impl<T> Container<T>",
             "excerpt_references": [
               {
+                "spelling": "T",
+                "span": [
+                  5,
+                  6
+                ],
+                "reference": {
+                  "path": [
+                    "Container",
+                    "impl<T> Container<T>",
+                    "T"
+                  ],
+                  "kind": "type-parameter",
+                  "target": "cargo:grain-site-rust@0.1.0#Container/impl%3CT%3E%20Container%3CT%3E/T:type-parameter~implementation",
+                  "absolute": true
+                }
+              },
+              {
                 "spelling": "Container",
                 "span": [
                   8,
@@ -4111,7 +4633,36 @@
           ],
           "extensions": {
             "rust": {
-              "is_synthetic": false
+              "is_negative": false,
+              "is_synthetic": false,
+              "receiver_arguments": [
+                {
+                  "kind": "type",
+                  "parameter": "T",
+                  "value": {
+                    "references": [
+                      {
+                        "reference": {
+                          "absolute": true,
+                          "kind": "type-parameter",
+                          "path": [
+                            "Container",
+                            "impl<T> Container<T>",
+                            "T"
+                          ],
+                          "target": "cargo:grain-site-rust@0.1.0#Container/impl%3CT%3E%20Container%3CT%3E/T:type-parameter~implementation"
+                        },
+                        "span": [
+                          0,
+                          1
+                        ],
+                        "spelling": "T"
+                      }
+                    ],
+                    "text": "T"
+                  }
+                }
+              ]
             }
           }
         },
@@ -4147,8 +4698,25 @@
           "visibility": "public",
           "release": "public",
           "signature": {
-            "text": "impl<T> Freeze for Container<T> where T: Freeze",
+            "text": "impl<T> Freeze for Container<T>\nwhere\n    T: Freeze,",
             "excerpt_references": [
+              {
+                "spelling": "T",
+                "span": [
+                  5,
+                  6
+                ],
+                "reference": {
+                  "path": [
+                    "Container",
+                    "impl<T> Freeze for Container<T> where T: Freeze",
+                    "T"
+                  ],
+                  "kind": "type-parameter",
+                  "target": "cargo:grain-site-rust@0.1.0#Container/impl%3CT%3E%20Freeze%20for%20Container%3CT%3E%20where%20T%3A%20Freeze/T:type-parameter~implementation",
+                  "absolute": true
+                }
+              },
               {
                 "spelling": "Freeze",
                 "span": [
@@ -4204,8 +4772,8 @@
               {
                 "spelling": "T",
                 "span": [
-                  38,
-                  39
+                  42,
+                  43
                 ],
                 "reference": {
                   "path": [
@@ -4221,8 +4789,8 @@
               {
                 "spelling": "Freeze",
                 "span": [
-                  41,
-                  47
+                  45,
+                  51
                 ],
                 "reference": {
                   "package": {
@@ -4423,7 +4991,36 @@
           ],
           "extensions": {
             "rust": {
-              "is_synthetic": true
+              "is_negative": false,
+              "is_synthetic": true,
+              "receiver_arguments": [
+                {
+                  "kind": "type",
+                  "parameter": "T",
+                  "value": {
+                    "references": [
+                      {
+                        "reference": {
+                          "absolute": true,
+                          "kind": "type-parameter",
+                          "path": [
+                            "Container",
+                            "impl<T> Freeze for Container<T> where T: Freeze",
+                            "T"
+                          ],
+                          "target": "cargo:grain-site-rust@0.1.0#Container/impl%3CT%3E%20Freeze%20for%20Container%3CT%3E%20where%20T%3A%20Freeze/T:type-parameter~implementation"
+                        },
+                        "span": [
+                          0,
+                          1
+                        ],
+                        "spelling": "T"
+                      }
+                    ],
+                    "text": "T"
+                  }
+                }
+              ]
             }
           }
         },
@@ -4588,6 +5185,23 @@
           "signature": {
             "text": "impl<T> From<T> for Container<T>",
             "excerpt_references": [
+              {
+                "spelling": "T",
+                "span": [
+                  5,
+                  6
+                ],
+                "reference": {
+                  "path": [
+                    "Container",
+                    "impl<T> From<T> for Container<T>",
+                    "T"
+                  ],
+                  "kind": "type-parameter",
+                  "target": "cargo:grain-site-rust@0.1.0#Container/impl%3CT%3E%20From%3CT%3E%20for%20Container%3CT%3E/T:type-parameter~implementation",
+                  "absolute": true
+                }
+              },
               {
                 "spelling": "From",
                 "span": [
@@ -4816,7 +5430,64 @@
           "extensions": {
             "rust": {
               "is_blanket": true,
-              "is_synthetic": false
+              "is_negative": false,
+              "is_synthetic": false,
+              "receiver_arguments": [
+                {
+                  "kind": "type",
+                  "parameter": "T",
+                  "value": {
+                    "references": [
+                      {
+                        "reference": {
+                          "absolute": true,
+                          "kind": "type-parameter",
+                          "path": [
+                            "Container",
+                            "impl<T> From<T> for Container<T>",
+                            "T"
+                          ],
+                          "target": "cargo:grain-site-rust@0.1.0#Container/impl%3CT%3E%20From%3CT%3E%20for%20Container%3CT%3E/T:type-parameter~implementation"
+                        },
+                        "span": [
+                          0,
+                          1
+                        ],
+                        "spelling": "T"
+                      }
+                    ],
+                    "text": "T"
+                  }
+                }
+              ],
+              "trait_arguments": [
+                {
+                  "kind": "type",
+                  "parameter": null,
+                  "value": {
+                    "references": [
+                      {
+                        "reference": {
+                          "absolute": true,
+                          "kind": "type-parameter",
+                          "path": [
+                            "Container",
+                            "impl<T> From<T> for Container<T>",
+                            "T"
+                          ],
+                          "target": "cargo:grain-site-rust@0.1.0#Container/impl%3CT%3E%20From%3CT%3E%20for%20Container%3CT%3E/T:type-parameter~implementation"
+                        },
+                        "span": [
+                          0,
+                          1
+                        ],
+                        "spelling": "T"
+                      }
+                    ],
+                    "text": "T"
+                  }
+                }
+              ]
             }
           }
         },
@@ -4852,8 +5523,25 @@
           "visibility": "public",
           "release": "public",
           "signature": {
-            "text": "impl<T> RefUnwindSafe for Container<T> where T: RefUnwindSafe",
+            "text": "impl<T> RefUnwindSafe for Container<T>\nwhere\n    T: RefUnwindSafe,",
             "excerpt_references": [
+              {
+                "spelling": "T",
+                "span": [
+                  5,
+                  6
+                ],
+                "reference": {
+                  "path": [
+                    "Container",
+                    "impl<T> RefUnwindSafe for Container<T> where T: RefUnwindSafe",
+                    "T"
+                  ],
+                  "kind": "type-parameter",
+                  "target": "cargo:grain-site-rust@0.1.0#Container/impl%3CT%3E%20RefUnwindSafe%20for%20Container%3CT%3E%20where%20T%3A%20RefUnwindSafe/T:type-parameter~implementation",
+                  "absolute": true
+                }
+              },
               {
                 "spelling": "RefUnwindSafe",
                 "span": [
@@ -4910,8 +5598,8 @@
               {
                 "spelling": "T",
                 "span": [
-                  45,
-                  46
+                  49,
+                  50
                 ],
                 "reference": {
                   "path": [
@@ -4927,8 +5615,8 @@
               {
                 "spelling": "RefUnwindSafe",
                 "span": [
-                  48,
-                  61
+                  52,
+                  65
                 ],
                 "reference": {
                   "package": {
@@ -5134,7 +5822,36 @@
           ],
           "extensions": {
             "rust": {
-              "is_synthetic": true
+              "is_negative": false,
+              "is_synthetic": true,
+              "receiver_arguments": [
+                {
+                  "kind": "type",
+                  "parameter": "T",
+                  "value": {
+                    "references": [
+                      {
+                        "reference": {
+                          "absolute": true,
+                          "kind": "type-parameter",
+                          "path": [
+                            "Container",
+                            "impl<T> RefUnwindSafe for Container<T> where T: RefUnwindSafe",
+                            "T"
+                          ],
+                          "target": "cargo:grain-site-rust@0.1.0#Container/impl%3CT%3E%20RefUnwindSafe%20for%20Container%3CT%3E%20where%20T%3A%20RefUnwindSafe/T:type-parameter~implementation"
+                        },
+                        "span": [
+                          0,
+                          1
+                        ],
+                        "spelling": "T"
+                      }
+                    ],
+                    "text": "T"
+                  }
+                }
+              ]
             }
           }
         },
@@ -5170,8 +5887,25 @@
           "visibility": "public",
           "release": "public",
           "signature": {
-            "text": "impl<T> Send for Container<T> where T: Send",
+            "text": "impl<T> Send for Container<T>\nwhere\n    T: Send,",
             "excerpt_references": [
+              {
+                "spelling": "T",
+                "span": [
+                  5,
+                  6
+                ],
+                "reference": {
+                  "path": [
+                    "Container",
+                    "impl<T> Send for Container<T> where T: Send",
+                    "T"
+                  ],
+                  "kind": "type-parameter",
+                  "target": "cargo:grain-site-rust@0.1.0#Container/impl%3CT%3E%20Send%20for%20Container%3CT%3E%20where%20T%3A%20Send/T:type-parameter~implementation",
+                  "absolute": true
+                }
+              },
               {
                 "spelling": "Send",
                 "span": [
@@ -5227,8 +5961,8 @@
               {
                 "spelling": "T",
                 "span": [
-                  36,
-                  37
+                  40,
+                  41
                 ],
                 "reference": {
                   "path": [
@@ -5244,8 +5978,8 @@
               {
                 "spelling": "Send",
                 "span": [
-                  39,
-                  43
+                  43,
+                  47
                 ],
                 "reference": {
                   "package": {
@@ -5446,7 +6180,36 @@
           ],
           "extensions": {
             "rust": {
-              "is_synthetic": true
+              "is_negative": false,
+              "is_synthetic": true,
+              "receiver_arguments": [
+                {
+                  "kind": "type",
+                  "parameter": "T",
+                  "value": {
+                    "references": [
+                      {
+                        "reference": {
+                          "absolute": true,
+                          "kind": "type-parameter",
+                          "path": [
+                            "Container",
+                            "impl<T> Send for Container<T> where T: Send",
+                            "T"
+                          ],
+                          "target": "cargo:grain-site-rust@0.1.0#Container/impl%3CT%3E%20Send%20for%20Container%3CT%3E%20where%20T%3A%20Send/T:type-parameter~implementation"
+                        },
+                        "span": [
+                          0,
+                          1
+                        ],
+                        "spelling": "T"
+                      }
+                    ],
+                    "text": "T"
+                  }
+                }
+              ]
             }
           }
         },
@@ -5496,6 +6259,7 @@
                     "usize"
                   ],
                   "kind": "builtin",
+                  "url": "https://doc.rust-lang.org/std/primitive.usize.html",
                   "absolute": true
                 }
               }
@@ -5541,6 +6305,7 @@
                       "usize"
                     ],
                     "kind": "builtin",
+                    "url": "https://doc.rust-lang.org/std/primitive.usize.html",
                     "absolute": true
                   }
                 }
@@ -5607,6 +6372,7 @@
                     "usize"
                   ],
                   "kind": "builtin",
+                  "url": "https://doc.rust-lang.org/std/primitive.usize.html",
                   "absolute": true
                 }
               }
@@ -5672,6 +6438,7 @@
                       "usize"
                     ],
                     "kind": "builtin",
+                    "url": "https://doc.rust-lang.org/std/primitive.usize.html",
                     "absolute": true
                   }
                 }
@@ -5719,8 +6486,25 @@
           "visibility": "public",
           "release": "public",
           "signature": {
-            "text": "impl<T> SizeHint for Container<T> where T: ?Sized",
+            "text": "impl<T> SizeHint for Container<T>\nwhere\n    T: ?Sized,",
             "excerpt_references": [
+              {
+                "spelling": "T",
+                "span": [
+                  5,
+                  6
+                ],
+                "reference": {
+                  "path": [
+                    "Container",
+                    "impl<T> SizeHint for Container<T> where T: ?Sized",
+                    "T"
+                  ],
+                  "kind": "type-parameter",
+                  "target": "cargo:grain-site-rust@0.1.0#Container/impl%3CT%3E%20SizeHint%20for%20Container%3CT%3E%20where%20T%3A%20%3FSized/T:type-parameter~implementation",
+                  "absolute": true
+                }
+              },
               {
                 "spelling": "SizeHint",
                 "span": [
@@ -5777,8 +6561,8 @@
               {
                 "spelling": "T",
                 "span": [
-                  40,
-                  41
+                  44,
+                  45
                 ],
                 "reference": {
                   "path": [
@@ -5794,8 +6578,8 @@
               {
                 "spelling": "Sized",
                 "span": [
-                  44,
-                  49
+                  48,
+                  53
                 ],
                 "reference": {
                   "package": {
@@ -6013,9 +6797,38 @@
           "extensions": {
             "rust": {
               "is_blanket": true,
+              "is_negative": false,
               "is_synthetic": false,
               "provided_trait_methods": [
                 "size_hint"
+              ],
+              "receiver_arguments": [
+                {
+                  "kind": "type",
+                  "parameter": "T",
+                  "value": {
+                    "references": [
+                      {
+                        "reference": {
+                          "absolute": true,
+                          "kind": "type-parameter",
+                          "path": [
+                            "Container",
+                            "impl<T> SizeHint for Container<T> where T: ?Sized",
+                            "T"
+                          ],
+                          "target": "cargo:grain-site-rust@0.1.0#Container/impl%3CT%3E%20SizeHint%20for%20Container%3CT%3E%20where%20T%3A%20%3FSized/T:type-parameter~implementation"
+                        },
+                        "span": [
+                          0,
+                          1
+                        ],
+                        "spelling": "T"
+                      }
+                    ],
+                    "text": "T"
+                  }
+                }
               ]
             }
           }
@@ -6054,6 +6867,23 @@
           "signature": {
             "text": "impl<T> SizedTypeProperties for Container<T>",
             "excerpt_references": [
+              {
+                "spelling": "T",
+                "span": [
+                  5,
+                  6
+                ],
+                "reference": {
+                  "path": [
+                    "Container",
+                    "impl<T> SizedTypeProperties for Container<T>",
+                    "T"
+                  ],
+                  "kind": "type-parameter",
+                  "target": "cargo:grain-site-rust@0.1.0#Container/impl%3CT%3E%20SizedTypeProperties%20for%20Container%3CT%3E/T:type-parameter~implementation",
+                  "absolute": true
+                }
+              },
               {
                 "spelling": "SizedTypeProperties",
                 "span": [
@@ -6248,7 +7078,36 @@
           "extensions": {
             "rust": {
               "is_blanket": true,
-              "is_synthetic": false
+              "is_negative": false,
+              "is_synthetic": false,
+              "receiver_arguments": [
+                {
+                  "kind": "type",
+                  "parameter": "T",
+                  "value": {
+                    "references": [
+                      {
+                        "reference": {
+                          "absolute": true,
+                          "kind": "type-parameter",
+                          "path": [
+                            "Container",
+                            "impl<T> SizedTypeProperties for Container<T>",
+                            "T"
+                          ],
+                          "target": "cargo:grain-site-rust@0.1.0#Container/impl%3CT%3E%20SizedTypeProperties%20for%20Container%3CT%3E/T:type-parameter~implementation"
+                        },
+                        "span": [
+                          0,
+                          1
+                        ],
+                        "spelling": "T"
+                      }
+                    ],
+                    "text": "T"
+                  }
+                }
+              ]
             }
           }
         },
@@ -6284,8 +7143,25 @@
           "visibility": "public",
           "release": "public",
           "signature": {
-            "text": "impl<T> Sync for Container<T> where T: Sync",
+            "text": "impl<T> Sync for Container<T>\nwhere\n    T: Sync,",
             "excerpt_references": [
+              {
+                "spelling": "T",
+                "span": [
+                  5,
+                  6
+                ],
+                "reference": {
+                  "path": [
+                    "Container",
+                    "impl<T> Sync for Container<T> where T: Sync",
+                    "T"
+                  ],
+                  "kind": "type-parameter",
+                  "target": "cargo:grain-site-rust@0.1.0#Container/impl%3CT%3E%20Sync%20for%20Container%3CT%3E%20where%20T%3A%20Sync/T:type-parameter~implementation",
+                  "absolute": true
+                }
+              },
               {
                 "spelling": "Sync",
                 "span": [
@@ -6341,8 +7217,8 @@
               {
                 "spelling": "T",
                 "span": [
-                  36,
-                  37
+                  40,
+                  41
                 ],
                 "reference": {
                   "path": [
@@ -6358,8 +7234,8 @@
               {
                 "spelling": "Sync",
                 "span": [
-                  39,
-                  43
+                  43,
+                  47
                 ],
                 "reference": {
                   "package": {
@@ -6560,7 +7436,36 @@
           ],
           "extensions": {
             "rust": {
-              "is_synthetic": true
+              "is_negative": false,
+              "is_synthetic": true,
+              "receiver_arguments": [
+                {
+                  "kind": "type",
+                  "parameter": "T",
+                  "value": {
+                    "references": [
+                      {
+                        "reference": {
+                          "absolute": true,
+                          "kind": "type-parameter",
+                          "path": [
+                            "Container",
+                            "impl<T> Sync for Container<T> where T: Sync",
+                            "T"
+                          ],
+                          "target": "cargo:grain-site-rust@0.1.0#Container/impl%3CT%3E%20Sync%20for%20Container%3CT%3E%20where%20T%3A%20Sync/T:type-parameter~implementation"
+                        },
+                        "span": [
+                          0,
+                          1
+                        ],
+                        "spelling": "T"
+                      }
+                    ],
+                    "text": "T"
+                  }
+                }
+              ]
             }
           }
         },
@@ -6596,8 +7501,25 @@
           "visibility": "public",
           "release": "public",
           "signature": {
-            "text": "impl<T> Unpin for Container<T> where T: Unpin",
+            "text": "impl<T> Unpin for Container<T>\nwhere\n    T: Unpin,",
             "excerpt_references": [
+              {
+                "spelling": "T",
+                "span": [
+                  5,
+                  6
+                ],
+                "reference": {
+                  "path": [
+                    "Container",
+                    "impl<T> Unpin for Container<T> where T: Unpin",
+                    "T"
+                  ],
+                  "kind": "type-parameter",
+                  "target": "cargo:grain-site-rust@0.1.0#Container/impl%3CT%3E%20Unpin%20for%20Container%3CT%3E%20where%20T%3A%20Unpin/T:type-parameter~implementation",
+                  "absolute": true
+                }
+              },
               {
                 "spelling": "Unpin",
                 "span": [
@@ -6653,8 +7575,8 @@
               {
                 "spelling": "T",
                 "span": [
-                  37,
-                  38
+                  41,
+                  42
                 ],
                 "reference": {
                   "path": [
@@ -6670,8 +7592,8 @@
               {
                 "spelling": "Unpin",
                 "span": [
-                  40,
-                  45
+                  44,
+                  49
                 ],
                 "reference": {
                   "package": {
@@ -6872,7 +7794,36 @@
           ],
           "extensions": {
             "rust": {
-              "is_synthetic": true
+              "is_negative": false,
+              "is_synthetic": true,
+              "receiver_arguments": [
+                {
+                  "kind": "type",
+                  "parameter": "T",
+                  "value": {
+                    "references": [
+                      {
+                        "reference": {
+                          "absolute": true,
+                          "kind": "type-parameter",
+                          "path": [
+                            "Container",
+                            "impl<T> Unpin for Container<T> where T: Unpin",
+                            "T"
+                          ],
+                          "target": "cargo:grain-site-rust@0.1.0#Container/impl%3CT%3E%20Unpin%20for%20Container%3CT%3E%20where%20T%3A%20Unpin/T:type-parameter~implementation"
+                        },
+                        "span": [
+                          0,
+                          1
+                        ],
+                        "spelling": "T"
+                      }
+                    ],
+                    "text": "T"
+                  }
+                }
+              ]
             }
           }
         },
@@ -6908,8 +7859,25 @@
           "visibility": "public",
           "release": "public",
           "signature": {
-            "text": "impl<T> UnsafeUnpin for Container<T> where T: UnsafeUnpin",
+            "text": "impl<T> UnsafeUnpin for Container<T>\nwhere\n    T: UnsafeUnpin,",
             "excerpt_references": [
+              {
+                "spelling": "T",
+                "span": [
+                  5,
+                  6
+                ],
+                "reference": {
+                  "path": [
+                    "Container",
+                    "impl<T> UnsafeUnpin for Container<T> where T: UnsafeUnpin",
+                    "T"
+                  ],
+                  "kind": "type-parameter",
+                  "target": "cargo:grain-site-rust@0.1.0#Container/impl%3CT%3E%20UnsafeUnpin%20for%20Container%3CT%3E%20where%20T%3A%20UnsafeUnpin/T:type-parameter~implementation",
+                  "absolute": true
+                }
+              },
               {
                 "spelling": "UnsafeUnpin",
                 "span": [
@@ -6965,8 +7933,8 @@
               {
                 "spelling": "T",
                 "span": [
-                  43,
-                  44
+                  47,
+                  48
                 ],
                 "reference": {
                   "path": [
@@ -6982,8 +7950,8 @@
               {
                 "spelling": "UnsafeUnpin",
                 "span": [
-                  46,
-                  57
+                  50,
+                  61
                 ],
                 "reference": {
                   "package": {
@@ -7184,7 +8152,36 @@
           ],
           "extensions": {
             "rust": {
-              "is_synthetic": true
+              "is_negative": false,
+              "is_synthetic": true,
+              "receiver_arguments": [
+                {
+                  "kind": "type",
+                  "parameter": "T",
+                  "value": {
+                    "references": [
+                      {
+                        "reference": {
+                          "absolute": true,
+                          "kind": "type-parameter",
+                          "path": [
+                            "Container",
+                            "impl<T> UnsafeUnpin for Container<T> where T: UnsafeUnpin",
+                            "T"
+                          ],
+                          "target": "cargo:grain-site-rust@0.1.0#Container/impl%3CT%3E%20UnsafeUnpin%20for%20Container%3CT%3E%20where%20T%3A%20UnsafeUnpin/T:type-parameter~implementation"
+                        },
+                        "span": [
+                          0,
+                          1
+                        ],
+                        "spelling": "T"
+                      }
+                    ],
+                    "text": "T"
+                  }
+                }
+              ]
             }
           }
         },
@@ -7220,8 +8217,25 @@
           "visibility": "public",
           "release": "public",
           "signature": {
-            "text": "impl<T> UnwindSafe for Container<T> where T: UnwindSafe",
+            "text": "impl<T> UnwindSafe for Container<T>\nwhere\n    T: UnwindSafe,",
             "excerpt_references": [
+              {
+                "spelling": "T",
+                "span": [
+                  5,
+                  6
+                ],
+                "reference": {
+                  "path": [
+                    "Container",
+                    "impl<T> UnwindSafe for Container<T> where T: UnwindSafe",
+                    "T"
+                  ],
+                  "kind": "type-parameter",
+                  "target": "cargo:grain-site-rust@0.1.0#Container/impl%3CT%3E%20UnwindSafe%20for%20Container%3CT%3E%20where%20T%3A%20UnwindSafe/T:type-parameter~implementation",
+                  "absolute": true
+                }
+              },
               {
                 "spelling": "UnwindSafe",
                 "span": [
@@ -7278,8 +8292,8 @@
               {
                 "spelling": "T",
                 "span": [
-                  42,
-                  43
+                  46,
+                  47
                 ],
                 "reference": {
                   "path": [
@@ -7295,8 +8309,8 @@
               {
                 "spelling": "UnwindSafe",
                 "span": [
-                  45,
-                  55
+                  49,
+                  59
                 ],
                 "reference": {
                   "package": {
@@ -7502,7 +8516,36 @@
           ],
           "extensions": {
             "rust": {
-              "is_synthetic": true
+              "is_negative": false,
+              "is_synthetic": true,
+              "receiver_arguments": [
+                {
+                  "kind": "type",
+                  "parameter": "T",
+                  "value": {
+                    "references": [
+                      {
+                        "reference": {
+                          "absolute": true,
+                          "kind": "type-parameter",
+                          "path": [
+                            "Container",
+                            "impl<T> UnwindSafe for Container<T> where T: UnwindSafe",
+                            "T"
+                          ],
+                          "target": "cargo:grain-site-rust@0.1.0#Container/impl%3CT%3E%20UnwindSafe%20for%20Container%3CT%3E%20where%20T%3A%20UnwindSafe/T:type-parameter~implementation"
+                        },
+                        "span": [
+                          0,
+                          1
+                        ],
+                        "spelling": "T"
+                      }
+                    ],
+                    "text": "T"
+                  }
+                }
+              ]
             }
           }
         },
@@ -7518,6 +8561,24 @@
           "release": "public",
           "signature": {
             "text": "struct Container<T>(T)",
+            "excerpt_references": [
+              {
+                "spelling": "T",
+                "span": [
+                  17,
+                  18
+                ],
+                "reference": {
+                  "path": [
+                    "Container",
+                    "T"
+                  ],
+                  "kind": "type-parameter",
+                  "target": "cargo:grain-site-rust@0.1.0#Container/T:type-parameter~struct",
+                  "absolute": true
+                }
+              }
+            ],
             "type_parameters": [
               "T"
             ],
@@ -7555,6 +8616,92 @@
               6,
               32
             ]
+          },
+          "extensions": {
+            "rust": {
+              "implementations": [
+                {
+                  "kind": "blanket",
+                  "label": "Any",
+                  "target": "cargo:grain-site-rust@0.1.0#Container/impl%3CT%3E%20Any%20for%20Container%3CT%3E%20where%20T%3A%20%27static%20%2B%20%3FSized:implementation"
+                },
+                {
+                  "kind": "blanket",
+                  "label": "Borrow<T>",
+                  "target": "cargo:grain-site-rust@0.1.0#Container/impl%3CT%3E%20Borrow%3CT%3E%20for%20Container%3CT%3E%20where%20T%3A%20%3FSized:implementation"
+                },
+                {
+                  "kind": "blanket",
+                  "label": "BorrowMut<T>",
+                  "target": "cargo:grain-site-rust@0.1.0#Container/impl%3CT%3E%20BorrowMut%3CT%3E%20for%20Container%3CT%3E%20where%20T%3A%20%3FSized:implementation"
+                },
+                {
+                  "kind": "auto",
+                  "label": "Freeze",
+                  "target": "cargo:grain-site-rust@0.1.0#Container/impl%3CT%3E%20Freeze%20for%20Container%3CT%3E%20where%20T%3A%20Freeze:implementation"
+                },
+                {
+                  "kind": "blanket",
+                  "label": "From<T>",
+                  "target": "cargo:grain-site-rust@0.1.0#Container/impl%3CT%3E%20From%3CT%3E%20for%20Container%3CT%3E:implementation"
+                },
+                {
+                  "kind": "blanket",
+                  "label": "Into<U>",
+                  "target": "cargo:grain-site-rust@0.1.0#Container/impl%3CT%2C%20U%3E%20Into%3CU%3E%20for%20Container%3CT%3E%20where%20U%3A%20From%3CT%3E:implementation"
+                },
+                {
+                  "kind": "auto",
+                  "label": "RefUnwindSafe",
+                  "target": "cargo:grain-site-rust@0.1.0#Container/impl%3CT%3E%20RefUnwindSafe%20for%20Container%3CT%3E%20where%20T%3A%20RefUnwindSafe:implementation"
+                },
+                {
+                  "kind": "auto",
+                  "label": "Send",
+                  "target": "cargo:grain-site-rust@0.1.0#Container/impl%3CT%3E%20Send%20for%20Container%3CT%3E%20where%20T%3A%20Send:implementation"
+                },
+                {
+                  "kind": "blanket",
+                  "label": "SizeHint",
+                  "target": "cargo:grain-site-rust@0.1.0#Container/impl%3CT%3E%20SizeHint%20for%20Container%3CT%3E%20where%20T%3A%20%3FSized:implementation"
+                },
+                {
+                  "kind": "blanket",
+                  "label": "SizedTypeProperties",
+                  "target": "cargo:grain-site-rust@0.1.0#Container/impl%3CT%3E%20SizedTypeProperties%20for%20Container%3CT%3E:implementation"
+                },
+                {
+                  "kind": "auto",
+                  "label": "Sync",
+                  "target": "cargo:grain-site-rust@0.1.0#Container/impl%3CT%3E%20Sync%20for%20Container%3CT%3E%20where%20T%3A%20Sync:implementation"
+                },
+                {
+                  "kind": "blanket",
+                  "label": "TryFrom<U>",
+                  "target": "cargo:grain-site-rust@0.1.0#Container/impl%3CT%2C%20U%3E%20TryFrom%3CU%3E%20for%20Container%3CT%3E%20where%20U%3A%20Into%3CT%3E:implementation"
+                },
+                {
+                  "kind": "blanket",
+                  "label": "TryInto<U>",
+                  "target": "cargo:grain-site-rust@0.1.0#Container/impl%3CT%2C%20U%3E%20TryInto%3CU%3E%20for%20Container%3CT%3E%20where%20U%3A%20TryFrom%3CT%3E:implementation"
+                },
+                {
+                  "kind": "auto",
+                  "label": "Unpin",
+                  "target": "cargo:grain-site-rust@0.1.0#Container/impl%3CT%3E%20Unpin%20for%20Container%3CT%3E%20where%20T%3A%20Unpin:implementation"
+                },
+                {
+                  "kind": "auto",
+                  "label": "UnsafeUnpin",
+                  "target": "cargo:grain-site-rust@0.1.0#Container/impl%3CT%3E%20UnsafeUnpin%20for%20Container%3CT%3E%20where%20T%3A%20UnsafeUnpin:implementation"
+                },
+                {
+                  "kind": "auto",
+                  "label": "UnwindSafe",
+                  "target": "cargo:grain-site-rust@0.1.0#Container/impl%3CT%3E%20UnwindSafe%20for%20Container%3CT%3E%20where%20T%3A%20UnwindSafe:implementation"
+                }
+              ]
+            }
           }
         },
         {
@@ -7744,6 +8891,13 @@
           },
           "extensions": {
             "rust": {
+              "implementations": [
+                {
+                  "kind": "direct",
+                  "label": "State",
+                  "target": "cargo:grain-site-rust@0.1.0#State/impl%20Driver%20for%20State:implementation"
+                }
+              ],
               "is_dyn_compatible": true
             }
           }
@@ -7772,6 +8926,7 @@
                     "u32"
                   ],
                   "kind": "builtin",
+                  "url": "https://doc.rust-lang.org/std/primitive.u32.html",
                   "absolute": true
                 }
               }
@@ -7790,6 +8945,7 @@
                       "u32"
                     ],
                     "kind": "builtin",
+                    "url": "https://doc.rust-lang.org/std/primitive.u32.html",
                     "absolute": true
                   }
                 }
@@ -7872,6 +9028,7 @@
                     "u32"
                   ],
                   "kind": "builtin",
+                  "url": "https://doc.rust-lang.org/std/primitive.u32.html",
                   "absolute": true
                 }
               }
@@ -7890,6 +9047,7 @@
                       "u32"
                     ],
                     "kind": "builtin",
+                    "url": "https://doc.rust-lang.org/std/primitive.u32.html",
                     "absolute": true
                   }
                 }
@@ -7968,6 +9126,7 @@
                     "u32"
                   ],
                   "kind": "builtin",
+                  "url": "https://doc.rust-lang.org/std/primitive.u32.html",
                   "absolute": true
                 }
               }
@@ -7986,6 +9145,7 @@
                       "u32"
                     ],
                     "kind": "builtin",
+                    "url": "https://doc.rust-lang.org/std/primitive.u32.html",
                     "absolute": true
                   }
                 }
@@ -8034,6 +9194,7 @@
                     "u32"
                   ],
                   "kind": "builtin",
+                  "url": "https://doc.rust-lang.org/std/primitive.u32.html",
                   "absolute": true
                 }
               }
@@ -8079,6 +9240,7 @@
                       "u32"
                     ],
                     "kind": "builtin",
+                    "url": "https://doc.rust-lang.org/std/primitive.u32.html",
                     "absolute": true
                   }
                 }
@@ -8259,6 +9421,7 @@
           ],
           "extensions": {
             "rust": {
+              "is_negative": false,
               "is_synthetic": false
             }
           }
@@ -8425,6 +9588,7 @@
           ],
           "extensions": {
             "rust": {
+              "is_negative": false,
               "is_synthetic": true
             }
           }
@@ -8595,6 +9759,7 @@
           ],
           "extensions": {
             "rust": {
+              "is_negative": false,
               "is_synthetic": true
             }
           }
@@ -8761,6 +9926,7 @@
           ],
           "extensions": {
             "rust": {
+              "is_negative": false,
               "is_synthetic": true
             }
           }
@@ -8927,6 +10093,7 @@
           ],
           "extensions": {
             "rust": {
+              "is_negative": false,
               "is_synthetic": true
             }
           }
@@ -9093,6 +10260,7 @@
           ],
           "extensions": {
             "rust": {
+              "is_negative": false,
               "is_synthetic": true
             }
           }
@@ -9259,6 +10427,7 @@
           ],
           "extensions": {
             "rust": {
+              "is_negative": false,
               "is_synthetic": true
             }
           }
@@ -9429,6 +10598,7 @@
           ],
           "extensions": {
             "rust": {
+              "is_negative": false,
               "is_synthetic": true
             }
           }
@@ -9485,8 +10655,42 @@
           "visibility": "public",
           "release": "public",
           "signature": {
-            "text": "impl<T, U> Into<U> for State where U: From<T>",
+            "text": "impl<T, U> Into<U> for State\nwhere\n    U: From<T>,",
             "excerpt_references": [
+              {
+                "spelling": "T",
+                "span": [
+                  5,
+                  6
+                ],
+                "reference": {
+                  "path": [
+                    "State",
+                    "impl<T, U> Into<U> for State where U: From<T>",
+                    "T"
+                  ],
+                  "kind": "type-parameter",
+                  "target": "cargo:grain-site-rust@0.1.0#State/impl%3CT%2C%20U%3E%20Into%3CU%3E%20for%20State%20where%20U%3A%20From%3CT%3E/T:type-parameter~implementation",
+                  "absolute": true
+                }
+              },
+              {
+                "spelling": "U",
+                "span": [
+                  8,
+                  9
+                ],
+                "reference": {
+                  "path": [
+                    "State",
+                    "impl<T, U> Into<U> for State where U: From<T>",
+                    "U"
+                  ],
+                  "kind": "type-parameter",
+                  "target": "cargo:grain-site-rust@0.1.0#State/impl%3CT%2C%20U%3E%20Into%3CU%3E%20for%20State%20where%20U%3A%20From%3CT%3E/U:type-parameter~implementation",
+                  "absolute": true
+                }
+              },
               {
                 "spelling": "Into",
                 "span": [
@@ -9542,8 +10746,8 @@
               {
                 "spelling": "U",
                 "span": [
-                  35,
-                  36
+                  39,
+                  40
                 ],
                 "reference": {
                   "path": [
@@ -9559,8 +10763,8 @@
               {
                 "spelling": "From",
                 "span": [
-                  38,
-                  42
+                  42,
+                  46
                 ],
                 "reference": {
                   "package": {
@@ -9579,8 +10783,8 @@
               {
                 "spelling": "T",
                 "span": [
-                  43,
-                  44
+                  47,
+                  48
                 ],
                 "reference": {
                   "path": [
@@ -9816,7 +11020,36 @@
           "extensions": {
             "rust": {
               "is_blanket": true,
-              "is_synthetic": false
+              "is_negative": false,
+              "is_synthetic": false,
+              "trait_arguments": [
+                {
+                  "kind": "type",
+                  "parameter": null,
+                  "value": {
+                    "references": [
+                      {
+                        "reference": {
+                          "absolute": true,
+                          "kind": "type-parameter",
+                          "path": [
+                            "State",
+                            "impl<T, U> Into<U> for State where U: From<T>",
+                            "U"
+                          ],
+                          "target": "cargo:grain-site-rust@0.1.0#State/impl%3CT%2C%20U%3E%20Into%3CU%3E%20for%20State%20where%20U%3A%20From%3CT%3E/U:type-parameter~implementation"
+                        },
+                        "span": [
+                          0,
+                          1
+                        ],
+                        "spelling": "U"
+                      }
+                    ],
+                    "text": "U"
+                  }
+                }
+              ]
             }
           }
         },
@@ -9872,8 +11105,42 @@
           "visibility": "public",
           "release": "public",
           "signature": {
-            "text": "impl<T, U> TryFrom<U> for State where U: Into<T>",
+            "text": "impl<T, U> TryFrom<U> for State\nwhere\n    U: Into<T>,",
             "excerpt_references": [
+              {
+                "spelling": "T",
+                "span": [
+                  5,
+                  6
+                ],
+                "reference": {
+                  "path": [
+                    "State",
+                    "impl<T, U> TryFrom<U> for State where U: Into<T>",
+                    "T"
+                  ],
+                  "kind": "type-parameter",
+                  "target": "cargo:grain-site-rust@0.1.0#State/impl%3CT%2C%20U%3E%20TryFrom%3CU%3E%20for%20State%20where%20U%3A%20Into%3CT%3E/T:type-parameter~implementation",
+                  "absolute": true
+                }
+              },
+              {
+                "spelling": "U",
+                "span": [
+                  8,
+                  9
+                ],
+                "reference": {
+                  "path": [
+                    "State",
+                    "impl<T, U> TryFrom<U> for State where U: Into<T>",
+                    "U"
+                  ],
+                  "kind": "type-parameter",
+                  "target": "cargo:grain-site-rust@0.1.0#State/impl%3CT%2C%20U%3E%20TryFrom%3CU%3E%20for%20State%20where%20U%3A%20Into%3CT%3E/U:type-parameter~implementation",
+                  "absolute": true
+                }
+              },
               {
                 "spelling": "TryFrom",
                 "span": [
@@ -9929,8 +11196,8 @@
               {
                 "spelling": "U",
                 "span": [
-                  38,
-                  39
+                  42,
+                  43
                 ],
                 "reference": {
                   "path": [
@@ -9946,8 +11213,8 @@
               {
                 "spelling": "Into",
                 "span": [
-                  41,
-                  45
+                  45,
+                  49
                 ],
                 "reference": {
                   "package": {
@@ -9966,8 +11233,8 @@
               {
                 "spelling": "T",
                 "span": [
-                  46,
-                  47
+                  50,
+                  51
                 ],
                 "reference": {
                   "path": [
@@ -10203,7 +11470,36 @@
           "extensions": {
             "rust": {
               "is_blanket": true,
-              "is_synthetic": false
+              "is_negative": false,
+              "is_synthetic": false,
+              "trait_arguments": [
+                {
+                  "kind": "type",
+                  "parameter": null,
+                  "value": {
+                    "references": [
+                      {
+                        "reference": {
+                          "absolute": true,
+                          "kind": "type-parameter",
+                          "path": [
+                            "State",
+                            "impl<T, U> TryFrom<U> for State where U: Into<T>",
+                            "U"
+                          ],
+                          "target": "cargo:grain-site-rust@0.1.0#State/impl%3CT%2C%20U%3E%20TryFrom%3CU%3E%20for%20State%20where%20U%3A%20Into%3CT%3E/U:type-parameter~implementation"
+                        },
+                        "span": [
+                          0,
+                          1
+                        ],
+                        "spelling": "U"
+                      }
+                    ],
+                    "text": "U"
+                  }
+                }
+              ]
             }
           }
         },
@@ -10259,8 +11555,42 @@
           "visibility": "public",
           "release": "public",
           "signature": {
-            "text": "impl<T, U> TryInto<U> for State where U: TryFrom<T>",
+            "text": "impl<T, U> TryInto<U> for State\nwhere\n    U: TryFrom<T>,",
             "excerpt_references": [
+              {
+                "spelling": "T",
+                "span": [
+                  5,
+                  6
+                ],
+                "reference": {
+                  "path": [
+                    "State",
+                    "impl<T, U> TryInto<U> for State where U: TryFrom<T>",
+                    "T"
+                  ],
+                  "kind": "type-parameter",
+                  "target": "cargo:grain-site-rust@0.1.0#State/impl%3CT%2C%20U%3E%20TryInto%3CU%3E%20for%20State%20where%20U%3A%20TryFrom%3CT%3E/T:type-parameter~implementation",
+                  "absolute": true
+                }
+              },
+              {
+                "spelling": "U",
+                "span": [
+                  8,
+                  9
+                ],
+                "reference": {
+                  "path": [
+                    "State",
+                    "impl<T, U> TryInto<U> for State where U: TryFrom<T>",
+                    "U"
+                  ],
+                  "kind": "type-parameter",
+                  "target": "cargo:grain-site-rust@0.1.0#State/impl%3CT%2C%20U%3E%20TryInto%3CU%3E%20for%20State%20where%20U%3A%20TryFrom%3CT%3E/U:type-parameter~implementation",
+                  "absolute": true
+                }
+              },
               {
                 "spelling": "TryInto",
                 "span": [
@@ -10316,8 +11646,8 @@
               {
                 "spelling": "U",
                 "span": [
-                  38,
-                  39
+                  42,
+                  43
                 ],
                 "reference": {
                   "path": [
@@ -10333,8 +11663,8 @@
               {
                 "spelling": "TryFrom",
                 "span": [
-                  41,
-                  48
+                  45,
+                  52
                 ],
                 "reference": {
                   "package": {
@@ -10353,8 +11683,8 @@
               {
                 "spelling": "T",
                 "span": [
-                  49,
-                  50
+                  53,
+                  54
                 ],
                 "reference": {
                   "path": [
@@ -10590,7 +11920,36 @@
           "extensions": {
             "rust": {
               "is_blanket": true,
-              "is_synthetic": false
+              "is_negative": false,
+              "is_synthetic": false,
+              "trait_arguments": [
+                {
+                  "kind": "type",
+                  "parameter": null,
+                  "value": {
+                    "references": [
+                      {
+                        "reference": {
+                          "absolute": true,
+                          "kind": "type-parameter",
+                          "path": [
+                            "State",
+                            "impl<T, U> TryInto<U> for State where U: TryFrom<T>",
+                            "U"
+                          ],
+                          "target": "cargo:grain-site-rust@0.1.0#State/impl%3CT%2C%20U%3E%20TryInto%3CU%3E%20for%20State%20where%20U%3A%20TryFrom%3CT%3E/U:type-parameter~implementation"
+                        },
+                        "span": [
+                          0,
+                          1
+                        ],
+                        "spelling": "U"
+                      }
+                    ],
+                    "text": "U"
+                  }
+                }
+              ]
             }
           }
         },
@@ -10626,8 +11985,25 @@
           "visibility": "public",
           "release": "public",
           "signature": {
-            "text": "impl<T> Any for State where T: 'static + ?Sized",
+            "text": "impl<T> Any for State\nwhere\n    T: 'static + ?Sized,",
             "excerpt_references": [
+              {
+                "spelling": "T",
+                "span": [
+                  5,
+                  6
+                ],
+                "reference": {
+                  "path": [
+                    "State",
+                    "impl<T> Any for State where T: 'static + ?Sized",
+                    "T"
+                  ],
+                  "kind": "type-parameter",
+                  "target": "cargo:grain-site-rust@0.1.0#State/impl%3CT%3E%20Any%20for%20State%20where%20T%3A%20%27static%20%2B%20%3FSized/T:type-parameter~implementation",
+                  "absolute": true
+                }
+              },
               {
                 "spelling": "Any",
                 "span": [
@@ -10666,8 +12042,8 @@
               {
                 "spelling": "T",
                 "span": [
-                  28,
-                  29
+                  32,
+                  33
                 ],
                 "reference": {
                   "path": [
@@ -10681,10 +12057,29 @@
                 }
               },
               {
+                "spelling": "'static",
+                "span": [
+                  35,
+                  42
+                ],
+                "reference": {
+                  "package": {
+                    "ecosystem": "cargo",
+                    "name": "core"
+                  },
+                  "path": [
+                    "'static"
+                  ],
+                  "kind": "builtin",
+                  "url": "https://doc.rust-lang.org/book/ch10-03-lifetime-syntax.html#the-static-lifetime",
+                  "absolute": true
+                }
+              },
+              {
                 "spelling": "Sized",
                 "span": [
-                  42,
-                  47
+                  46,
+                  51
                 ],
                 "reference": {
                   "package": {
@@ -10730,6 +12125,25 @@
                       ],
                       "kind": "type-parameter",
                       "target": "cargo:grain-site-rust@0.1.0#State/impl%3CT%3E%20Any%20for%20State%20where%20T%3A%20%27static%20%2B%20%3FSized/T:type-parameter~implementation",
+                      "absolute": true
+                    }
+                  },
+                  {
+                    "spelling": "'static",
+                    "span": [
+                      3,
+                      10
+                    ],
+                    "reference": {
+                      "package": {
+                        "ecosystem": "cargo",
+                        "name": "core"
+                      },
+                      "path": [
+                        "'static"
+                      ],
+                      "kind": "builtin",
+                      "url": "https://doc.rust-lang.org/book/ch10-03-lifetime-syntax.html#the-static-lifetime",
                       "absolute": true
                     }
                   },
@@ -10882,6 +12296,7 @@
           "extensions": {
             "rust": {
               "is_blanket": true,
+              "is_negative": false,
               "is_synthetic": false
             }
           }
@@ -10918,8 +12333,25 @@
           "visibility": "public",
           "release": "public",
           "signature": {
-            "text": "impl<T> Borrow<T> for State where T: ?Sized",
+            "text": "impl<T> Borrow<T> for State\nwhere\n    T: ?Sized,",
             "excerpt_references": [
+              {
+                "spelling": "T",
+                "span": [
+                  5,
+                  6
+                ],
+                "reference": {
+                  "path": [
+                    "State",
+                    "impl<T> Borrow<T> for State where T: ?Sized",
+                    "T"
+                  ],
+                  "kind": "type-parameter",
+                  "target": "cargo:grain-site-rust@0.1.0#State/impl%3CT%3E%20Borrow%3CT%3E%20for%20State%20where%20T%3A%20%3FSized/T:type-parameter~implementation",
+                  "absolute": true
+                }
+              },
               {
                 "spelling": "Borrow",
                 "span": [
@@ -10975,8 +12407,8 @@
               {
                 "spelling": "T",
                 "span": [
-                  34,
-                  35
+                  38,
+                  39
                 ],
                 "reference": {
                   "path": [
@@ -10992,8 +12424,8 @@
               {
                 "spelling": "Sized",
                 "span": [
-                  38,
-                  43
+                  42,
+                  47
                 ],
                 "reference": {
                   "package": {
@@ -11208,7 +12640,36 @@
           "extensions": {
             "rust": {
               "is_blanket": true,
-              "is_synthetic": false
+              "is_negative": false,
+              "is_synthetic": false,
+              "trait_arguments": [
+                {
+                  "kind": "type",
+                  "parameter": null,
+                  "value": {
+                    "references": [
+                      {
+                        "reference": {
+                          "absolute": true,
+                          "kind": "type-parameter",
+                          "path": [
+                            "State",
+                            "impl<T> Borrow<T> for State where T: ?Sized",
+                            "T"
+                          ],
+                          "target": "cargo:grain-site-rust@0.1.0#State/impl%3CT%3E%20Borrow%3CT%3E%20for%20State%20where%20T%3A%20%3FSized/T:type-parameter~implementation"
+                        },
+                        "span": [
+                          0,
+                          1
+                        ],
+                        "spelling": "T"
+                      }
+                    ],
+                    "text": "T"
+                  }
+                }
+              ]
             }
           }
         },
@@ -11244,8 +12705,25 @@
           "visibility": "public",
           "release": "public",
           "signature": {
-            "text": "impl<T> BorrowMut<T> for State where T: ?Sized",
+            "text": "impl<T> BorrowMut<T> for State\nwhere\n    T: ?Sized,",
             "excerpt_references": [
+              {
+                "spelling": "T",
+                "span": [
+                  5,
+                  6
+                ],
+                "reference": {
+                  "path": [
+                    "State",
+                    "impl<T> BorrowMut<T> for State where T: ?Sized",
+                    "T"
+                  ],
+                  "kind": "type-parameter",
+                  "target": "cargo:grain-site-rust@0.1.0#State/impl%3CT%3E%20BorrowMut%3CT%3E%20for%20State%20where%20T%3A%20%3FSized/T:type-parameter~implementation",
+                  "absolute": true
+                }
+              },
               {
                 "spelling": "BorrowMut",
                 "span": [
@@ -11301,8 +12779,8 @@
               {
                 "spelling": "T",
                 "span": [
-                  37,
-                  38
+                  41,
+                  42
                 ],
                 "reference": {
                   "path": [
@@ -11318,8 +12796,8 @@
               {
                 "spelling": "Sized",
                 "span": [
-                  41,
-                  46
+                  45,
+                  50
                 ],
                 "reference": {
                   "package": {
@@ -11534,7 +13012,36 @@
           "extensions": {
             "rust": {
               "is_blanket": true,
-              "is_synthetic": false
+              "is_negative": false,
+              "is_synthetic": false,
+              "trait_arguments": [
+                {
+                  "kind": "type",
+                  "parameter": null,
+                  "value": {
+                    "references": [
+                      {
+                        "reference": {
+                          "absolute": true,
+                          "kind": "type-parameter",
+                          "path": [
+                            "State",
+                            "impl<T> BorrowMut<T> for State where T: ?Sized",
+                            "T"
+                          ],
+                          "target": "cargo:grain-site-rust@0.1.0#State/impl%3CT%3E%20BorrowMut%3CT%3E%20for%20State%20where%20T%3A%20%3FSized/T:type-parameter~implementation"
+                        },
+                        "span": [
+                          0,
+                          1
+                        ],
+                        "spelling": "T"
+                      }
+                    ],
+                    "text": "T"
+                  }
+                }
+              ]
             }
           }
         },
@@ -11572,6 +13079,23 @@
           "signature": {
             "text": "impl<T> From<T> for State",
             "excerpt_references": [
+              {
+                "spelling": "T",
+                "span": [
+                  5,
+                  6
+                ],
+                "reference": {
+                  "path": [
+                    "State",
+                    "impl<T> From<T> for State",
+                    "T"
+                  ],
+                  "kind": "type-parameter",
+                  "target": "cargo:grain-site-rust@0.1.0#State/impl%3CT%3E%20From%3CT%3E%20for%20State/T:type-parameter~implementation",
+                  "absolute": true
+                }
+              },
               {
                 "spelling": "From",
                 "span": [
@@ -11766,7 +13290,36 @@
           "extensions": {
             "rust": {
               "is_blanket": true,
-              "is_synthetic": false
+              "is_negative": false,
+              "is_synthetic": false,
+              "trait_arguments": [
+                {
+                  "kind": "type",
+                  "parameter": null,
+                  "value": {
+                    "references": [
+                      {
+                        "reference": {
+                          "absolute": true,
+                          "kind": "type-parameter",
+                          "path": [
+                            "State",
+                            "impl<T> From<T> for State",
+                            "T"
+                          ],
+                          "target": "cargo:grain-site-rust@0.1.0#State/impl%3CT%3E%20From%3CT%3E%20for%20State/T:type-parameter~implementation"
+                        },
+                        "span": [
+                          0,
+                          1
+                        ],
+                        "spelling": "T"
+                      }
+                    ],
+                    "text": "T"
+                  }
+                }
+              ]
             }
           }
         },
@@ -11802,8 +13355,25 @@
           "visibility": "public",
           "release": "public",
           "signature": {
-            "text": "impl<T> SizeHint for State where T: ?Sized",
+            "text": "impl<T> SizeHint for State\nwhere\n    T: ?Sized,",
             "excerpt_references": [
+              {
+                "spelling": "T",
+                "span": [
+                  5,
+                  6
+                ],
+                "reference": {
+                  "path": [
+                    "State",
+                    "impl<T> SizeHint for State where T: ?Sized",
+                    "T"
+                  ],
+                  "kind": "type-parameter",
+                  "target": "cargo:grain-site-rust@0.1.0#State/impl%3CT%3E%20SizeHint%20for%20State%20where%20T%3A%20%3FSized/T:type-parameter~implementation",
+                  "absolute": true
+                }
+              },
               {
                 "spelling": "SizeHint",
                 "span": [
@@ -11843,8 +13413,8 @@
               {
                 "spelling": "T",
                 "span": [
-                  33,
-                  34
+                  37,
+                  38
                 ],
                 "reference": {
                   "path": [
@@ -11860,8 +13430,8 @@
               {
                 "spelling": "Sized",
                 "span": [
-                  37,
-                  42
+                  41,
+                  46
                 ],
                 "reference": {
                   "package": {
@@ -12062,6 +13632,7 @@
           "extensions": {
             "rust": {
               "is_blanket": true,
+              "is_negative": false,
               "is_synthetic": false,
               "provided_trait_methods": [
                 "size_hint"
@@ -12103,6 +13674,23 @@
           "signature": {
             "text": "impl<T> SizedTypeProperties for State",
             "excerpt_references": [
+              {
+                "spelling": "T",
+                "span": [
+                  5,
+                  6
+                ],
+                "reference": {
+                  "path": [
+                    "State",
+                    "impl<T> SizedTypeProperties for State",
+                    "T"
+                  ],
+                  "kind": "type-parameter",
+                  "target": "cargo:grain-site-rust@0.1.0#State/impl%3CT%3E%20SizedTypeProperties%20for%20State/T:type-parameter~implementation",
+                  "absolute": true
+                }
+              },
               {
                 "spelling": "SizedTypeProperties",
                 "span": [
@@ -12263,6 +13851,7 @@
           "extensions": {
             "rust": {
               "is_blanket": true,
+              "is_negative": false,
               "is_synthetic": false
             }
           }
@@ -12308,7 +13897,94 @@
           },
           "extensions": {
             "rust": {
-              "has_stripped_variants": false
+              "has_stripped_variants": false,
+              "implementations": [
+                {
+                  "kind": "blanket",
+                  "label": "Any",
+                  "target": "cargo:grain-site-rust@0.1.0#State/impl%3CT%3E%20Any%20for%20State%20where%20T%3A%20%27static%20%2B%20%3FSized:implementation"
+                },
+                {
+                  "kind": "blanket",
+                  "label": "Borrow<T>",
+                  "target": "cargo:grain-site-rust@0.1.0#State/impl%3CT%3E%20Borrow%3CT%3E%20for%20State%20where%20T%3A%20%3FSized:implementation"
+                },
+                {
+                  "kind": "blanket",
+                  "label": "BorrowMut<T>",
+                  "target": "cargo:grain-site-rust@0.1.0#State/impl%3CT%3E%20BorrowMut%3CT%3E%20for%20State%20where%20T%3A%20%3FSized:implementation"
+                },
+                {
+                  "kind": "direct",
+                  "label": "Driver",
+                  "target": "cargo:grain-site-rust@0.1.0#State/impl%20Driver%20for%20State:implementation"
+                },
+                {
+                  "kind": "auto",
+                  "label": "Freeze",
+                  "target": "cargo:grain-site-rust@0.1.0#State/impl%20Freeze%20for%20State:implementation"
+                },
+                {
+                  "kind": "blanket",
+                  "label": "From<T>",
+                  "target": "cargo:grain-site-rust@0.1.0#State/impl%3CT%3E%20From%3CT%3E%20for%20State:implementation"
+                },
+                {
+                  "kind": "blanket",
+                  "label": "Into<U>",
+                  "target": "cargo:grain-site-rust@0.1.0#State/impl%3CT%2C%20U%3E%20Into%3CU%3E%20for%20State%20where%20U%3A%20From%3CT%3E:implementation"
+                },
+                {
+                  "kind": "auto",
+                  "label": "RefUnwindSafe",
+                  "target": "cargo:grain-site-rust@0.1.0#State/impl%20RefUnwindSafe%20for%20State:implementation"
+                },
+                {
+                  "kind": "auto",
+                  "label": "Send",
+                  "target": "cargo:grain-site-rust@0.1.0#State/impl%20Send%20for%20State:implementation"
+                },
+                {
+                  "kind": "blanket",
+                  "label": "SizeHint",
+                  "target": "cargo:grain-site-rust@0.1.0#State/impl%3CT%3E%20SizeHint%20for%20State%20where%20T%3A%20%3FSized:implementation"
+                },
+                {
+                  "kind": "blanket",
+                  "label": "SizedTypeProperties",
+                  "target": "cargo:grain-site-rust@0.1.0#State/impl%3CT%3E%20SizedTypeProperties%20for%20State:implementation"
+                },
+                {
+                  "kind": "auto",
+                  "label": "Sync",
+                  "target": "cargo:grain-site-rust@0.1.0#State/impl%20Sync%20for%20State:implementation"
+                },
+                {
+                  "kind": "blanket",
+                  "label": "TryFrom<U>",
+                  "target": "cargo:grain-site-rust@0.1.0#State/impl%3CT%2C%20U%3E%20TryFrom%3CU%3E%20for%20State%20where%20U%3A%20Into%3CT%3E:implementation"
+                },
+                {
+                  "kind": "blanket",
+                  "label": "TryInto<U>",
+                  "target": "cargo:grain-site-rust@0.1.0#State/impl%3CT%2C%20U%3E%20TryInto%3CU%3E%20for%20State%20where%20U%3A%20TryFrom%3CT%3E:implementation"
+                },
+                {
+                  "kind": "auto",
+                  "label": "Unpin",
+                  "target": "cargo:grain-site-rust@0.1.0#State/impl%20Unpin%20for%20State:implementation"
+                },
+                {
+                  "kind": "auto",
+                  "label": "UnsafeUnpin",
+                  "target": "cargo:grain-site-rust@0.1.0#State/impl%20UnsafeUnpin%20for%20State:implementation"
+                },
+                {
+                  "kind": "auto",
+                  "label": "UnwindSafe",
+                  "target": "cargo:grain-site-rust@0.1.0#State/impl%20UnwindSafe%20for%20State:implementation"
+                }
+              ]
             }
           }
         },
@@ -12384,6 +14060,22 @@
           "signature": {
             "text": "fn make<T>(value: T) -> Container<T>",
             "excerpt_references": [
+              {
+                "spelling": "T",
+                "span": [
+                  8,
+                  9
+                ],
+                "reference": {
+                  "path": [
+                    "make",
+                    "T"
+                  ],
+                  "kind": "type-parameter",
+                  "target": "cargo:grain-site-rust@0.1.0#make/T:type-parameter~function",
+                  "absolute": true
+                }
+              },
               {
                 "spelling": "T",
                 "span": [
@@ -12598,7 +14290,7 @@
                       }
                     ],
                     "attributes": {
-                      "language": ""
+                      "language": "rust"
                     }
                   }
                 ],

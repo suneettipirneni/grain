@@ -9,6 +9,7 @@ export function resolveSignature(crawler, signature, hrefFor) {
   const type = expression => expression && resolveType(crawler, expression, hrefFor);
   return {
     signature,
+    text: signature.text,
     excerpt: withLinks(crawler.resolveSignature(signature), hrefFor),
     parameters: (signature.parameters ?? []).map(parameter => ({ parameter, type: type(parameter.type) })),
     result: type(signature.result_type),

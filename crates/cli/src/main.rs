@@ -1,5 +1,7 @@
 mod config;
 mod files;
+mod init;
+mod inspect;
 mod options;
 mod outputs;
 mod registry;
@@ -19,6 +21,10 @@ use options::{Cli, Command, LinkArgs};
 fn main() -> Result<()> {
     let cli = Cli::parse();
     match cli.command.unwrap_or(Command::Run(cli.project)) {
+        Command::Schema => write(None, include_bytes!("../grain.schema.json"))?,
+        Command::Init(args) => init::run(args)?,
+        Command::Typegen(args) => inspect::typegen::run(args)?,
+        Command::Inspect(args) => inspect::run(args)?,
         Command::Build(args) => site::build(&args, false)?,
         Command::Check(args) => site::build(&args, true)?,
         Command::Dev { site, port } => site::dev(site, port)?,
@@ -228,16 +234,42 @@ fn main() -> Result<()> {
 }
 
 fn check_diagnostics(model: &ApiModel, deny_warnings: bool) -> Result<()> {
-    for diagnostic in model.packages.iter().flat_map(|pkg| &pkg.diagnostics) {
-        if diagnostic.severity == Severity::Error
-            || deny_warnings && diagnostic.severity == Severity::Warning
-        {
-            bail!(
-                "Grain reported diagnostics above the allowed severity ({}: {})",
-                diagnostic.code,
-                diagnostic.message
-            );
+    let mut count = 0;
+    for package in &model.packages {
+        for diagnostic in &package.diagnostics {
+            if diagnostic.severity != Severity::Error
+                && !(deny_warnings && diagnostic.severity == Severity::Warning)
+            {
+                continue;
+            }
+            count += 1;
+            if count <= 20 {
+                let location = diagnostic
+                    .source
+                    .as_ref()
+                    .map(|source| {
+                        format!("{}:{}:{} ", source.file, source.start[0], source.start[1])
+                    })
+                    .unwrap_or_default();
+                let level = if diagnostic.severity == Severity::Error {
+                    "error"
+                } else {
+                    "warning"
+                };
+                eprintln!(
+                    "{location}{level}[{}] {}: {}",
+                    diagnostic.code,
+                    package.id.coordinate(),
+                    diagnostic.message
+                );
+            }
         }
+    }
+    if count > 20 {
+        eprintln!("{} additional diagnostics omitted", count - 20);
+    }
+    if count > 0 {
+        bail!("Grain diagnostics above the allowed severity: {count}");
     }
     Ok(())
 }

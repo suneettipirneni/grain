@@ -30,6 +30,9 @@ use crate::{
 #[derive(Deserialize)]
 #[serde(deny_unknown_fields)]
 struct Config {
+    // Editor metadata only. Never fetch or execute a schema from the project.
+    #[serde(rename = "$schema")]
+    _schema: Option<String>,
     projects: Option<Vec<PathBuf>>,
     site: Option<grain_site::Settings>,
     input: Option<Input>,
@@ -102,6 +105,7 @@ pub(super) fn site_config_inputs(path: &Path) -> Result<Vec<PathBuf>> {
 struct Outputs {
     model: Option<ModelOutput>,
     fragments: Option<ModelOutput>,
+    types: Option<PathBuf>,
     graph: Option<PathBuf>,
     markdown: Option<DocumentOutput>,
     yaml: Option<DocumentOutput>,
@@ -215,6 +219,9 @@ fn run_project(path: &Path, config: Config, update: bool) -> Result<()> {
             .minimum
             .map(|minimum| grain_core::trim(&model, minimum, output.include_referenced));
         grain_core::write_fragments(published.as_ref().unwrap_or(&model), &output.path)?;
+    }
+    if let Some(path) = config.outputs.types {
+        crate::inspect::typegen::publish(&model, &path)?;
     }
     if let Some(path) = config.outputs.graph {
         write_json(Some(&path), &graph)?;

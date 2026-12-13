@@ -27,6 +27,7 @@ export interface ApiParameterView<LinkedSymbol = HostedSymbolSummary> {
 
 export interface ApiSignatureView<LinkedSymbol = HostedSymbolSummary> {
   signature: Signature;
+  text: string;
   excerpt: ApiTypeView<LinkedSymbol>;
   parameters: ApiParameterView<LinkedSymbol>[];
   result?: ApiTypeView<LinkedSymbol>;
@@ -49,6 +50,8 @@ export interface ApiDocNode<LinkedSymbol = HostedSymbolSummary> extends Omit<Doc
 
 export interface ApiDocumentationView<LinkedSymbol = HostedSymbolSummary> {
   documentation: Documentation;
+  summary: string;
+  markdown: string;
   content: ApiDocNode<LinkedSymbol>[];
   links: Array<ApiLink<LinkedSymbol> & { label: string }>;
   inherit?: ApiLink<LinkedSymbol>;

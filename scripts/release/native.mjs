@@ -25,7 +25,10 @@ function stage(dir, manifest, binary) {
   const dest = join(dir, "bin", binary ? executable(manifest.os[0]) : "grain.cjs");
   copyFileSync(binary ?? "packages/cli/bin/grain.cjs", dest);
   chmodSync(dest, 0o755);
-  if (!binary) copyFileSync("packages/cli/README.md", join(dir, "README.md"));
+  if (!binary) {
+    copyFileSync("packages/cli/README.md", join(dir, "README.md"));
+    copyFileSync(new URL("../../crates/cli/grain.schema.json", import.meta.url), join(dir, "grain.schema.json"));
+  }
 }
 
 function wrapper(dir) {

@@ -17,7 +17,9 @@ export function environment() {
   const json = key => JSON.parse(read(key));
   const write = (key, value) => writeFileSync(path(key), JSON.stringify(value));
   function run(args, expected = 0) {
-    const result = spawnSync(bin, args, { cwd: root, encoding: "utf8" });
+    // Site reports include the absolute inputs of every task. A deep worktree
+    // can exceed Node's default 1 MiB limit even for the small API fixture.
+    const result = spawnSync(bin, args, { cwd: root, encoding: "utf8", maxBuffer: 16 * 1024 * 1024 });
     if (result.error) throw result.error;
     if (result.status !== expected) {
       throw new Error(`grain ${args.join(" ")} exited ${result.status}, expected ${expected}\n${result.stderr}`);

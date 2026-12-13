@@ -29,22 +29,61 @@ Append this block and run the file again. The name gets you both ways to call th
 
 ```ts
 const id = "npm:@example/catalog@1.0.0";
-const pkg = await client.openPackage(id);
-const isbn = pkg?.lookup(["findBook"]).find(e => e.symbol?.overload === 2);
-if (isbn?.symbol) {
-  const declaration = await client.symbol(id, isbn.symbol.id);
-  console.log(declaration?.signature.text);
+const isbn = await client.openDeclaration(id, ["findBook"], { overload: 2 });
+console.log(isbn?.symbol.signature.text);
+```
+
+You should see `findBook(isbn: string)` in the output. This shortcut requires the workspace client. It returns the owning package and symbol. For older clients, use the [step-by-step lookup](#handle-absence-and-a-failed-request). If you’re building a UI, you can now [share that client in React](/react-client).
+
+Use a relative base URL in the browser and an absolute URL on the server. For a different host, point the client at the [artifact directory](/artifacts), without `manifest.json`. Call `await client.packages()` to discover available versions.
+
+## Complete package names and paths
+
+Follow the [autocomplete walkthrough](/autocomplete) to try the generated types, or create them yourself. Run `grain typegen catalog.api.json -o grain.gen.ts` beside `lookup.mts`. The workspace client can use that module to check names and paths as you type. Save this separate example in `typed.ts` in a TypeScript app.
+
+```ts title="typed.ts"
+import { bindCatalog, createGrainClient } from "@graindocs/client";
+import { catalog } from "./grain.gen";
+
+const api = bindCatalog(createGrainClient("/sample"), catalog);
+const title = await api.openDeclaration("@example/catalog", "Book.title");
+const isbn = await api.openDeclaration("@example/catalog", ["findBook"], { overload: 2 });
+console.log(title?.symbol.name, isbn?.symbol.signature.text);
+```
+
+The package argument narrows the second argument. Try changing `@example/catalog` to `catalog-tools` and choose `normalize_title` from autocomplete. Multiple versions of one name require an exact coordinate. Paths are public export names, including aliases. Use a tuple for a segment containing a literal dot.
+
+Use `api.client` for dynamic input, such as a package supplied by a URL. The two interfaces share a cache. Regenerate the catalog with the data you ship. A typed read can still encounter a missing deployment or an ambiguous overload.
+
+## Explain a missing result
+
+Try the same path without an overload. The workspace client returns two candidates. Pass one of the listed numbers as `{ overload }` to select it.
+
+```ts
+const lookup = await client.lookupDeclaration("npm:@example/catalog@1.0.0", ["findBook"]);
+switch (lookup.status) {
+  case "found":
+    console.log(lookup.declaration.symbol.signature.text);
+    break;
+  case "ambiguous":
+    console.table(lookup.matches.map(({ symbol }) => ({ kind: symbol.kind, overload: symbol.overload })));
+    break;
+  case "missing-package":
+    console.log(await client.packages());
+    break;
+  case "missing-export":
+    console.log("Check the path, entry point and release filter.");
 }
 ```
 
-You should see `findBook(isbn: string)` in the output. If you’re building a UI, you can now [share that client in React](/react-client).
-
-Use a relative base URL in the browser and an absolute URL on the server. For a different host, point the client at the [artifact directory](/artifacts), without `manifest.json`. Call `await client.packages()` to discover available versions.
+A failed request rejects the promise. The four statuses describe successful reads of the dataset.
 
 ## Choose the right read
 
 | Method | When to use it |
 | --- | --- |
+| `openDeclaration(id, ["Book", "title"])` | One unambiguous declaration by public path |
+| `lookupDeclaration(id, ["findBook"])` | A declaration, the available candidates, or the reason a lookup missed |
 | `openOverview(id)` | A compact root sidebar |
 | `openRoute(id, ["Book"])` | A known declaration and its related types |
 | `openPackage(id)` | Complete navigation or package diagnostics |

@@ -23,8 +23,8 @@ export function createReferenceResolver(list, open) {
     return [];
   }
 
-  async function find(origin, reference, options, visited) {
-    if (!reference.target && !reference.package && !reference.path?.length) return [];
+  async function find(origin, reference, options, visited, route) {
+    if (!route && !reference.target && !reference.package && !reference.path?.length) return [];
     catalog ??= list().then(ids => new Map(ids.map(id => [packageCoordinate(id), id])));
     const packages = await catalog;
     const originPackage = packages.get(origin);
@@ -50,7 +50,7 @@ export function createReferenceResolver(list, open) {
     if (visited.has(key)) return [];
     visited.add(key);
 
-    const pkg = await open(target);
+    const pkg = route ?? await open(target);
     const matches = new Map();
     for (const entry of pkg?.lookup(path, { minimumRelease: options?.minimumRelease, entryPoint }) ?? []) {
       const ref = entry.export.target;
@@ -67,5 +67,5 @@ export function createReferenceResolver(list, open) {
     return [...matches.values()];
   }
 
-  return (origin, reference, options) => find(origin, reference, options, new Set());
+  return (origin, reference, options, route) => find(origin, reference, options, new Set(), route);
 }

@@ -31,6 +31,10 @@
       "default": "./src/preload.mjs"
     }
   },
+  "scripts": {
+    "typecheck": "tsc --noEmit --strict --target es2022 --module nodenext --jsx react-jsx test/consumer.tsx",
+    "test": "pnpm typecheck"
+  },
   "dependencies": {
     "@graindocs/crawler": "workspace:^",
     "@graindocs/model": "workspace:^",

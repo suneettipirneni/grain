@@ -9,9 +9,13 @@ use anyhow::{Context, Result, bail, ensure};
 use super::{Config, Outputs, load, run_project};
 use crate::options::ProjectArgs;
 
+#[derive(serde::Serialize)]
 struct Project {
     path: PathBuf,
+    #[serde(skip)]
     config: Config,
+    #[serde(rename = "config")]
+    resolved: serde_json::Value,
 }
 
 pub(crate) fn run(mut args: ProjectArgs) -> Result<()> {
@@ -19,12 +23,18 @@ pub(crate) fn run(mut args: ProjectArgs) -> Result<()> {
     if args.config.is_empty() {
         args.config.push(load::discover(&cwd)?);
     }
-    let mut plan = Plan::default();
+    let mut plan = Plan {
+        show_config: args.show_config,
+        ..Plan::default()
+    };
     for path in args.config {
         plan.add(&path)?;
     }
     let projects = plan.select(&args.filter, &cwd)?;
     validate(&projects)?;
+    if args.show_config {
+        return crate::files::write_json(None, &projects);
+    }
     let multiple = projects.len() > 1;
     for project in projects {
         let label = project
@@ -47,6 +57,7 @@ pub(crate) fn run(mut args: ProjectArgs) -> Result<()> {
 
 #[derive(Default)]
 struct Plan {
+    show_config: bool,
     active: BTreeSet<PathBuf>,
     seen: BTreeSet<PathBuf>,
     projects: Vec<Project>,
@@ -65,7 +76,8 @@ impl Plan {
         if !self.seen.insert(path.clone()) {
             return Ok(());
         }
-        let mut config: Config = load::read_config(&path)?;
+        let resolved = load::resolved(&path)?;
+        let mut config: Config = load::validate(&path, &resolved)?;
         if let Some(entries) = config.projects.take() {
             ensure!(
                 !entries.is_empty(),
@@ -81,7 +93,15 @@ impl Plan {
             }
             self.active.remove(&path);
         } else {
-            self.projects.push(Project { path, config });
+            self.projects.push(Project {
+                path,
+                config,
+                resolved: if self.show_config {
+                    resolved
+                } else {
+                    serde_json::Value::Null
+                },
+            });
         }
         Ok(())
     }
@@ -256,6 +276,7 @@ impl Outputs {
             .iter()
             .chain(&self.fragments)
             .map(|o| &o.path)
+            .chain(&self.types)
             .chain(&self.graph)
             .chain(self.markdown.iter().chain(&self.yaml).map(|o| &o.path))
             .chain(

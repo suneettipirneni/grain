@@ -31,12 +31,54 @@ Run `grain`. Open `reference/index.md` and follow the catalog link.
 
 The remaining commands are a reference. Choose the one that matches what you want to produce.
 
+## Start with a package
+
+With the workspace CLI, use `grain init --print` to preview a configuration. Run `grain init` to create `grain.json` in the current directory. Existing files are preserved. The starter writes public fragments to `dist/api` when you run `grain`.
+
+| Starting point | Command |
+| --- | --- |
+| A built TypeScript library or a JavaScript workspace | `grain init` |
+| A Cargo library in a mixed project | `grain init --language rust` |
+| A Python file or package | `grain init --source src/catalog.py` |
+| A saved model | `grain init --model catalog.api.json` |
+
+For editor completion, a local npm installation supplies the schema. With the standalone binary, run `grain schema > grain.schema.json` before initialization. Review the generated input and adjust the Python distribution version if needed.
+
+## Inspect the generated API
+
+Use the saved catalog from [Try one command](#try-one-command). These reads run locally without a compiler or a server.
+
+```bash
+grain inspect catalog.api.json
+grain inspect catalog.api.json --package @example/catalog
+grain inspect catalog.api.json --symbol Book.title
+grain inspect catalog.api.json --symbol findBook --overload 2 --json
+```
+
+The first command lists coordinates. Use a full coordinate such as `npm:@example/catalog@1.0.0` if several versions share a name. The second lists linked exports and their kinds. The third shows a member signature. The last prints an array with one record for the ISBN overload. Its `package`, `path` and `overload` are the values you need for [a client lookup](/client).
+
+For a project created by `grain init`, run `grain inspect` without an input to read `dist/api`. Pass a different fragment directory when needed. Package discovery reads only the manifest. Listing exports reads indexes, and requesting a signature loads the matching declaration chunk. Only declarations present in the input can appear. Use `--minimum beta` to include beta APIs. Omit `--overload` to see all matching signatures.
+
+## Generate TypeScript completions
+
+Try the [autocomplete walkthrough](/autocomplete) for a working React example. The workspace CLI can generate a typed catalog from either a model file or a fragment directory. Use the same input you serve to your application.
+
+```bash
+grain typegen catalog.api.json -o src/grain.gen.ts
+grain typegen catalog.api.json -o src/grain.gen.ts --check
+```
+
+The default invocation reads `dist/api` and writes `grain.gen.ts`. Add `"types": "src/grain.gen.ts"` inside `outputs` in `grain.json` to update the catalog whenever you run `grain`. In CI, `--check` exits with an error for a missing or stale file and leaves it unchanged. Run that check before regenerating the committed file.
+
+The generated module contains public paths, kinds, overloads and entry points for linked declarations. Only its package names and coordinates survive compilation. Use [the typed client](/client#complete-package-names-and-paths) or [the typed React hooks](/react-client#enable-autocomplete).
+
 ## Run projects
 
 Run `grain` or `grain run` to use the nearest [project configuration](/configuration). Both forms accept the following options.
 
 | Command | Effect |
 | --- | --- |
+| `grain --show-config` | Print the merged JSON and absolute paths for selected projects without running extractors |
 | `grain --list` | Show selected configs in run order without extracting or writing files |
 | `grain --filter ui` | Run the project in the directory named `ui` |
 | `grain --filter packages/core --filter packages/ui` | Run both in project order |

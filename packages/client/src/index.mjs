@@ -8,3 +8,5 @@ export function createGrainClient(baseUrl, { fetch: fetchArtifact = globalThis.f
     { initialState },
   );
 }
+
+export { bindCatalog } from "./catalog.mjs";

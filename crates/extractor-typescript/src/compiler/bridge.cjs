@@ -127,7 +127,7 @@ function extract(args, ts, retained = true, prose) {
   }
 
   function packageForDirectory(directory) {
-    if (!packages.has(directory)) packages.set(directory, packageManifest(directory));
+    if (!packages.has(directory)) packages.set(directory, packageManifest(directory, hosted ? undefined : root, manifest));
     return packages.get(directory);
   }
 

@@ -3,6 +3,24 @@ import { mkdirSync, writeFileSync } from "node:fs";
 import { symbol, target } from "./environment.mjs";
 
 export const checks = {
+  "cli-inspect": env => {
+    const model = "examples/fumadocs/catalog.api.json";
+    const fragments = env.path("inspect");
+    env.run(["fragment", model, "-o", fragments]);
+    function inspect(...args) {
+      const read = input => JSON.parse(env.run(["inspect", input, "--json", ...args]).stdout);
+      const result = read(fragments);
+      assert.deepEqual(result, read(model));
+      return result;
+    }
+    assert.deepEqual(inspect(), ["npm:@example/catalog@1.0.0", "pypi:catalog-tools@1.0.0"]);
+    const exports = inspect("--package", "@example/catalog");
+    assert.ok(exports.some(row => row.path.join(".") === "Book.title" && row.kind === "property"));
+    assert.deepEqual(inspect("--symbol", "findBook").map(row => row.overload), [1, 2]);
+    const [isbn] = inspect("--symbol", "findBook", "--overload", "2");
+    assert.match(isbn.signature, /isbn: string/);
+    assert.match(env.run(["inspect", fragments, "-s", "findBook", "--overload", "3"], 1).stderr, /--overload 2/);
+  },
   "typescript-bundled-reexports": env => {
     const app = "typescript-reexports";
     const dep = `${app}/node_modules/reexport-library`;
@@ -210,7 +228,7 @@ export const checks = {
     assert.equal(stable.extensions.rust.stability.feature, "grain_stable");
     assert.equal(stable.extensions.rust.const_stability.feature, "grain_stable");
     const bounded = symbol(pkg, "bounded");
-    assert.match(bounded.signature.text, /<'a, T>.*where T: Copy \+ 'a/);
+    assert.match(bounded.signature.text, /<'a, T>.*\nwhere\n    T: Copy \+ 'a,/);
     assert.equal(bounded.extensions.rust.stability.feature, "grain_preview");
     assert.match(JSON.stringify(symbol(pkg, "conditional").extensions.rust.attributes), /doc\(cfg/);
   },
@@ -262,7 +280,7 @@ export const checks = {
     const record = target(pkg, "LinkedRecord");
     const implementations = pkg.symbols.filter(item => item.parent === record && item.kind === "implementation");
     const blanket = implementations.find(item => item.extensions?.rust?.is_blanket && /\bInto</.test(item.signature.text));
-    assert.match(blanket.signature.text, /where U: From<T>/);
+    assert.match(blanket.signature.text, /\nwhere\n    U: From<T>,/);
     assert.equal(blanket.relations.find(link => link.kind === "implementation-of").target.target, record);
     assert.ok(blanket.relations.some(link => link.kind === "implements" && link.target.path.includes("Into")));
     assert.ok(implementations.some(item => item.extensions?.rust?.is_synthetic));

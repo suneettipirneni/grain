@@ -1,3 +1,5 @@
+import { catalogPackage, catalogPath } from "@graindocs/client/catalog";
+import { lookupDeclaration } from "./lookup.mjs";
 import { navigationView } from "./hosted.mjs";
 
 // One instance per renderer configuration. Only setup is shared across requests.
@@ -14,11 +16,25 @@ export function createApiRenderer(initialize) {
   return { load, preload() { void load(); } };
 }
 
-export function loadApiQuery(client, { package: id, symbol, renderer, ...navigation }) {
-  const opened = client.openPackage(id);
-  const declaration = symbol === undefined ? undefined : {
-    data: Promise.all([opened, client.symbol(id, symbol)]),
-  };
+export function loadApiQuery(client, { package: id, symbol, renderer, declaration: selection, ...navigation }) {
+  if (client.catalog && client.client) {
+    id = catalogPackage(client.catalog, id);
+    navigation.path = catalogPath(navigation.path);
+    client = client.client;
+  }
+  let opened, declaration;
+  if (selection) {
+    if (!navigation.path || symbol !== undefined) {
+      throw new TypeError("A declaration query requires a path and cannot specify a symbol ID.");
+    }
+    const { path, entryPoint, minimumRelease } = navigation;
+    const result = lookupDeclaration(client, id, path, { entryPoint, minimumRelease, ...selection });
+    opened = client.openRoute(id, path).then(route => route?.package);
+    declaration = { data: result.then(({ declaration }) => [declaration?.package, declaration?.symbol]) };
+  } else {
+    opened = client.openPackage(id);
+    if (symbol !== undefined) declaration = { data: Promise.all([opened, client.symbol(id, symbol)]) };
+  }
   const data = opened.then(pkg => ({ navigation: navigationView(pkg, navigation), symbol: declaration }));
   // A navigation preload may never be rendered. React still sees the original rejection if it is.
   declaration?.data.catch(() => {});

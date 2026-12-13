@@ -57,6 +57,17 @@ test("the handbook project tutorial works with the exported starters", (t) => {
     );
   };
   const root = join(cwd, "grain.json");
+  writeFileSync(join(cwd, "catalog.api.json"), readFileSync("out/catalog.api.json"));
+  writeFileSync(root, configs("autocomplete", "grain.json")[0]);
+  run("fragment", "catalog.api.json", "-o", "public/sample");
+  run("typegen", "catalog.api.json", "-o", "src/grain.gen.ts");
+  run("typegen", "public/sample", "-o", "src/grain.gen.ts", "--check");
+  const download = readFileSync("out/grain.gen.ts", "utf8");
+  const generated = () => readFileSync(join(cwd, "src/grain.gen.ts"), "utf8");
+  assert.equal(generated(), download);
+  run();
+  assert.equal(generated(), download);
+
   const reader = join(examples, "vite-hono");
   const [preview, source] = configs("quickstart", "grain.json");
   writeFileSync(root, preview);

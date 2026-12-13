@@ -1,0 +1,175 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "Grain project",
+  "description": "Paths are relative to the declaring file. Use ${projectDir}/ for per-project files in inherited settings.",
+  "type": "object",
+  "additionalProperties": false,
+  "properties": {
+    "$schema": { "type": "string" },
+    "extends": { "type": "string", "description": "Inherit another config. Objects merge and arrays replace." },
+    "projects": {
+      "type": ["array", "null"], "minItems": 1, "items": { "type": "string", "minLength": 1 },
+      "description": "Run these projects independently. Each * matches one directory level."
+    },
+    "input": { "anyOf": [{ "$ref": "#/definitions/input" }, { "type": "null" }] },
+    "inputs": { "type": "array", "items": { "allOf": [{ "$ref": "#/definitions/input" }, { "$ref": "#/definitions/completeInput" }] }, "description": "Link these packages in one run." },
+    "models": { "$ref": "#/definitions/strings", "description": "Previously extracted API models." },
+    "graphs": { "$ref": "#/definitions/strings", "description": "Dependency graphs for linking packages." },
+    "scopes": { "$ref": "#/definitions/strings" },
+    "doc_parsers": { "type": "array", "items": {
+      "type": "object", "additionalProperties": false,
+      "oneOf": [{ "required": ["module"] }, { "required": ["command"] }],
+      "properties": {
+        "module": { "type": "string" }, "command": { "type": "string" },
+        "root": { "type": "string" }, "args": { "$ref": "#/definitions/strings" }, "options": {}
+      }
+    } },
+    "symbol_links": { "type": "array", "items": {
+      "type": "object", "additionalProperties": false, "required": ["url"],
+      "anyOf": [{ "required": ["target"] }, { "required": ["path"] }],
+      "properties": {
+        "target": { "type": "string" }, "path": { "$ref": "#/definitions/strings" },
+        "kind": { "type": "string" }, "language": { "type": "string" }, "url": { "type": "string" },
+        "package": { "type": "object", "required": ["name"], "properties": {
+          "name": { "type": "string" }, "ecosystem": { "type": "string" }, "version": { "type": "string" }
+        } }
+      }
+    } },
+    "deny_warnings": { "type": "boolean", "default": false, "description": "Fail on warnings after writing review artifacts." },
+    "diagnostics": { "type": "object", "additionalProperties": { "enum": ["info", "warning", "error", null] } },
+    "messages": { "type": "object", "additionalProperties": false, "properties": {
+      "compiler": { "$ref": "#/definitions/rules" }, "extractor": { "$ref": "#/definitions/rules" },
+      "documentation": { "$ref": "#/definitions/rules" }
+    } },
+    "outputs": {
+      "type": "object", "additionalProperties": false,
+      "properties": {
+        "model": { "$ref": "#/definitions/model" },
+        "fragments": { "$ref": "#/definitions/model" },
+        "types": { "type": ["string", "null"], "description": "Generated .ts catalog of public package names and export paths." },
+        "graph": { "type": ["string", "null"] },
+        "metadata": { "type": ["string", "null"] },
+        "tsdoc_metadata": { "type": ["string", "null"] },
+        "markdown": { "$ref": "#/definitions/documents" },
+        "yaml": { "$ref": "#/definitions/documents" },
+        "reports": { "type": "array", "items": {
+          "type": "object", "additionalProperties": false, "required": ["path"],
+          "properties": {
+            "path": { "type": "string" }, "baseline": { "type": ["string", "null"] },
+            "minimum": { "$ref": "#/definitions/release" },
+            "include_forgotten": { "type": "boolean" }, "no_diagnostics": { "type": "boolean" }
+          }
+        } },
+        "rollups": { "type": "array", "items": {
+          "type": "object", "additionalProperties": false, "required": ["path"],
+          "properties": {
+            "path": { "type": "string" }, "package": { "type": ["string", "null"] },
+            "minimum": { "$ref": "#/definitions/release" }, "omit_trimming_comments": { "type": "boolean" }
+          }
+        } }
+      }
+    },
+    "site": { "type": ["object", "null"], "additionalProperties": false, "properties": {
+      "title": { "type": "string" }, "content": { "type": "string" }, "output": { "type": "string" },
+      "base": { "type": "string" }, "url": { "type": ["string", "null"] },
+      "api": { "type": "object", "additionalProperties": false, "properties": {
+        "minimum": { "$ref": "#/definitions/release" }, "package": { "type": ["string", "null"] },
+        "source_urls": { "type": "object", "additionalProperties": { "type": "string" } }
+      } }
+    } }
+  },
+  "if": { "not": { "required": ["extends"] } },
+  "then": {
+    "properties": {
+      "input": { "$ref": "#/definitions/completeInput" },
+      "outputs": { "properties": {
+        "model": { "required": ["path"] }, "fragments": { "required": ["path"] },
+        "markdown": { "required": ["path"] }, "yaml": { "required": ["path"] }
+      } }
+    }
+  },
+  "definitions": {
+    "completeInput": {
+      "required": ["language"],
+      "allOf": [
+        { "if": { "properties": { "language": { "enum": ["typescript", "rust"] } } }, "then": { "required": ["manifest"] } },
+        { "if": { "properties": { "language": { "const": "python" } } }, "then": { "required": ["name", "version", "source"] } },
+        { "if": { "properties": { "language": { "const": "extension" } } }, "then": { "required": ["command"] } }
+      ]
+    },
+    "strings": { "type": "array", "items": { "type": "string" } },
+    "release": { "enum": ["public", "beta", "alpha", "internal"] },
+    "rule": { "type": "object", "additionalProperties": false, "properties": {
+      "report": { "type": "boolean" }, "severity": { "enum": ["off", "info", "warning", "error"] }
+    } },
+    "rules": { "type": "object", "additionalProperties": false, "properties": {
+      "default": { "$ref": "#/definitions/rule" },
+      "codes": { "type": "object", "additionalProperties": { "$ref": "#/definitions/rule" } }
+    } },
+    "model": {
+      "type": ["object", "null"], "additionalProperties": false,
+      "properties": {
+        "path": { "type": "string", "description": "A JSON file for model or a directory for fragments." },
+        "minimum": { "enum": ["public", "beta", "alpha", "internal", null] },
+        "include_referenced": { "type": "boolean", "description": "Keep dependencies referenced by retained signatures." }
+      }
+    },
+    "documents": {
+      "type": ["object", "null"], "additionalProperties": false,
+      "properties": { "path": { "type": "string" }, "minimum": { "$ref": "#/definitions/release" } }
+    },
+    "input": {
+      "type": "object",
+      "anyOf": [
+        {
+          "additionalProperties": false,
+          "properties": {
+            "language": { "const": "typescript" }, "manifest": { "type": "string", "description": "Path to package.json." },
+            "entry": { "type": ["string", "null"], "description": "Override the package declaration entry." },
+            "tsconfig": { "type": ["string", "null"] }, "typescript": { "type": ["string", "null"] },
+            "bundle": { "$ref": "#/definitions/strings" },
+            "entry_points": { "type": "array", "items": {
+              "type": "object", "required": ["path", "file"], "additionalProperties": false,
+              "properties": {
+                "path": { "type": "string" }, "file": { "type": "string" }, "conditions": { "$ref": "#/definitions/strings" }
+              }
+            } }
+          }
+        },
+        {
+          "additionalProperties": false,
+          "properties": {
+            "language": { "const": "typescript-workspace" }, "root": { "type": ["string", "null"] },
+            "manager": { "enum": ["npm", "pnpm", null] }, "typescript": { "type": ["string", "null"] },
+            "packages": { "$ref": "#/definitions/strings" }, "exclude": { "$ref": "#/definitions/strings" },
+            "include_private": { "type": "boolean" }, "skip_missing": { "type": "boolean" }, "offline": { "type": "boolean" }
+          }
+        },
+        {
+          "additionalProperties": false,
+          "properties": {
+            "language": { "const": "rust" }, "manifest": { "type": "string", "description": "Path to Cargo.toml." },
+            "package": { "type": ["string", "null"] }, "target": { "type": ["string", "null"] },
+            "toolchain": { "type": ["string", "null"] }, "features": { "$ref": "#/definitions/strings" },
+            "no_default_features": { "type": "boolean" }, "all_features": { "type": "boolean" },
+            "fresh": { "type": "boolean" }, "offline": { "type": "boolean" }, "unlocked": { "type": "boolean" }
+          }
+        },
+        {
+          "additionalProperties": false,
+          "properties": {
+            "language": { "const": "python" }, "name": { "type": "string" },
+            "version": { "type": "string" }, "source": { "type": "string", "description": "Python file, package directory or wheel." }
+          }
+        },
+        {
+          "additionalProperties": false,
+          "properties": {
+            "language": { "const": "extension" }, "command": { "type": "string" },
+            "args": { "$ref": "#/definitions/strings" }, "root": { "type": ["string", "null"] }, "options": {}
+          }
+        }
+      ]
+    }
+  }
+}

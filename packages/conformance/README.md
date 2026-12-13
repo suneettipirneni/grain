@@ -5,8 +5,12 @@ The catalog in `features.mjs` gives stable IDs to individual behaviors. The `api
 ```sh
 pnpm conformance
 pnpm conformance -- --profile api-extractor
+pnpm conformance -- --list
+pnpm conformance -- --feature cli-inspect --feature react-path-query
 node packages/conformance/suite.mjs --json --minimum 90
 ```
+
+Use `--list` to discover feature IDs. Repeat `--feature` to rerun specific failures. The suite rejects unknown IDs and IDs outside the selected profile. Text output shows each check as it finishes. JSON output remains a single document.
 
 Build the workspace before running the Node command directly. The suite uses `target/debug/grain` and the workspace’s pinned TypeScript Go compiler by default. Set `GRAIN_BIN` for a different binary or `GRAIN_TYPESCRIPT` for a different compatible TypeScript compiler installation. The Sphinx check uses Python 3.9 or later and the bundled HTML fixture defined in the check.
 
@@ -16,6 +20,6 @@ Build the workspace before running the Node command directly. The suite uses `ta
 | Failed | The check ran and encountered an assertion or setup error. |
 | Unverified | The catalog includes the feature and it has no executable check. |
 
-The percentage is verified entries divided by all entries in the selected profile. Entries count equally. Coverage measures the catalog’s fixture behavior. To add a feature, add its catalog entry and a check under the matching domain in `checks/`. Include both successful behavior and failure cases when they express the feature contract.
+The percentage is verified entries divided by all selected entries. Entries count equally. Coverage measures the catalog’s fixture behavior. To add a feature, add its catalog entry and a check under the matching domain in `checks/`. Include both successful behavior and failure cases when they express the feature contract.
 
 The suite exits nonzero when an attached check fails or when the score is lower than `--minimum`. Use `--json` for stable IDs, results, and percentages in CI.

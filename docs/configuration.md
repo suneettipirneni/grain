@@ -2,13 +2,54 @@
 
 Save a `grain.json` file at your project root and run `grain` to extract packages, link their references, and write the configured artifacts. The explicit `grain run` command works the same way.
 
+## Create a project
+
+Run `grain init` in the project directory. It creates a new file without replacing an existing one. Use `grain init --print` to preview the JSON, including when a config already exists. Run `grain` after building your library. Serve the resulting `dist/api` directory to the [hosted client](../packages/client/README.md).
+
+| Starting point | What to run |
+| --- | --- |
+| TypeScript package with declarations | `grain init --language typescript` |
+| pnpm or npm workspace | `grain init --language typescript-workspace` |
+| Rust library | `grain init --language rust` |
+| Python module | `grain init --source src/catalog.py` |
+| Existing model | `grain init --model api.json` |
+
+Omit `--language` for detection from `package.json`, `pnpm-workspace.yaml`, `Cargo.toml` or `pyproject.toml`. Choose explicitly when several languages are present. For Python, Grain uses the project name and static version in `pyproject.toml` when available. Check the generated name and version before publishing. A standalone file uses the file stem and `0.0.0`.
+
+### Editor completion
+
+Initialization links a local `grain.schema.json` or the copy installed with `@graindocs/cli` in `node_modules`. Standalone users can run `grain schema > grain.schema.json` before initialization. To enable completions on an existing project, add `"$schema": "./grain.schema.json"` at the top level after saving the schema. Grain never fetches this URL. The [schema](../crates/cli/grain.schema.json) describes the authoring fields. The CLI resolves inheritance and checks project conflicts.
+
+### Package and symbol autocomplete
+
+Add `outputs.types` to generate a TypeScript catalog with your hosted data.
+
+```json
+{
+  "models": ["catalog.api.json"],
+  "outputs": {
+    "fragments": { "path": "public/api", "minimum": "public" },
+    "types": "src/grain.gen.ts"
+  }
+}
+```
+
+Import `catalog` from this module and pass it to [bindCatalog](../packages/client/README.md#typed-catalogs) or [createApiHooks](../packages/react/README.md#typed-hooks). The type information covers public linked exports. The emitted JavaScript contains just the package name mapping. Unique names map to exact versions. If a name appears more than once, use the full coordinate.
+
+To generate the file separately, run `grain typegen public/api -o src/grain.gen.ts`. Use a saved model file in place of the directory if needed. Add `--check` to detect stale output without writing. For a committed catalog, check against fresh data before regenerating the module.
+
+## Inspect and run
+
 Grain checks the working directory first, then each parent through the nearest Git root or the filesystem root. The first `grain.json` wins. A malformed file stops the run. To share settings between packages, use `extends` explicitly.
 
 | Command | Behavior |
 | --- | --- |
 | `grain` | Run the nearest project and check any API report baselines. |
 | `grain --config configs/release.json` | Use a specific file relative to the working directory. The short flag is `-c`. |
+| `grain --show-config` | Inspect an array of project paths and their merged configs. No extraction or output writes. |
 | `grain --update` | Write the configured API report baselines after review. |
+
+Use `grain --show-config --filter ui` to trace inherited paths or inspect which settings survived an override. Each item has `path` and `config`. The JSON includes configured parser and extension options, so check it before sharing logs. This view shows declared settings after resolution. It does not insert every default or check compiler availability.
 
 Project flags also work after `grain run`. Paths inside a config resolve relative to the file that declares them, including inherited paths. For example, running `grain` in `packages/ui/src` with only a root config writes `./dist/api.json` under the project root. Use [`grain build`](generator.md) to publish a Markdown site from the separate `site` settings.
 

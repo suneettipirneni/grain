@@ -3,7 +3,7 @@
     "---Start here---", "index", "hosting", "react", "extraction", "installation",
     "---Learn the basics---", "first-reference", "concepts", "architecture",
     "---Your library---", "typescript", "rust", "python", "registries", "comments", "configuration",
-    "---React and data---", "react-client", "artifacts", "client", "model", "fragments",
+    "---React and data---", "react-client", "autocomplete", "artifacts", "client", "model", "fragments",
     "---Site integrations---", "markdown-site", "fumadocs", "nextjs", "tanstack-start",
     "---Bookshop tutorial---", "quickstart", "vite-hono", "writing-guides", "search", "host-reader",
     "---Multiple packages---", "polyglot", "linking", "releases",

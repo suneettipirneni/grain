@@ -2,40 +2,84 @@
 
 If you have a JSON file in your app, start with [the local model hooks](#models-already-in-memory). For data loaded from a URL, start with one shared client.
 
-## Share a client in React 19
-
-Create the client once in a browser entry point. Set the URL to the directory containing `manifest.json`. Put `GrainProvider` above the components that use the client.
+## Read a public declaration in React 19
 
 ```tsx
-import { Suspense } from "react";
-import {
-  GrainProvider, createGrainClient, useApiPackages, useGrainClient,
-} from "@graindocs/react";
+"use client";
 
-const client = createGrainClient("/api");
+import { GrainProvider, useApiDeclaration } from "@graindocs/react";
 
-function PackageList() {
-  const client = useGrainClient();
-  const packages = useApiPackages(client);
-  return <ul>{packages.map(pkg => (
-    <li key={pkg.ecosystem + ":" + pkg.name + "@" + pkg.version}>
-      {pkg.name} {pkg.version}
-    </li>
-  ))}</ul>;
+function Signature({ overload }: { overload: number }) {
+  const view = useApiDeclaration("npm:@example/catalog@1.0.0", ["findBook"], { overload });
+  if (!view) return <p>Choose a valid overload.</p>;
+  return <><pre>{view.signature.text}</pre><p>{view.documentation.summary}</p></>;
 }
 
 export function Reader() {
   return (
-    <GrainProvider client={client}>
-      <Suspense fallback={<p>Loading packages…</p>}>
-        <PackageList />
-      </Suspense>
+    <GrainProvider
+      baseUrl="/sample"
+      fallback={<p role="status">Loading…</p>}
+      errorFallback={({ retry }) => <button onClick={retry}>Try again</button>}
+    >
+      <Signature overload={2} />
     </GrainProvider>
   );
 }
 ```
 
-A second component calling `useGrainClient()` under the same provider receives the identical client and shares its cached reads. A nested provider can supply a different client for a subtree. The hook throws outside a provider. The provider leaves creation and refresh to the caller. For server rendering, use a client scoped to the request and an absolute URL or local handler.
+Point `baseUrl` at the directory containing `manifest.json` or `model.json`. A URL-based provider creates a client above a Suspense boundary. Relative URLs render the fallback until hydration. For server rendering use an absolute URL and pass `initialState` from a request-scoped client. Keep custom `fetch` and `initialState` references stable.
+
+When a request fails, the optional browser error boundary receives `{ error, retry }`. Retry calls `client.refresh()` and remounts the failed subtree. Omit `errorFallback` to use the host application's boundary. Mounted hosted hooks subscribe to refreshes. Recreate preloaded queries after refreshing.
+
+| Read | Result |
+| --- | --- |
+| `useApiPackages()` | Available package IDs |
+| `useApiPackage(id)` | Complete package index and lookup methods |
+| `useApiDeclaration(id, ["Book", "title"])` | Full view for a unique export. Use `overload`, `kind`, `entryPoint` or `minimumRelease` to narrow a match |
+| `useApiLookup(id, ["findBook"])` | A discriminated result with `view` when found, `matches` when ambiguous, or a missing package or export status |
+| `useApiNavigation(id, { path })` | All matches and children, including competing overloads |
+| `useApiSymbol(id, target)` | View by symbol ID. An absent ID skips the request |
+| `useApiReferenceSummaries(id, reference)` | Candidate owners and summaries without fetching bodies |
+| `useApiReference(id, reference)` | One unambiguous symbol |
+
+These hooks read the nearest provider. Each also accepts an explicit client as its first argument, which takes precedence. Use `useGrainClient()` to access the shared client in a component, for example to refresh it from a button. A nested provider can supply a different dataset.
+
+## Typed hooks
+
+Run `grain typegen dist/api -o src/grain.gen.ts` after generating the fragments. Put this component in `src` and render it under your existing provider.
+
+```tsx
+"use client";
+
+import { createApiHooks } from "@graindocs/react";
+import { catalog } from "./grain.gen";
+
+const { useApiDeclaration, useApiLookup } = createApiHooks(catalog);
+
+export function Signature() {
+  const book = useApiDeclaration("@example/catalog", "findBook", { overload: 2 });
+  return <pre>{book?.signature.text}</pre>;
+}
+```
+
+The generated catalog checks package names, export paths, overloads, kinds and entry points. Use `"Book.title"` or `["Book", "title"]` for members. For multiple versions of a package, use an exact coordinate. Use `createApiHooks(catalog, client)` to bind a specific client. The local variant from `@graindocs/react/model` takes a crawler as the first argument to its hooks.
+
+Typed preloads work with the [same catalog](../client/README.md#typed-catalogs).
+
+```ts
+import { bindCatalog } from "@graindocs/client";
+import { createGrainServerClient } from "@graindocs/client/server";
+import { loadApiQuery } from "@graindocs/react/stream";
+import { catalog } from "./grain.gen";
+
+const api = bindCatalog(createGrainServerClient("https://example.org/api"), catalog);
+const query = loadApiQuery(api, {
+  package: "@example/catalog", path: "findBook", declaration: { overload: 2 },
+});
+```
+
+The client still fetches the actual declarations. Use the original hooks for paths supplied dynamically by users. Regenerate the catalog when the dataset changes.
 
 ## Connect to a Grain server
 
@@ -52,7 +96,7 @@ const client = createGrainClient("https://docs.example.com/grain");
 
 function Declaration({ id, target }: { id: PackageId; target: string }) {
   const view = useApiSymbol(client, id, target);
-  return view && <pre>{view.signature.signature.text}</pre>;
+  return view && <pre>{view.signature.text}</pre>;
 }
 
 function PackageView({ id }: { id: PackageId }) {
@@ -130,9 +174,11 @@ const renderer = createApiRenderer(async () => {
   return highlight; // (source: string) => ReactNode
 });
 
-export function Reference({ packageId, symbolId }: { packageId: string; symbolId: string }) {
+export function Reference({ packageId, overload }: { packageId: string; overload: number }) {
   const client = createGrainServerClient("https://docs.example.com/grain");
-  const query = loadApiQuery(client, { package: packageId, symbol: symbolId, renderer });
+  const query = loadApiQuery(client, {
+    package: packageId, path: ["findBook"], declaration: { overload }, renderer,
+  });
   return (
     <main>
       <ApiStream
@@ -143,13 +189,15 @@ export function Reference({ packageId, symbolId }: { packageId: string; symbolId
         transition
       >
         {(view, highlight) =>
-          view ? <pre>{highlight(view.signature.signature.text)}</pre> : <p>Declaration unavailable</p>
+          view ? <pre>{highlight(view.signature.text)}</pre> : <p>Declaration unavailable</p>
         }
       </ApiStream>
     </main>
   );
 }
 ```
+
+Set `declaration: true` for a unique path or supply `{ kind, overload }` to narrow it. Put `entryPoint` and `minimumRelease` alongside `path` so navigation and the body use the same filters. Path queries use a scoped route index when available. A path alone loads navigation. An explicit `symbol` ID selects a body directly.
 
 Keep the query stable across retries. In a browser, create it in a navigation handler or route loader. Keep queries and render callbacks on the same side of a server/client boundary. The renderer is optional. Use `renderer.preload()` to start setup earlier and `renderer.load()` to await the same promise. A failed setup reaches the error boundary when rendered. A new query can retry it. Create separate renderers for different configurations and keep request-specific data out of shared setup.
 
@@ -185,18 +233,18 @@ export function Reference({ baseUrl, initialState, id, target }: ReferenceProps)
 
 function Signature({ client, id, target }: Pick<ReferenceProps, "id" | "target"> & { client: GrainClient }) {
   const view = useApiSymbol(client, id, target);
-  return view && <pre>{view.signature.signature.text}</pre>;
+  return view && <pre>{view.signature.text}</pre>;
 }
 ```
 
 ## Models already in memory
 
-Import from `@graindocs/react/model` when you already have a Grain model in memory. These hooks support React 18 and 19 and work with models from any Grain extractor.
+Import from `@graindocs/react/model` when you already have a Grain model in memory. These hooks support React 18 and 19 and work with models from any Grain extractor. For a detailed result, call `useApiLookup(crawler, packageId, path)`. It returns the same statuses as the hosted hook. Each ambiguous match is a local export with a full symbol.
 
 ```tsx
 "use client";
 
-import { useApiNavigation, useApiSymbol, useGrain } from "@graindocs/react/model";
+import { useApiDeclaration, useGrain } from "@graindocs/react/model";
 import type { HrefFor } from "@graindocs/react/model";
 import type { ApiModel } from "@graindocs/model";
 
@@ -204,8 +252,7 @@ const hrefFor: HrefFor = (_, symbol) => symbol && `/api/${encodeURIComponent(sym
 
 export function SignaturePage({ model, packageId }: { model: ApiModel; packageId: string }) {
   const crawler = useGrain(model);
-  const { matches } = useApiNavigation(crawler, packageId, { path: ["createClient"] });
-  const view = useApiSymbol(crawler, matches[0]?.symbol?.id, hrefFor);
+  const view = useApiDeclaration(crawler, packageId, ["createClient"], { hrefFor });
   if (!view) return null;
 
   return (

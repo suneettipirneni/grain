@@ -22,14 +22,50 @@ import { checks as generatorApi } from "./checks/generator-api.mjs";
 const { values } = parseArgs({
   options: {
     json: { type: "boolean" },
+    feature: { type: "string", multiple: true },
+    list: { type: "boolean" },
+    help: { type: "boolean", short: "h" },
     minimum: { type: "string", default: "0" },
     profile: { type: "string", default: "all" },
   },
 });
+const usage = `Usage: pnpm conformance -- [options]
+
+  --list                 List matching feature IDs without running checks
+  --feature ID           Run one feature. Repeat to select several
+  --profile NAME         Select all, grain, generator or api-extractor
+  --minimum PERCENT      Require this percentage of selected checks to pass
+  --json                 Print machine-readable results
+  -h, --help             Show this help`;
+
+if (values.help) {
+  console.log(usage);
+  process.exit(0);
+}
+
+function invalid(message) {
+  console.error(message + "\n\n" + usage);
+  process.exit(1);
+}
+
 const minimum = Number(values.minimum);
 const profiles = new Set(["all", ...features.map(([, profile]) => profile)]);
-if (!Number.isFinite(minimum) || minimum < 0 || minimum > 100 || !profiles.has(values.profile)) {
-  throw new Error("Use --minimum 0–100 and --profile all|api-extractor|grain|generator");
+if (!Number.isFinite(minimum) || minimum < 0 || minimum > 100) invalid("Expected --minimum between 0 and 100.");
+if (!profiles.has(values.profile)) invalid(`Unknown profile "${values.profile}".`);
+
+const requested = new Set(values.feature);
+const selected = features.filter(([id, profile]) =>
+  (values.profile === "all" || profile === values.profile) && (!requested.size || requested.has(id)));
+for (const id of requested) {
+  if (!selected.some(([key]) => key === id)) {
+    invalid(`Unknown feature "${id}" in profile "${values.profile}". Use --list to see available IDs.`);
+  }
+}
+if (values.list) {
+  const entries = selected.map(([id, profile, description]) => ({ id, profile, description }));
+  if (values.json) console.log(JSON.stringify(entries, null, 2));
+  else for (const row of entries) console.log(`${row.id} [${row.profile}] — ${row.description}`);
+  process.exit(0);
 }
 
 const checks = new Map();
@@ -47,8 +83,7 @@ if (unique.size !== features.length) throw new Error("Duplicate feature ID");
 const env = environment();
 const results = [];
 try {
-  for (const [id, profile, description] of features) {
-    if (values.profile !== "all" && profile !== values.profile) continue;
+  for (const [id, profile, description] of selected) {
     const check = checks.get(id);
     const row = { id, profile, description, status: "unverified" };
     if (check) {
@@ -61,6 +96,10 @@ try {
       }
     }
     results.push(row);
+    if (!values.json) {
+      process.stdout.write(`[${row.status}] ${row.id} — ${row.description}\n`);
+      if (row.error) process.stdout.write(`  ${row.error.replaceAll("\n", "\n  ")}\n`);
+    }
   }
 } finally {
   env.close();
@@ -78,10 +117,6 @@ const summary = {
 if (values.json) {
   process.stdout.write(JSON.stringify(summary, null, 2) + "\n");
 } else {
-  for (const row of results) {
-    process.stdout.write(`[${row.status}] ${row.id} — ${row.description}\n`);
-    if (row.error) process.stdout.write(`  ${row.error.replaceAll("\n", "\n  ")}\n`);
-  }
   process.stdout.write(`\n${verified}/${results.length} verified (${summary.percentage}%) · ${failed} failed · ${summary.unverified} unverified\n`);
 }
 if (failed || exactPercentage < minimum) process.exitCode = 1;

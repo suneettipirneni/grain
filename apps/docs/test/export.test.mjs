@@ -168,3 +168,9 @@ test("both starting paths are direct and the sample is the published catalog", (
   assert.match(read("react-client.html"), /useGrainClient/);
   assert.match(read("rust.html"), /<details class="checkpoint">/);
 });
+
+test("the autocomplete lesson downloads the same catalog as the live picker", () => {
+  assert.ok(read("index.html").includes('href="/autocomplete"'));
+  assert.ok(read("autocomplete.html").includes('download="grain.gen.ts"'));
+  assert.equal(read("grain.gen.ts"), readFileSync("lib/grain.gen.ts", "utf8"));
+});
