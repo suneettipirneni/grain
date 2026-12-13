@@ -23,7 +23,7 @@ grain-extension = { version = "0.1.0", path = "crates/extension" }
 grain-resolver = { version = "0.1.1", path = "crates/resolver" }
 grain-extractor-python = { version = "0.1.1", path = "crates/extractor-python" }
 grain-extractor-rust = { version = "0.1.1", path = "crates/extractor-rust" }
-grain-extractor-typescript = { version = "0.1.1", path = "crates/extractor-typescript" }
+grain-extractor-typescript = { version = "0.1.2", path = "crates/extractor-typescript" }
 grain-registry = { version = "1.1.0", path = "crates/registry" }
 grain-content = { version = "0.1.0", path = "crates/content" }
 grain-build = { version = "0.1.0", path = "crates/build" }

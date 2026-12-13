@@ -1,5 +1,12 @@
 # @graindocs/cli
 
+## 0.4.0
+
+- Generate an opt-in TypeScript catalog with `grain typegen` or `outputs.types`. Bind it to browser and server clients with `bindCatalog` and to hosted or local React readers with `createApiHooks`. The editor can suggest package names and public symbol paths, check declaration selectors and type streamed queries. Use `grain typegen --check` to detect stale catalogs in CI.
+- Browse generated packages and exports with `grain inspect`. Show signatures and summaries with `--symbol`, select an overload with `--overload`, and use `--json` in scripts. The command accepts saved models and fragment directories. `grain metadata` now includes Python in the language list.
+- Create a project with `grain init`, preview inherited configuration with `--show-config` and get editor completions from the bundled `grain schema`. Config errors include the failing field, and blocking diagnostics include package names and source locations when available.
+- Update grain-extractor-typescript to 0.1.2.
+
 ## 0.3.0
 
 - Run the nearest grain.json with bare `grain`. Group independent configs with `projects`, use `${projectDir}` in shared paths, and select builds with `--list`, `--filter`, or repeated `--config` flags. Configure Rust features, linker diagnostics, warning policy, and report diagnostics in project files.

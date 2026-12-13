@@ -1,5 +1,13 @@
 # @graindocs/react
 
+## 0.4.0
+
+- Generate an opt-in TypeScript catalog with `grain typegen` or `outputs.types`. Bind it to browser and server clients with `bindCatalog` and to hosted or local React readers with `createApiHooks`. The editor can suggest package names and public symbol paths, check declaration selectors and type streamed queries. Use `grain typegen --check` to detect stale catalogs in CI.
+- Open a declaration by public path with `client.openDeclaration` or `useApiDeclaration`. Narrow ambiguous results by overload, kind or entry point. Hosted hooks now use the nearest provider when the client is omitted. A URL-based provider manages Suspense, hydration and optional retry UI. Refreshing a client updates mounted readers. Existing explicit-client calls continue to work.
+  
+  Use `client.lookupDeclaration` or `useApiLookup` to distinguish a missing package, a missing export and multiple candidates. Preload a public path with `loadApiQuery(client, { package, path, declaration: true })` for independent navigation and declaration streaming. Factory clients expose the new methods through `HostedGrainClient`. Custom clients can keep implementing `GrainClient`.
+- Update @graindocs/client to 0.2.0.
+
 ## 0.3.0
 
 - Share a client and its cached requests across React components with `GrainProvider` and `useGrainClient()`. Nested providers can select a different client for part of the page. Existing hooks continue to accept an explicit client.

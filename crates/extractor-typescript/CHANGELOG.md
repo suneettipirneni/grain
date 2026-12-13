@@ -1,5 +1,9 @@
 # grain-extractor-typescript
 
+## 0.1.2
+
+- Honor an explicitly named manifest when identifying local TypeScript declarations. Include the attempted path and build guidance for a missing declaration entry.
+
 ## 0.1.1
 
 - Reduce repeated work during TypeScript declaration extraction, linking and fragment generation for large packages with many exported types.
