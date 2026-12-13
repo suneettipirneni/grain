@@ -210,7 +210,7 @@ fn prepare(
     let manifest_path = options
         .manifest
         .canonicalize()
-        .context("locate package.json")?;
+        .with_context(|| format!("locate package.json at {}", options.manifest.display()))?;
     let manifest = TypeScriptManifest::read(&manifest_path)?;
     let coordinate = manifest
         .coordinate()
@@ -266,9 +266,11 @@ fn prepare(
                 primary.file
             }
             None => manifest_path.with_file_name("index.d.ts"),
-        }
-        .canonicalize()
-        .context("locate declaration entry point")?;
+        };
+        let entry = entry.canonicalize().with_context(|| format!(
+            "locate declaration entry point {}. Build the package declarations or set input.entry to an existing declaration file",
+            entry.display()
+        ))?;
         ensure!(
             manifest::is_declaration(&entry),
             "TypeScript entry point must be a declaration file"

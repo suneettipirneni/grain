@@ -18,6 +18,8 @@ test("each CLI tarball contains only the selected platform executable at the lau
   const launcher = packWrapper();
   const manifest = JSON.parse(output("tar", "-xOf", launcher.archive, "package/package.json"));
   assert.equal(Object.keys(manifest.optionalDependencies).length, 6);
+  assert.equal(output("tar", "-xOf", launcher.archive, "package/grain.schema.json"),
+    readFileSync(resolve(original, "crates/cli/grain.schema.json"), "utf8").trim());
   for (const [target, platform] of Object.entries(targets)) {
     const dir = join("dist/releases", manifest.version, target);
     mkdirSync(dir, { recursive: true });

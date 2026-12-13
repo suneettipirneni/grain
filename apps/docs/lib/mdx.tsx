@@ -24,8 +24,8 @@ const { ApiLink, ApiSignature, ApiSummary } =
 export const guideComponents = {
   ...defaultComponents,
   a: (props: ComponentProps<"a">) =>
-    props.href === "/catalog.api.json" ? (
-      <a download="catalog.api.json" {...props} />
+    props.href === "/catalog.api.json" || props.href === "/grain.gen.ts" ? (
+      <a download={props.href.slice(1)} {...props} />
     ) : props.href?.startsWith("/sample/") ||
       props.href?.endsWith(".tar.gz") ? (
       <a {...props} />

@@ -21,6 +21,7 @@
       "manifest": "../../../packages/client/package.json",
       "entry": "../../../packages/client/src/index.d.ts",
       "entry_points": [
+        { "path": "./catalog", "file": "../../../packages/client/src/catalog.d.ts" },
         { "path": "./server", "file": "../../../packages/client/src/server.d.ts" },
         {
           "path": "./publish",

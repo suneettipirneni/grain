@@ -40,7 +40,6 @@ const followUp: Partial<Record<string, string>> = {
   "/installation": "/hosting",
   "/first-reference": "/markdown-site",
   "/architecture": "/hosting",
-  "/react-client": "/artifacts",
   "/artifacts": "/testing",
   "/client": "/react-client",
   "/model": "/react",

@@ -1,14 +1,15 @@
 import assert from "node:assert/strict";
+import { pathToFileURL } from "node:url";
 import { Writable } from "node:stream";
 import { createElement, Suspense } from "react";
 import { renderToPipeableStream, renderToStaticMarkup } from "react-dom/server";
 import { createGrainServerClient } from "@graindocs/client/server";
-import { createGrainClient, useApiNavigation, useApiOverview, useApiPackages, useApiReference, useApiRoute, useApiSymbol } from "@graindocs/react";
-import { GrainProvider, useGrainClient, defineApiView, useApiView, usePreloadedApiQuery } from "@graindocs/react";
+import { bindCatalog, createApiHooks, createGrainClient, useApiNavigation, useApiOverview, useApiPackages, useApiReference, useApiRoute, useApiSymbol } from "@graindocs/react";
+import { useApiLookup, useApiDeclaration, useApiPackage, useApiReferenceSummaries, GrainProvider, useGrainClient, defineApiView, useApiView, usePreloadedApiQuery } from "@graindocs/react";
 import { ApiStream, createApiRenderer } from "@graindocs/react/stream";
 import { loadApiQuery } from "@graindocs/react/preload";
 import {
-  useApiDocumentation, useApiNavigation as useModelNavigation, useApiSignature,
+  createApiHooks as createModelHooks, useApiDeclaration as useModelDeclaration, useApiLookup as useModelLookup, useApiDocumentation, useApiNavigation as useModelNavigation, useApiSignature,
   useApiSymbol as useModelSymbol, useApiType, useGrain,
 } from "@graindocs/react/model";
 import { createDirectorySource } from "@graindocs/server/node";
@@ -16,6 +17,110 @@ import { createNextHandlers } from "@graindocs/server/next";
 import { extractedSurface } from "./api-surface.mjs";
 
 export const checks = {
+  "react-suspense-declaration": async env => {
+    const { GET, packageData: { id } } = surfaceArtifacts(env);
+    const server = createGrainServerClient(GET, { basePath: "/grain" });
+    const record = await server.openDeclaration(id, ["Users"]);
+    const initialState = JSON.parse(JSON.stringify(server.dehydrate()));
+    function Read() {
+      const view = useApiDeclaration(id, ["Users"], {
+        hrefFor: (_, symbol) => symbol && "/" + symbol.name,
+      });
+      assert.equal(view.documentation.links[0].href, "/Base");
+      assert.equal(view.signature.text, record.symbol.signature.text);
+      assert.equal(view.documentation.summary, record.symbol.documentation.summary);
+      assert.equal(useApiSymbol(id, view.symbol.id).symbol, view.symbol);
+      assert.equal(useApiNavigation(id, { path: ["Users"] }).matches.length, 1);
+      assert.equal(useApiPackage(id), useApiRoute(id, ["Users"]).package);
+      assert.ok(useApiOverview(id).package);
+      assert.equal(useApiReferenceSummaries(id, { path: ["Users"] })[0].symbol.id, view.symbol.id);
+      assert.equal(useApiReference(id, { target: view.symbol.id }), view.symbol);
+      return createElement("strong", null, view.symbol.name);
+    }
+    const page = createElement(GrainProvider, {
+      baseUrl: "https://grain.test/grain", initialState, fallback: "Pending",
+      fetch: () => assert.fail("Hydration requested an artifact"),
+    }, createElement(Read));
+    assert.match(await stream(page), /<strong>Users<\/strong>/);
+    assert.throws(() => renderToStaticMarkup(createElement(Read)), /GrainProvider/);
+    const skipped = createGrainClient("https://grain.test", { fetch: () => assert.fail("Skipped selection fetched") });
+    function Empty() {
+      assert.equal(useApiSymbol(id), undefined);
+      assert.equal(useApiReference(id), undefined);
+      return "Empty";
+    }
+    assert.equal(renderToStaticMarkup(createElement(GrainProvider, { client: skipped }, createElement(Empty))), "Empty");
+    const relative = createElement(GrainProvider, { baseUrl: "/grain", fallback: "Opening" }, createElement(Read));
+    assert.equal(renderToStaticMarkup(relative), "Opening");
+  },
+  "typed-catalog": async env => {
+    const { GET, packageData: { id } } = surfaceArtifacts(env);
+    const file = env.path("grain.gen.ts");
+    env.run(["typegen", env.path("react-client-artifacts"), "-o", file]);
+    env.run(["typegen", env.path("surface.api.json"), "-o", file, "--check"]);
+    const { catalog } = await import(pathToFileURL(file));
+    assert.deepEqual(Object.keys(catalog), ["packages"]);
+    assert.equal(catalog.packages[id.name], "npm:grain-surface@1.0.0");
+    const server = createGrainServerClient(GET, { basePath: "/grain" });
+    const api = bindCatalog(server, catalog);
+    assert.throws(() => api.openPackage("constructor"), /Unknown or ambiguous/);
+    assert.equal(api.openDeclaration(id.name, "Users"), server.openDeclaration(id, ["Users"]));
+    const browser = { entryPoint: { path: "./platform", conditions: ["browser", "import"] } };
+    assert.equal((await api.openDeclaration(id.name, "Platform", browser)).symbol.name, "Browser");
+    const hooks = createApiHooks(catalog);
+    const explicit = createApiHooks(catalog, server);
+    const local = createModelHooks(catalog);
+    function Page() {
+      const crawler = useGrain(extractedSurface(env));
+      const view = hooks.useApiDeclaration(id.name, "User.id");
+      assert.equal(view.symbol.id, local.useApiDeclaration(crawler, id.name, ["User", "id"]).symbol.id);
+      assert.equal(explicit.useApiLookup(id.name, "Users").status, "found");
+      assert.equal(hooks.useApiNavigation(id.name, { path: "User.id" }).matches[0].symbol.id, view.symbol.id);
+      return createElement("b", null, view.symbol.name);
+    }
+    assert.match(await stream(createElement(GrainProvider, { client: server }, createElement(Page))), /<b>id<\/b>/);
+    const query = loadApiQuery(api, { package: id.name, path: "User.id", declaration: true });
+    const html = await stream(createElement(ApiStream, { query, children: view => createElement("i", null, view.symbol.name) }));
+    assert.match(html, /<i>id<\/i>/);
+  },
+  "react-path-query": async env => {
+    const { GET, packageData: { id } } = surfaceArtifacts(env);
+    const requests = [];
+    const server = createGrainServerClient(request => {
+      requests.push(new URL(request.url).pathname);
+      return GET(request);
+    }, { basePath: "/grain" });
+    const { openDeclaration, lookupDeclaration, subscribe, getRevision, ...legacy } = server;
+    for (const client of [server, legacy]) {
+      function Choices() {
+        const result = useApiLookup(id, ["Platform"], { entryPoint: { path: "./platform" } });
+        assert.equal(result.status, "ambiguous");
+        assert.equal(result.matches.length, 2);
+        assert.equal(useApiLookup(id, ["Unknown"]).status, "missing-export");
+        assert.equal(useApiLookup("npm:missing@1", ["Unknown"]).status, "missing-package");
+        return "Choose";
+      }
+      function Reader() {
+        const found = useApiLookup(client, id, ["Users"]);
+        assert.equal(found.status, "found");
+        assert.equal(found.view.symbol, useApiDeclaration(client, id, ["Users"]).symbol);
+        return found.view.symbol.name;
+      }
+      server.refresh();
+      requests.length = 0;
+      assert.match(await stream(createElement(GrainProvider, { client }, createElement(Choices))), /Choose/);
+      assert.ok(!requests.some(path => path.includes("/chunks/")));
+      const query = loadApiQuery(client, { package: id, path: ["Users"], declaration: { kind: "class" } });
+      const html = await stream(createElement(ApiStream, {
+        query, navigation: nav => createElement("nav", null, nav.matches[0].symbol.name),
+        children: view => createElement("code", null, view.symbol.name),
+      }));
+      assert.match(html, /<nav>Users<\/nav>/);
+      assert.match(html, /<code>Users<\/code>/);
+      assert.match(await stream(createElement(Reader)), /Users/);
+      assert.equal(requests.filter(path => path.includes("/chunks/")).length, 1);
+    }
+  },
   "react-client-context": async env => {
     const { GET, packageData } = surfaceArtifacts(env);
     let reads = 0;
@@ -27,7 +132,8 @@ export const checks = {
     function PackageName() {
       const shared = useGrainClient();
       assert.equal(shared, client);
-      const [id] = useApiPackages(shared);
+      const [id] = useApiPackages();
+      assert.equal(useApiPackages(shared)[0], id);
       return createElement("span", {}, id.name);
     }
     function Nested() {
@@ -195,6 +301,13 @@ export const checks = {
       const crawler = useGrain(model);
       const navigation = useModelNavigation(crawler, pkg.id, { path: ["Users"] });
       const users = useModelSymbol(crawler, navigation.matches[0]?.symbol?.id, hrefFor);
+      assert.equal(useModelDeclaration(crawler, pkg.id, ["Users"]).signature.text, users.signature.text);
+      assert.equal(useModelDeclaration(crawler, pkg.id, ["Platform"], { entryPoint: { path: "./platform" } }), undefined);
+      const platform = useModelLookup(crawler, pkg.id, ["Platform"], { entryPoint: { path: "./platform" } });
+      assert.equal(platform.status, "ambiguous");
+      assert.equal(platform.matches.length, 2);
+      assert.equal(useModelLookup(crawler, pkg.id, ["Missing"]).status, "missing-export");
+      assert.equal(useModelLookup(crawler, "test:missing@1", ["Users"]).status, "missing-package");
       const feed = useModelSymbol(crawler, crawler.lookup(pkg.id, ["Feed"])[0].symbol.id, hrefFor);
       const documentation = useApiDocumentation(crawler, users.symbol.documentation, hrefFor);
       const inherited = users.inheritedMembers.find(entry => entry.declaration.symbol.name === "find");

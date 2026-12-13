@@ -80,3 +80,4 @@ execFileSync(
 
 // The first lessons use the same model without requiring the whole starter.
 copyFileSync(resolve(reader, "catalog.api.json"), "public/catalog.api.json");
+copyFileSync("lib/grain.gen.ts", "public/grain.gen.ts");

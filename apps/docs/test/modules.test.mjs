@@ -162,13 +162,23 @@ test("TypeScript lessons compile against the public hooks and downloadable model
       ([, code]) => code,
     );
   const [single, summary, picker] = blocks("react");
-  const [root, menu, signature, catalog] = blocks("react-client");
+  const [root, menu, signature, choices, title, catalog] = blocks("react-client");
+  copyFileSync("out/grain.gen.ts", join(cwd, "grain.gen.ts"));
+  const [bookSignature] = blocks("autocomplete");
+  writeFileSync(join(cwd, "lookup.ts"), script("autocomplete", "lookup.ts"));
+  writeFileSync(join(cwd, "typed.ts"), script("client", "typed.ts"));
+  const client = [...guide("client.mdx").matchAll(/^```ts\n([\s\S]*?)^```/gm)]
+    .map(([, code]) => code)
+    .filter(code => !code.includes('from "@graindocs/client/server"'));
+  writeFileSync(join(cwd, "lookup.mts"), client.join("\n"));
   for (const [name, code] of Object.entries({
     single,
     picker,
     catalog,
+    title,
+    bookSignature,
     summary: single.replace(/return <pre>.*<\/pre>;/, summary),
-    reader: [root, menu, signature].join("\n"),
+    reader: [root, menu, signature, choices].join("\n"),
   }))
     writeFileSync(join(cwd, name + ".tsx"), code);
   writeFileSync(
@@ -176,7 +186,7 @@ test("TypeScript lessons compile against the public hooks and downloadable model
     JSON.stringify({
       extends: "../../tsconfig.json",
       compilerOptions: { incremental: false },
-      include: ["*.tsx", "*.mts"],
+      include: ["*.tsx", "*.mts", "*.ts"],
     }),
   );
   const result = execFileSync(

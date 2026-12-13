@@ -108,9 +108,11 @@ function resolveHostedEntry(ts, hosted, manifest, additional) {
   return undefined;
 }
 
-function packageManifest(start) {
+function packageManifest(start, projectRoot, projectManifest) {
   for (let current = start; ; current = path.dirname(current)) {
-    const manifest = path.join(current, "package.json");
+    // The explicit manifest defines the local package even if it has a
+    // different filename. Nested dependencies keep their own identities.
+    const manifest = current === projectRoot ? projectManifest : path.join(current, "package.json");
     if (fs.existsSync(manifest)) {
       const data = JSON.parse(fs.readFileSync(manifest, "utf8"));
       if (data.name && data.version) {

@@ -32,7 +32,7 @@ pub fn metadata(output: Option<&Path>, tsdoc: bool) -> Result<()> {
         &json!({
             "format_version": FORMAT_VERSION,
             "extractor": { "name": "grain", "version": env!("CARGO_PKG_VERSION") },
-            "languages": ["rust", "typescript"],
+            "languages": ["rust", "typescript", "python"],
             "extension_protocol_version": grain_extension::PROTOCOL_VERSION,
             "documentation": {
                 "body": "commonmark",

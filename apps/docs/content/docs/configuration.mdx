@@ -33,12 +33,13 @@ Suppose a second team wants Markdown and a browser needs smaller files. Keep the
   "outputs": {
     "model": { "path": "dist/site.api.json", "minimum": "public" },
     "fragments": { "path": "dist/api", "minimum": "public" },
+    "types": "src/grain.gen.ts",
     "markdown": { "path": "dist/reference" }
   }
 }
 ```
 
-Use the model for [an in-memory crawler](/model), the fragment directory for a [custom client](/client), or the Markdown directory for an existing content pipeline. Omit unused outputs.
+Use the model for [an in-memory crawler](/model), the fragment directory for a [custom client](/client), or the Markdown directory for an existing content pipeline. The `types` path gives your app [autocomplete for package names and symbol paths](/autocomplete). Omit unused outputs.
 
 ## Add a subpath
 

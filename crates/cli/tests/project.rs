@@ -274,3 +274,345 @@ fn workspace_errors_prevent_writes_before_the_first_project() {
     assert!(grain(root, &[], false).contains("configure input"));
     assert!(!first.join("dist").exists());
 }
+
+fn json_output(dir: &Path, args: &[&str]) -> serde_json::Value {
+    let output = Command::new(env!("CARGO_BIN_EXE_grain"))
+        .current_dir(dir)
+        .args(args)
+        .output()
+        .unwrap();
+    assert!(output.status.success(), "{output:?}");
+    serde_json::from_slice(&output.stdout).unwrap()
+}
+
+#[test]
+fn init_detects_inputs_and_never_overwrites() {
+    let temp = tempfile::tempdir().unwrap();
+    let dir = temp.path();
+    let print = ["init", "--print"];
+    assert!(grain(dir, &print, false).contains("no project detected"));
+    fs::write(dir.join("package.json"), "{}").unwrap();
+    assert_eq!(json_output(dir, &print)["input"]["language"], "typescript");
+    fs::write(dir.join("pnpm-workspace.yaml"), "packages: []").unwrap();
+    assert_eq!(
+        json_output(dir, &print)["input"]["language"],
+        "typescript-workspace"
+    );
+    fs::write(dir.join("Cargo.toml"), "").unwrap();
+    assert!(grain(dir, &print, false).contains("--language"));
+    assert!(!dir.join("grain.json").exists());
+    grain(dir, &["init", "--language", "rust"], true);
+    let config = fs::read(dir.join("grain.json")).unwrap();
+    assert_eq!(
+        serde_json::from_slice::<serde_json::Value>(&config).unwrap()["input"]["manifest"],
+        "Cargo.toml"
+    );
+    grain(dir, &["init", "--language", "typescript"], false);
+    assert_eq!(fs::read(dir.join("grain.json")).unwrap(), config);
+}
+
+#[test]
+fn starters_use_python_metadata_or_a_prebuilt_model() {
+    let temp = tempfile::tempdir().unwrap();
+    let dir = temp.path();
+    fs::write(
+        dir.join("pyproject.toml"),
+        "[project]\nname='my-tools'\nversion='1.2'",
+    )
+    .unwrap();
+    fs::create_dir_all(dir.join("src/my_tools")).unwrap();
+    let python = json_output(dir, &["init", "--print"]);
+    assert_eq!(python["input"]["name"], "my-tools");
+    assert_eq!(python["input"]["version"], "1.2");
+    assert_eq!(
+        Path::new(python["input"]["source"].as_str().unwrap()),
+        Path::new("src/my_tools")
+    );
+    fs::write(
+        dir.join("saved.json"),
+        r#"{"format_version":1,"packages":[]}"#,
+    )
+    .unwrap();
+    grain(dir, &["init", "--model", "saved.json"], true);
+    grain(dir, &[], true);
+    assert!(dir.join("dist/api/manifest.json").is_file());
+}
+
+#[test]
+fn show_config_expands_filtered_projects_without_reading_models_or_writing() {
+    let temp = tempfile::tempdir().unwrap();
+    let dir = temp.path();
+    write_config(
+        dir,
+        json!({"projects":["a","b"],"models":["${projectDir}/missing.json"]}),
+    );
+    for name in ["a", "b"] {
+        write_config(
+            &dir.join(name),
+            json!({"extends":"../grain.json","outputs":{"graph":"dist/graph.json"}}),
+        );
+    }
+    let shown = json_output(dir, &["run", "--show-config", "--filter", "b"]);
+    assert_eq!(shown.as_array().unwrap().len(), 1);
+    let base = dir.canonicalize().unwrap().join("b");
+    assert_eq!(shown[0]["path"], json!(base.join("grain.json")));
+    assert_eq!(
+        shown[0]["config"]["models"][0],
+        json!(base.join("missing.json"))
+    );
+    assert_eq!(
+        shown[0]["config"]["outputs"]["graph"],
+        json!(base.join("dist/graph.json"))
+    );
+    assert!(shown[0]["config"].get("projects").is_none());
+    grain(dir, &["--show-config", "--update"], false);
+    assert!(!base.join("dist").exists());
+    write_config(
+        &dir.join("a"),
+        json!({"outputs":{"reports":[{"path":"report.md","minimum":"typo"}]}}),
+    );
+    assert!(grain(dir, &["--show-config"], false).contains("outputs.reports[0].minimum"));
+}
+
+#[test]
+fn blocking_diagnostics_include_package_and_source_location() {
+    let temp = tempfile::tempdir().unwrap();
+    let dir = temp.path();
+    project(dir);
+    fs::write(dir.join("model.json"),json!({"format_version":1,"packages":[{
+        "id":{"ecosystem":"npm","name":"demo","version":"1"},"language":"typescript",
+        "symbols":[],"exports":[],"diagnostics":[
+            {"code":"first","severity":"error","message":"one","source":{"file":"api.ts","start":[3,4],"end":[3,8]}},
+            {"code":"second","severity":"error","message":"two"},
+            {"code":"note","severity":"warning","message":"allowed"}
+        ]
+    }]}).to_string()).unwrap();
+    let errors = grain(dir, &[], false);
+    assert!(
+        errors.contains("api.ts:3:4 error[first] npm:demo@1: one"),
+        "{errors}"
+    );
+    assert!(errors.contains("error[second]") && !errors.contains("[note]"));
+}
+
+#[test]
+fn init_uses_local_schema_without_fetching_editor_metadata() {
+    let temp = tempfile::tempdir().unwrap();
+    let dir = temp.path();
+    let schema = json_output(dir, &["schema"]);
+    assert!(schema["properties"]["outputs"].is_object());
+    fs::write(dir.join("grain.schema.json"), schema.to_string()).unwrap();
+    fs::write(dir.join("demo.py"), "def hello(): pass").unwrap();
+    grain(dir, &["init", "--source", "demo.py"], true);
+    let value = json_output(dir, &["--show-config"]);
+    assert_eq!(value[0]["config"]["$schema"], "./grain.schema.json");
+    assert_eq!(value[0]["config"]["input"]["name"], "demo");
+    assert_eq!(value[0]["config"]["input"]["version"], "0.0.0");
+}
+
+#[test]
+fn inspect_lists_packages_without_metadata_and_exports_without_chunks() {
+    let temp = tempfile::tempdir().unwrap();
+    let root = temp.path();
+    let model = include_str!("../../../examples/fumadocs/catalog.api.json");
+    fs::write(root.join("catalog.json"), model).unwrap();
+    grain(root, &["init", "--model", "catalog.json"], true);
+    grain(root, &[], true);
+    let packages = json_output(root, &["inspect", "--json"]);
+    assert_eq!(
+        packages,
+        json!(["npm:@example/catalog@1.0.0", "pypi:catalog-tools@1.0.0"])
+    );
+    let args = [
+        "inspect",
+        "-p",
+        "@example/catalog",
+        "-s",
+        "findBook",
+        "--overload",
+        "2",
+        "--json",
+    ];
+    let selected = json_output(root, &args);
+    assert_eq!(selected[0]["summary"], "Find a book by its ISBN.");
+    assert_eq!(selected[0]["overload"], 2);
+    assert_eq!(selected.as_array().unwrap().len(), 1);
+    let error = grain(
+        root,
+        &["inspect", "-s", "findBook", "--overload", "4"],
+        false,
+    );
+    assert!(error.contains("--overload 1") && error.contains("--overload 2"));
+    assert!(grain(root, &["inspect", "-s", "Book.titl"], false).contains("Book.title"));
+    assert!(grain(root, &["inspect", "-p", "unknown"], false).contains("catalog-tools"));
+    fs::rename(root.join("dist/api/chunks"), root.join("hidden-chunks")).unwrap();
+    let exports = json_output(root, &["inspect", "-p", "@example/catalog", "--json"]);
+    assert!(
+        exports
+            .as_array()
+            .unwrap()
+            .iter()
+            .any(|row| row["path"] == json!(["Book", "title"]))
+    );
+    assert!(
+        exports
+            .as_array()
+            .unwrap()
+            .iter()
+            .all(|row| row.get("signature").is_none())
+    );
+    assert!(grain(root, &args, false).contains("find fragment chunks/"));
+    fs::rename(root.join("dist/api/packages"), root.join("hidden-packages")).unwrap();
+    assert_eq!(json_output(root, &["inspect", "--json"]), packages);
+}
+
+#[test]
+fn inspect_respects_release_and_package_boundaries() {
+    let temp = tempfile::tempdir().unwrap();
+    let root = temp.path();
+    let mut model: serde_json::Value =
+        serde_json::from_str(include_str!("../../../examples/fumadocs/catalog.api.json")).unwrap();
+    let package = &mut model["packages"][0];
+    for symbol in package["symbols"].as_array_mut().unwrap() {
+        if symbol["name"] == "Book" {
+            symbol["release"] = json!("beta");
+        }
+    }
+    let mut second = package.clone();
+    second["id"]["version"] = json!("2.0.0");
+    second["symbols"] = json!([]);
+    second["exports"] = json!([]);
+    model["packages"].as_array_mut().unwrap().push(second);
+    fs::write(root.join("catalog.json"), model.to_string()).unwrap();
+    let error = grain(
+        root,
+        &["inspect", "catalog.json", "--package", "@example/catalog"],
+        false,
+    );
+    assert!(
+        error.contains("npm:@example/catalog@1.0.0")
+            && error.contains("npm:@example/catalog@2.0.0")
+    );
+    grain(
+        root,
+        &["inspect", "catalog.json", "-s", "Book.title"],
+        false,
+    );
+    grain(
+        root,
+        &[
+            "inspect",
+            "catalog.json",
+            "-p",
+            "npm:@example/catalog@1.0.0",
+            "-s",
+            "Book.title",
+            "--minimum",
+            "beta",
+        ],
+        true,
+    );
+
+    let entry = json!({"id": model["packages"][0]["id"], "meta": "packages/../../catalog.json"});
+    fs::write(
+        root.join("manifest.json"),
+        json!({"format_version":1,"fragment_version":1,"packages":[entry]}).to_string(),
+    )
+    .unwrap();
+    assert!(
+        grain(root, &["inspect", ".", "-s", "findBook"], false)
+            .contains("invalid Grain packages fragment path")
+    );
+    assert_eq!(
+        json_output(root, &["metadata"])["languages"],
+        json!(["rust", "typescript", "python"])
+    );
+}
+
+#[test]
+fn typegen_matches_project_outputs_and_indexes_without_reading_bodies() {
+    let temp = tempfile::tempdir().unwrap();
+    let root = temp.path();
+    let model = include_str!("../../../examples/fumadocs/catalog.api.json");
+    fs::write(root.join("catalog.json"), model).unwrap();
+    fs::write(
+        root.join("grain.json"),
+        json!({
+            "models":["catalog.json"],
+            "outputs":{"fragments":{"path":"dist/api"},"types":"src/grain.gen.ts"}
+        })
+        .to_string(),
+    )
+    .unwrap();
+    grain(root, &[], true);
+    let path = root.join("src/grain.gen.ts");
+    let generated = fs::read_to_string(&path).unwrap();
+    assert!(generated.contains(r#"["@example/catalog"]: "npm:@example/catalog@1.0.0""#));
+    assert!(generated.contains(r#""Book.title": Declaration<"property">"#));
+    assert!(!generated.contains("ISBN"));
+    grain(
+        root,
+        &[
+            "typegen",
+            "catalog.json",
+            "-o",
+            "src/grain.gen.ts",
+            "--check",
+        ],
+        true,
+    );
+    fs::rename(root.join("dist/api/chunks"), root.join("bodies")).unwrap();
+    grain(root, &["typegen"], true);
+    assert_eq!(
+        fs::read_to_string(root.join("grain.gen.ts")).unwrap(),
+        generated
+    );
+    fs::write(root.join("grain.gen.ts"), format!("{generated}\n// stale")).unwrap();
+    assert!(grain(root, &["typegen", "--check"], false).contains("out of date"));
+    assert!(
+        fs::read_to_string(root.join("grain.gen.ts"))
+            .unwrap()
+            .contains("stale")
+    );
+    grain(root, &["typegen"], true);
+    grain(root, &["typegen", "--check"], true);
+    fs::write(root.join("mine.ts"), "export const foo = 1;").unwrap();
+    assert!(grain(root, &["typegen", "-o", "mine.ts"], false).contains("refusing to overwrite"));
+    assert_eq!(
+        fs::read_to_string(root.join("mine.ts")).unwrap(),
+        "export const foo = 1;"
+    );
+    grain(root, &["typegen", "-o", "bad.d.ts"], false);
+}
+
+#[test]
+fn typegen_disambiguates_packages_and_excludes_hidden_paths() {
+    let temp = tempfile::tempdir().unwrap();
+    let root = temp.path();
+    let mut model: serde_json::Value =
+        serde_json::from_str(include_str!("../../../examples/fumadocs/catalog.api.json")).unwrap();
+    let pkg = &mut model["packages"][0];
+    for symbol in pkg["symbols"].as_array_mut().unwrap() {
+        if symbol["name"] == "Book" {
+            symbol["hidden"] = json!(true);
+        }
+    }
+    let mut external = model["packages"][1]["exports"][0].clone();
+    external["path"] = json!(["alias"]);
+    external["entry_point"] = json!({"path":"./conditional","conditions":["import","browser"]});
+    model["packages"][0]["exports"]
+        .as_array_mut()
+        .unwrap()
+        .push(external);
+    model["packages"].as_array_mut().unwrap().push(json!({
+        "id":{"ecosystem":"npm","name":"@example/catalog","version":"2.0.0"},
+        "exports":[],"symbols":[]
+    }));
+    fs::write(root.join("model.json"), model.to_string()).unwrap();
+    grain(root, &["typegen", "model.json"], true);
+    let types = fs::read_to_string(root.join("grain.gen.ts")).unwrap();
+    assert!(!types.contains(r#"["@example/catalog"]"#));
+    assert!(types.contains(r#"["npm:@example/catalog@2.0.0"]"#));
+    assert!(!types.contains("Book.title"));
+    assert!(types.contains(r#""alias": Declaration<"function", never, { path: "./conditional"; conditions?: ["import","browser"] }>"#));
+}

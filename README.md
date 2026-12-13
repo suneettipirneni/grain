@@ -10,18 +10,75 @@ The workspace has a virtual Cargo root. The model, linker, package-manager adapt
 
 ## Getting started
 
-Use Cargo with Rust 2024 edition support, Node 24, and pnpm 11. Install the matching nightly to extract Rust crates. Run the conformance suite with npm, pnpm, Cargo, and uv available on your PATH. The uv adapter uses the workspace metadata command.
+To try the SDK from this checkout, use Node 24, pnpm 11.25.0 and stable Rust with edition 2024 support. These commands build the CLI, check the SDK and generate a browser-ready dataset from a saved model.
+
+```sh
+pnpm install --frozen-lockfile
+pnpm check:sdk
+pnpm grain -c apps/docs/grain.json --filter sample
+pnpm grain inspect apps/docs/public/sample --symbol findBook
+```
+
+The last command prints both signatures and their overload numbers. Use `--overload 2` to pick the ISBN version in the React example below.
+
+The dataset starts at `apps/docs/public/sample/manifest.json`. Run `pnpm dev:docs` and open `/react-client` to try the picker. The script builds the Fumadocs adapter first. For other surfaces, use `pnpm dev:registry` or `pnpm dev:ui`.
+
+### Read an export in React 19
+
+With the workspace [React package](packages/react/README.md), wrap the reader in a provider and give it the URL of the directory containing the manifest.
+
+```tsx
+import { GrainProvider, useApiDeclaration } from "@graindocs/react";
+
+function Signature() {
+  const book = useApiDeclaration("npm:@example/catalog@1.0.0", ["findBook"], { overload: 2 });
+  return <pre>{book?.signature.text ?? "Missing declaration"}</pre>;
+}
+
+export function Reader() {
+  return (
+    <GrainProvider baseUrl="/sample" fallback="Loading…">
+      <Signature />
+    </GrainProvider>
+  );
+}
+```
+
+For a route loader or server, call [`await client.openDeclaration(id, path, options)`](packages/client/README.md). Use an absolute URL on the server. For JSON already in memory, use [the local hooks](packages/react/README.md#models-already-in-memory).
+
+### Get autocomplete for packages and symbols
+
+Run `pnpm grain typegen apps/docs/public/sample -o grain.gen.ts` from this checkout. In an app, use `grain typegen dist/api -o src/grain.gen.ts` or set [outputs.types](docs/configuration.md#package-and-symbol-autocomplete).
+
+```tsx
+import { createApiHooks } from "@graindocs/react";
+import { catalog } from "./grain.gen";
+
+const { useApiDeclaration } = createApiHooks(catalog);
+function Title() {
+  const title = useApiDeclaration("@example/catalog", "Book.title");
+  return <pre>{title?.signature.text}</pre>;
+}
+```
+
+The hooks use the same provider and Suspense boundaries. Use [bindCatalog](packages/client/README.md#typed-catalogs) for a typed browser or server client.
+
+### Check the whole workspace
+
+Install the matching nightly for Rust extraction. Full conformance also uses npm, pnpm, Python 3.9+ and uv on your PATH. The suite builds the Rust workspace itself. Use `pnpm build` separately for production app builds.
 
 ```sh
 rustup toolchain install nightly-2026-08-21
-pnpm install --frozen-lockfile
-pnpm build
 pnpm conformance
 ```
 
 ## Run a project
 
-Save your settings in `grain.json` at the project root. For a TypeScript package that declares its entry point in `package.json`, start with this file.
+Run `grain init` in a package to create `grain.json` with public fragments under `dist/api`. Use `grain init --print` to preview or `grain --show-config` to inspect the merged settings. See [project setup](docs/configuration.md) for language selection and editor completions.
+
+After generation, run `grain inspect` to list package coordinates, then `grain inspect --package NAME` to list export paths. Add `--json` for use in scripts.
+
+You can also write `grain.json` yourself. For a TypeScript package that declares its entry point in `package.json`, start with this file.
 
 ```json
 {
@@ -114,7 +171,7 @@ The [format guide](docs/format.md) describes the JSON contract. Consumers can im
 - `grain markdown` generates linked Markdown pages from one model or a directory of models. It includes an index and filters exports by release tier.
 - `grain yaml` generates DocFX Universal Reference files and a navigation file.
 - `grain report` writes a package API report. Supply `--baseline` to check an approved file or add `--update` to replace it. Use `--output` to retain a separate candidate when a check fails.
-- `grain rollup` flattens TypeScript declarations. Use `--minimum public`, `beta`, `alpha`, or `internal` to select the release surface,, `--bundle @scope/*` to include selected dependency declarations, and `--omit-trimming-comments` to omit release exclusion comments.
+- `grain rollup` flattens TypeScript declarations. Use `--minimum public`, `beta`, `alpha`, or `internal` to select the release surface, `--bundle @scope/*` to include selected dependency declarations, and `--omit-trimming-comments` to omit release exclusion comments.
 
 ## Experimental site consumer
 

@@ -1,4 +1,4 @@
-import type { GrainClient, GrainClientState } from "./index.js";
+import type { GrainClient, GrainClientState, HostedGrainClient } from "./index.js";
 
 export type GrainRequestHandler = (request: Request) => Response | Promise<Response>;
 
@@ -21,5 +21,5 @@ export interface GrainServerClient extends GrainClient {
   dehydrate(): GrainClientState;
 }
 
-export function createGrainServerClient(handler: GrainRequestHandler, options?: GrainHandlerClientOptions): GrainServerClient;
-export function createGrainServerClient(baseUrl: string | URL, options?: GrainHttpClientOptions): GrainServerClient;
+export function createGrainServerClient(handler: GrainRequestHandler, options?: GrainHandlerClientOptions): GrainServerClient & HostedGrainClient;
+export function createGrainServerClient(baseUrl: string | URL, options?: GrainHttpClientOptions): GrainServerClient & HostedGrainClient;

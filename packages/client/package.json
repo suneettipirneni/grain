@@ -14,6 +14,10 @@
       "types": "./src/index.d.ts",
       "default": "./src/index.mjs"
     },
+    "./catalog": {
+      "types": "./src/catalog.d.ts",
+      "default": "./src/catalog.mjs"
+    },
     "./server": {
       "types": "./src/server.d.ts",
       "default": "./src/server.mjs"

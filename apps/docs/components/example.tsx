@@ -1,6 +1,6 @@
 "use client";
-import { useEffect, useState } from "react";
-import { createGrainClient } from "@graindocs/client";
+import { useState } from "react";
+import { GrainProvider, useApiDeclaration } from "@graindocs/react";
 import { NativeSelect } from "@grain/ui/components/native-select";
 import { Badge } from "@grain/ui/components/badge";
 
@@ -39,48 +39,29 @@ const examples = [
   ],
 ] as const;
 
+function Declaration({ index, guided }: { index: number; guided: boolean }) {
+  const [, id, path, overload, title, hint] = examples[index];
+  const view = useApiDeclaration(id, path.split("."), { overload });
+  if (!view) return <p>Declaration unavailable</p>;
+  return (
+    <>
+      <pre>
+        <code>{view.signature.text}</code>
+      </pre>
+      <p>{view.documentation.summary.replaceAll("{@link Book}", "Book")}</p>
+      {guided && (
+        <p className="prompt">
+          <strong>{title}. </strong>
+          {hint}
+        </p>
+      )}
+    </>
+  );
+}
+
 export function Example({ guided = false }: { guided?: boolean }) {
   const [index, setIndex] = useState(0);
-  const [result, setResult] = useState<{
-    signature: string;
-    summary: string;
-    selection?: number;
-  }>();
-  const [client, setClient] = useState<ReturnType<typeof createGrainClient>>();
-  const [, id, path, overload, title, hint] = examples[index];
-  useEffect(() => setClient(createGrainClient("/sample")), []);
-  useEffect(() => {
-    if (!client) return;
-    let active = true;
-    async function load() {
-      const pkg = await client!.openPackage(id);
-      const entry = pkg
-        ?.lookup(path.split("."))
-        .find((item) => item.symbol?.overload === overload);
-      const symbol = entry?.symbol && (await pkg?.symbol(entry.symbol.id));
-      if (!symbol) throw new Error("Missing sample");
-      if (active)
-        setResult({
-          selection: index,
-          signature: symbol.signature.text,
-          summary: symbol.documentation.summary.replaceAll(
-            "{@link Book}",
-            "Book",
-          ),
-        });
-    }
-    setResult(undefined);
-    load().catch(() => {
-      if (active)
-        setResult({
-          signature: "Sample unavailable",
-          summary: "Reload the page to retry.",
-        });
-    });
-    return () => {
-      active = false;
-    };
-  }, [client, id, path, overload, index]);
+  const [, id] = examples[index];
   return (
     <section className="example not-prose" aria-label="Live declaration reader">
       <div>
@@ -99,16 +80,17 @@ export function Example({ guided = false }: { guided?: boolean }) {
         <Badge variant="version">{id.split(":")[1]}</Badge>
       </div>
       <div aria-live="polite">
-        <pre>
-          <code>{result?.signature ?? "Loading declaration…"}</code>
-        </pre>
-        <p>{result?.summary}</p>
-        {guided && result?.selection === index && (
-          <p className="prompt">
-            <strong>{title}. </strong>
-            {hint}
-          </p>
-        )}
+        <GrainProvider
+          baseUrl="/sample"
+          fallback={<pre><code>Loading declaration…</code></pre>}
+          errorFallback={({ retry }) => (
+            <p role="alert">
+              Sample unavailable. <button onClick={retry}>Try again</button>
+            </p>
+          )}
+        >
+          <Declaration index={index} guided={guided} />
+        </GrainProvider>
       </div>
     </section>
   );

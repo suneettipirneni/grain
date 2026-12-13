@@ -33,6 +33,9 @@ pub struct ProjectArgs {
     /// List selected config paths without running extractors or writing outputs.
     #[arg(long, conflicts_with = "update")]
     pub list: bool,
+    /// Print selected configs as JSON after inheritance and path resolution. Writes no outputs.
+    #[arg(long, conflicts_with_all = ["list", "update"])]
+    pub show_config: bool,
     /// Approve changes to the configured API report baselines.
     #[arg(long)]
     pub update: bool,
@@ -40,6 +43,14 @@ pub struct ProjectArgs {
 
 #[derive(Subcommand)]
 pub enum Command {
+    /// Create a grain.json for a package, workspace or existing API model.
+    Init(crate::init::InitArgs),
+    /// List generated packages, browse exports or show declaration signatures.
+    Inspect(crate::inspect::InspectArgs),
+    /// Generate TypeScript autocomplete for package names and public export paths.
+    Typegen(crate::inspect::typegen::TypegenArgs),
+    /// Print the grain.json editor schema to standard output.
+    Schema,
     /// Build a standalone Markdown documentation site.
     Build(SiteArgs),
     /// Preview Markdown documentation and rebuild when content changes.

@@ -11,6 +11,8 @@ export function resolveDocumentation(crawler, documentation, hrefFor) {
   }
   return {
     documentation,
+    summary: documentation.summary,
+    markdown: documentation.markdown,
     content: documentation.content?.map(visit) ?? [],
     links: (documentation.links ?? []).filter(link => !link.private)
       .map(link => ({ ...link, ...resolve(link.reference) })),

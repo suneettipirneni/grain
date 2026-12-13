@@ -26,14 +26,22 @@ pub(super) fn discover(start: &Path) -> Result<PathBuf> {
         }
     }
     bail!(
-        "no grain.json found searching upward from {}. Create grain.json or pass --config <FILE>",
+        "no grain.json found searching upward from {}. Run grain init or pass --config <FILE>",
         start.display()
     )
 }
 
 pub(super) fn read_config<T: DeserializeOwned>(path: &Path) -> Result<T> {
-    let input = load(path, &mut BTreeSet::new(), None)?;
-    serde_json::from_value(input).with_context(|| format!("validate {}", path.display()))
+    let input = resolved(path)?;
+    validate(path, &input)
+}
+
+pub(super) fn resolved(path: &Path) -> Result<Value> {
+    load(path, &mut BTreeSet::new(), None)
+}
+
+pub(super) fn validate<T: DeserializeOwned>(path: &Path, input: &Value) -> Result<T> {
+    serde_path_to_error::deserialize(input).with_context(|| format!("validate {}", path.display()))
 }
 
 fn load(path: &Path, active: &mut BTreeSet<PathBuf>, project: Option<&Path>) -> Result<Value> {
@@ -113,7 +121,7 @@ fn resolve_paths(input: &mut Value, base: Base<'_>) {
         }
     }
     if let Some(outputs) = input.get_mut("outputs") {
-        for key in ["metadata", "tsdoc_metadata", "graph"] {
+        for key in ["metadata", "tsdoc_metadata", "graph", "types"] {
             if let Some(path) = outputs.get_mut(key) {
                 resolve(path, base);
             }

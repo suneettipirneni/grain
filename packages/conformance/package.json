@@ -3,7 +3,7 @@
   "private": true,
   "scripts": {
     "build": "cargo build --locked --workspace",
-    "test": "cargo test --locked --workspace && node suite.mjs",
+    "test": "cargo test --locked --workspace && node --test suite.test.mjs && node suite.mjs",
     "conformance": "node suite.mjs",
     "test:browser": "node browser-generator.mjs && node browser-api.mjs",
     "test:incremental-browser": "node browser-incremental.mjs"

@@ -10,5 +10,5 @@
   },
   "publishConfig": { "access": "public" },
   "bin": { "grain": "bin/grain.cjs" },
-  "files": ["bin"]
+  "files": ["bin", "grain.schema.json"]
 }

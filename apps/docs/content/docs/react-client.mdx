@@ -6,7 +6,7 @@ icon: Atom
 
 In [Render in React](/react), the JSON was part of the app. Now imagine the library team wants to update that file without rebuilding your app. Put the data at a URL and let a **client** fetch it when someone opens the page.
 
-This example uses React 19. The provider and hook are new in the workspace version of `@graindocs/react`. If your installed package doesn’t export them yet, use the [explicit client example](#load-navigation-first) below.
+Use React 19 and the workspace version of `@graindocs/react` for the URL provider and path hooks. For older versions, use the [explicit client example](#load-navigation-first).
 
 ## Put the files in your app
 
@@ -27,45 +27,46 @@ Open `/sample/manifest.json` on your dev server. Compare it with [this manifest]
 
 <SharedCatalog />
 
-Choose **ISBN**. The menu needs to know which choices exist. The line below it needs the full signature for one choice. Both ask the same client for data, so they can reuse the package information.
+Choose **ISBN**. The menu selects an overload. The line below it shows the signature for that choice. Both ask the same client for data, so they can reuse the package information.
 
 ## Create the client once
 
-In a browser-only React app, start with this file. We’ll add `Picker` and `Signature` in the next two steps. Keep the three blocks together.
+Start with this client component. We’ll add `Picker` and `Signature` in the next two steps. Keep the three blocks together.
 
 ```tsx title="Reader.tsx"
-import { Suspense, useState } from "react";
-import {
-  GrainProvider, createGrainClient, useGrainClient,
-  useApiNavigation, useApiSymbol,
-} from "@graindocs/react";
+"use client";
 
-const client = createGrainClient("/sample");
+import { Suspense, useState } from "react";
+import { GrainProvider, useApiDeclaration } from "@graindocs/react";
+
 const id = "npm:@example/catalog@1.0.0";
 
 export function Reader() {
   return (
-    <GrainProvider client={client}>
-      <Suspense fallback={<p>Loading catalog…</p>}>
-        <Picker />
-      </Suspense>
+    <GrainProvider
+      baseUrl="/sample"
+      fallback={<p role="status">Loading catalog…</p>}
+      errorFallback={({ retry }) => (
+        <p role="alert">Catalog unavailable. <button onClick={retry}>Try again</button></p>
+      )}
+    >
+      <Picker />
     </GrainProvider>
   );
 }
 ```
 
-<ApiLink package="@graindocs/react" symbol="GrainProvider" /> makes the client available to the components inside it. `Suspense` gives React something to show while a request is in progress. The client lives outside the component so another render can reuse it.
+<ApiLink package="@graindocs/react" symbol="GrainProvider" /> creates one client above its Suspense boundary. A relative URL shows the fallback during server rendering and starts reading in the browser. Use an absolute URL for server-rendered data. If you already have a client, pass `client={client}` in place of `baseUrl`.
+
+A failed request reaches `errorFallback` in the browser. **Try again** clears cached reads and renders the reader again. Omit this prop to let your own error boundary handle failures.
 
 ## Choose an overload
 
-Append this function. <ApiLink package="@graindocs/react" symbol="useGrainClient" /> reads the nearest provider. The menu remembers a number and passes only the selected declaration’s ID to the next component.
+Keep the picker outside the signature’s Suspense boundary so the menu stays usable while a declaration loads.
 
 ```tsx
 function Picker() {
-  const client = useGrainClient();
-  const { matches } = useApiNavigation(client, id, { path: ["findBook"] });
   const [number, choose] = useState(1);
-  const selected = matches.find(row => row.symbol?.overload === number)?.symbol;
 
   return (
     <>
@@ -76,7 +77,9 @@ function Picker() {
           <option value={2}>ISBN</option>
         </select>
       </label>
-      {selected ? <Signature target={selected.id} /> : <p>Missing overload</p>}
+      <Suspense fallback={<p role="status">Loading signature…</p>}>
+        <Signature overload={number} />
+      </Suspense>
     </>
   );
 }
@@ -87,10 +90,9 @@ function Picker() {
 Append the last component. Render `<Reader />` on a page. The picker and signature can now change together.
 
 ```tsx
-function Signature({ target }: { target: string }) {
-  const client = useGrainClient();
-  const view = useApiSymbol(client, id, target);
-  return <pre>{view?.signature.signature.text ?? "Declaration unavailable"}</pre>;
+function Signature({ overload }: { overload: number }) {
+  const view = useApiDeclaration(id, ["findBook"], { overload });
+  return <pre>{view?.signature.text ?? "Declaration unavailable"}</pre>;
 }
 ```
 
@@ -98,7 +100,45 @@ function Signature({ target }: { target: string }) {
 The same client remembers completed requests. Open the Network panel, reload once, then switch back and forth. The first choice may already have loaded both signatures because they share a file. Creating a new client on each render would throw that work away.
 </Checkpoint>
 
-You can stop here. If you get a missing-provider error, make sure `GrainProvider` wraps the component that **calls** the hook. A second provider farther down the tree can point one section at a different catalog.
+<ApiLink package="@graindocs/react" entryPoint="." symbol="useApiDeclaration" overload={1} /> waits for the selected export. With no unique match it returns `undefined`. To distinguish an ambiguous path from a missing export, add this component to `Reader.tsx` and render `<Choices />` inside the provider. For a member, pass separate path segments such as `["Book", "title"]`.
+
+```tsx
+import { useApiLookup } from "@graindocs/react";
+
+function Choices() {
+  const result = useApiLookup(id, ["findBook"]);
+  switch (result.status) {
+    case "found": return <pre>{result.view.signature.text}</pre>;
+    case "ambiguous": return <ul>{result.matches.map(({ symbol }) =>
+      <li key={symbol.id}>{symbol.name} — overload {symbol.overload}</li>
+    )}</ul>;
+    case "missing-package": return <p>Check the package version.</p>;
+    case "missing-export": return <p>Check the path or filters.</p>;
+  }
+}
+```
+
+The hooks read the nearest provider. Use <ApiLink package="@graindocs/react" symbol="useGrainClient" /> when you need the client itself. For example, call `client.refresh()` in an event handler to reload mounted readers. A preloaded query captures its own promises, so create a new query after refreshing.
+
+## Enable autocomplete
+
+[Download the sample catalog](/autocomplete) or generate it yourself. Run `grain typegen public/sample -o grain.gen.ts` from your application root. Put this file beside the generated module. Render `<Title />` inside the same provider.
+
+```tsx title="Title.tsx"
+import { createApiHooks } from "@graindocs/react";
+import { catalog } from "./grain.gen";
+
+const { useApiDeclaration } = createApiHooks(catalog);
+
+export function Title() {
+  const view = useApiDeclaration("@example/catalog", "Book.title");
+  return <pre>{view?.signature.text}</pre>;
+}
+```
+
+The typed hooks still suspend while reading data. They suggest the package’s public paths and reject misspellings at compile time. Try `["Book", "title"]` for the same member or `"findBook", { overload: 2 }` for an overload. Create the hooks once at module scope. Pass an existing client as the second argument to `createApiHooks` to use it directly.
+
+For the in-memory variant, import `createApiHooks` from `@graindocs/react/model` and pass the crawler as the first argument to each generated hook. [Generate the catalog during a build](/cli#generate-typescript-completions) to keep it in sync.
 
 ## Load navigation first
 
@@ -152,7 +192,7 @@ The effect creates the client in the browser. The outer boundary waits for navig
 
 ## Render richer views
 
-<ApiLink package="@graindocs/react" entryPoint="." symbol="useApiSymbol" /> exposes a structured view. Iterate over `view.signature.excerpt.parts` for linked types. Pass an `hrefFor` callback to control link destinations. Use `useApiOverview` for root navigation or `useApiRoute` for a known public path.
+<ApiLink package="@graindocs/react" entryPoint="." symbol="useApiSymbol" overload={1} /> exposes a structured view. Iterate over `view.signature.excerpt.parts` for linked types. Pass an `hrefFor` callback to control link destinations. Use `useApiOverview` for root navigation or `useApiRoute` for a known public path.
 
 ## Reuse server data
 

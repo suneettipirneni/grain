@@ -41,6 +41,18 @@ export interface HostedPackage {
   resolveSignature(signature: Signature): HostedTypeView;
 }
 
+/** Narrow a public path to a single declaration. */
+export interface DeclarationOptions extends CrawlOptions {
+  kind?: string;
+  overload?: number;
+}
+
+export interface HostedDeclaration {
+  /** The owning package, possibly scoped to the declaration family. */
+  package: HostedPackage;
+  symbol: Symbol;
+}
+
 export interface GrainClient {
   packages(): Promise<readonly PackageId[]>;
   /** Start likely declaration reads for a public path when the dataset advertises hints. */
@@ -55,6 +67,27 @@ export interface GrainClient {
   resolve(origin: PackageCoordinate, reference: Reference): Promise<Symbol | undefined>;
   /** Find reference targets, including overloads, using package indexes. */
   resolveSummaries(origin: PackageCoordinate, reference: Reference, options?: Pick<CrawlOptions, "minimumRelease">): Promise<readonly ResolvedSymbolSummary[]>;
+  /** Clear all cached reads. */
+  refresh(): void;
+}
+
+export type DeclarationLookup =
+  | { status: "found"; declaration: HostedDeclaration }
+  | { status: "missing-package" }
+  | { status: "missing-export" }
+  | { status: "ambiguous"; matches: readonly ResolvedSymbolSummary[] };
+
+/** Clients created by the browser and server factories. */
+export interface HostedGrainClient extends GrainClient {
+  /** Explain a missing or ambiguous path and return candidate summaries. */
+  lookupDeclaration(pkg: PackageCoordinate, path: readonly string[], options?: DeclarationOptions): Promise<DeclarationLookup>;
+  /** Resolve one public export, following re-exports. Missing or ambiguous paths return undefined. */
+  openDeclaration(pkg: PackageCoordinate, path: readonly string[], options?: DeclarationOptions): Promise<HostedDeclaration | undefined>;
+  /** Subscribe to snapshot changes. Returns an unsubscribe function. */
+  subscribe(listener: () => void): () => void;
+  /** Stable across reads. Increases once per refresh. */
+  getRevision(): number;
+  /** Clear cached reads and notify subscribers, including mounted React readers. */
   refresh(): void;
 }
 
@@ -70,4 +103,7 @@ export interface GrainClientOptions {
   initialState?: GrainClientState;
 }
 
-export function createGrainClient(baseUrl: string | URL, options?: GrainClientOptions): GrainClient;
+export function createGrainClient(baseUrl: string | URL, options?: GrainClientOptions): HostedGrainClient;
+
+export { bindCatalog } from "./catalog.js";
+export type { CatalogClient, GrainCatalog, PackageName, SymbolPath } from "./catalog.js";

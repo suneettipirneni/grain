@@ -8,11 +8,54 @@ import { createGrainClient } from "@graindocs/client";
 const grain = createGrainClient("https://docs.example.com/grain");
 const [id] = await grain.packages();
 if (id) {
-  const pkg = await grain.openPackage(id);
-  const first = pkg?.children().find(entry => entry.symbol)?.symbol;
-  if (first) console.log(await grain.symbol(id, first.id));
+  const book = await grain.openDeclaration(id, ["findBook"], { overload: 2 });
+  if (book) console.log(book.symbol.signature.text);
 }
 ```
+
+## Typed catalogs
+
+Run `grain typegen dist/api -o src/grain.gen.ts` against the dataset that you serve. A saved model file works too. In `src/reader.ts`, bind the module to a browser or server client.
+
+```ts
+import { bindCatalog, createGrainClient } from "@graindocs/client";
+import { catalog } from "./grain.gen";
+
+const api = bindCatalog(createGrainClient("/api"), catalog);
+const title = await api.openDeclaration("@example/catalog", "Book.title");
+const isbn = await api.lookupDeclaration("@example/catalog", ["findBook"], { overload: 2 });
+```
+
+The first argument accepts unique names and exact coordinates. The second offers that package’s public paths as dotted strings or tuples. A tuple preserves literal dots in a segment. The declaration methods also check kind, overload and entry point. When an export only exists on a subpath, supply its `entryPoint`. Keep conditions in the order emitted by the model.
+
+Use `PackageName<typeof catalog>` and `SymbolPath<typeof catalog, "@example/catalog">` for application props. The original client is available as `api.client` for dynamic inputs, refresh and server dehydration. Calls share the original promises. The catalog does not validate a live deployment, so handle missing results and failures as usual. [Generate it during a build](../../docs/configuration.md#package-and-symbol-autocomplete).
+
+## Look up a public path
+
+Pass a package coordinate string or package ID and an array of path segments. Use `["Book", "title"]` for a member. Narrow the search with `entryPoint`, `minimumRelease`, `kind` or `overload`. The result contains the owning `package` and full `symbol`, including for re-exports. A scoped index can omit unrelated members.
+
+Missing and ambiguous paths resolve to `undefined`. For an explanation, use `lookupDeclaration`. Its result distinguishes a missing package from an export that does not match your filters. An ambiguous result includes the candidate owners and symbol summaries. Transport and parsing failures reject the promise. Equivalent calls share a promise until `refresh()`, so a loader can start a read before React renders. For a server handoff, await the read before calling `dehydrate()`.
+
+```ts
+const result = await grain.lookupDeclaration("npm:@example/catalog@1.0.0", ["findBook"]);
+switch (result.status) {
+  case "found":
+    console.log(result.declaration.symbol.signature.text);
+    break;
+  case "ambiguous":
+    console.table(result.matches.map(({ symbol }) => ({ kind: symbol.kind, overload: symbol.overload })));
+    break;
+  case "missing-package":
+    console.log(await grain.packages());
+    break;
+  case "missing-export":
+    console.log("Check the path, entry point and release filter.");
+}
+```
+
+Use the inferred factory return type or `HostedGrainClient` for the lookup methods and refresh notifications. Existing custom readers can continue to implement `GrainClient`.
+
+`grain.subscribe(listener)` returns an unsubscribe function. `grain.getRevision()` advances on each refresh. React hooks subscribe automatically. Retained package objects and preloaded queries continue to describe their original snapshot.
 
 Use `grain.resolve(packageId, reference)` to follow declaration references. A client shares requests within a snapshot. Call `grain.refresh()` before making new requests to pick up a newer manifest or retry a load. Browser-only clients can use relative base URLs. Use an absolute URL in server-side code, including server-rendered React.
 

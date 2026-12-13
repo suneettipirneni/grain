@@ -1,5 +1,6 @@
 "use client";
 
+import { catalogPackage, catalogPath } from "@graindocs/client/catalog";
 import { useMemo } from "react";
 import { createCrawler } from "@graindocs/crawler";
 import { resolveDocumentation } from "./documentation.mjs";
@@ -24,6 +25,27 @@ export function useApiNavigation(crawler, id, { path = rootPath, entryPoint, min
   }, [crawler, id, path, entryPoint, minimumRelease]);
 }
 
+export function useApiLookup(crawler, id, path, { entryPoint, minimumRelease, kind, overload, hrefFor } = {}) {
+  return useMemo(() => {
+    if (!crawler.package(id)) return { status: "missing-package" };
+    const matches = new Map();
+    for (const entry of crawler.lookup(id, path, { entryPoint, minimumRelease })) {
+      const { symbol } = entry;
+      if (!symbol || (kind !== undefined && kind !== symbol.kind)) continue;
+      if (overload !== undefined && overload !== symbol.overload) continue;
+      matches.set(symbol.id, entry);
+    }
+    if (!matches.size) return { status: "missing-export" };
+    if (matches.size > 1) return { status: "ambiguous", matches: [...matches.values()] };
+    const [target] = matches.keys();
+    return { status: "found", view: resolveSymbol(crawler, target, hrefFor) };
+  }, [crawler, id, path, entryPoint, minimumRelease, kind, overload, hrefFor]);
+}
+
+export function useApiDeclaration(crawler, id, path, options) {
+  return useApiLookup(crawler, id, path, options).view;
+}
+
 export function useApiSymbol(crawler, id, hrefFor) {
   return useMemo(() => resolveSymbol(crawler, id, hrefFor), [crawler, id, hrefFor]);
 }
@@ -40,4 +62,15 @@ export function useApiDocumentation(crawler, documentation, hrefFor) {
   return useMemo(() => documentation && resolveDocumentation(crawler, documentation, hrefFor), [
     crawler, documentation, hrefFor,
   ]);
+}
+
+export function createApiHooks(catalog) {
+  const id = name => catalogPackage(catalog, name);
+  return {
+    useApiNavigation: (crawler, name, options) => useApiNavigation(crawler, id(name), {
+      ...options, path: options?.path === undefined ? undefined : catalogPath(options.path),
+    }),
+    useApiDeclaration: (crawler, name, path, options) => useApiDeclaration(crawler, id(name), catalogPath(path), options),
+    useApiLookup: (crawler, name, path, options) => useApiLookup(crawler, id(name), catalogPath(path), options),
+  };
 }
