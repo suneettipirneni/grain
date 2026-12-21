@@ -10,7 +10,8 @@ import reference from "./results/discord-ci.json" with { type: "json" };
 
 const require = createRequire(new URL("../packages/conformance/package.json", import.meta.url));
 const { chromium } = require("playwright");
-const [checkout, wasm = "packages/wasm"] = process.argv.slice(2);
+const [checkout, wasm = "packages/wasm", threads = "auto"] = process.argv.slice(2);
+assert.ok(threads === "auto" || (/^[1-9]\d*$/.test(threads) && Number.isSafeInteger(Number(threads))), "threads must be auto or a positive integer");
 assert.ok(checkout, "Pass the discord.js checkout after building package docs");
 const entry = resolve(wasm, "src/index.mjs");
 const { build } = await import(pathToFileURL(createRequire(entry).resolve("vite")));
@@ -36,26 +37,24 @@ const root = mkdtempSync(join(tmpdir(), "graindoc-web-"));
 const browser = await chromium.launch();
 try {
   writeFileSync(join(root, "index.html"), '<script type="module" src="/app.js"></script>');
-  writeFileSync(join(root, "app.js"), 'window.worker = new Worker(new URL("./worker.js", import.meta.url), { type: "module" });');
+  writeFileSync(join(root, "app.js"), 'window.spawn = () => new Worker(new URL("./worker.js", import.meta.url), { type: "module" });');
   writeFileSync(join(root, "worker.js"), `
     import { generate } from "browser-compiler";
     self.onmessage = async ({data}) => {
       try {
-        const start = performance.now();
         const results = [];
         for (const input of data) {
           try { results.push(await generate(input)); }
           catch (err) { throw Error(input.name + ": " + err.stack); }
         }
-        const elapsed = performance.now() - start;
-        // Audit output after timing. Never transfer full models across the browser boundary.
+        // Transfer only the audit summary across the browser boundary.
         const rows = results.map(({model, markdown}) => {
           const pkg = model.packages[0];
           return { name: pkg.id.name, pages: Object.keys(markdown).length,
             diagnostics: pkg.diagnostics?.length ?? 0,
             names: [...new Set(pkg.exports.filter(e => e.path.length === 1).map(e => e.path[0]))] };
         });
-        postMessage({elapsed, rows});
+        postMessage({rows});
       } catch (err) { postMessage({error:String(err)}); }
     };`);
   await build({ root, configFile: false, logLevel: "error", resolve: { alias: { "browser-compiler": entry } },
@@ -77,13 +76,29 @@ try {
     });
     await page.goto("https://benchmark.test/");
     for (const sample of [report.coldMs, report.warmMs]) {
-      const result = await page.evaluate(inputs => new Promise((accept, reject) => {
-        const timer = setTimeout(() => reject(Error("Browser generation timed out")), 120000);
-        worker.onerror = event => reject(Error(event.message));
-        worker.onmessage = ({data}) => { clearTimeout(timer); accept(data); };
-        worker.postMessage(inputs);
-      }), inputs);
-      assert.ok(!result.error, result.error);
+      const result = await page.evaluate(async ({ inputs, threads }) => {
+        const limit = threads === "auto" ? Math.min(4, navigator.hardwareConcurrency || 1) : Number(threads);
+        const count = Math.min(limit, inputs.length);
+        const groups = Array.from({ length: count }, () => []);
+        inputs.forEach((input, index) => groups[index % count].push(input));
+        window.workers ??= groups.map(() => window.spawn());
+        const start = performance.now();
+        const batches = await Promise.all(groups.map((group, i) => new Promise((accept, reject) => {
+          const worker = window.workers[i];
+          const timer = setTimeout(() => reject(Error("Browser generation timed out")), 120000);
+          worker.onerror = event => reject(Error(event.message));
+          worker.onmessage = ({data}) => {
+            clearTimeout(timer);
+            if (data.error) reject(Error(data.error));
+            else accept(data.rows);
+          };
+          worker.postMessage(group);
+        })));
+        const elapsed = performance.now() - start;
+        const rows = new Map(batches.flat().map(row => [row.name, row]));
+        return { elapsed, count, rows: inputs.map(input => rows.get(input.name)) };
+      }, { inputs, threads });
+      report.workers = result.count;
       sample.push(result.elapsed);
       const packages = result.rows.map(({name, names, ...counts}) => ({
         name, ...counts, upstream: expected[name].size, browser: names.length,
