@@ -128,6 +128,10 @@ test("pre-release package and symbol URLs redirect to published API pages", () =
     destinations.add(destination);
   }
   for (const path of routes.keys()) {
+    if (path.startsWith("/api/npm-graindoc-wasm-")) {
+      assert.ok(!destinations.has(path), path);
+      continue;
+    }
     if (path.startsWith("/api/npm-graindoc-"))
       assert.ok(destinations.has(path), path);
   }

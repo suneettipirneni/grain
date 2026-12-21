@@ -76,6 +76,11 @@
           "file": "../../../packages/fumadocs/dist/preview.d.ts"
         }
       ]
+    },
+    {
+      "language": "typescript",
+      "manifest": "../../../packages/wasm/package.json",
+      "entry": "../../../packages/wasm/src/index.d.ts"
     }
   ],
   "outputs": { "model": { "path": "../.grain/sdk.json", "minimum": "public" } }

@@ -38,6 +38,8 @@ for (const scope of ["@grain/", "@graindocs/"]) {
   assert.equal(current.length, previous.length);
   for (const [i, page] of previous.entries()) {
     const target = current[i];
+    // The browser package first shipped under the current scope.
+    if (target.slugs[1].startsWith("npm-graindoc-wasm-")) continue;
     const title = page.data.title.replaceAll(scope, "@graindoc/");
     assert.equal(titles.get(title) ?? title, target.data.title);
     config.redirects.push({

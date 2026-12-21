@@ -55,6 +55,8 @@ export const catalog = {
 } satisfies GenerationInput;
 ```
 
+<ApiSignature package="@graindoc/wasm" symbol="generate" />
+
 The short form is `const { model, markdown } = await generate(catalog)`. The promise covers loading the module. Compilation then uses the calling thread, so put it in a worker to keep typing and scrolling responsive.
 
 ## Move compilation off the UI thread
@@ -132,6 +134,8 @@ Use text rendering for a plain preview. If you render Markdown as HTML, sanitize
 - For a [hosted reader](/hosting) or [fragment output](/fragments), import the saved model into a Graindoc build. The browser API returns data in memory and does not write a site or start a server.
 
 ## Generate several packages together
+
+<ApiSignature package="@graindoc/wasm" symbol="generateMany" />
 
 Pass one declaration tree per package. The returned array follows the input order even when workers finish in a different order.
 
