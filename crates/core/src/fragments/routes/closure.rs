@@ -1,93 +1,80 @@
-use std::collections::{HashMap, HashSet};
-
-use anyhow::Result;
-use grain_model::{Package, Symbol, SymbolId};
+use super::PackageIndex;
+use grain_model::{Symbol, SymbolId};
 use serde_json::Value;
+use std::{collections::HashSet, sync::OnceLock};
 
-/// Build once per package, then reuse across all page indexes.
-pub(super) struct DeclarationGraph<'a> {
-    symbols: HashMap<&'a SymbolId, &'a Symbol>,
-    children: HashMap<&'a SymbolId, Vec<&'a SymbolId>>,
-    references: HashMap<&'a SymbolId, HashSet<SymbolId>>,
+/// Traversals share immutable row numbers. Only declarations reached by a
+/// published page need their structured documentation and extensions visited.
+pub(super) struct DeclarationGraph<'a, 'b> {
+    index: &'b PackageIndex<'a>,
+    children: Vec<Vec<usize>>,
+    references: Vec<OnceLock<Vec<usize>>>,
 }
 
-impl<'a> DeclarationGraph<'a> {
-    pub(super) fn new(package: &'a Package) -> Result<Self> {
-        let symbols = package
-            .symbols
-            .iter()
-            .map(|symbol| (&symbol.id, symbol))
-            .collect();
-        let mut children = HashMap::<_, Vec<_>>::new();
-        let mut references = HashMap::new();
-        for symbol in &package.symbols {
-            if let Some(parent) = &symbol.parent {
-                children.entry(parent).or_default().push(&symbol.id);
+impl<'a, 'b> DeclarationGraph<'a, 'b> {
+    pub(super) fn new(index: &'b PackageIndex<'a>) -> Self {
+        let mut children = vec![Vec::new(); index.symbols.len()];
+        for (row, symbol) in index.symbols.iter().enumerate() {
+            if let Some(&parent) = symbol.parent.and_then(|id| index.numbers.get(id)) {
+                children[parent].push(row);
             }
-            // Structured docs and downstream extension payloads may also contain links.
-            let mut targets = HashSet::new();
-            collect_targets(&serde_json::to_value(symbol)?, &mut targets);
-            references.insert(&symbol.id, targets);
         }
-        Ok(Self {
-            symbols,
+        Self {
+            index,
             children,
-            references,
-        })
-    }
-
-    pub(super) fn contains(&self, id: &SymbolId) -> bool {
-        self.symbols.contains_key(id)
-    }
-
-    pub(super) fn page_summaries(&self, roots: Vec<&'a SymbolId>) -> HashSet<SymbolId> {
-        let bodies = self.declaration_bodies(roots);
-        let mut kept: HashSet<_> = bodies.iter().map(|id| (*id).clone()).collect();
-        for id in &bodies {
-            kept.extend(self.references[id].iter().cloned());
+            references: (0..index.symbols.len()).map(|_| OnceLock::new()).collect(),
         }
-        // Ancestors give referenced members their declaration page and anchor.
-        let mut pending: Vec<_> = kept.iter().cloned().collect();
-        while let Some(id) = pending.pop() {
-            if let Some(parent) = self
-                .symbols
-                .get(&id)
-                .and_then(|symbol| symbol.parent.as_ref())
-                && kept.insert(parent.clone())
-            {
-                pending.push(parent.clone());
+    }
+
+    pub(super) fn page_summaries(&self, mut pending: Vec<usize>) -> Vec<usize> {
+        // A referenced summary needs its ancestors, but only a declaration
+        // body pulls in children, inherited members and events.
+        let mut bodies = vec![false; self.index.symbols.len()];
+        let mut kept = vec![false; self.index.symbols.len()];
+        let mut rows = Vec::new();
+        let mut keep = |mut row: usize| {
+            while !kept[row] {
+                kept[row] = true;
+                rows.push(row);
+                let Some(&parent) = self.index.symbols[row]
+                    .parent
+                    .and_then(|id| self.index.numbers.get(id))
+                else {
+                    break;
+                };
+                row = parent;
             }
-        }
-        kept
-    }
-
-    fn declaration_bodies(&self, mut pending: Vec<&'a SymbolId>) -> HashSet<&'a SymbolId> {
-        let mut bodies = HashSet::new();
-        while let Some(id) = pending.pop() {
-            let Some(symbol) = self.symbols.get(id) else {
-                continue;
-            };
-            if !bodies.insert(id) {
+        };
+        while let Some(row) = pending.pop() {
+            if std::mem::replace(&mut bodies[row], true) {
                 continue;
             }
-            pending.extend(self.children.get(id).into_iter().flatten().copied());
+            keep(row);
+            let symbol = self.index.symbols[row].native;
+            pending.extend_from_slice(&self.children[row]);
             pending.extend(
                 symbol
                     .inherited_members
                     .iter()
-                    .filter_map(|member| member.target.target.as_ref()),
+                    .map(|m| &m.target)
+                    .chain(symbol.events.iter().filter_map(|e| e.target.as_ref()))
+                    .filter_map(|r| self.index.numbers.get(r.target.as_ref()?).copied()),
             );
-            pending.extend(
-                symbol
-                    .events
+            for &target in self.references[row].get_or_init(|| {
+                let mut targets = HashSet::new();
+                collect_symbol(symbol, &mut targets);
+                targets
                     .iter()
-                    .filter_map(|event| event.target.as_ref()?.target.as_ref()),
-            );
+                    .filter_map(|id| self.index.numbers.get(id).copied())
+                    .collect()
+            }) {
+                keep(target);
+            }
         }
-        bodies
+        rows.sort_unstable();
+        rows
     }
 }
-
 fn collect_targets(value: &Value, targets: &mut HashSet<SymbolId>) {
     match value {
         Value::Object(object) => {
@@ -104,5 +91,93 @@ fn collect_targets(value: &Value, targets: &mut HashSet<SymbolId>) {
             }
         }
         _ => {}
+    }
+}
+
+// Follow the same target fields as the wire format without constructing a JSON
+// tree for every declaration. Arbitrary attributes and extensions remain JSON.
+fn collect_symbol(symbol: &Symbol, targets: &mut HashSet<SymbolId>) {
+    for reference in symbol
+        .signature
+        .all_references()
+        .chain(symbol.associated_references())
+        .chain(symbol.relations.iter().map(|r| &r.target))
+    {
+        if let Some(id) = &reference.target {
+            targets.insert(id.clone());
+        }
+    }
+    collect_docs(&symbol.documentation, targets);
+    collect_values(&symbol.extensions, targets);
+}
+
+fn collect_values(
+    values: &std::collections::BTreeMap<String, Value>,
+    targets: &mut HashSet<SymbolId>,
+) {
+    if let Some(Value::String(id)) = values.get("target") {
+        targets.insert(SymbolId(id.clone()));
+    }
+    for value in values.values() {
+        collect_targets(value, targets);
+    }
+}
+
+fn collect_docs(docs: &grain_model::Documentation, targets: &mut HashSet<SymbolId>) {
+    if let Some(authored) = &docs.authored {
+        collect_docs(authored, targets);
+    }
+    for reference in docs
+        .inherit
+        .iter()
+        .chain(docs.links.iter().map(|link| &link.reference))
+    {
+        if let Some(id) = &reference.target {
+            targets.insert(id.clone());
+        }
+    }
+    fn visit(node: &grain_model::DocNode, targets: &mut HashSet<SymbolId>) {
+        if let Some(id) = node.reference.as_ref().and_then(|r| r.target.as_ref()) {
+            targets.insert(id.clone());
+        }
+        collect_values(&node.attributes, targets);
+        for child in &node.children {
+            visit(child, targets);
+        }
+    }
+    for node in &docs.content {
+        visit(node, targets);
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use serde_json::json;
+
+    #[test]
+    fn typed_targets_match_serialized_symbols() {
+        let mut model: grain_model::ApiModel = serde_json::from_str(include_str!(
+            "../../../../../fixtures/generator-api/model.json"
+        ))
+        .unwrap();
+        let package = &mut model.packages[0];
+        package.symbols[0]
+            .extensions
+            .insert("sample".into(), json!([{"child":{"target":"example"}}]));
+        package.symbols[0]
+            .documentation
+            .content
+            .push(grain_model::DocNode {
+                attributes: [("target".into(), json!("attr"))].into(),
+                ..Default::default()
+            });
+        for symbol in &package.symbols {
+            let mut expected = HashSet::new();
+            collect_targets(&serde_json::to_value(symbol).unwrap(), &mut expected);
+            let mut actual = HashSet::new();
+            collect_symbol(symbol, &mut actual);
+            assert_eq!(actual, expected);
+        }
     }
 }

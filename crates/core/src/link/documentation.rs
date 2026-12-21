@@ -88,6 +88,12 @@ pub(super) fn resolve_doc(
 }
 
 pub(super) fn apply_inheritance(model: &mut ApiModel, options: &LinkOptions) {
+    if !model.packages.iter().flat_map(|p| &p.symbols).any(|s| {
+        let docs = &s.documentation;
+        docs.authored.is_none() && docs.inherit.as_ref().is_some_and(|r| r.target.is_some())
+    }) {
+        return;
+    }
     let by_symbol: BTreeMap<_, _> = model
         .packages
         .iter()

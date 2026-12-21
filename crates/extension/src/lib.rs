@@ -1,6 +1,8 @@
 //! Host and wire types for extractor and documentation parser processes.
 
+mod doc_edits;
 mod doc_parser;
+pub use doc_edits::parse_doc_edits;
 
 use std::{
     io::{BufReader, BufWriter, Seek, Write},
@@ -87,6 +89,38 @@ fn invoke(
     root: &Path,
     request: &impl Serialize,
 ) -> Result<Response> {
+    let response: Response = exchange(program, args, root, request)?;
+    ensure!(
+        response.protocol_version == PROTOCOL_VERSION,
+        "unsupported Grain extension protocol version {} from {} (expected {PROTOCOL_VERSION})",
+        response.protocol_version,
+        program.display()
+    );
+    ensure!(
+        response.model.format_version == FORMAT_VERSION,
+        "unsupported Grain model format {} from {} (expected {FORMAT_VERSION})",
+        response.model.format_version,
+        program.display()
+    );
+    ensure!(
+        !response.model.packages.is_empty(),
+        "Grain extension {} returned no packages",
+        program.display()
+    );
+    Ok(response)
+}
+
+/// Whether a program was given as a path instead of as an executable name.
+pub fn is_program_path(program: &Path) -> bool {
+    program.to_string_lossy().contains(['/', '\\']) || program.components().count() > 1
+}
+
+fn exchange<T: serde::de::DeserializeOwned>(
+    program: &Path,
+    args: &[String],
+    root: &Path,
+    request: &impl Serialize,
+) -> Result<T> {
     let program = if program.is_absolute() || !is_program_path(program) {
         program.to_owned()
     } else {
@@ -114,34 +148,11 @@ fn invoke(
         program.display()
     );
     output.rewind()?;
-    let response: Response =
-        serde_json::from_reader(BufReader::new(output)).with_context(|| {
-            format!(
-                "read Grain extension response from {} (expected one JSON document on stdout)",
-                program.display()
-            )
-        })?;
-    ensure!(
-        response.protocol_version == PROTOCOL_VERSION,
-        "unsupported Grain extension protocol version {} from {} (expected {PROTOCOL_VERSION})",
-        response.protocol_version,
-        program.display()
-    );
-    ensure!(
-        response.model.format_version == FORMAT_VERSION,
-        "unsupported Grain model format {} from {} (expected {FORMAT_VERSION})",
-        response.model.format_version,
-        program.display()
-    );
-    ensure!(
-        !response.model.packages.is_empty(),
-        "Grain extension {} returned no packages",
-        program.display()
-    );
+    let response = serde_json::from_reader(BufReader::new(output)).with_context(|| {
+        format!(
+            "read Grain extension response from {} (expected one JSON document on stdout)",
+            program.display()
+        )
+    })?;
     Ok(response)
-}
-
-/// Whether a program was given as a path instead of as an executable name.
-pub fn is_program_path(program: &Path) -> bool {
-    program.to_string_lossy().contains(['/', '\\']) || program.components().count() > 1
 }

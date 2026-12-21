@@ -11,6 +11,7 @@ name = "grain"
 path = "src/main.rs"
 
 [dependencies]
+rayon = "1"
 anyhow.workspace = true
 clap.workspace = true
 grain-core.workspace = true
@@ -28,3 +29,7 @@ grain-site.workspace = true
 grain-build.workspace = true
 serde_path_to_error = "0.1"
 toml_edit = { version = "0.22", default-features = false, features = ["parse"] }
+mimalloc = { version = "0.1.52", default-features = false }
+
+[features]
+tsrs = ["grain-extractor-typescript/tsrs"]

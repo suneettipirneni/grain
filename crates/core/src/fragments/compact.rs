@@ -44,28 +44,79 @@ enum Parent<'a> {
 #[serde(untagged)]
 enum ExportRow<'a> {
     Local(i64),
-    // Signed symbol ordinal (as in Local), then entry-point ordinal.
     Routed(i64, usize),
-    Full(&'a Export),
+    Full(FullExport<'a>),
+}
+
+#[derive(Serialize)]
+#[serde(transparent)]
+struct FullExport<'a> {
+    #[serde(skip)]
+    row: usize,
+    export: &'a Export,
 }
 
 impl<'a, 'model> PackageIndex<'a, 'model> {
+    pub(super) fn encode(&self, prefix: &super::encoding::Prefix) -> serde_json::Result<Vec<u8>> {
+        use serde_json::to_writer;
+        let mut bytes = Vec::with_capacity(self.symbols.len() * 96 + self.exports.len() * 32);
+        bytes.extend_from_slice(br#"{"index_version":"#);
+        to_writer(&mut bytes, &self.index_version)?;
+        bytes.extend_from_slice(br#","id":"#);
+        to_writer(&mut bytes, &self.id)?;
+        bytes.extend_from_slice(br#","language":"#);
+        to_writer(&mut bytes, &self.language)?;
+        bytes.extend_from_slice(br#","strings":"#);
+        to_writer(&mut bytes, &self.strings)?;
+        bytes.extend_from_slice(br#","symbols":"#);
+        to_writer(&mut bytes, &self.symbols)?;
+        debug_assert!(self.entry_points.is_empty());
+        bytes.extend_from_slice(br#","exports":["#);
+        for (i, row) in self.exports.iter().enumerate() {
+            if i != 0 {
+                bytes.push(b',');
+            }
+            match row {
+                ExportRow::Routed(..) => unreachable!("registry indexes use serde"),
+                ExportRow::Local(n) => to_writer(&mut bytes, n)?,
+                ExportRow::Full(full) => bytes.extend_from_slice(prefix.export(full.row)),
+            }
+        }
+        bytes.extend_from_slice(br#"],"chunks":"#);
+        to_writer(&mut bytes, &self.chunks)?;
+        bytes.extend_from_slice(br#","diagnostics":"#);
+        bytes.extend_from_slice(if self.diagnostics.is_empty() {
+            b"[]"
+        } else {
+            prefix.diagnostics()
+        });
+        bytes.extend_from_slice(br#","extensions":"#);
+        to_writer(&mut bytes, &self.extensions)?;
+        bytes.push(b'}');
+        debug_assert_eq!(bytes, serde_json::to_vec(self)?);
+        Ok(bytes)
+    }
+
     pub(super) fn new(index: &'a LegacyIndex<'model>) -> Self {
-        Self::encode(index, false)
+        Self::select(index, index.exports.iter().enumerate())
     }
 
     pub(super) fn registry(index: &'a LegacyIndex<'model>) -> Self {
-        Self::encode(index, true)
+        Self::build(index, index.exports.iter().enumerate(), true)
     }
-
-    fn encode(index: &'a LegacyIndex<'model>, routed: bool) -> Self {
+    pub(super) fn select(
+        index: &'a LegacyIndex<'model>,
+        exports: impl Iterator<Item = (usize, &'model Export)>,
+    ) -> Self {
+        Self::build(index, exports, false)
+    }
+    fn build(
+        index: &'a LegacyIndex<'model>,
+        exports: impl Iterator<Item = (usize, &'model Export)>,
+        routed: bool,
+    ) -> Self {
         let prefix = format!("{}#", index.id.coordinate());
-        let numbers: HashMap<_, _> = index
-            .symbols
-            .iter()
-            .enumerate()
-            .map(|(number, symbol)| (symbol.id, number))
-            .collect();
+        let numbers = &index.numbers;
         let mut strings = Vec::new();
         let mut string_ids = HashMap::new();
         let mut intern = |value: &'model str| {
@@ -98,12 +149,10 @@ impl<'a, 'model> PackageIndex<'a, 'model> {
             .collect();
         let mut entry_points = Vec::new();
         let mut entries = BTreeMap::new();
-        let exports = index
-            .exports
-            .iter()
-            .map(|export| {
+        let exports = exports
+            .map(|(row, export)| {
                 if !routed && export.entry_point.is_some() {
-                    return ExportRow::Full(export);
+                    return ExportRow::Full(FullExport { row, export });
                 }
                 let local = export
                     .target
@@ -111,7 +160,7 @@ impl<'a, 'model> PackageIndex<'a, 'model> {
                     .as_ref()
                     .and_then(|target| numbers.get(target).copied())
                     .filter(|number| simple_export(export, &index.symbols[*number]));
-                local.map_or(ExportRow::Full(export), |number| {
+                local.map_or(ExportRow::Full(FullExport { row, export }), |number| {
                     let number = number as i64;
                     let signed = if export.type_only {
                         -number - 1

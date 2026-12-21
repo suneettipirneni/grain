@@ -85,29 +85,47 @@ impl PackageId {
     }
 
     pub fn symbol_id(&self, path: &[String], kind: &str, disambiguator: Option<&str>) -> SymbolId {
-        let path: Vec<_> = path.iter().map(|segment| escape(segment)).collect();
-        let suffix = disambiguator
-            .map(|value| format!("~{}", escape(value)))
-            .unwrap_or_default();
-        SymbolId(format!(
-            "{}#{}:{}{suffix}",
-            self.coordinate(),
-            path.join("/"),
-            escape(kind)
-        ))
+        use std::fmt::Write;
+        let mut id = String::with_capacity(
+            self.name.len()
+                + self.version.len()
+                + kind.len()
+                + path.iter().map(|s| s.len() + 1).sum::<usize>()
+                + 16,
+        );
+        write!(
+            id,
+            "{}:{}@{}#",
+            self.ecosystem.prefix(),
+            self.name,
+            self.version
+        )
+        .unwrap();
+        for (i, segment) in path.iter().enumerate() {
+            if i != 0 {
+                id.push('/');
+            }
+            escape(&mut id, segment);
+        }
+        id.push(':');
+        escape(&mut id, kind);
+        if let Some(value) = disambiguator {
+            id.push('~');
+            escape(&mut id, value);
+        }
+        SymbolId(id)
     }
 }
 
-fn escape(value: &str) -> String {
-    let mut escaped = String::new();
+fn escape(escaped: &mut String, value: &str) {
+    use std::fmt::Write;
     for byte in value.bytes() {
         if byte.is_ascii_alphanumeric() || matches!(byte, b'-' | b'_' | b'.') {
             escaped.push(char::from(byte));
         } else {
-            escaped.push_str(&format!("%{byte:02X}"));
+            write!(escaped, "%{byte:02X}").unwrap();
         }
     }
-    escaped
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, PartialOrd, Ord, Hash, Serialize, Deserialize)]

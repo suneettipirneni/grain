@@ -37,7 +37,11 @@ function runGrain(sample) {
       tsconfig: join(project, "tsconfig.docs.json"), typescript: join(root, "node_modules/grain-typescript"),
       bundle: extractor.bundledPackages,
     },
-    doc_parsers: [{
+    doc_parsers: process.env.GRAIN_TYPESCRIPT_BACKEND === "tsrs" ? [{
+      builtin: "jsdoc",
+      options: { package: `npm:${manifest.name}@${manifest.version}`, source: join(project, "src") },
+    }] : [{
+      documentation_only: true,
       command: "node", args: [join(root, "examples/extensions/jsdoc/enrich.cjs")], root,
       options: { package: `npm:${manifest.name}@${manifest.version}`, source: join(project, "src"), typescript: "node_modules/grain-typescript" },
     }],

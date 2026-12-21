@@ -4,14 +4,15 @@ mod closure;
 use std::{collections::BTreeMap, path::Path};
 
 use anyhow::Result;
-use grain_model::Package;
+
+use rayon::prelude::*;
 
 use self::closure::DeclarationGraph;
 use super::{PackageIndex, SymbolIndex, compact, prefetch, write_fragment_bytes};
 
 pub(super) fn write(
-    package: &Package,
     index: &PackageIndex<'_>,
+    prefix: &super::encoding::Prefix,
     hints: Option<&prefetch::Hints>,
     full_bytes: usize,
     directory: &Path,
@@ -20,77 +21,79 @@ pub(super) fn write(
     let Some(hints) = hints else {
         return Ok(output);
     };
-    let graph = DeclarationGraph::new(package)?;
-    let mut exports_by_path = BTreeMap::<_, Vec<_>>::new();
-    for export in index.exports {
-        let path: Vec<_> = export
-            .path
-            .iter()
-            .map(|segment| segment.to_ascii_lowercase())
-            .collect();
-        exports_by_path
-            .entry(serde_json::to_string(&path)?)
-            .or_default()
-            .push(export);
-    }
-    for key in hints.routes.keys() {
-        let Some(roots) = exports_by_path.get(key) else {
-            continue;
-        };
-        // Cross-package reexports and glob expansion use the canonical resolver.
-        if roots.iter().any(|export| {
-            export.glob
-                || !export
-                    .target
-                    .target
-                    .as_ref()
-                    .is_some_and(|id| graph.contains(id))
-        }) {
-            continue;
+    let graph = DeclarationGraph::new(index);
+    let mut aliases = vec![Vec::new(); index.symbols.len()];
+    let mut unresolved = Vec::new();
+    let target = |i: usize| {
+        index.exports[i]
+            .target
+            .target
+            .as_ref()
+            .and_then(|id| index.numbers.get(id))
+            .copied()
+    };
+    for i in 0..index.exports.len() {
+        match target(i) {
+            Some(row) => aliases[row].push(i),
+            None => unresolved.push(i),
         }
-        let root_ids = roots
-            .iter()
-            .filter_map(|export| export.target.target.as_ref())
-            .collect();
-        let kept = graph.page_summaries(root_ids);
-        let exports: Vec<_> = index
-            .exports
-            .iter()
-            .filter(|export| {
-                // Preserve unresolved exports and the order of every retained local alias.
-                export
-                    .target
-                    .target
-                    .as_ref()
-                    .is_none_or(|id| !graph.contains(id) || kept.contains(id))
-            })
-            .cloned()
-            .collect();
-        let mut symbols: Vec<_> = index
-            .symbols
-            .iter()
-            .filter(|symbol| kept.contains(symbol.id))
-            .cloned()
+    }
+    let write_page = |(key, rows): (&String, &Vec<usize>)| -> Result<_> {
+        let mut roots = Vec::with_capacity(rows.len());
+        for &row in rows {
+            // Cross-package reexports and glob expansion use the canonical resolver.
+            let Some(root) = target(row).filter(|_| !index.exports[row].glob) else {
+                return Ok(None);
+            };
+            roots.push(root);
+        }
+        let symbol_rows = graph.page_summaries(roots);
+        let mut export_rows = unresolved.clone();
+        for &row in &symbol_rows {
+            export_rows.extend_from_slice(&aliases[row]);
+        }
+        export_rows.sort_unstable();
+        let exports = export_rows.into_iter().map(|i| (i, &index.exports[i]));
+        let mut symbols: Vec<_> = symbol_rows
+            .into_iter()
+            .map(|i| index.symbols[i].clone())
             .collect();
         let chunks = compact_chunk_table(&mut symbols, &index.chunks);
         let scoped = PackageIndex {
             id: index.id,
             language: index.language,
-            exports: &exports,
+            exports: &[],
             diagnostics: &[],
             extensions: index.extensions,
+            numbers: PackageIndex::renumber(&symbols),
             symbols,
             chunks,
         };
-        let bytes = serde_json::to_vec(&compact::PackageIndex::new(&scoped))?;
+        let bytes = compact::PackageIndex::select(&scoped, exports).encode(prefix)?;
         // Bound duplication: only publish views less than half the canonical index size.
         if bytes.len() * 2 < full_bytes {
-            output.insert(
+            Ok(Some((
                 key.clone(),
                 write_fragment_bytes(directory, "packages", &bytes)?,
-            );
+            )))
+        } else {
+            Ok(None)
         }
-    }
+    };
+    let rows = if hints.roots.len() >= 16 {
+        hints
+            .roots
+            .par_iter()
+            .map(write_page)
+            .collect::<Result<Vec<_>>>()?
+    } else {
+        hints
+            .roots
+            .iter()
+            .map(write_page)
+            .collect::<Result<Vec<_>>>()?
+    };
+    output.extend(rows.into_iter().flatten());
     Ok(output)
 }
 

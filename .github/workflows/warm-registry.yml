@@ -21,10 +21,12 @@ jobs:
         with:
           node-version: 24
       - run: npx --yes pnpm@11.25.0 install --frozen-lockfile
-      - run: cargo build -p grain-cli --locked --release
+      - run: rustup toolchain install 1.100.0 --profile minimal --no-self-update
+      - run: cargo +1.100.0 build -p grain-cli --features tsrs --locked --release
       - run: node scripts/warm-releases.mjs
         working-directory: apps/registry-docs
         env:
+          GRAIN_TYPESCRIPT_BACKEND: tsrs
           GRAIN_BIN: ../../target/release/grain
           GRAIN_ARTIFACT_URL: ${{ vars.GRAIN_ARTIFACT_URL }}
           GRAIN_ARTIFACT_TOKEN: ${{ secrets.GRAIN_ARTIFACT_TOKEN }}

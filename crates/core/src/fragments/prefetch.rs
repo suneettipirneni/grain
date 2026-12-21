@@ -1,6 +1,7 @@
 use std::collections::{BTreeMap, BTreeSet, HashMap};
 
-use grain_model::{Package, Release, SymbolId};
+use grain_model::{Export, Release};
+use rayon::prelude::*;
 use serde::Serialize;
 
 use super::PackageIndex;
@@ -12,77 +13,37 @@ const MAX_CHUNKS: usize = 4;
 /// determines which declarations and chunks are used to build a page.
 #[derive(Serialize)]
 pub(super) struct Hints {
+    #[serde(skip)]
+    pub(super) roots: BTreeMap<String, Vec<usize>>,
     chunks: Vec<String>,
     pub(super) routes: BTreeMap<String, Vec<usize>>,
 }
 
-#[derive(Default)]
-struct RouteChunks {
-    own: BTreeSet<usize>,
-    linked: BTreeSet<usize>,
+pub(super) type Groups = HashMap<String, Vec<usize>>;
+
+pub(super) fn group(exports: &[Export]) -> Groups {
+    let mut groups = Groups::new();
+    for (row, export) in exports.iter().enumerate() {
+        if !export.path.is_empty() {
+            // JSON escapes contain no uppercase ASCII. Keep every alias so
+            // unresolved exports still veto a scoped page.
+            let mut key = serde_json::to_string(&export.path).expect("paths serialize");
+            key.make_ascii_lowercase();
+            groups.entry(key).or_default().push(row);
+        }
+    }
+    groups
 }
 
-pub(super) fn hints(package: &Package, index: &PackageIndex<'_>) -> Option<Hints> {
+pub(super) fn hints(index: &PackageIndex<'_>, groups: Groups) -> Option<Hints> {
     if index.chunks.len() < 2 {
         return None;
     }
-    let symbols: HashMap<_, _> = index
-        .symbols
-        .iter()
-        .map(|symbol| (symbol.id, symbol))
-        .collect();
-    let mut members = HashMap::<&SymbolId, BTreeSet<usize>>::new();
+    let mut members = vec![BTreeSet::new(); index.symbols.len()];
     for symbol in &index.symbols {
-        if let Some(parent) = symbol.parent {
-            members.entry(parent).or_default().insert(symbol.chunk);
+        if let Some(&parent) = symbol.parent.and_then(|id| index.numbers.get(id)) {
+            members[parent].insert(symbol.chunk);
         }
-    }
-    let native: HashMap<_, _> = package
-        .symbols
-        .iter()
-        .map(|symbol| (&symbol.id, symbol))
-        .collect();
-    let mut candidates = BTreeMap::<String, RouteChunks>::new();
-    for export in index.exports {
-        let Some(symbol) = export.target.target.as_ref().and_then(|id| symbols.get(id)) else {
-            continue;
-        };
-        if export.glob
-            || export.path.is_empty()
-            || symbol.hidden
-            || symbol.release < Release::Beta
-            || export
-                .release
-                .is_some_and(|release| release < Release::Beta)
-        {
-            continue;
-        }
-        let declaration = native[symbol.id];
-        let dependencies = declaration
-            .inherited_members
-            .iter()
-            .map(|member| &member.target)
-            .chain(
-                declaration
-                    .events
-                    .iter()
-                    .filter_map(|event| event.target.as_ref()),
-            );
-        let path: Vec<_> = export
-            .path
-            .iter()
-            .map(|segment| segment.to_ascii_lowercase())
-            .collect();
-        let key = serde_json::to_string(&path).expect("string paths serialize to JSON");
-        let route = candidates.entry(key).or_default();
-        route.own.insert(symbol.chunk);
-        route
-            .own
-            .extend(members.get(symbol.id).into_iter().flatten().copied());
-        route.linked.extend(dependencies.filter_map(|reference| {
-            let target = reference.target.as_ref().and_then(|id| symbols.get(id))?;
-            Some(target.chunk)
-        }));
     }
     let sizes: Vec<usize> = index
         .chunks
@@ -94,23 +55,65 @@ pub(super) fn hints(package: &Package, index: &PackageIndex<'_>) -> Option<Hints
                 .unwrap_or_default()
         })
         .collect();
-    let mut candidates: Vec<_> = candidates
-        .into_iter()
-        .filter_map(|(path, route)| {
-            let chunks: Vec<_> = route
-                .own
-                .iter()
-                .chain(route.linked.difference(&route.own))
-                .copied()
-                .take(MAX_CHUNKS)
-                .collect();
-            if chunks.len() < 2 {
-                return None;
+
+    let candidate = |(path, rows): (String, Vec<usize>)| {
+        let mut own = BTreeSet::new();
+        let mut linked = BTreeSet::new();
+        for &row in &rows {
+            let export = &index.exports[row];
+            let Some(&position) = export
+                .target
+                .target
+                .as_ref()
+                .and_then(|id| index.numbers.get(id))
+            else {
+                continue;
+            };
+            let symbol = &index.symbols[position];
+            if export.glob
+                || symbol.hidden
+                || symbol.release < Release::Beta
+                || export
+                    .release
+                    .is_some_and(|release| release < Release::Beta)
+            {
+                continue;
             }
-            let own_bytes = route.own.iter().map(|&chunk| sizes[chunk]).sum::<usize>();
-            Some((path, chunks, own_bytes))
-        })
-        .collect();
+            let declaration = symbol.native;
+            let dependencies = declaration
+                .inherited_members
+                .iter()
+                .map(|member| &member.target)
+                .chain(
+                    declaration
+                        .events
+                        .iter()
+                        .filter_map(|event| event.target.as_ref()),
+                );
+            own.insert(symbol.chunk);
+            own.extend(members[position].iter().copied());
+            linked.extend(dependencies.filter_map(|reference| {
+                let target = reference.target.as_ref().and_then(|id| index.symbol(id))?;
+                Some(target.chunk)
+            }));
+        }
+        let chunks: Vec<_> = own
+            .iter()
+            .chain(linked.difference(&own))
+            .copied()
+            .take(MAX_CHUNKS)
+            .collect();
+        if chunks.len() < 2 {
+            return None;
+        }
+        let own_bytes = own.iter().map(|&chunk| sizes[chunk]).sum::<usize>();
+        Some((path, chunks, own_bytes, rows))
+    };
+    let mut candidates: Vec<_> = if groups.len() >= 4096 {
+        groups.into_par_iter().filter_map(candidate).collect()
+    } else {
+        groups.into_iter().filter_map(candidate).collect()
+    };
     if candidates.is_empty() {
         return None;
     }
@@ -119,10 +122,12 @@ pub(super) fn hints(package: &Package, index: &PackageIndex<'_>) -> Option<Hints
     candidates.sort_by(|a, b| b.2.cmp(&a.2).then(a.0.cmp(&b.0)));
     let mut ordinals = BTreeMap::new();
     let mut chunks = Vec::new();
+    let mut roots = BTreeMap::new();
     let routes = candidates
         .into_iter()
         .take(MAX_ROUTES)
-        .map(|(path, candidates, _)| {
+        .map(|(path, candidates, _, rows)| {
+            roots.insert(path.clone(), rows);
             let ordinals = candidates
                 .into_iter()
                 .map(|chunk| {
@@ -136,5 +141,9 @@ pub(super) fn hints(package: &Package, index: &PackageIndex<'_>) -> Option<Hints
             (path, ordinals)
         })
         .collect();
-    Some(Hints { chunks, routes })
+    Some(Hints {
+        chunks,
+        routes,
+        roots,
+    })
 }

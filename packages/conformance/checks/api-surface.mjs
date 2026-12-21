@@ -24,6 +24,7 @@ export function extractedSurface(env) {
       }
       /** A concrete view of {@link Base}. */
       export declare class Users extends Base<User> {}
+      export declare class Names extends Base<string> {}
       /** @param [enabled=false] Controls the feed. */
       export declare function configure(enabled?: boolean): User;
     `);
@@ -123,6 +124,11 @@ export const checks = {
     const crawler = createCrawler(model);
     const users = model.packages[0].symbols.find(symbol => symbol.name === "Users");
     const members = crawler.inheritedMembers(users.id);
+    const names = model.packages[0].symbols.find(symbol => symbol.name === "Names");
+    const siblings = crawler.inheritedMembers(names.id);
+    assert.equal(siblings.find(view => view.symbol?.name === "value").member.signature.result, "string");
+    assert.equal(members.find(view => view.symbol?.name === "value").member.signature.result, "User");
+    assert.equal(siblings.find(view => view.symbol?.name === "find").member.signature.parameters[0].type_text, "string");
     assert.ok(!members.some(view => view.symbol?.name === "secret"));
     assert.ok(members.some(view => view.symbol?.name === "value"));
     const { member, symbol } = members.find(view => view.symbol?.name === "find");

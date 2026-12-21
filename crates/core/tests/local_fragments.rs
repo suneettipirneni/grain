@@ -103,3 +103,63 @@ fn registry_interns_only_lossless_routes_and_reuses_declaration_chunks() {
         );
     }
 }
+
+#[test]
+fn large_indexes_preserve_export_rows_and_chunk_assignments() {
+    use grain_model::{Diagnostic, Severity, SymbolId};
+    let mut model: ApiModel =
+        serde_json::from_str(include_str!("../../../fixtures/generator-api/model.json")).unwrap();
+    model.packages.truncate(1);
+    let package = &mut model.packages[0];
+    let template = package.symbols[0].clone();
+    let alias = package.exports[0].clone();
+    package.symbols.clear();
+    package.exports.clear();
+    for row in (0..4100).rev() {
+        let mut symbol = template.clone();
+        symbol.id = SymbolId(format!("id-{row:04}"));
+        // Exercise a cycle and an absent parent across the sorted chunk table.
+        if row < 3 {
+            symbol.parent = Some(SymbolId(["id-0001", "id-0000", "absent"][row].into()));
+        }
+        let mut export = alias.clone();
+        export.path = vec![format!("Alias \"{row}\"\n🦀")];
+        export.target.target = Some(symbol.id.clone());
+        package.exports.push(export);
+        package.symbols.push(symbol);
+    }
+    package.diagnostics.push(Diagnostic {
+        code: "fixture".into(),
+        severity: Severity::Warning,
+        message: "multi\nline \"diagnostic\"".into(),
+        symbol: None,
+        source: None,
+    });
+    let dir = tempfile::tempdir().unwrap();
+    write_fragments(&model, dir.path()).unwrap();
+    let manifest = json(&dir.path().join("manifest.json"));
+    let entry = &manifest["packages"][0];
+    let load = |path: &Value| json(&dir.path().join(path.as_str().unwrap()));
+    let meta = load(&entry["meta"]);
+    let compact = load(&entry["index"]);
+    for key in ["exports", "diagnostics", "extensions"] {
+        assert_eq!(compact[key], meta[key]);
+    }
+    assert_eq!(
+        meta["exports"],
+        serde_json::to_value(&model.packages[0].exports).unwrap()
+    );
+    let mut seen = std::collections::HashMap::new();
+    for (ordinal, path) in meta["chunks"].as_array().unwrap().iter().enumerate() {
+        for symbol in load(path).as_array().unwrap() {
+            assert!(
+                seen.insert(symbol["id"].as_str().unwrap().to_owned(), ordinal)
+                    .is_none()
+            );
+        }
+    }
+    assert_eq!(seen.len(), 4100);
+    for summary in meta["symbols"].as_array().unwrap() {
+        assert_eq!(summary["chunk"], seen[summary["id"].as_str().unwrap()]);
+    }
+}

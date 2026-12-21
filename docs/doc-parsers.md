@@ -58,3 +58,46 @@ The [Rust notice parser](../crates/extension/examples/notice_parser.rs) turns `@
 - A parser runs with the invoking user’s permissions. A failure or invalid response stops the run before artifacts are written.
 
 See the [portable model format](format.md) for document nodes, events, and type references.
+
+## Documentation-only commands
+
+For a command that only enriches comments, set `"documentation_only": true` on its entry in `doc_parsers`. This lets Grain keep signatures, inherited members, exports and the dependency graph in Rust. The [Discord.js example](../examples/discordjs/benchmark-generation.mjs) uses this mode with the [JSDoc parser](../examples/extensions/jsdoc/enrich.cjs).
+
+The request keeps the usual versions, root and options. Its `documentation_only.packages` array replaces `model`. Each package contains `id` and `symbols`. Each symbol contains `id`, `name`, `kind`, `path`, `documentation` and `relations`.
+
+Return only changed symbols on stdout. For example, a Node command can add a summary while retaining all other documentation fields.
+
+```js
+import { readFileSync } from "node:fs";
+
+const { documentation_only } = JSON.parse(readFileSync(0, "utf8"));
+const edits = [];
+for (const pkg of documentation_only.packages) {
+  for (const { id, documentation } of pkg.symbols) {
+    if (documentation.summary || !documentation.markdown) continue;
+    const summary = documentation.markdown.split("\n", 1)[0];
+    edits.push({ id, documentation: { ...documentation, summary } });
+  }
+}
+process.stdout.write(JSON.stringify({ protocol_version: 1, edits }));
+```
+
+Each edit replaces the complete documentation and may also supply an `extensions` object. Grain merges its top-level keys into the symbol's extensions. Duplicate or unknown IDs fail the run. Use the full parser contract for changes to declarations or dependencies.
+
+## In-process JSDoc for declaration builds
+
+With the `tsrs` Cargo feature, the built-in parser can fill missing documentation from local JavaScript without launching Node. Add this entry to `doc_parsers` and set the package coordinate to match the model.
+
+```json
+{
+  "builtin": "jsdoc",
+  "options": {
+    "package": "npm:discord.js@14.16.3",
+    "source": "./src"
+  }
+}
+```
+
+The source directory is relative to the parser root, which defaults to the configuration directory. Grain parses `.js`, `.cjs` and `.mjs` files without executing them. It matches classes and their members by name and uses `@event Class#event` for typed events. Existing summaries take precedence. Matched comments include parameter, return and example sections and a source location in `extensions.jsdoc`.
+
+For a single TypeScript input in `grain run`, placing this parser first allows Grain to read comments while the compiler checks declarations. Applying the comments still happens in configuration order. Use a custom parser for other naming conventions or additional tags.

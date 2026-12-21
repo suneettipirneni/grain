@@ -82,7 +82,7 @@ test("offline hosts open the previous registry cache without invoking a generato
     process.env = previous;
     return rm(root, { recursive: true, force: true });
   });
-  const legacy = createHash("sha256").update(JSON.stringify([6, "npm", "widget", "1.0.0", null])).digest("hex");
+  const legacy = createHash("sha256").update(JSON.stringify([7, "npm", "widget", "1.0.0", null])).digest("hex");
   const dir = await fixture(t);
   await writeFile(join(dir, "dependencies.json"), "{}");
   await rename(dir, join(root, legacy));
@@ -93,6 +93,8 @@ test("offline hosts open the previous registry cache without invoking a generato
 test("hosted Next.js extraction omits optional binaries that exhausted temporary storage", async () => {
   const { hostedEnv } = await import("./registry.ts");
   const next = { ...id, name: "next", version: "16.5.1" };
+  assert.equal(hostedEnv("/runtime", "/stage", id).GRAIN_TYPESCRIPT_BACKEND, "tsrs");
+  assert.equal(hostedEnv("/runtime", "/stage", { ...id, ecosystem: "cargo" }).GRAIN_TYPESCRIPT_BACKEND, undefined);
   assert.equal(hostedEnv("/runtime", "/stage", next).npm_config_omit, "optional");
   assert.equal(hostedEnv("/runtime", "/stage", id).npm_config_omit, undefined);
 });
@@ -204,7 +206,7 @@ test("signed artifacts restore across isolated hosts without a generator and rej
     process.env = previous;
     return rm(root, { recursive: true, force: true });
   });
-  const key = createHash("sha256").update(JSON.stringify(["registry-cache-v2", 6, "npm", "widget", "1.0.0", null])).digest("hex");
+  const key = createHash("sha256").update(JSON.stringify(["registry-cache-v2", 7, "npm", "widget", "1.0.0", null])).digest("hex");
   const store = artifactStore(key);
   const dir = await fixture(t);
   await writeFile(join(dir, "dependencies.json"), "{}");

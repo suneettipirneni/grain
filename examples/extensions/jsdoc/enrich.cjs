@@ -6,16 +6,21 @@ if (request.protocol_version !== 1 || request.model_format_version !== 1) {
   throw new Error("Expected Grain protocol 1 and model format 1");
 }
 const { model: input, package: coordinate, source, typescript } = request.options;
-const model = request.model ?? JSON.parse(fs.readFileSync(path.resolve(request.root, input), "utf8"));
+const edits = new Map();
+const model = request.documentation_only ?? request.model ?? JSON.parse(fs.readFileSync(path.resolve(request.root, input), "utf8"));
 const pkg = model.packages.find(item => `${item.id.ecosystem}:${item.id.name}@${item.id.version}` === coordinate);
 if (!pkg) throw new Error(`The model does not contain ${coordinate}`);
 const compiler = path.resolve(request.root, typescript);
 const manifest = path.join(compiler, "package.json");
 const compilerExports = fs.existsSync(manifest) && require(manifest).exports;
+function loadCompilerExport(key) {
+  const target = compilerExports[key];
+  return require(path.resolve(compiler, typeof target === "string" ? target : target.default));
+}
 const native = compilerExports?.["./sync"]
-  ? new (require(path.resolve(compiler, compilerExports["./sync"])).API)()
+  ? new (loadCompilerExport("./sync").API)()
   : undefined;
-const ts = native ? require(path.resolve(compiler, compilerExports["./ast"])) : require(compiler);
+const ts = native ? loadCompilerExport("./ast") : require(compiler);
 const sourceRoot = path.resolve(request.root, source);
 const symbols = new Map(pkg.symbols.map(symbol => [symbol.id, symbol]));
 const events = new Map();
@@ -81,6 +86,7 @@ function enrich(target, doc, syntax, file) {
     sections: related,
     content: [...paragraphs(markdown), ...content],
   };
+  if (request.documentation_only) edits.set(target.id, target);
   target.extensions ??= {};
   target.extensions.jsdoc = {
     source: {
@@ -131,4 +137,7 @@ try {
 } finally {
   native?.close();
 }
-process.stdout.write(JSON.stringify({ protocol_version: 1, model }));
+const result = request.documentation_only
+  ? { edits: Array.from(edits.values(), ({ id, documentation, extensions }) => ({ id, documentation, extensions })) }
+  : { model };
+process.stdout.write(JSON.stringify({ protocol_version: 1, ...result }));

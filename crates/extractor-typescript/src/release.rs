@@ -1,4 +1,4 @@
-use std::collections::{BTreeMap, BTreeSet};
+use std::collections::{BTreeSet, HashMap, HashSet};
 
 use grain_core::{ParsedDocs, parse_docs};
 use grain_model::{Diagnostic, Release, Severity, SymbolId};
@@ -8,8 +8,8 @@ use crate::convert::{CompilerOutput, Node};
 pub(super) struct ReleasePlan {
     pub(super) effective: Vec<Release>,
     explicit: Vec<Option<Release>>,
-    grouped: BTreeMap<usize, BTreeSet<Release>>,
-    overload_only: BTreeSet<usize>,
+    grouped: HashMap<usize, BTreeSet<Release>>,
+    overload_only: HashSet<usize>,
     parent_release: Vec<Option<Release>>,
 }
 
@@ -25,9 +25,9 @@ impl ReleasePlan {
 
     pub(super) fn with_releases(output: &CompilerOutput, explicit: Vec<Option<Release>>) -> Self {
         debug_assert_eq!(explicit.len(), output.nodes.len());
-        let mut grouped = BTreeMap::<usize, BTreeSet<Release>>::new();
-        let mut grouped_kinds = BTreeMap::<(usize, &str), BTreeSet<Release>>::new();
-        let mut categories = BTreeMap::<usize, bool>::new();
+        let mut grouped = HashMap::<usize, BTreeSet<Release>>::new();
+        let mut grouped_kinds = HashMap::<(usize, &str), BTreeSet<Release>>::new();
+        let mut categories = HashMap::<usize, bool>::new();
         for (node, release) in output.nodes.iter().zip(&explicit) {
             if let Some(binding) = node.binding {
                 let can_overload =
