@@ -8,7 +8,7 @@ A package manager links to your docs on release day. Thousands of readers might 
 
 ## Stage 1 · Publish static pages
 
-Start with the [App Router page](/nextjs) and the local catalog files. For a build-time read, inspect the route summary after `npm run build` and verify that `/books/2/` was prerendered. Publish the entire `out/` directory. A prerendered declaration needs no compiler work at request time.
+Start with the [App Router page](/nextjs) and the local catalog files. For a build-time read, inspect the route summary after `pnpm run build` and verify that `/books/2/` was prerendered. Publish the entire `out/` directory. A prerendered declaration needs no compiler work at request time.
 
 Keep a stable guide such as `/docs/authentication` and link to the exact SDK release it describes. For archived releases use a versioned prefix and include the version in search results. Keep old deep links alive for supported majors.
 
@@ -47,9 +47,11 @@ export default async function Reference() {
 
 [Next.js connection](https://nextjs.org/docs/app/api-reference/functions/connection) makes the read happen at request time. React’s `cache` shares the promise in a server render. If the sidebar needs the same snapshot, export the cached function from a shared server module and call that function from both components.
 
-Run `npm run build`, then `npm start` with the same origin setting. Check `/reference` before and after [switching the pointer](/shared-storage#test-a-version-change). The HTML should change without a new Next.js build.
+Run `pnpm run build`, then `pnpm start` with the same origin setting. Check `/reference` before and after [switching the pointer](/shared-storage#test-a-version-change). The HTML should change without a new Next.js build.
 
 ## Stage 3 · Cache hot versioned pages
+
+Try two requests for the same symbol in different releases. The first may describe a numeric parameter and the second a string. If the cache key includes only the symbol name, whichever request runs first can determine the answer for both. Include the release when you identify the page.
 
 The moving page above still performs a pointer read per server render. If most visitors want the same release, redirect the latest URL to a versioned page. Cache **public versioned responses** at the page layer and use the CDN for immutable artifacts. Add this route for a small set of supported releases.
 

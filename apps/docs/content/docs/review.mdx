@@ -30,6 +30,8 @@ Only `findBook`. The `@beta` tag on `preview` tells Graindoc to omit it from a p
 
 ## Establish a baseline
 
+Make the first report from the version your callers already use. Review and save it before editing the function. If you create the baseline after removing the numeric overload, the comparison will treat that removal as the starting point.
+
 A **baseline** is a saved copy of the API you agreed to support. In the [finished TypeScript package](/examples#practice-on-the-finished-package), add this file beside `graindoc.json`. It inherits the same entry point so you can compare the public surface without duplicating your library settings.
 
 ```json title="catalog-review.json"
@@ -45,11 +47,11 @@ A **baseline** is a saved copy of the API you agreed to support. In the [finishe
 }
 ```
 
-Run `npm run build` and `npx graindoc --config catalog-review.json`. The first comparison should fail because there’s no approved version yet. Look for the two `findBook` signatures in `.graindoc/current.api.md`. After reviewing them, save the baseline and confirm a repeat run passes.
+Run `pnpm run build` and `pnpm exec graindoc --config catalog-review.json`. The first comparison should fail because there’s no approved version yet. Look for the two `findBook` signatures in `.graindoc/current.api.md`. After reviewing them, save the baseline and confirm a repeat run passes.
 
 ```bash
-npx graindoc --config catalog-review.json --update
-npx graindoc --config catalog-review.json
+pnpm exec graindoc --config catalog-review.json --update
+pnpm exec graindoc --config catalog-review.json
 ```
 
 Commit `etc/catalog.api.md` and `catalog-review.json`. In CI, run the build and the comparison without `--update`. [Try a breaking change](#rehearse-an-incompatible-change) to make sure the job catches it.
@@ -90,7 +92,7 @@ Keep `--update` out of the [CI comparison job](/github-actions). Otherwise every
 
 ## Rehearse an incompatible change
 
-Use a disposable copy of the starter after establishing the baseline. In `src/index.ts` change the string overload’s return type from `Book` to `Book | undefined`. Widen the implementation’s return annotation in the same way so TypeScript accepts the overload. Leave the public numeric signature unchanged. Run `npm run build` and `npx graindoc --config catalog-review.json`. Expect the comparison to fail.
+Use a disposable copy of the starter after establishing the baseline. In `src/index.ts` change the string overload’s return type from `Book` to `Book | undefined`. Widen the implementation’s return annotation in the same way so TypeScript accepts the overload. Leave the public numeric signature unchanged. Run `pnpm run build` and `pnpm exec graindoc --config catalog-review.json`. Expect the comparison to fail.
 
 ```bash
 diff -u etc/catalog.api.md .graindoc/current.api.md

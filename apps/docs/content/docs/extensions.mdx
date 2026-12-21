@@ -84,6 +84,8 @@ Follow the package link. Look for `class Book` and the summary. Change the versi
 
 ## Understand the boundary
 
+Run the hand-written request again with a different version. Look for that version in the package ID and in references pointing back to the package. A hard-coded link can look correct in the first release and silently send readers to the wrong class in the next one.
+
 | Field or channel | Contract |
 | --- | --- |
 | Standard input | One UTF-8 JSON request with the two versions, absolute `root` and `options` |

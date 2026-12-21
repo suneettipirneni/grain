@@ -31,6 +31,8 @@ A **workspace** contains multiple projects you can develop together. Each member
 
 ## Exports and declarations
 
+Consider `export { Book as CatalogBook }`. A caller imports `CatalogBook`, while the interface in the source is named `Book`. The export answers “How do I reach it?” The declaration answers “What fields does it have?” A reader needs both to open the right page from the name a caller knows.
+
 A **declaration** describes something defined in the source, such as a function or interface. Graindoc represents it as a **symbol**. Its **signature** shows how to call or use it. Its documentation contains prose, examples and references.
 
 An **export** is a way a caller reaches a declaration. An **entry point** selects the package root (`.`) or a subpath such as `./http`. **Conditions** such as `import` and `require` can select different declarations there. An **export path** is a sequence of names within that surface. For the title property, use `["Book", "title"]`. Re-exports can give one declaration more than one public path.

@@ -4,7 +4,7 @@ description: Give a custom reader one base URL for package navigation, signature
 icon: Server
 ---
 
-The [static site](/hosting) already includes its HTML and search. Use this guide when building a reader that requests JSON independently. If you ran the TypeScript tutorial, look for `dist/api/manifest.json` before connecting the reader or `examples/vite-hono/.grain/catalog/manifest.json` afterward and can skip generation. Your version has one package. The example below adds Python.
+The [static site](/hosting) already includes its HTML and search. Use this guide when building a reader that requests JSON independently. If you ran the TypeScript tutorial, look for `dist/api/manifest.json` before connecting the reader or `examples/vite-hono/.grain/catalog/manifest.json` afterward. If you find the manifest, skip to [Mount a handler](#mount-a-handler). Your version has one package. The example below adds Python.
 
 ## Create a dataset
 
@@ -34,7 +34,7 @@ Copy the contents of `dist/api` to `public/api` in an app that serves `public` a
 
 Only continue if you want application code to answer those requests. A **handler** takes a request for a file and returns an HTTP response. Pick the tab for your server and keep the client URL in sync with its `basePath`.
 
-The JavaScript handlers share <ApiLink package="@graindoc/server" symbol="createGrainHandler" />. They handle GET, HEAD, and conditional requests. Run `npm install @graindoc/server` in your app. Follow the [Next.js guide](/nextjs) for Server Components or the [TanStack Start guide](/tanstack-start) if your project uses Start.
+The JavaScript handlers share <ApiLink package="@graindoc/server" symbol="createGrainHandler" />. They handle GET, HEAD, and conditional requests. Run `pnpm add @graindoc/server` in your app. Follow the [Next.js guide](/nextjs) for Server Components or the [TanStack Start guide](/tanstack-start) if your project uses Start.
 
 <Tabs items={["Next.js", "Hono", "Axum", "Workers"]}>
 <Tab>
@@ -100,6 +100,8 @@ Bind the R2 bucket as `GRAIN_DOCS`. Upload the files with their relative paths i
 </Tabs>
 
 ## Verify the response
+
+Start with the URL you plan to give the client. Append `/manifest.json` to the base path and open it directly. A page that starts with `<!doctype html>` usually means the website handled the request before the API route. Check the response body even when the status is 200.
 
 Set `BASE` to the URL where your handler is mounted.
 

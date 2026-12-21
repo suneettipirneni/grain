@@ -74,6 +74,8 @@ function ExportSearch({ results }: { results: SearchResult[] }) {
 
 ## Test the routes
 
+Search for `findBook` and open both results in separate tabs. Compare their addresses before looking at the signatures. Identical addresses point to a problem building the index. Distinct addresses showing the same signature suggest the page ignored the overload in the URL.
+
 1. Search for `FINDBOOK` in `catalog`. Open the second result and reload. Confirm the address ends in `/2` and the parameter is `isbn: string`.
 2. Search for `normalize_title`. Check that the package label changes. Try `Book.title` too. It is deliberately absent because this index covers top-level exports.
 3. Switch to [build-110](/releases#compare-two-snapshots). Search for `Book`. Its package label should say `1.1.0`. A result for `@example/catalog` belongs to the previous dataset.

@@ -55,6 +55,8 @@ For larger repositories, cache per-package extractions by compiler version, opti
 
 ## Compare two snapshots
 
+Open the same consumer page in two tabs, one per snapshot. Follow `Book` from each. Record the destination package version as well as the text of the link. Both links can say `Book` even when one still points to the previous release.
+
 Start the exercise above with the catalog at 1.0.0. In the same shell, stage both snapshots for the [React reader](/vite-hono). If you already installed `build-100` in the polyglot lesson, keep that verified directory. Use a fresh working copy for repeated experiments. The commands deliberately refuse to nest a new release inside an existing directory.
 
 ```bash
@@ -98,7 +100,7 @@ For the [static Vite deployment](/host-reader), start at the project root. Compl
 
 ```bash
 set -e
-npm --prefix examples/vite-hono run build
+pnpm --dir examples/vite-hono run build
 cd examples/vite-hono
 mkdir -p dist/api/grain
 cp -R .grain/build-100 .grain/build-110 dist/api/grain/
@@ -122,8 +124,8 @@ export default createCloudflareWorker({
 Bind the R2 bucket as `GRAIN_DOCS` and store the token as a Worker secret. Supply that same secret only to the trusted publish step. Use a dedicated bucket or prefix for the site.
 
 ```bash
-npm install --save-dev @graindoc/client
-npx grain-push "$after/api" https://api.example.com/
+pnpm add --save-dev @graindoc/client
+pnpm exec grain-push "$after/api" https://api.example.com/
 ```
 
 For a [source install](/sdk#install-from-source), run `node grain-source/packages/client/bin/grain-push.mjs "$after/api" https://api.example.com/` from the project root instead.

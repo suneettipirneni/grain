@@ -22,7 +22,7 @@ You can stop after the demo. If you want to add one signature to an app, see [Re
 
 ## Run the example
 
-Use Node 24.2 or newer in the 24.x line, npm, and a POSIX shell. Choose **Try in browser** to explore the app first. The online preview uses static JSON and hash URLs. Locally, Hono serves the API and handles document paths.
+Use Node 24.2 or newer in the 24.x line, pnpm, and a POSIX shell. Choose **Try in browser** to explore the app first. The online preview uses static JSON and hash URLs. Locally, Hono serves the API and handles document paths.
 
 <Steps>
 <Step>
@@ -50,19 +50,18 @@ Stay in `grain-tutorial` for the rest of the tutorial. This is your project root
 Install the CLI at the project root. The reader’s own `package.json` declares `@graindoc/react` and `@graindoc/server` alongside React Router, Vite and Hono.
 
 ```bash
-npm init -y
-npm pkg set type=module
-npm install --save-dev typescript@7.1.2
+pnpm init --init-type module
+pnpm add --save-dev typescript@7.1.2
 ```
 
-<Tabs items={["npm", "From source"]}>
+<Tabs items={["pnpm", "From source"]}>
 <Tab>
 
-Run `npm view @graindoc/cli version` first. If it prints a version below **0.6.0** or your registry cannot find a Graindoc package, use **From source**. Keep optional dependencies enabled for the native CLI binary.
+Run `pnpm view @graindoc/cli version` first. If it prints a version below **0.6.0** or your registry cannot find a Graindoc package, use **From source**. Keep optional dependencies enabled for the native CLI binary.
 
 ```bash
-npm install --save-dev @graindoc/cli
-npm --prefix examples/vite-hono install
+pnpm add --save-dev @graindoc/cli
+pnpm --dir examples/vite-hono install
 export PATH="$PWD/node_modules/.bin:$PATH"
 graindoc --help
 ```
@@ -80,7 +79,7 @@ mkdir -p packs
 for pkg in model crawler client server react; do
   pnpm --dir "grain-source/packages/$pkg" pack --pack-destination "$PWD/packs"
 done
-npm --prefix examples/vite-hono install "$PWD"/packs/*.tgz
+pnpm --dir examples/vite-hono add "$PWD"/packs/*.tgz
 export PATH="$PWD/grain-source/target/debug:$PATH"
 graindoc --help
 ```
@@ -90,7 +89,7 @@ The [SDK guide](/sdk#install-from-source) explains how to use these archives in 
 </Tab>
 </Tabs>
 
-The reader uses TypeScript for the React app, Hono server and tests. Its build runs `tsc --noEmit` before Vite bundles the browser code. To check an edit without bundling, run `npm --prefix examples/vite-hono run typecheck`.
+The reader uses TypeScript for the React app, Hono server and tests. Its build runs `tsc --noEmit` before Vite bundles the browser code. To check an edit without bundling, run `pnpm --dir examples/vite-hono run typecheck`.
 
 Check that `graindoc --help` lists `--list` and `--filter`. If either is missing, [check your CLI revision](/installation#verify-the-installation). Repeat your chosen PATH command in each new terminal from the project root. TypeScript is used when you regenerate the model.
 </Step>
@@ -116,9 +115,9 @@ Look in `examples/vite-hono/.grain/catalog` for `manifest.json`, `packages` and 
 ### Build and start the app
 
 ```bash
-npm --prefix examples/vite-hono run build
-npm --prefix examples/vite-hono test
-npm --prefix examples/vite-hono start
+pnpm --dir examples/vite-hono run build
+pnpm --dir examples/vite-hono test
+pnpm --dir examples/vite-hono start
 ```
 
 Open [the reader](http://127.0.0.1:4101/). You should see `findBook(id: number)`. The two optional build links in the recording appear after you install the [bookshop snapshots](/releases#compare-two-snapshots).
@@ -136,6 +135,8 @@ Select **Book** under **Referenced declarations**. The footer now ends in `#Book
 <Screenshot image="helper" caption="The short description came from a Python docstring. The signature retains the Python return annotation." />
 
 ## Generate the model yourself
+
+Until now, the saved model has supplied the signatures. To prove that your build reads the source, change a sentence in a declaration comment and search the regenerated model for the new wording. If the old sentence remains, check which configuration you ran before debugging the browser.
 
 Install Python 3.9 or newer. Leave the server running and open another terminal at the project root. Repeat the PATH command for your installation. In `examples/vite-hono/input/typescript/index.d.ts`, change the comment “Find a book by its ISBN.” to “Look up a paperback by ISBN.” Keep the signature and public tag intact.
 

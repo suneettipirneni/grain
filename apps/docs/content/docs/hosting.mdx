@@ -64,11 +64,13 @@ Only put material meant for readers in `docs/`. The public filter applies to dec
 
 ## Check the site
 
+There are two inputs to check. Find the sentence you wrote in `docs/index.md` on the home page. Then follow its link and look for `isbn: string` in the generated reference. If only the signature is stale, rebuild the TypeScript declarations before rebuilding the site.
+
 ```bash
-npm run docs
-npx graindoc check
-npx graindoc build
-npx graindoc dev --port 4173
+pnpm run docs
+pnpm exec graindoc check
+pnpm exec graindoc build
+pnpm exec graindoc dev --port 4173
 ```
 
 The first command compiles the package and refreshes both JSON outputs. The next two validate the guide and write the static site. The last starts a separate local preview. The site generator is in developer preview.
@@ -79,13 +81,13 @@ The first command compiles the package and refreshes both JSON outputs. The next
 
 ## Catch a broken link
 
-In the final sentence of `docs/index.md`, change `{@link Book}` to `{@link Books}`. Run `npx graindoc check` again. Expect an error containing `grain-site-link`. You can catch a renamed export this way before a reader clicks the link.
+In the final sentence of `docs/index.md`, change `{@link Book}` to `{@link Books}`. Run `pnpm exec graindoc check` again. Expect an error containing `grain-site-link`. You can catch a renamed export this way before a reader clicks the link.
 
-Restore `Book`, run `npx graindoc check` and rebuild. After a TypeScript change, run `npm run docs` first so the declarations match the implementation.
+Restore `Book`, run `pnpm exec graindoc check` and rebuild. After a TypeScript change, run `pnpm run docs` first so the declarations match the implementation.
 
 ## Publish the site
 
-Upload the public contents of `site/` to a static host with directory indexes. Include `_grain/` for search and styles. Exclude `.grain-build.json` because it can contain local paths. If your site lives under `/manual/`, run `npx graindoc build --base /manual/` before uploading. Reload a search result directly to check that the base path works. If you already have a website, generate the reference inside [Next.js](/nextjs) or [TanStack Start](/tanstack-start) when the app builds.
+Upload the public contents of `site/` to a static host with directory indexes. Include `_grain/` for search and styles. Exclude `.grain-build.json` because it can contain local paths. If your site lives under `/manual/`, run `pnpm exec graindoc build --base /manual/` before uploading. Reload a search result directly to check that the base path works. If you already have a website, generate the reference inside [Next.js](/nextjs) or [TanStack Start](/tanstack-start) when the app builds.
 
 ## Start with a saved model
 
@@ -103,4 +105,4 @@ For an independent site, [install the CLI](/installation#install-the-cli) in a f
 }
 ```
 
-Run `npx graindoc check`, then `npx graindoc dev --port 4173`. Open **API reference** and pick a package. Run `npx graindoc build` to write `site/`. To update this site you must replace `api.json` with a fresh export before rebuilding.
+Run `pnpm exec graindoc check`, then `pnpm exec graindoc dev --port 4173`. Open **API reference** and pick a package. Run `pnpm exec graindoc build` to write `site/`. To update this site you must replace `api.json` with a fresh export before rebuilding.

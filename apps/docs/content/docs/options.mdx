@@ -51,6 +51,8 @@ For `language: "python"` provide `source`, `name` and `version`. The config requ
 
 ## Output defaults
 
+When you change an output setting, check two things separately. The path tells you **where** to look. The release tier tells you **which declarations** to expect there. A file can exist at the right path and still omit an internal function by design.
+
 | Key | Shape | Selection when minimum is omitted |
 | --- | --- | --- |
 | `model` | Object with a file `path` | Complete linked model |

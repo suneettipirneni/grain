@@ -97,6 +97,8 @@ Remove surrounding whitespace from a book title.
 
 ## Render a page
 
+Find `normalize_title` in `catalog.json` before opening the page. Compare the parameter, return type and first sentence with your Python file. If the JSON already contains a mistake, fix the input and extract again. The renderer uses the information saved in that file.
+
 Open `reference/index.md` in a Markdown preview and follow `pypi:catalog-tools@1.0.0`. The package page includes the function name, signature, source location and **both** paragraphs. Follow the link from the index each time. Graindoc generates the filename for you.
 
 <Checkpoint question="If you run graindoc from the reference directory, where will it put the new pages?">

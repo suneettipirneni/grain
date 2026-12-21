@@ -35,22 +35,24 @@ Replace the **root** `graindoc.json`. The important change is the fragments path
 }
 ```
 
-**Joining here?** [Download the finished project](/catalog-site.tar.gz), extract it and run `npm install` in `catalog-site`. It already includes the app, both overloads and this configuration. Start with the commands below.
+**Joining here?** [Download the finished project](/catalog-site.tar.gz), extract it and run `pnpm install` in `catalog-site`. It already includes the app, both overloads and this configuration. Start with the commands below.
 
 ## Build and run
 
+Stay in the library folder (`catalog-start` or `catalog-site`). There are now two packages. Commands with `--dir examples/vite-hono` act on the website. The others act on the library. If inspection fails, fix the library output before you build the website.
+
 ```bash
-npm --prefix examples/vite-hono install
-npm run docs
-npx graindoc inspect examples/vite-hono/.grain/catalog --symbol findBook --overload 2
-npm --prefix examples/vite-hono run build
-npm --prefix examples/vite-hono test
-npm --prefix examples/vite-hono start
+pnpm --dir examples/vite-hono install
+pnpm run docs
+pnpm exec graindoc inspect examples/vite-hono/.grain/catalog --symbol findBook --overload 2
+pnpm --dir examples/vite-hono run build
+pnpm --dir examples/vite-hono test
+pnpm --dir examples/vite-hono start
 ```
 
-If a Graindoc dependency is unavailable, use the **From source** tab under [Install Graindoc](/quickstart#install-graindoc). Run only the commands inside that tab from this project root. They install the local packages in the app. Resume with `npm run docs`.
+If a Graindoc dependency is unavailable, use the **From source** tab under [Install Graindoc](/quickstart#install-graindoc). Run only the commands inside that tab from this project root. They install the local packages in the app. Resume with `pnpm run docs`.
 
-`npm run docs` compiles the library and regenerates the data. The app build typechecks the reader and writes the browser files to `examples/vite-hono/dist`. Its tests use Hono directly. The final command starts the server on port 4101.
+`pnpm run docs` compiles the library and regenerates the data. The app build typechecks the reader and writes the browser files to `examples/vite-hono/dist`. Its tests use Hono directly. The final command starts the server on port 4101.
 
 Open [the ISBN declaration](http://127.0.0.1:4101/docs/catalog/@example~catalog/findBook/2). Reload it, then follow **Book**. You should see the string signature first and the returned interface second. Compare the summary with the comment you wrote.
 
@@ -70,13 +72,13 @@ The first `catalog` in the page URL selects a dataset. `@example~catalog` encode
 Leave Hono running. In another terminal at the same root, run the Vite development server.
 
 ```bash
-npm --prefix examples/vite-hono run dev
+pnpm --dir examples/vite-hono run dev
 ```
 
 Open [the same page on port 5173](http://127.0.0.1:5173/docs/catalog/@example~catalog/findBook/2). Change a color in `examples/vite-hono/style.css`. The development page updates immediately. Vite proxies `/api` requests to Hono, so both ports show the same catalog.
 
 <Checkpoint question="I edited the ISBN comment. Which command updates the page?">
-Run `npm run docs` in the library root and reload the page. Vite watches the interface. The comment comes from the declarations. If the catalog was missing when Hono started, restart it after generating the files.
+Run `pnpm run docs` in the library root and reload the page. Vite watches the interface. The comment comes from the declarations. If the catalog was missing when Hono started, restart it after generating the files.
 </Checkpoint>
 
 Leave both processes running. Next, [build a picker with React hooks](/react-reader) using the same client and the two signatures you just loaded. If your host accepts only static files, [generate a standalone site](/hosting) instead.

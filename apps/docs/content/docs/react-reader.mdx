@@ -138,17 +138,19 @@ While a hook waits for data, React can show the nearest `Suspense` fallback. A w
 
 ## Check your work
 
+Test the picker in both directions. Choose the ISBN entry, then use the browser’s Back button. The selected link and the parameter type should change together. If only the highlight moves, check whether the component reads the current URL or remembers the last click.
+
 1. Select **ISBN** under **What do you have?**. The URL should end in `/2` and the signature should read `findBook(isbn: string): Book`.
 2. Reload the page. The selected link stays highlighted. React Router reads the URL and `NavLink` marks the active choice. There’s no second selection to keep in sync with `useState`.
 3. Choose **Catalog number**. Look for `/1` and `id: number`. Follow **Book** in the signature. The picker should disappear.
-4. Change the comment on the ISBN overload in `src/index.ts`. Run `npm run docs` from the library root and reload the ISBN page. The text next to the link should change.
+4. Change the comment on the ISBN overload in `src/index.ts`. Run `pnpm run docs` from the library root and reload the ISBN page. The text next to the link should change.
 
 Stop Vite and Hono with Ctrl+C in their respective terminals. Rebuild the interface, test it and serve the production version.
 
 ```bash
-npm --prefix examples/vite-hono run build
-npm --prefix examples/vite-hono test
-npm --prefix examples/vite-hono start
+pnpm --dir examples/vite-hono run build
+pnpm --dir examples/vite-hono test
+pnpm --dir examples/vite-hono start
 ```
 
 Repeat the first check on [port 4101](http://127.0.0.1:4101/docs/catalog/@example~catalog/findBook/1). Commit `LookupChoices.tsx` alongside `main.tsx` before [deploying the service](/publish).

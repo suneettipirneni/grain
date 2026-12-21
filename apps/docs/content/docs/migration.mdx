@@ -61,11 +61,11 @@ For a package that emits `dist-docs/index.d.ts`, save this as `graindoc.preview.
 ```
 
 ```bash
-npm exec --yes --package=@graindoc/cli@0.6.0 -- graindoc run --config graindoc.preview.json
-npm exec --yes --package=@graindoc/cli@0.6.0 -- graindoc inspect .grain/api.json --symbol Client --json
+pnpm --package=@graindoc/cli@0.6.0 dlx graindoc run --config graindoc.preview.json
+pnpm --package=@graindoc/cli@0.6.0 dlx graindoc inspect .grain/api.json --symbol Client --json
 ```
 
-If the checkout still pins TypeScript 7.0, install a separate compiler with `npm install --prefix .grain/tools --ignore-scripts typescript@7.1.2` and set `input.typescript` to `.grain/tools/node_modules/typescript` before running Graindoc.
+If the checkout still pins TypeScript 7.0, install a separate compiler with `mkdir -p .grain/tools && pnpm --dir .grain/tools add --ignore-scripts typescript@7.1.2` and set `input.typescript` to `.grain/tools/node_modules/typescript` before running Graindoc.
 
 Check at least one alias, overload, inherited member and source link. Compare like release tiers. A matching export count can hide a changed signature or missing comment. A consumer that reads API Extractor JSON or split files needs an adapter or a [Graindoc reader](/client). Keep the old renderer and upload paths until those checks pass.
 
@@ -102,6 +102,8 @@ Prefer the original language inputs when available. If only a Sphinx export surv
 </Tabs>
 
 ## Build redirects from real destinations
+
+Start a row for one old URL and record the package version, public name and parameter types you see there. Open the new page and compare those details before saving the redirect. A successful redirect to a different overload still gives readers the wrong instructions.
 
 For a Fumadocs site, inspect `source.getPages()` after generating the new tree. For a custom reader use the same route builder as your search results. Store reviewed old and new paths together. Do not guess a new URL by replacing punctuation in a declaration ID.
 

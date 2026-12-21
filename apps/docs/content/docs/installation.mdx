@@ -14,32 +14,21 @@ Existing projects can keep using the `grain` command and `grain.json`. Starting 
 
 | I want to | What I need |
 | --- | --- |
-| [Build the recommended Vite and Hono reader](/reader) | Node 24.2+ in the 24.x line, npm and the TypeScript starter |
+| [Build the recommended Vite and Hono reader](/reader) | Node 24.2+ in the 24.x line, pnpm and the TypeScript starter |
 | [Build from a saved model](/hosting#start-with-a-saved-model) | Just the CLI |
 | [Try a package in the browser](/#try-the-catalog) | A browser |
 | [Write Markdown from one Python file](/first-reference) | Graindoc and Python 3.9+ |
 | [Publish guides and API pages](/markdown-site) from a saved model | The Graindoc executable and the model |
-| [Build a React reader](/quickstart) | Node 24, npm and the starter. You can use its saved model first |
+| [Build a React reader](/quickstart) | Node 24, pnpm and the starter. You can use its saved model first |
 | [Use an existing Fumadocs site](/fumadocs) | The adapter and a linked model at build time |
 
 ## Install the CLI
 
-The project tutorials require Graindoc CLI **0.6.0 or later**. Check `npm view @graindoc/cli version`. If your registry only has an older release, use **From source** below.
+The project tutorials require Graindoc CLI **0.6.0 or later**. Check `pnpm view @graindoc/cli version`. If your registry only has an older release, use **From source** below.
 
-Use a project directory where you can keep a lockfile. If you’re starting from scratch, run `mkdir grain-lab && cd grain-lab`. The shell examples use a POSIX shell. Use Node 24. Choose **one** tab below. If you already use npm in your project, stay on the first tab.
+Use a project directory where you can keep a lockfile. If you’re starting from scratch, run `mkdir grain-lab && cd grain-lab`. The examples use a POSIX shell, Node 24 and [pnpm](https://pnpm.io/installation) 11.25.0. Check your versions with `node --version` and `pnpm --version`. Choose **From source** if you need to build the CLI yourself.
 
-<Tabs items={["npm", "pnpm", "From source"]}>
-<Tab>
-
-```bash
-npm init -y
-npm install --save-dev @graindoc/cli
-npx graindoc --version
-```
-
-Skip `npm init` in a project that already has a `package.json`. Run `npx graindoc` from the package that installed the CLI.
-
-</Tab>
+<Tabs items={["pnpm", "From source"]}>
 <Tab>
 
 ```bash
@@ -66,9 +55,11 @@ This builds the CLI. If you also need unpublished JavaScript packages, use the [
 </Tab>
 </Tabs>
 
-For either package manager, run `export PATH="$PWD/node_modules/.bin:$PATH"` from the install directory to use the shorter `graindoc` commands below. Package scripts already include local executables. On Windows you can run `npm exec -- graindoc --help` from the install directory.
+After installing with pnpm, run `export PATH="$PWD/node_modules/.bin:$PATH"` from the install directory to use the shorter `graindoc` commands below. Package scripts already include local executables. On Windows you can run `pnpm exec graindoc --help` from the install directory.
 
 ## Verify the installation
+
+Check the CLI from the directory where you plan to run it. If `pnpm exec graindoc --version` works there but `graindoc --version` fails, the package is installed. Use `pnpm exec graindoc` in place of `graindoc` in the examples, or add the local executable directory to your path as described above.
 
 ```bash
 graindoc --help
@@ -91,8 +82,8 @@ Choose the language of the library you want to document. A TypeScript package ne
 <Tab>
 
 ```bash
-npm install --save-dev typescript@7.1.2
-npx tsc --version
+pnpm add --save-dev typescript@7.1.2
+pnpm exec tsc --version
 ```
 
 This is the compiler used in the bookshop tutorial. In an existing SDK, start with the compiler that emits your declarations. Check that the advertised `types` file exists after building. [Inspect a declaration subpath](/typescript).
@@ -119,4 +110,4 @@ Local extraction reads rustdoc JSON. Match the producer to the [Rust extractor](
 
 ## Keep builds repeatable
 
-Commit the package manifest and lockfile. In CI restore with `npm ci` or `pnpm install --frozen-lockfile`, build declarations and then run [the configuration](/configuration). Record the CLI version alongside the inputs. A static host only needs the output directory.
+Commit the package manifest and lockfile. In CI restore with `pnpm install --frozen-lockfile`, build declarations and then run [the configuration](/configuration). Record the CLI version alongside the inputs. A static host only needs the output directory.

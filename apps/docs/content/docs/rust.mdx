@@ -44,6 +44,8 @@ pub fn clean_title(title: &str) -> &str {
 
 ## Extract both surfaces
 
+Use `title_length` as a control. It should appear in both builds. Only the build with `preview` should include `clean_title`. If both functions disappear, check the crate and output paths first. If only `clean_title` is missing, check the enabled features.
+
 ### Start with the default build
 
 Save this beside `Cargo.toml`. Graindoc asks Cargo for the default features and writes both the model and a public report.

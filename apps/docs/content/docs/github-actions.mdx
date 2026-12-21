@@ -6,24 +6,29 @@ icon: GitPullRequest
 
 ## Check the Vite and Hono reader
 
-After checkout and Node 24 setup, run these steps in the [TypeScript tutorial project](/reader). Commit the npm lockfiles for both the package and reader. The catalog’s `npm start` runs the demo and exits. The reader tests send requests to Hono without starting a persistent server.
+After checkout and Node 24 setup, run these steps in the [TypeScript tutorial project](/reader). Commit the pnpm lockfiles for both the package and reader. The catalog’s `pnpm start` runs the demo and exits. The reader tests send requests to Hono without starting a persistent server.
 
 ```yaml
-- run: npm ci
-- run: npm --prefix examples/vite-hono ci
-- run: npm run docs
-- run: npm start
-- run: npm --prefix examples/vite-hono run build
-- run: npm --prefix examples/vite-hono test
+- uses: pnpm/action-setup@v6
+  with:
+    version: 11.25.0
+- run: pnpm install --frozen-lockfile
+- run: pnpm --dir examples/vite-hono install --frozen-lockfile
+- run: pnpm run docs
+- run: pnpm start
+- run: pnpm --dir examples/vite-hono run build
+- run: pnpm --dir examples/vite-hono test
 ```
 
 For a preview, use [the service verification script](/publish#test-a-deep-link) against the preview origin. The following workflow is for the larger multi-language workspace.
 
 ## Check the full bookshop app
 
-This workflow assumes the runner can install the Graindoc packages from npm. Start with the [quickstart](/quickstart) and [bookshop](/polyglot) in your own repository. Install the publisher with `npm install --save-dev @graindoc/client` at the project root. Commit the [root project list](/polyglot#run-both-projects), both member configs, the root and reader npm lockfiles, the polyglot pnpm lockfile, and the sample sources. The runner uses Node 24.
+This workflow assumes the runner can install the Graindoc packages from npm. Start with the [quickstart](/quickstart) and [bookshop](/polyglot) in your own repository. Install the publisher with `pnpm add --save-dev @graindoc/client` at the project root. Commit the [root project list](/polyglot#run-both-projects), both member configs, the pnpm lockfiles for the root, reader and polyglot projects, and the sample sources. The runner uses Node 24.
 
 ## Check pull requests
+
+Run the commands locally from the repository root first. A frozen install checks that the committed lockfile agrees with the manifest. If it fails after you add a dependency to the reader, run `pnpm --dir examples/vite-hono install` locally and commit the reader’s updated lockfile.
 
 Save the following file in your project. The job verifies the three cross-language links, builds the SPA and exercises its Hono routes. It needs no deployment credentials.
 
@@ -51,8 +56,10 @@ jobs:
         with:
           node-version: 24
           package-manager-cache: false
-      - run: npm install --global pnpm@11.25.0
-      - run: npm ci
+      - uses: pnpm/action-setup@v6
+        with:
+          version: 11.25.0
+      - run: pnpm install --frozen-lockfile
       - run: pnpm --dir examples/polyglot install --frozen-lockfile
       - run: rustup toolchain install nightly-2026-08-21 --profile minimal
       - name: Check the release snapshot
@@ -61,11 +68,11 @@ jobs:
           snapshot=$(node examples/polyglot/release.mts)
           test -s "$snapshot/reference/index.md"
           test -s "$snapshot/api/manifest.json"
-      - run: npm --prefix examples/vite-hono ci
-      - run: npx graindoc --list
-      - run: npx graindoc --filter vite-hono
-      - run: npm --prefix examples/vite-hono run build
-      - run: npm --prefix examples/vite-hono test
+      - run: pnpm --dir examples/vite-hono install --frozen-lockfile
+      - run: pnpm exec graindoc --list
+      - run: pnpm exec graindoc --filter vite-hono
+      - run: pnpm --dir examples/vite-hono run build
+      - run: pnpm --dir examples/vite-hono test
 ```
 
 The route tests verify HEAD, conditional reads, HTML deep links and missing artifacts. For a release rehearsal, [stage both snapshots](/releases#compare-two-snapshots) and test an unchanged consumer against each one. On a self-hosted runner install Python 3.9+, rustup, and a stable Rust toolchain with 2024 edition support.
@@ -114,8 +121,10 @@ For a [write-enabled Worker](/releases#publish-only-changed-fragments), add this
         with:
           node-version: 24
           package-manager-cache: false
-      - run: npm install --global pnpm@11.25.0
-      - run: npm ci
+      - uses: pnpm/action-setup@v6
+        with:
+          version: 11.25.0
+      - run: pnpm install --frozen-lockfile
       - run: pnpm --dir examples/polyglot install --frozen-lockfile
       - run: rustup toolchain install nightly-2026-08-21 --profile minimal
       - id: docs
@@ -129,7 +138,7 @@ For a [write-enabled Worker](/releases#publish-only-changed-fragments), add this
           BASE: ${{ vars.GRAIN_API_URL }}
           DIR: ${{ steps.docs.outputs.dir }}
         run: |
-          npx grain-push "$DIR/api" "$BASE"
+          pnpm exec grain-push "$DIR/api" "$BASE"
           curl -fsS "${BASE%/}/manifest.json" -o "$RUNNER_TEMP/live.json"
           cmp "$DIR/api/manifest.json" "$RUNNER_TEMP/live.json"
 ```

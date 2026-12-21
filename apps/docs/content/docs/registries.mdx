@@ -42,6 +42,8 @@ Use `name==version` for an exact release. Graindoc verifies the selected wheel a
 
 ## Choose a destination
 
+If you’re investigating a missing export, save the model first. Check the package version and entry point there before generating pages. A correct model lets you try several renderers without fetching the release again.
+
 | Goal | Options |
 | --- | --- |
 | Merge with another model | `--graph deps.json -o package.api.json` on npm or Cargo |
@@ -53,7 +55,7 @@ See [linking](/linking) to combine models and [artifact hosting](/artifacts) to 
 
 ## Verify a published subpath
 
-After the npm command, run `npm install @graindoc/model`. Save this file beside `discord.api.json` and run `node check-package.mts`. It checks the public paths before any UI code runs.
+After extracting discord-api-types, run `pnpm add @graindoc/model`. Save this file beside `discord.api.json` and run `node check-package.mts`. It checks the public paths before any UI code runs.
 
 ```ts title="check-package.mts"
 import { readFile } from "node:fs/promises";

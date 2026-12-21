@@ -23,6 +23,8 @@ No. The comment explicitly asks for 1.0.0. Leave out the version when the link s
 
 ## Link using the lockfile
 
+Suppose the repository contains versions 1 and 2 of a library. A link from an older app should open the version that app installed, even if the website also documents version 2. Start the lookup from the package containing the comment. Its dependency graph tells you which version to follow.
+
 Suppose `shop.api.json` contains references to a separately extracted catalog. Save this file beside both models.
 
 ```json title="graindoc.json"

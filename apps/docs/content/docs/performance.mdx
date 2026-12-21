@@ -51,6 +51,8 @@ Each run should print `export interface Book`. The boolean reports whether the r
 
 ## Compare the same declaration
 
+Record the version, deep link and expected signature beside each timing. Open that link once in a fresh browser context and once after visiting a nearby declaration. Report the two times separately. The second visit may reuse package metadata or even the same chunk.
+
 Run a second experiment with `client.openPackage(id)` followed by `pkg.lookup` and `pkg.symbol`. Create a fresh client for each strategy. An already opened full package can satisfy a later route read. Verify the ID and signature match before comparing timings.
 
 Use [the v10 npm example](/registries#npm) for a larger test. Trim the model before [serving fragments](/artifacts). For `RESTPutAPIApplicationCommandsResult` check the actual entry point and condition in the model and supply those to `lookup`. The sample script assumes a unique root export.

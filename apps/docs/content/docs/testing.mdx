@@ -54,6 +54,8 @@ Look for the ISBN signature and the `Book` ID. If you’re running the local rea
 
 ## Prove the test can fail
 
+Change only the expected parameter type in the test. A failure at that assertion means the test reached the ISBN declaration. A failure while opening the package means you haven’t exercised the assertion yet. Restore the expected type and run the same command again.
+
 Use a disposable copy of the starter. Swap the order of the two overloads together with their comments. Regenerate [the model and fragments](/quickstart#generate-the-model-yourself) and rerun the local check. Both names still exist, but the parameter assertion should fail. This is why checking only the number of search results misses some regressions.
 
 Restore the original source. Next, use your browser’s request blocking on the local site to block the chunk URL identified in [Inside a fragment](/fragments). Reload a declaration in a fresh tab. The reader should display its error state. Unblock the request and retry. A broken body should never silently select another overload.

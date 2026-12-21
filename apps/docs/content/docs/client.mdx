@@ -59,6 +59,8 @@ Use `api.client` for dynamic input, such as a package supplied by a URL. The two
 
 ## Explain a missing result
 
+Start with the package that contains the declaration. Can you open that exact version? If so, look up `findBook` without choosing an overload. Two matches tell you the name is valid and the next decision is which signature to show. Zero matches sends you back to the public export path.
+
 Try the same path without an overload. The workspace client returns two candidates. Pass one of the listed numbers as `{ overload }` to select it.
 
 ```ts

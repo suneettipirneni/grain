@@ -8,23 +8,23 @@ When your SDK changes in Git, rebuild its documentation in CI. Next.js renders a
 
 ## Run the finished site
 
-[Download the Next.js starter](/nextjs.tar.gz). Use Node 24 and extract it in an empty directory.
+[Download the Next.js starter](/nextjs.tar.gz). Use Node 24 and pnpm. Extract the archive in an empty directory.
 
 ```bash
 tar -xzf nextjs.tar.gz
 cd nextjs
-npm install
-npm run build
+pnpm install
+pnpm run build
 python3 -m http.server 3000 --directory out
 ```
 
 Open [the index](http://localhost:3000/), follow the ISBN link and refresh. The address `/books/2/` maps to `out/books/2/index.html`. The number signature lives at `/books/1/`. Python is just a convenient local file server.
 
-Change the ISBN comment in `catalog/index.d.ts` and run `npm run build` again. Reload the page. That edit followed the entire path from source through Graindoc to HTML. The rest of this guide walks through how the starter works.
+Change the ISBN comment in `catalog/index.d.ts` and run `pnpm run build` again. Reload the page. That edit followed the entire path from source through Graindoc to HTML. The rest of this guide walks through how the starter works.
 
 ## Generate the page data from source
 
-In your own app, install `@graindoc/cli@^0.6.0` as a dev dependency. The example starts at the same boundary as a TypeScript library build, with a declaration file and its comments. The starter supplies a package manifest with `name` set to `@example/catalog`, `version` set to `1.0.0` and `types` set to `index.d.ts`.
+In your own app, run `pnpm add -D @graindoc/cli@^0.6.0`. The example starts at the same boundary as a TypeScript library build, with a declaration file and its comments. The starter supplies a package manifest with `name` set to `@example/catalog`, `version` set to `1.0.0` and `types` set to `index.d.ts`.
 
 ```ts title="catalog/index.d.ts"
 /** A title in the library catalog. @public */
@@ -53,7 +53,7 @@ For your own SDK, build its declarations first. Change `manifest` to the package
 }
 ```
 
-Run `npx graindoc`. Open `.graindoc/api.json` and search for `isbn: string`. If it’s missing, check your declaration build and public release tags before debugging routing.
+Run `pnpm exec graindoc`. Open `.graindoc/api.json` and search for `isbn: string`. If it’s missing, check your declaration build and public release tags before debugging routing.
 
 ### Use one list for links and pages
 
@@ -81,6 +81,8 @@ await writeFile("pages.json", JSON.stringify(pages, null, 2));
 Run `node reference.mts`. Expect two objects in `pages.json`. Adding a third overload updates the list and the set of pages on the next build. For more functions, include the export path in the URL. For a full SDK with aliases and re-exports, use the [crawler](/sdk) to resolve public paths and split the data by page.
 
 ## Export the App Router site
+
+Read `/books/2/` from the URL inward. The folder `[overload]` names the variable part. The value `2` selects the ISBN signature. During export, Next.js needs a list of those values ahead of time, including pages that nobody has requested yet.
 
 Set [static export](https://nextjs.org/docs/app/guides/static-exports) in your Next config. Trailing slashes give each page its own directory and index file, which makes deep links work on ordinary static hosts.
 
@@ -149,8 +151,8 @@ export default async function BookPage({
 The starter’s build script runs `graindoc && node reference.mts && next build --webpack`. In an existing app, run the first two commands before your usual Next build. Run them before `next dev` as well and repeat them whenever declarations change.
 
 ```bash
-npm ci
-npm run build
+pnpm install --frozen-lockfile
+pnpm run build
 grep -q 'id: number' out/books/1/index.html
 grep -q 'isbn: string' out/books/2/index.html
 ```

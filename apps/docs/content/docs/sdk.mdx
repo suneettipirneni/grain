@@ -67,6 +67,8 @@ Both the Node call and `--print-model` skip writing the configured files. Run `g
 
 ## Decide where the model lives
 
+Ask who should be able to publish a correction. If a typo fix can wait for the next app build, importing JSON keeps the code simple. If the library team needs to publish that fix independently, serve the data at a URL and let the app load it through the client.
+
 For a build-time script that reads one local JSON file, the crawler can follow references without HTTP. For a Fumadocs project, the [adapter](/fumadocs) already turns that model into pages. A browser receiving only an artifact URL needs the hosted client. Install the server package in the application that answers those requests if you need a custom route.
 
 A frontend that renders already generated HTML can skip all of these runtime packages. For example, a [native Markdown site](/markdown-site) can link to the same declaration as a React app while shipping different files. See [Architecture](/architecture) for the full flow.
@@ -79,7 +81,7 @@ In an existing project, install only the libraries you import. If the registry r
 <Tab>
 
 ```bash
-npm install @graindoc/react @graindoc/client
+pnpm add @graindoc/react @graindoc/client
 ```
 
 Add React and React DOM if your app does not already include them. The [React guide](/react) uses React 19.
@@ -87,7 +89,7 @@ Add React and React DOM if your app does not already include them. The [React gu
 <Tab>
 
 ```bash
-npm install @graindoc/server @graindoc/client
+pnpm add @graindoc/server @graindoc/client
 ```
 
 Use the `/node` entry point for a filesystem source and the [`/next`](/nextjs), [`/tanstack-start`](/tanstack-start) or `/hono` entry point for framework handlers.
@@ -95,7 +97,7 @@ Use the `/node` entry point for a filesystem source and the [`/next`](/nextjs), 
 <Tab>
 
 ```bash
-npm install @graindoc/model @graindoc/crawler
+pnpm add @graindoc/model @graindoc/crawler
 ```
 
 Follow [Model and crawler](/model) to inspect declarations without running an HTTP server.
@@ -103,11 +105,11 @@ Follow [Model and crawler](/model) to inspect declarations without running an HT
 </Tabs>
 
 ```bash
-npm install --save-dev @graindoc/cli
-npx graindoc --help
+pnpm add --save-dev @graindoc/cli
+pnpm exec graindoc --help
 ```
 
-Commit your npm lockfile and use `npm ci` on the build runner. Keep optional dependencies enabled for the CLI. A server reading previously generated files only needs the runtime packages.
+Commit your pnpm lockfile and use `pnpm install --frozen-lockfile` on the build runner. Keep optional dependencies enabled for the CLI. A server reading previously generated files only needs the runtime packages.
 
 ## Use ES modules
 
@@ -125,7 +127,7 @@ for (const pkg of await client.packages()) {
 Run `node inspect-client.mts`. You should see `@example/catalog` and `catalog-tools`, both on version 1.0.0.
 
 ```bash
-npx tsc --noEmit --strict --module nodenext --target es2023 --types node inspect-client.mts
+pnpm exec tsc --noEmit --strict --module nodenext --target es2023 --types node inspect-client.mts
 ```
 
 ## Install from source
@@ -133,10 +135,10 @@ npx tsc --noEmit --strict --module nodenext --target es2023 --types node inspect
 Follow **From source** under [Install Graindoc](/quickstart#install-graindoc). To use the resulting packages in another React app, run the command below from that app. Replace the path with the absolute location of the tutorial directory.
 
 ```bash
-npm install /path/to/grain-tutorial/packs/*.tgz
+pnpm add /path/to/grain-tutorial/packs/*.tgz
 ```
 
-The archives include the model, crawler, client, server and React packages. Import them by the same `@graindoc/*` names used in these guides. Keep the archives available for later installs. Use the source build’s `graindoc` executable directly in place of `npx graindoc`. Once you switch to registry packages, update the dependencies and regenerate the lockfile together.
+The archives include the model, crawler, client, server and React packages. Import them by the same `@graindoc/*` names used in these guides. Keep the archives available for later installs. Use the source build’s `graindoc` executable directly in place of `pnpm exec graindoc`. Once you switch to registry packages, update the dependencies and regenerate the lockfile together.
 
 ## Install workspace packages
 
