@@ -1,5 +1,5 @@
 import { createHash } from "node:crypto";
-import { chmodSync, copyFileSync, existsSync, mkdirSync, mkdtempSync, readFileSync, writeFileSync } from "node:fs";
+import { chmodSync, cpSync, copyFileSync, existsSync, mkdirSync, mkdtempSync, readFileSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 import { output, read, run } from "./io.mjs";
@@ -26,6 +26,7 @@ function stage(dir, manifest, binary) {
   copyFileSync(binary ?? "packages/cli/bin/grain.cjs", dest);
   chmodSync(dest, 0o755);
   if (!binary) {
+    cpSync("packages/cli/src", join(dir, "src"), { recursive: true });
     copyFileSync("packages/cli/README.md", join(dir, "README.md"));
     copyFileSync(new URL("../../crates/cli/grain.schema.json", import.meta.url), join(dir, "grain.schema.json"));
   }
@@ -35,7 +36,9 @@ function wrapper(dir) {
   const optionalDependencies = Object.fromEntries(
     Object.values(targets).map(platform => [`${name}-${platform}`, version]),
   );
-  stage(dir, { ...cli, optionalDependencies });
+  // npm pack on this temporary directory cannot resolve pnpm workspace ranges.
+  const model = JSON.parse(read(new URL("../../packages/model/package.json", import.meta.url)));
+  stage(dir, { ...cli, dependencies: { ...cli.dependencies, [model.name]: "^" + model.version }, optionalDependencies });
 }
 
 function native(dir, platform, binary) {

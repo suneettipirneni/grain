@@ -415,6 +415,35 @@ All 5,516 v10 export routes matched and both modes advertised 31 entry points. S
 
 The same results file includes a separate comparison of the native crawler on a complete snapshot. Looking up members of 256 parents took 6.81 ms before indexing and 1.56 ms afterwards, with both indexes warm and identical ordered member IDs. The browser samples measure response sizes. The two-server test used a loopback store and measured complete HTTP responses. Neither measures time to a visible signature in production.
 
+## Discord.js documentation CI
+
+Run only in a dedicated temporary clone of discordjs/discord.js. The harness temporarily changes the package docs scripts, replaces generated docs, and restores package manifests on exit. Use an empty results directory outside both checkouts. A run interrupted by a hard kill can leave the clone modified.
+
+```sh
+cargo build --locked --release -p grain-cli
+work=$(mktemp -d)
+git clone https://github.com/discordjs/discord.js.git "$work/discord.js"
+(cd "$work/discord.js" && pnpm install --frozen-lockfile && touch .grain-disposable)
+python3 benchmarks/discord-ci.py "$work/discord.js" "$work/results" --runs 3 --verify-bridge node_modules/grain-typescript
+```
+
+The baseline runs the main-branch documentation workflow's `pnpm run docs` with four Turbo workers. Both variants warm `pnpm run build` before timing and check the number of cache misses. The Grain variant replaces only API Extractor and split generation with `grain run` producing a model and fragments. Both run the upstream declaration builds and JavaScript docgen. Grain also reads the same JavaScript sources with its built-in JSDoc parser. The package list and entry, tsconfig and bundle settings come from the checkout.
+
+`samples.json` contains wall times in seconds. `inputs.json` fingerprints the source tree, generated declaration files, configs, lockfile and docgen output excluding its timestamp. `coverage.json` compares package-local public paths and events. Multiple overloads sharing a path count once. Matching names do not establish signature or prose parity. The two output formats have different schemas. The optional `--verify-bridge` check uses the installed Grain compiler package to regenerate every model after timing. A byte mismatch fails the run and records both SHA-256 hashes in `backends.json`.
+
+[Recorded CI comparison](results/discord-ci.json) includes package-level volume, remaining path and source differences, and model hashes. Counts describe the input trees, including the same external declarations in each bundle that uses them. They do not count compiler reads. Source locations compare the top-level name and file, including JSDoc origins. Computed or quoted keys and inherited members are reported separately from direct export paths.
+
+## Discord.js extraction parity
+
+Use a discord.js checkout with installed dependencies and built workspace packages. Install Grain's pinned compiler with pnpm. Build the runner once with the tsrs feature, then run both backends against the same declaration entry, docs config and bundled packages.
+
+```sh
+RUSTFLAGS="-C target-cpu=native" cargo +1.100.0 build --locked --profile throughput -p grain-extractor-typescript --features tsrs --example discord
+python3 benchmarks/discord-extraction.py /path/to/discord.js --runs 10
+```
+
+The runner uses tsrs for native extraction and the pinned TypeScript bridge for comparison. It times fresh processes through compact JSON output, excludes one warmup per backend, and alternates run order. Every output must match the bridge's first SHA-256 exactly, including row order and diagnostics. Hashing occurs outside the timed interval. This benchmark stops before linking or site generation.
+
 ## Discord full generation
 
 Use an installed `discord-api-types` package and a discord.js checkout with built workspace dependencies. Add `--date-fns` to cover the ESM root and every named import declaration of date-fns 4.4.0. Pass a saved baseline CLI to compare the Node compiler and external JSDoc extension against the Rust implementation.
@@ -447,3 +476,9 @@ python3 benchmarks/discord-generation.py --prisma "$project/node_modules/prisma"
 Use a CLI built with the tsrs feature as above. Add the same `--prisma` option to the Discord and date-fns command to run them together. Each sample must publish the `./config` export and a `definePrismaConfig` signature containing `ServiceConfig`.
 
 [Recorded samples](results/prisma.json) include one cold and one warm install per configuration. The warm run installs into a fresh directory with the same manager cache and no lockfile. Disk totals from `du -sk` include the cache, store and all projects created so far in that trial. They count hard links once and may overstate physical space for filesystem clones. Network times vary. The seven alternating generation runs per backend used installed npm and default pnpm trees. All publication hashes matched.
+
+### Documentation benchmark card
+
+Open [the comparison card](discord-card.html) locally. For the measured series use the CI command above with `--runs 4 --memory` on macOS. Both tools start twice. The card compares the median elapsed times and the median of the four per-run peak physical footprints. Input verification and the optional bridge comparison run outside the measurements.
+
+Each `{tool}-{round}.json` row records elapsed seconds, observed process count, combined physical footprint in bytes and combined resident bytes. The sampler traverses descendants from pnpm approximately every 50 ms. It sums simultaneous macOS `ri_phys_footprint` readings before selecting the highest sample. Short spikes may be missed. Summed RSS can count shared pages more than once, so the card uses physical footprint. The earlier three-run series in `results/discord-ci.json` was timed without this sampler.

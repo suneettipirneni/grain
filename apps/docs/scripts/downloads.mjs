@@ -1,3 +1,4 @@
+import "./frameworks.mjs";
 import { execFileSync } from "node:child_process";
 import { copyFileSync, mkdirSync } from "node:fs";
 import { resolve } from "node:path";

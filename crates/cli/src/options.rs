@@ -36,6 +36,9 @@ pub struct ProjectArgs {
     /// Print selected configs as JSON after inheritance and path resolution. Writes no outputs.
     #[arg(long, conflicts_with_all = ["list", "update"])]
     pub show_config: bool,
+    /// Print one project's linked model as JSON without publishing configured outputs.
+    #[arg(long, conflicts_with_all = ["list", "show_config", "update"])]
+    pub print_model: bool,
     /// Approve changes to the configured API report baselines.
     #[arg(long)]
     pub update: bool,
@@ -90,6 +93,9 @@ pub enum Command {
     /// Extract the API of a TypeScript declaration entry point.
     #[command(name = "extract-typescript")]
     ExtractTypescript {
+        /// Include an external package in the model. Repeat for multiple packages.
+        #[arg(long)]
+        bundle: Vec<String>,
         #[arg(long, default_value = "package.json")]
         manifest: PathBuf,
         #[arg(long)]

@@ -2,6 +2,11 @@
   "inputs": [
     {
       "language": "typescript",
+      "manifest": "../../../packages/cli/package.json",
+      "entry": "../../../packages/cli/src/index.d.mts"
+    },
+    {
+      "language": "typescript",
       "manifest": "../../../packages/model/package.json",
       "entry": "../../../packages/model/src/index.d.ts",
       "entry_points": [

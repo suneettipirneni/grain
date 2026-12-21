@@ -9,7 +9,7 @@ let mut session = TypeScriptSession::new(TypeScriptOptions {
     manifest: "package.json".into(),
     entry: None,
     tsconfig: None,
-    typescript: Some("node_modules/grain-typescript".into()),
+    typescript: None,
     bundle: vec![],
     entry_points: vec![],
 })?;
@@ -23,7 +23,7 @@ session.close();
 
 ## Native sessions
 
-Build with the `tsrs` feature and set `typescript: None` in the example above to run entirely in process. Set `GRAIN_TYPESCRIPT_BACKEND=tsrs` to select the native compiler explicitly even if an existing configuration includes a compiler path.
+The default build uses tsrs in process when `typescript` is `None`. Set `GRAIN_TYPESCRIPT_BACKEND=tsrs` to select the native compiler explicitly even if an existing configuration includes a compiler path.
 
 A native session retains one immutable result plus the observed filesystem values, including SHA-256 digests of file contents. It rechecks the reads, directory listings, file kinds, symlink resolutions, and unsuccessful probes before returning the same allocation. The compiler's bundled libraries are part of the executable. Changing a declaration, configuration, dependency, map or resolution input triggers a fresh extraction. `refresh()` forces this rebuild and `close()` discards the observations and result. Compiler handles never outlive an extraction, so `compiler_reused` stays false even when `reused` is true. Native sessions do not perform per-symbol updates or experimental prose patching.
 

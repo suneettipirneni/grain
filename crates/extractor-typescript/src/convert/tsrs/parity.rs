@@ -71,6 +71,12 @@ fn referenced_declaration_and_inline_map() -> Result<()> {
         compare_sources(&opts)?.nodes[0].source.file,
         "src/real file.ts"
     );
+    // A generated declaration can span mappings emitted out of source order.
+    fs::write(
+        root.join("sub.d.ts.map"),
+        map.replace("AAAA,uBAAuB", "AAAC,uBAAD"),
+    )?;
+    assert_eq!(compare_sources(&opts)?.nodes[0].source.file, "sub.d.ts");
     fs::remove_file(root.join("sub.d.ts.map"))?;
     let data = percent_encoding::utf8_percent_encode(map, percent_encoding::NON_ALPHANUMERIC);
     fs::write(
@@ -262,4 +268,45 @@ fn session_does_not_follow_source_maps_outside_package() -> Result<()> {
     fs::remove_file(&sidecar)?;
     symlink(&outside_map, &sidecar)?;
     mapped("index.d.ts")
+}
+
+#[test]
+fn default_import_and_reexported_namespace_references() -> Result<()> {
+    let tmp = tempfile::tempdir()?;
+    let root = tmp.path();
+    let mut opts = options("");
+    opts.manifest = root.join("package.json");
+    fs::write(
+        &opts.manifest,
+        r#"{"name":"consumer","version":"1.0.0","types":"index.d.ts"}"#,
+    )?;
+    let dep = root.join("node_modules/example");
+    fs::create_dir_all(&dep)?;
+    fs::write(
+        dep.join("package.json"),
+        r#"{"name":"example","version":"1.0.0","types":"index.d.ts"}"#,
+    )?;
+    fs::write(
+        dep.join("index.d.ts"),
+        "export default class Device {} export * as api from './api.js';",
+    )?;
+    fs::write(dep.join("api.d.ts"), "export interface Options {}")?;
+    fs::write(
+        root.join("index.d.ts"),
+        "import Client, { api } from 'example'; export declare function open(opts: api.Options): Client;",
+    )?;
+    let (_, native) = compile(&opts, None, &[], false)?;
+    let (_, bridge) = crate::compile_bridge(&opts, None, &[], false)?;
+    let refs = |output: &CompilerOutput| {
+        output
+            .nodes
+            .iter()
+            .find(|n| n.name == "open")
+            .unwrap()
+            .references
+            .clone()
+    };
+    assert!(!refs(&native).is_empty());
+    assert!(refs(&native) == refs(&bridge));
+    Ok(())
 }

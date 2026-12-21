@@ -216,7 +216,11 @@ importers:
         specifier: 5.9.3
         version: 5.9.3
 
-  packages/cli: {}
+  packages/cli:
+    dependencies:
+      '@graindocs/model':
+        specifier: workspace:^
+        version: link:../model
 
   packages/client:
     dependencies:

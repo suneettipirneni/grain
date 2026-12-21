@@ -6,6 +6,8 @@ icon: FileCode2
 
 Start with the files that a TypeScript consumer actually resolves. A repository can contain tests, internal helpers and several builds of the same source. Pointing Grain at the declarations for the shipped entry points gives readers the names they can import.
 
+Already using API Extractor? [Import the existing declaration entry, tsconfig and bundled packages](/migration#start-from-api-extractor) and compare outputs before changing CI.
+
 ## Create two entry points
 
 A caller might write `import { Book } from "@example/shelf"`. The package name alone selects the **root**. A longer name, `@example/shelf/http`, selects a **subpath**. Each can have its own file of declarations.

@@ -1,3 +1,5 @@
+mod api_extractor;
+
 use std::{
     fs,
     io::Write,
@@ -19,6 +21,9 @@ pub struct InitArgs {
     /// Start with an existing API model instead of an extractor.
     #[arg(long, conflicts_with = "language")]
     model: Option<PathBuf>,
+    /// Import TypeScript inputs from a local API Extractor config in this package.
+    #[arg(long, value_name = "FILE", conflicts_with_all = ["language","source","model"])]
+    api_extractor: Option<PathBuf>,
     /// Preview the JSON on stdout without creating a file.
     #[arg(long)]
     print: bool,
@@ -115,7 +120,16 @@ pub fn run(args: InitArgs) -> Result<()> {
             break;
         }
     }
-    if let Some(model) = args.model {
+    if let Some(extractor) = args.api_extractor {
+        let mut input = serde_json::to_value(api_extractor::input(&extractor)?)?;
+        input["language"] = json!("typescript");
+        input["manifest"] = json!("package.json");
+        config["input"] = input;
+        config["outputs"] = json!({
+            "model": {"path": ".grain/api.json"},
+            "fragments": {"path": ".grain/fragments", "minimum": "public"}
+        });
+    } else if let Some(model) = args.model {
         ensure!(model.is_file(), "model {} does not exist", model.display());
         config["models"] = json!([model]);
     } else {
@@ -140,8 +154,9 @@ pub fn run(args: InitArgs) -> Result<()> {
     writeln!(temp)?;
     temp.persist_noclobber(path)
         .context("create grain.json without overwriting an existing file")?;
+    let output = config["outputs"]["fragments"]["path"].as_str().unwrap();
     eprintln!(
-        "Created grain.json. Review the input, then run grain to generate dist/api/manifest.json."
+        "Created grain.json. Review the input, then run grain to generate {output}/manifest.json."
     );
     Ok(())
 }

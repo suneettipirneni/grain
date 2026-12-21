@@ -18,6 +18,10 @@ test("each CLI tarball contains only the selected platform executable at the lau
   const launcher = packWrapper();
   const manifest = JSON.parse(output("tar", "-xOf", launcher.archive, "package/package.json"));
   assert.equal(Object.keys(manifest.optionalDependencies).length, 6);
+  assert.match(manifest.dependencies["@graindocs/model"], /^\^\d+\./);
+  for (const file of [manifest.main, manifest.types, "./src/binary.cjs"]) {
+    assert.ok(output("tar", "-xOf", launcher.archive, "package/" + file.slice(2)));
+  }
   assert.equal(output("tar", "-xOf", launcher.archive, "package/grain.schema.json"),
     readFileSync(resolve(original, "crates/cli/grain.schema.json"), "utf8").trim());
   for (const [target, platform] of Object.entries(targets)) {

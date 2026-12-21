@@ -1,21 +1,44 @@
 ---
 title: TanStack Start
-description: Serve Grain artifacts from a React Start app with one splat route and a typed client.
+description: Build a server-rendered reference with typed loaders, bookmarkable overloads, client navigation and a public JSON endpoint.
 icon: Plug
 ---
 
-## Prepare your app
+Open `/books/1` to see `findBook(id: number)` in the initial HTML. Follow the ISBN link and Start loads the second declaration without a full page reload. The browser receives three strings for the declaration. The filesystem and the Grain client stay on the server.
 
-You can [import one file in React](/react) if your app and docs ship together. Here we’ll let the app fetch a declaration when a reader opens it.
+[Download the TanStack Start starter](/tanstack-start.tar.gz) · [Get the model only](/catalog.api.json)
 
-Save [catalog.api.json](/catalog.api.json) in your Start app root. Install the runtime packages and generate the fragments outside Vite’s output folder.
+## Run the finished app
+
+Extract the archive in an empty folder. Use Node 24 and run the commands from the directory containing the download.
 
 ```bash
-npm install @graindocs/server @graindocs/client @graindocs/react
-npm install --save-dev @graindocs/cli
+tar -xzf tanstack-start.tar.gz
+cd tanstack-start
+npm install
+npm run dev
 ```
 
-Save this alongside the catalog. Run `npx grain` from the app root whenever the model changes. For a [source build](/sdk#install-from-source), install the local tarballs and run `grain` directly.
+Open `/books/1` on the printed origin. Try a hard refresh and then use the links. The starter includes the router, root document, Vite plugins, model and all the files below. Start generates `src/routeTree.gen.ts` when Vite runs.
+
+## Choose what goes over the network
+
+| Reader action | Start runs | Browser receives |
+| --- | --- | --- |
+| Paste a book URL | Route loader during server rendering | HTML and serialized route data |
+| Follow the other overload link | Loader calling a server function | The selected signature, name and summary |
+| Open a JSON URL | Server route | One manifest, index or chunk |
+
+The first two rows work without the third. If your app only needs rendered pages, stop after step 3. Include step 4 for [interactive Grain readers](/react) or external clients.
+
+## 1. Generate the dataset
+
+In an existing React Start app, save [catalog.api.json](/catalog.api.json) in the app root beside `vite.config.ts`. Install the server and client packages there.
+
+```bash
+npm install @graindocs/server@^0.2.0 @graindocs/client@^0.2.0
+npm install -D @graindocs/cli
+```
 
 ```json title="grain.json"
 {
@@ -24,95 +47,160 @@ Save this alongside the catalog. Run `npx grain` from the app root whenever the 
 }
 ```
 
-## Add the server route
+Run `npx grain`. Open `artifacts/manifest.json` and look for `@example/catalog` and version `1.0.0`. Keep this directory outside Vite’s build output so a clean build leaves it intact. Regenerate when the model changes.
 
-Look inside `artifacts`. One file is called `manifest.json`, but others are inside folders. A **splat** route captures the rest of a URL, including those nested filenames. This lets a single handler serve the whole directory.
+## 2. Keep the directory on the server
 
-Create `$.ts` under `src/routes/api/grain`. The [Start splat route](https://tanstack.com/start/latest/docs/framework/react/guide/server-routes) accepts nested paths. With `@graindocs/server@0.1.0`, adapt Start's request context to the Fetch handler exported by the main package.
+Use a `.server.ts` module for the Node directory source. <ApiLink package="@graindocs/server" symbol="createTanStackStartHandlers" /> accepts Start’s request context. The Grain client accepts a Fetch request. The small arrow function below connects them in memory.
 
-```ts title="src/routes/api/grain/$.ts"
-import { createFileRoute } from "@tanstack/react-router";
-import { createGrainHandler } from "@graindocs/server";
+```ts title="src/lib/grain.server.ts"
+import { createGrainServerClient } from "@graindocs/client/server";
 import { createDirectorySource } from "@graindocs/server/node";
+import { createTanStackStartHandlers } from "@graindocs/server/tanstack-start";
 
-const handle = createGrainHandler({
-  basePath: "/api/grain",
+const basePath = "/api/grain";
+export const handlers = createTanStackStartHandlers({
+  basePath,
   source: createDirectorySource("artifacts"),
 });
 
-const serve = ({ request }: { request: Request }) => handle(request);
-
-export const Route = createFileRoute("/api/grain/$")({
-  server: { handlers: { GET: serve, HEAD: serve } },
-});
+export async function readBook(overload: number) {
+  const client = createGrainServerClient(
+    request => handlers.GET({ request }), { basePath },
+  );
+  const match = await client.openDeclaration(
+    "npm:@example/catalog@1.0.0", ["findBook"], { overload },
+  );
+  if (!match) return null;
+  const { symbol } = match;
+  return {
+    name: symbol.name,
+    summary: symbol.documentation.summary,
+    signature: symbol.signature.text,
+  };
+}
 ```
 
-Start the development server to regenerate the route tree. Check that `/api/grain/manifest.json` and a nested `packages/…json` URL both return JSON. The mount prefix excludes the wildcard.
+Each call creates its own client. Multiple lookups for a single page can share that client. Keep the live package object inside the function. Its lookup methods have no role in the serialized loader result.
 
-If you can already open the manifest, you can [read it in a browser](#read-in-a-browser). The next section is an alternative implementation of the route. Choose one implementation per address.
+### Define the server function
 
-## Use the adapter when available
+A [Start server function](https://tanstack.com/start/latest/docs/framework/react/guide/server-functions) can run during SSR and handle calls from browser navigation. Validate the input at this boundary because a caller can invoke the function directly.
 
-If your installed version exports `@graindocs/server/tanstack-start`, <ApiLink package="@graindocs/server" symbol="createTanStackStartHandlers" /> wraps the same Fetch handler. Keep the router and filesystem imports above and replace the handler setup and route with the following code. This subpath is absent from 0.1.0.
+```ts title="src/lib/get-book.ts"
+import { createServerFn } from "@tanstack/react-start";
 
-```ts
-import { createTanStackStartHandlers } from "@graindocs/server/tanstack-start";
+export const getBook = createServerFn({ method: "GET" })
+  .validator((value: unknown) => {
+    if (value !== "1" && value !== "2") return null;
+    return Number(value);
+  })
+  .handler(async ({ data }) => {
+    if (data === null) return null;
+    const { readBook } = await import("./grain.server");
+    return readBook(data);
+  });
+```
+
+Only two strings pass. Values like `01`, `2.5` and `constructor` never become filesystem paths or queries. For a real SDK, resolve allowed package versions and export paths from your release inventory.
+
+## 3. Turn loader data into a page
+
+Create a directory named `books` and a file literally named `$overload.tsx`. Quote the path in shell commands to preserve the dollar sign. Keep the parameter in the URL so a refresh and a shared link select the same declaration.
+
+```tsx title="src/routes/books/$overload.tsx"
+import { createFileRoute, Link, notFound } from "@tanstack/react-router";
+import { getBook } from "../../lib/get-book";
+
+export const Route = createFileRoute("/books/$overload")({
+  loader: async ({ params }) => {
+    const book = await getBook({ data: params.overload });
+    if (!book) throw notFound();
+    return book;
+  },
+  pendingComponent: () => <p role="status">Loading signature…</p>,
+  notFoundComponent: () => <p>Unknown overload. Try /books/1.</p>,
+  errorComponent: () => <p>Could not load the catalog. Reload to retry.</p>,
+  component: BookPage,
+});
+
+function BookPage() {
+  const book = Route.useLoaderData();
+  return (
+    <main>
+      <nav aria-label="Find a book">
+        <Link to="/books/$overload" params={{ overload: "1" }}>By ID</Link>
+        {" / "}
+        <Link to="/books/$overload" params={{ overload: "2" }}>By ISBN</Link>
+      </nav>
+      <h1>{book.name}</h1>
+      <p>{book.summary}</p>
+      <pre><code>{book.signature}</code></pre>
+    </main>
+  );
+}
+```
+
+Restart the dev server if the route tree has yet to pick up the new file. Visit `/books/2` directly. Disable JavaScript and reload to check that the signature appears in the HTML. Re-enable it and switch overloads while watching the Network panel.
+
+<Checkpoint question="Why is there no request to /api/grain when I click the link?">
+The browser called the server function. Its handler opened the files inside the server process. A browser-side Grain client would fetch JSON through the public route below.
+</Checkpoint>
+
+## 4. Add an optional public JSON route
+
+A [splat route](https://tanstack.com/start/latest/docs/framework/react/guide/server-routes) captures every segment after `/api/grain/`. Use a file named `$.ts`. The URL prefix passed to the handler excludes the wildcard.
+
+```ts title="src/routes/api/grain/$.ts"
+import { createFileRoute } from "@tanstack/react-router";
 
 export const Route = createFileRoute("/api/grain/$")({
   server: {
-    handlers: createTanStackStartHandlers({
-      basePath: "/api/grain",
-      source: createDirectorySource("artifacts"),
-    }),
+    handlers: {
+      GET: async context => (await import("../../../lib/grain.server")).handlers.GET(context),
+      HEAD: async context => (await import("../../../lib/grain.server")).handlers.HEAD(context),
+    },
   },
 });
 ```
 
-## Read in a browser
+The route exposes the full public dataset even though the page shows only three fields. For private references, authorize the server function and every artifact request independently. Keep the route disabled if readers should only see a filtered result.
 
-```ts
-import { createGrainClient } from "@graindocs/client";
+## 5. Exercise a production build
 
-export async function listPackages() {
-  const client = createGrainClient("/api/grain");
-  return client.packages();
-}
+The starter runs `grain` before `vite build`. Stop the dev server and run the following commands. Preview checks the local build. For deployment, use your host’s Start runtime and include `artifacts` in its working directory.
+
+```bash
+npm run build
+npm run preview
 ```
 
-Call this function in a browser event or effect. A route loader can run on the server too. For server rendering, use an absolute URL or an in-process handler with [the server client](/client#server-rendering). Pass only the data that the browser should receive.
+Use the printed preview origin. Test the page and public route independently.
 
-## Build a declaration page
-
-For the catalog, replace the list-only experiment with a real page. Use the [Catalog component](/react-client#load-navigation-first) as `src/components/Catalog.tsx`. In that component change `createGrainClient("/sample")` to `createGrainClient("/api/grain")`. Its effect creates the client in the browser after hydration.
-
-```tsx title="src/routes/books.tsx"
-import { createFileRoute } from "@tanstack/react-router";
-import { Catalog } from "../components/Catalog";
-
-export const Route = createFileRoute("/books")({
-  component: Catalog,
-  errorComponent: ({ reset }) => (
-    <button onClick={() => { reset(); window.location.reload(); }}>
-      Reload the catalog
-    </button>
-  ),
-});
+```bash
+BASE=http://localhost:4173
+curl -fsS "$BASE/books/1" | grep -q 'id: number'
+curl -fsS "$BASE/books/2" | grep -q 'isbn: string'
+curl -s -o /dev/null -w '%{http_code}\n' "$BASE/books/3"
+curl -fsS "$BASE/api/grain/manifest.json"
+curl -I "$BASE/api/grain/manifest.json"
 ```
 
-Visit `/books` in a fresh tab. Select the second `findBook` button and look for `isbn: string`. Throttle the network and reload. The route can show its loading message before the client reads the manifest. For server-rendered content in the initial HTML, use the [server function in stage 2](/scale-tanstack).
+Expect both signatures, a 404 for the third overload, a JSON manifest and a successful HEAD response. Copy a package’s `meta` value and open it below `/api/grain/` to verify nested paths.
 
-## Test an unavailable package
+## Take it into a portal
 
-In a development copy, change the version in the `Catalog` component to a version absent from the manifest. Add the [missing-package check](/react-client#give-every-state-a-different-outcome). The component can still render a useful message because the server successfully answered the request.
+- **Release selection.** Include the version in the route params. For search-based selection, include the validated fields in `loaderDeps` so the cache distinguishes versions.
+- **Prefetch.** Try `preload="intent"` on a link. Compare the first hover with a click in the Network panel before enabling it for a large list.
+- **Freshness.** Use a longer loader `staleTime` for immutable releases. After changing a mutable release selection, invalidate the router’s loaders. A fresh loader still needs an up-to-date manifest.
+- **Multiple replicas.** Use [a shared snapshot](/scale-tanstack) when a deployment can serve mixed versions. Keep earlier chunks readable while old pages remain open.
 
-Restore the version and stop the artifact server or block its manifest request in a fresh tab. This time the route’s error component should offer to reload. Restore access and retry. If you can only reproduce the error on a full reload, inspect any loader that uses a browser-relative URL during server rendering.
+### Diagnose a failing route
 
-## Deploy
-
-Include `artifacts` beside the server’s working directory on the Node host. If the deployment uses object storage, replace the filesystem source with a function that maps artifact keys to [body factories](/artifacts#mount-a-handler). Keep the same base path and client code.
-
-After a package release, stage a complete new directory and switch it together with its manifest. See [continuous delivery](/releases) for a tested version change.
-
-## Grow beyond one deployment
-
-[Scale a TanStack Start portal](/scale-tanstack) with shared storage, versioned releases, and production checks.
+| Symptom | First check |
+| --- | --- |
+| Route type is rejected | Run Vite to regenerate the route tree. Check the literal dollar sign and the generated path. |
+| Browser build imports Node modules | Move directory access into `.server.ts` and keep the import inside the server handler. |
+| Manifest works, page returns 404 | Call `lookupDeclaration` with the same coordinate and export path. Inspect its status for a missing package, missing export or ambiguous overload. |
+| Local preview works, deployed page fails | Check the process working directory. A deployment containing only the Vite output can be missing `artifacts`. |
+| Router renders the parent alone | If you added a parent `books.tsx` layout, render an `Outlet` there so the child can mount. |

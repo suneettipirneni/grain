@@ -4,9 +4,38 @@ The exporter writes the Discord.js website’s existing API reference format fro
 
 The preview uses the upstream renderer and tested `discord.js@14.18.0`, `@discordjs/core@2.7.0`, `@discordjs/collection@2.1.1`, and the `discord-api-types@0.38.62` v10 entry point. [Upstream website source](https://github.com/discordjs/discord.js/tree/1b0ed9914f2832c2c31e539136330d59320d316d/apps/website)
 
+## Compare a workspace package
+
+Keep the current `pnpm run docs` job and website unchanged. For a local trial use the Grain build that lists `--api-extractor` under `grain init --help`. From a Grain source checkout with this change, run `cargo build --release --locked -p grain-cli` and `export PATH="$PWD/target/release:$PATH"`. The [migration guide](../../apps/docs/content/docs/migration.mdx#start-from-api-extractor) also shows a manual config for older CLIs.
+
+From a built discord.js checkout, start in `packages/core`. Use the declarations produced by the existing docs job. If those are absent, run `pnpm run build:docs` first.
+
+```sh
+grain init --api-extractor api-extractor.json --print
+grain init --api-extractor api-extractor.json
+grain --show-config
+grain run --config grain.json
+grain inspect .grain/api.json --symbol Client --json
+```
+
+Check that the preview selected `dist-docs/index.d.ts`, `tsconfig.docs.json` and the `discord-api-types` bundle. Compare `Client` signatures and source links with the existing docs. The generated model and fragments live under `.grain/`. Leave `docs/docs.api.json`, the split files and the upload job alone.
+
+For `packages/discord.js`, repeat the two initialization commands in that directory. Expect `typings/index.d.ts` and seven bundles. Add this top-level field to the generated config before running Grain to include JavaScript comments and events. Replace the example version with the one in the local manifest.
+
+```json
+{
+  "doc_parsers": [{
+    "builtin": "jsdoc",
+    "options": { "package": "npm:discord.js@14.16.3", "source": "src" }
+  }]
+}
+```
+
+The importer reads extraction inputs only. Review compiler and documentation messages separately. The [CI benchmark](../../benchmarks/README.md#discordjs-documentation-ci) treats diagnostics as warnings to compare output, which can differ from a release job's policy. Its [coverage report](../../benchmarks/results/discord-ci.json) lists unresolved paths and file differences. Check event payloads, inherited members, overloads and a few deep links before changing consumers. The exporter below is a separate integration for the website's format.
+
 ## Run the preview
 
-From the Grain checkout, install the workspace dependencies and build the Grain CLI. Generate the package models with the bundled TypeScript Go backend.
+From the Grain checkout, install the workspace dependencies and build the Grain CLI. Generate the package models with the default TypeScript backend.
 
 ```sh
 pnpm install --frozen-lockfile
@@ -124,4 +153,4 @@ curl --fail --silent --show-error \
 node examples/discordjs/check-parity.mjs ./fragments discord.js 14.18.0 upstream-sitemap.json
 ```
 
-For full generation with the [in-process compiler](../../docs/typescript-engine-performance.md#experimental-in-process-typescript-extraction), build Grain with the `tsrs` feature and set `GRAIN_TYPESCRIPT_BACKEND=tsrs` when running `benchmark-generation.mjs`. The script selects the built-in JSDoc parser for this mode. The [Discord benchmark](../../benchmarks/README.md#discord-full-generation) compares both compiler paths and verifies the generated declaration and route data.
+For full generation with the [in-process compiler](../../docs/typescript-engine-performance.md#in-process-typescript-extraction), run `benchmark-generation.mjs` with the default build. It uses tsrs and the built-in JSDoc parser. Set `GRAIN_TYPESCRIPT_BACKEND=bridge` for the older compiler and external parser. See the [CI benchmark](../../benchmarks/README.md#discordjs-documentation-ci) for the full upstream package set. The [Discord benchmark](../../benchmarks/README.md#discord-full-generation) compares both compiler paths and verifies the generated declaration and route data.

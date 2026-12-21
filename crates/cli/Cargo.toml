@@ -30,6 +30,8 @@ grain-build.workspace = true
 serde_path_to_error = "0.1"
 toml_edit = { version = "0.22", default-features = false, features = ["parse"] }
 mimalloc = { version = "0.1.52", default-features = false }
+jsonc-parser = { version = "0.34.2", features = ["serde"] }
 
 [features]
-tsrs = ["grain-extractor-typescript/tsrs"]
+default = ["tsrs"]
+tsrs = ["grain-extractor-typescript/tsrs", "grain-registry/tsrs"]

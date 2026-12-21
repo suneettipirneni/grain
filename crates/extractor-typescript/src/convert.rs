@@ -272,6 +272,13 @@ pub(super) fn convert(package: PackageId, mut output: CompilerOutput) -> Package
             .collect(),
     };
     let mut diagnostics = output.diagnostics;
+    for diagnostic in &mut diagnostics {
+        if diagnostic.code == "ts4105"
+            && let Some(message) = computed_member_message(&diagnostic.message)
+        {
+            diagnostic.message = message;
+        }
+    }
     let convert_node = |(index, docs): (usize, grain_core::ParsedDocs)| {
         let mut diagnostics = Vec::new();
         let node = &output.nodes[index];
@@ -509,4 +516,28 @@ fn signature_with_types(
         parameter.r#type = native.as_ref().map(expression);
     }
     signature
+}
+
+// TypeScript can print an internal unique-symbol key in TS4105. The numeric
+// suffix is program-local and the bridge can replace DEL during transport.
+fn computed_member_message(message: &str) -> Option<String> {
+    let (before, rest) = message.split_once('\'')?;
+    let (key, after) = rest.split_once('\'')?;
+    let (name, id) = key
+        .strip_prefix(['\u{7f}', '\u{fffd}'])?
+        .strip_prefix('@')?
+        .rsplit_once('@')?;
+    id.parse::<u64>().ok()?;
+    Some(format!("{before}'[{name}]'{after}"))
+}
+
+#[test]
+fn computed_member_diagnostics_hide_program_local_ids() {
+    for prefix in ['\u{7f}', '\u{fffd}'] {
+        assert_eq!(
+            computed_member_message(&format!("member '{prefix}@key@42' is private")).as_deref(),
+            Some("member '[key]' is private")
+        );
+    }
+    assert_eq!(computed_member_message("member 'a@b' is private"), None);
 }

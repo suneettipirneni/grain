@@ -4,18 +4,18 @@ These Apple Silicon measurements cover headless extraction and model loading. Th
 
 The historical results below cover the initial optimization pass on 2026-12-11. The subsequent [linker memory follow-up](linker-memory.md) reduces the combined-link peak from 322 MiB to 247 MiB while retaining the speed improvement.
 
-## Experimental in-process TypeScript extraction
+## In-process TypeScript extraction
 
-Build the CLI with Rust 1.100 and the optional `tsrs` feature. Select it for a declaration build with the environment variable below.
+The CLI, registry and extractor enable `tsrs` by default. Build with Rust 1.100. Local packages, workspaces and registry declarations use the in-process compiler.
 
 ```sh
-cargo +1.100.0 build --release --locked -p grain-cli --features tsrs
-GRAIN_TYPESCRIPT_BACKEND=tsrs GRAIN_PROFILE=1 target/release/grain run --config grain.json
+cargo +1.100.0 build --release --locked -p grain-cli
+GRAIN_PROFILE=1 target/release/grain run --config grain.json
 ```
 
-The compiler, checker and declaration traversal run in the Grain process. The compiler uses its own bundled libraries and ignores the JavaScript compiler path. This avoids starting a compiler worker and transferring declarations over IPC. Package installation and configured documentation extensions can still run external programs. For discord.js, the [built-in JSDoc parser](doc-parsers.md#in-process-jsdoc-for-declaration-builds) can parse source files while the compiler checks declarations. The native benchmark runs with an empty executable search path.
+The compiler, checker and declaration traversal run in the Grain process. The native compiler uses its own bundled libraries. This avoids starting a compiler worker and transferring declarations over IPC. Package installation and configured documentation extensions can still run external programs. For discord.js, the [built-in JSDoc parser](doc-parsers.md#in-process-jsdoc-for-declaration-builds) can parse source files while the compiler checks declarations. The native benchmark runs with an empty executable search path.
 
-The in-process backend supports [extraction sessions](typescript-incremental.md#native-sessions) and the same declaration rollup renderer as the bridge. With `GRAIN_TYPESCRIPT_BACKEND=tsrs`, run `grain rollup --manifest package.json --minimum public -o public.d.ts` to emit a public declaration bundle.
+[Reusable sessions](typescript-incremental.md), declaration rollups and local declaration maps run in-process. Supply a `typescript` path or set `GRAIN_TYPESCRIPT_BACKEND=bridge` to use a JavaScript compiler installation. An explicit `GRAIN_TYPESCRIPT_BACKEND=tsrs` overrides the compiler path. Use `--no-default-features` for a bridge-only CLI. Run `grain rollup --manifest package.json --minimum public -o public.d.ts` to emit a public declaration bundle.
 
 For package-owned declarations, including files reached through re-exports, the adapter checks an explicit `sourceMappingURL` or an adjacent `.map` file. It reads version 3 maps with local sources, including inline base64 and percent-encoded maps. Source links and diagnostics retain the declaration coordinates when the original source is absent, outside the package, or the range cannot be mapped to a single file. Bundled dependencies keep their dependency-relative declaration locations.
 
@@ -24,7 +24,7 @@ The hosted registry uses native NodeNext resolution for npm packages and runs ts
 For a local installation tuned to the build machine, use the throughput profile. This binary can require CPU instructions unavailable on other machines.
 
 ```sh
-RUSTFLAGS="-C target-cpu=native" cargo +1.100.0 build -p grain-cli --profile throughput --features tsrs --locked
+RUSTFLAGS="-C target-cpu=native" cargo +1.100.0 build -p grain-cli --profile throughput --locked
 GRAIN_TYPESCRIPT_BACKEND=tsrs target/throughput/grain run --config grain.json
 ```
 

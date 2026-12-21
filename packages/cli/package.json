@@ -10,5 +10,8 @@
   },
   "publishConfig": { "access": "public" },
   "bin": { "grain": "bin/grain.cjs" },
-  "files": ["bin", "grain.schema.json"]
+  "main": "./src/index.mjs",
+  "types": "./src/index.d.mts",
+  "dependencies": { "@graindocs/model": "workspace:^" },
+  "files": ["bin", "src", "grain.schema.json"]
 }

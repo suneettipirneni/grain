@@ -91,7 +91,7 @@ pub(super) fn extract(options: &NpmOptions) -> Result<Extraction> {
 
     // A published package or its dependencies may themselves ship a package
     // named typescript. Load the compiler from the caller or an isolated install.
-    let typescript = if grain_extractor_typescript::native_requested() {
+    let typescript = if grain_extractor_typescript::use_native(options.typescript.as_deref()) {
         None
     } else if let Some(path) = &options.typescript {
         Some(

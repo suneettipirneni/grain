@@ -196,3 +196,19 @@ test("TypeScript lessons compile against the public hooks and downloadable model
   );
   assert.equal(result, "");
 });
+
+for (const framework of ["nextjs", "tanstack-start"]) {
+  test(framework + " starter ships the handbook snippets and the public catalog", (t) => {
+    const cwd = mkdtempSync(join(tmpdir(), "grain-starter-"));
+    t.after(() => rmSync(cwd, { recursive: true, force: true }));
+    const archive = "out/" + framework + ".tar.gz";
+    execFileSync("tar", ["-xzf", archive, "-C", cwd]);
+    const read = (file) => readFileSync(join(cwd, framework, file), "utf8");
+    const manifest = JSON.parse(read("package.json"));
+    assert.match(manifest.scripts.build, /^grain && /);
+    assert.equal(read("catalog.api.json").trim(), readFileSync("out/catalog.api.json", "utf8").trim());
+    const blocks = [...guide(framework + ".mdx").matchAll(/^```\w+ title="([^"]+)"\n([\s\S]*?)^```/gm)];
+    assert.ok(blocks.length >= 5);
+    for (const [, file, source] of blocks) assert.equal(read(file), source, file);
+  });
+}

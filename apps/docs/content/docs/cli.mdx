@@ -38,6 +38,7 @@ With the workspace CLI, use `grain init --print` to preview a configuration. Run
 | Starting point | Command |
 | --- | --- |
 | A built TypeScript library or a JavaScript workspace | `grain init` |
+| [An API Extractor project](/migration#start-from-api-extractor) | `grain init --api-extractor api-extractor.json --print` |
 | A Cargo library in a mixed project | `grain init --language rust` |
 | A Python file or package | `grain init --source src/catalog.py` |
 | A saved model | `grain init --model catalog.api.json` |
@@ -78,6 +79,7 @@ Run `grain` or `grain run` to use the nearest [project configuration](/configura
 
 | Command | Effect |
 | --- | --- |
+| `grain --print-model` | [Print one linked model](/sdk#read-a-grain-project-in-node) without publishing project outputs (upcoming) |
 | `grain --show-config` | Print the merged JSON and absolute paths for selected projects without running extractors |
 | `grain --list` | Show selected configs in run order without extracting or writing files |
 | `grain --filter ui` | Run the project in the directory named `ui` |

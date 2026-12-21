@@ -31,6 +31,10 @@ pub(crate) fn run(mut args: ProjectArgs) -> Result<()> {
         plan.add(&path)?;
     }
     let projects = plan.select(&args.filter, &cwd)?;
+    ensure!(
+        !args.print_model || projects.len() == 1,
+        "--print-model requires one project. Use --filter or --config to select one"
+    );
     validate(&projects)?;
     if args.show_config {
         return crate::files::write_json(None, &projects);
@@ -49,7 +53,7 @@ pub(crate) fn run(mut args: ProjectArgs) -> Result<()> {
         if multiple {
             eprintln!("Running {label}");
         }
-        run_project(&project.path, project.config, args.update)
+        run_project(&project.path, project.config, args.update, args.print_model)
             .with_context(|| format!("run {label}"))?;
     }
     Ok(())

@@ -1,5 +1,5 @@
-import { createGrainSource } from "@graindocs/fumadocs";
-import { loader } from "fumadocs-core/source";
+import { createGrainSource, type GrainPageData } from "@graindocs/fumadocs";
+import { loader, type MetaData, type StaticSource } from "fumadocs-core/source";
 import { defineDocs } from "fumadocs-mdx/macro";
 import { createElement } from "react";
 import {
@@ -44,8 +44,10 @@ const icons = {
 };
 const guides = defineDocs({ dir: "content/docs" });
 export const api = createGrainSource(model);
+// Bind the adapter's page data to the host's Fumadocs peer instance.
+const reference: StaticSource<{ pageData: GrainPageData; metaData: MetaData }> = api;
 export const source = loader(
-  { guide: guides.toFumadocsSource(), api },
+  { guide: guides.toFumadocsSource(), api: reference },
   {
     baseUrl: "/",
     icon(name) {

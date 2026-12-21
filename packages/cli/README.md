@@ -16,6 +16,25 @@ Run these commands after installing the CLI locally and building your package. I
 
 Use `grain init --source catalog.py` for one Python file or `grain init --model catalog.api.json` for a saved model. Run `grain init --help` for language overrides and `grain init --print` to preview without writing. See the [configuration guide](https://github.com/suneettipirneni/grain/blob/main/docs/configuration.md).
 
+## Read a project from Node
+
+Build the inputs for your `grain.json` project first. Run this script from the project directory with Node 24.
+
+```ts
+import { extract } from "@graindocs/cli";
+
+const model = await extract();
+for (const pkg of model.packages) console.log(pkg.id.name);
+```
+
+Use `extract({ cwd: "packages/sdk" })` to start discovery in another directory or `extract({ config: "docs/grain.json" })` to select a file. In a workspace, use `extract({ filter: "sdk" })` to select one project. The promise rejects on extraction failure or an ambiguous project selection.
+
+The shell equivalent is `grain --print-model`. Both return the linked model using the release filter in `outputs.model` and skip configured file outputs. Without that filter, the model includes internal declarations. Run `grain` to generate artifacts and check reports.
+
+## Try Grain alongside API Extractor
+
+From the package directory, run `grain init --api-extractor api-extractor.json --print`. Remove `--print` to create `grain.json`. After building declarations, run `grain` and `grain inspect .grain/api.json`. The importer copies the declaration entry, tsconfig and bundled packages from local JSONC configs. Keep upstream reports, diagnostics and publication jobs until you have [checked the differences](https://grain-handbook.vercel.app/migration#start-from-api-extractor).
+
 ## Inspect generated declarations
 
 Start with the package list. Select a package by name or copy its exact coordinate when several versions are present. For the [sample catalog](https://github.com/suneettipirneni/grain/blob/main/examples/fumadocs/catalog.api.json), try these commands after generating fragments.

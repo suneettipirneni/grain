@@ -98,6 +98,6 @@ With the `tsrs` Cargo feature, the built-in parser can fill missing documentatio
 }
 ```
 
-The source directory is relative to the parser root, which defaults to the configuration directory. Grain parses `.js`, `.cjs` and `.mjs` files without executing them. It matches classes and their members by name and uses `@event Class#event` for typed events. Existing summaries take precedence. Matched comments include parameter, return and example sections and a source location in `extensions.jsdoc`.
+The source directory is relative to the parser root, which defaults to the configuration directory. Grain parses `.js`, `.cjs` and `.mjs` files without executing them. It matches classes, members and `@typedef` declarations by name. Explicit `@event Class#event` tags supplement typed events and carry through simple named class inheritance. Checker payloads take precedence. Events added from comments include source locations and summaries in `extensions.jsdoc_events`. Existing summaries take precedence. Matched comments include parameter, return and example sections and a source location in `extensions.jsdoc`.
 
 For a single TypeScript input in `grain run`, placing this parser first allows Grain to read comments while the compiler checks declarations. Applying the comments still happens in configuration order. Use a custom parser for other naming conventions or additional tags.

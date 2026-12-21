@@ -78,17 +78,27 @@ impl Reader<'_> {
             && let Some(alias) = binding
                 .declarations()
                 .iter()
-                .find(|d| d.kind() == K::ImportSpecifier)
+                .find(|d| matches!(d.kind(), K::ImportSpecifier | K::ImportClause))
         {
-            let import = alias.as_import_specifier();
-            let exposed = text(import.property_name().unwrap_or_else(|| import.name()));
-            for (_, reference) in &mut references {
-                if let CompilerReference::External(r) = reference {
-                    r.path = vec![exposed.clone()];
-                    if let Some(stmt) = alias
+            let (exposed, statement) = if alias.kind() == K::ImportClause {
+                ("default".to_owned(), alias.parent())
+            } else {
+                let import = alias.as_import_specifier();
+                (
+                    text(import.property_name().unwrap_or_else(|| import.name())),
+                    alias
                         .parent()
                         .and_then(|p| p.parent())
-                        .and_then(|p| p.parent())
+                        .and_then(|p| p.parent()),
+                )
+            };
+            for (decl, reference) in &mut references {
+                if let CompilerReference::External(r) = reference {
+                    // A namespace re-export resolves to the module itself.
+                    if decl.kind() != K::SourceFile {
+                        r.path = vec![exposed.clone()];
+                    }
+                    if let Some(stmt) = statement
                         && stmt.kind() == K::ImportDeclaration
                     {
                         declarations::set_subpath(r, stmt.as_import_declaration().module_specifier);

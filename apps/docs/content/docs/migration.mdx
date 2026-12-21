@@ -6,6 +6,69 @@ icon: Network
 
 Start with one supported release that has an overload, a re-export and a documented member. Keep your existing site live. Build the same release with Grain in a separate directory. That gives you a reference point for every difference you find.
 
+## Start from API Extractor
+
+Keep the existing docs and API review jobs running. Build declarations once, then run both extractors against those files. Use the package directory containing `package.json`, even in a monorepo.
+
+### Create a Grain project
+
+Keep your build settings in `grain.json`. Start with `grain init` for package defaults or use the optional one-time importer below. After initialization, both the CLI and the [Node API](/sdk#read-a-grain-project-in-node) read only your Grain project configuration.
+
+Check `grain init --help` for `--api-extractor`. If your CLI predates this option, use the manual configuration below. To try the importer, preview the resolved inputs before writing anything.
+
+```bash
+grain init --api-extractor api-extractor.json --print
+grain init --api-extractor api-extractor.json
+grain --show-config
+grain run --config grain.json
+grain inspect .grain/api.json
+```
+
+For a config under `config/`, pass `config/api-extractor.json`. If you already have a Grain project, use `--print` and copy just the input you want. Initialization refuses to overwrite `grain.json`. The generated project writes a separate model to `.grain/api.json` and public fragments to `.grain/fragments`. Keep those paths out of your existing upload step.
+
+### What carries over
+
+| API Extractor | Grain | What to check |
+| --- | --- | --- |
+| `mainEntryPointFilePath` | `input.entry` | Use the emitted declaration file, including any docs-only build |
+| `compiler.tsconfigFilePath` | `input.tsconfig` | Defaults to `tsconfig.json` in this package |
+| `bundledPackages` | `input.bundle` | A child list replaces the inherited list, including an empty list |
+| `docModel.apiJsonFilePath` | `outputs.model.path` | Pick a separate file. Grain produces its own [model](/model) |
+| `apiReport` | `outputs.reports` | Review a new [baseline](/review) before switching CI |
+| `dtsRollup` | `grain rollup` | Compare declaration bundles by release tier and typecheck a consuming project |
+| `messages` | `messages` | Map individual [diagnostics](/options) after reviewing their meanings |
+
+Only the first three rows are imported. Edit `grain.json` to change the project. Changes in the original config have no effect on later Grain runs. The importer reads JSON with comments and local relative `extends` chains. Ordinary relative paths start at the file that declares them. `<projectFolder>/` starts at the package you run Grain in. For npm-based inheritance, custom project roots, inline compiler overrides or additional entry points, configure the [TypeScript input](/options#typescript) manually.
+
+### Try a package before changing CI
+
+For a package that emits `dist-docs/index.d.ts`, save this as `grain.preview.json` beside its manifest. This example uses the declaration layout of `@discordjs/core`. Adjust the bundle list to match your package. The following commands use the published CLI with TypeScript 7.1 installed in the workspace.
+
+```json title="grain.preview.json"
+{
+  "input": {
+    "language": "typescript",
+    "manifest": "package.json",
+    "entry": "dist-docs/index.d.ts",
+    "tsconfig": "tsconfig.docs.json",
+    "bundle": ["discord-api-types"]
+  },
+  "outputs": {
+    "model": { "path": ".grain/api.json" },
+    "fragments": { "path": ".grain/fragments", "minimum": "public" }
+  }
+}
+```
+
+```bash
+npm exec --yes --package=@graindocs/cli@0.5.1 -- grain run --config grain.preview.json
+npm exec --yes --package=@graindocs/cli@0.5.1 -- grain inspect .grain/api.json --symbol Client --json
+```
+
+If the checkout still pins TypeScript 7.0, install a separate compiler with `npm install --prefix .grain/tools --ignore-scripts typescript@7.1.2` and set `input.typescript` to `.grain/tools/node_modules/typescript` before running Grain.
+
+Check at least one alias, overload, inherited member and source link. Compare like release tiers. A matching export count can hide a changed signature or missing comment. A consumer that reads API Extractor JSON or split files needs an adapter or a [Grain reader](/client). Keep the old renderer and upload paths until those checks pass.
+
 ## Inventory the current site
 
 Choose a few links from real package READMEs and support answers. Record the old URL, package version, import path, declaration kind and why the reader opened it. Include at least one link with a fragment. A redirect to a package overview may return 200 and still lose the answer.

@@ -1,6 +1,8 @@
-//! TypeScript adapter with a Node compiler worker and optional in-process tsrs backend.
+//! TypeScript adapter with in-process tsrs extraction and a Node compatibility bridge.
 
 mod accessors;
+mod backend;
+pub use backend::{native_requested, use_native};
 mod convert;
 mod docs;
 #[cfg(feature = "tsrs")]
@@ -118,10 +120,6 @@ pub fn declaration_rollup(
     rollup::render(&output, minimum, omit_trimming_comments)
 }
 
-pub fn native_requested() -> bool {
-    std::env::var_os("GRAIN_TYPESCRIPT_BACKEND").is_some_and(|v| v == "tsrs")
-}
-
 fn compile(
     options: &TypeScriptOptions,
     hosted: Option<&HostedEntry<'_>>,
@@ -129,7 +127,7 @@ fn compile(
     for_rollup: bool,
 ) -> Result<(PackageId, convert::CompilerOutput)> {
     let _total = grain_core::profile::phase("ts.compile_total");
-    if native_requested() {
+    if use_native(options.typescript.as_deref()) {
         #[cfg(feature = "tsrs")]
         {
             return convert::tsrs::compile(options, hosted, additional, for_rollup);

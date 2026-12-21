@@ -90,6 +90,23 @@ test("offline hosts open the previous registry cache without invoking a generato
   assert.equal(release.view.summary("widget").name, "Widget");
 });
 
+test("local npm extraction uses tsrs unless the caller selects a JS compiler", async t => {
+  const { prefersNativeCompiler } = await import("./registry.ts");
+  const previous = process.env;
+  process.env = { ...previous };
+  t.after(() => { process.env = previous; });
+  delete process.env.GRAIN_TYPESCRIPT_BACKEND;
+  delete process.env.GRAIN_TYPESCRIPT;
+  assert.equal(prefersNativeCompiler(), true);
+  process.env.GRAIN_TYPESCRIPT = "/custom/typescript";
+  assert.equal(prefersNativeCompiler(), false);
+  process.env.GRAIN_TYPESCRIPT_BACKEND = "tsrs";
+  assert.equal(prefersNativeCompiler(), true);
+  delete process.env.GRAIN_TYPESCRIPT;
+  process.env.GRAIN_TYPESCRIPT_BACKEND = "bridge";
+  assert.equal(prefersNativeCompiler(), false);
+});
+
 test("every hosted npm install uses pnpm and only Next and Prisma omit optional binaries", async () => {
   const { hostedEnv } = await import("./registry.ts");
   const next = { ...id, name: "next", version: "16.5.1" };
@@ -221,7 +238,7 @@ test("signed artifacts restore across isolated hosts without a generator and rej
     process.env = previous;
     return rm(root, { recursive: true, force: true });
   });
-  const key = createHash("sha256").update(JSON.stringify(["registry-cache-v2", "node-pnpm-v2", "npm", "widget", "1.0.0", null])).digest("hex");
+  const key = createHash("sha256").update(JSON.stringify(["registry-cache-v2", "tsrs-pnpm-v2", "npm", "widget", "1.0.0", null])).digest("hex");
   const store = artifactStore(key);
   const dir = await fixture(t);
   await writeFile(join(dir, "dependencies.json"), "{}");

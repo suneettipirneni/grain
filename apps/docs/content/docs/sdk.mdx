@@ -12,6 +12,7 @@ If you are writing your own tool, find the task in the right column. Install the
 
 | Package | Start here | Use it for |
 | --- | --- | --- |
+| `@graindocs/cli` (upcoming) | <ApiLink package="@graindocs/cli" symbol="extract" /> | [Read a Grain project in Node](#read-a-grain-project-in-node) |
 | `@graindocs/model` | <ApiLink package="@graindocs/model" symbol="parseApiModel" /> | Validate a complete JSON file |
 | `@graindocs/crawler` | <ApiLink package="@graindocs/crawler" symbol="createCrawler" /> | Look up exports and follow references locally |
 | `@graindocs/fumadocs` | <ApiLink package="@graindocs/fumadocs" symbol="createGrainSource" /> | Generate static pages and MDX helpers |
@@ -20,6 +21,48 @@ If you are writing your own tool, find the task in the right column. Install the
 | `@graindocs/react` | <ApiLink package="@graindocs/react" symbol="useApiNavigation" overload={1} entryPoint="." /> | Suspend while loading a navigation view |
 
 For TypeScript, [download a typed catalog](/autocomplete) and use it with the client or React hooks to check package names, paths and overloads.
+
+## Read a Grain project in Node
+
+The upcoming `@graindocs/cli` API reads the same `grain.json` as the command line. The published 0.5.1 launcher predates `extract()` and `--print-model`. With 0.5.1, run `grain` and read your configured model file instead.
+
+Run `grain init` to create a project, or save this file beside a package that builds declarations into `dist`.
+
+```json title="grain.json"
+{
+  "input": {
+    "language": "typescript",
+    "manifest": "package.json",
+    "entry": "dist/index.d.ts"
+  },
+  "outputs": {
+    "model": { "path": ".grain/api.json", "minimum": "public" }
+  }
+}
+```
+
+Build the declarations first. Run `node extract.mts` from the package directory.
+
+```ts title="extract.mts"
+import { extract } from "@graindocs/cli";
+
+const model = await extract();
+for (const pkg of model.packages) {
+  console.log(pkg.id.name, pkg.exports.length, "export paths");
+}
+```
+
+The promise returns one linked model. A project can combine [several languages](/polyglot) in that model. Grain applies the release filter from `outputs.model`. Without a model filter, the result includes internal declarations even if your fragments are public. Configure the model filter before sharing the result.
+
+| Goal | Node | Shell |
+| --- | --- | --- |
+| Discover the nearest project | `await extract()` | `grain --print-model` |
+| Use a specific config | `await extract({ config: "docs/grain.json" })` | `grain --config docs/grain.json --print-model` |
+| Select one workspace project | `await extract({ filter: "sdk" })` | `grain --filter sdk --print-model` |
+
+Pass `cwd` to start discovery in another directory. Relative config paths start there too. Keep input paths, bundling, and link rules in the project file. If the selection includes several projects or extraction fails, the promise rejects.
+
+Both the Node call and `--print-model` skip writing the configured files. Run `grain` to publish local artifacts and check report baselines.
 
 ## Decide where the model lives
 
@@ -46,7 +89,7 @@ Add React and React DOM if your app does not already include them. The [React gu
 npm install @graindocs/server @graindocs/client
 ```
 
-Use the `/node` entry point for a filesystem source and the `/next` or `/hono` entry point for framework handlers.
+Use the `/node` entry point for a filesystem source and the [`/next`](/nextjs), [`/tanstack-start`](/tanstack-start) or `/hono` entry point for framework handlers.
 </Tab>
 <Tab>
 

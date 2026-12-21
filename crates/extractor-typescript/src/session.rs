@@ -38,16 +38,14 @@ pub struct TypeScriptSession {
 impl TypeScriptSession {
     pub fn new(mut options: TypeScriptOptions) -> Result<Self> {
         #[cfg(feature = "tsrs")]
-        let native = (crate::native_requested()
-            || (options.typescript.is_none()
-                && std::env::var_os("GRAIN_TYPESCRIPT_BACKEND").is_none()))
-        .then(convert::tsrs::Inputs::default);
+        let native =
+            crate::use_native(options.typescript.as_deref()).then(convert::tsrs::Inputs::default);
         #[cfg(feature = "tsrs")]
         let use_native = native.is_some();
         #[cfg(not(feature = "tsrs"))]
         let use_native = false;
         ensure!(
-            !crate::native_requested() || use_native,
+            !crate::use_native(options.typescript.as_deref()) || use_native,
             "build Grain with --features tsrs to enable the native compiler"
         );
         ensure!(

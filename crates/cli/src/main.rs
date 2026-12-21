@@ -65,6 +65,7 @@ fn main() -> Result<()> {
             write_json(output.as_deref(), &model)?;
         }
         Command::ExtractTypescript {
+            bundle,
             manifest,
             entry,
             tsconfig,
@@ -77,7 +78,7 @@ fn main() -> Result<()> {
                     entry,
                     tsconfig,
                     typescript,
-                    bundle: Vec::new(),
+                    bundle,
                     entry_points: Vec::new(),
                 },
             )?;

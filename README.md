@@ -4,7 +4,7 @@ Grain extracts a package’s exported API into a versioned, language-neutral JSO
 
 Use the web framework of your choice for rendering, routing, and static generation. Grain's active focus is extraction, dependency resolution, linking, and efficient delivery of the API model. See [engine performance](docs/engine-performance.md) for measured behavior and optimization priorities.
 
-The workspace has a virtual Cargo root. The model, linker, package-manager adapters, and language adapters are Rust crates. The TypeScript adapter reads declaration nodes and semantic bindings from Microsoft's Go compiler through its official Node API. pnpm and Turborepo coordinate the Rust build and the JavaScript consumer packages.
+The workspace has a virtual Cargo root. The model, linker, package-manager adapters, and language adapters are Rust crates. The TypeScript adapter uses tsrs in-process by default. Native extraction includes declaration rollups and reusable sessions. An explicit JavaScript compiler installation selects the Node bridge. pnpm and Turborepo coordinate the Rust build and the JavaScript consumer packages.
 
 [Read the Grain handbook](https://grain-handbook.vercel.app) for [self-hosting](https://grain-handbook.vercel.app/hosting), [Vite, React Router and Hono](examples/vite-hono), [polyglot workspaces](examples/polyglot), [continuous delivery](https://grain-handbook.vercel.app/releases), and the [SDK reference](https://grain-handbook.vercel.app/api). The [handbook source](apps/docs) uses Fumadocs and Grain UI.
 
@@ -110,7 +110,7 @@ cargo run -p grain-cli -- extract --manifest-path path/to/Cargo.toml \
   --features feature_name --graph .grain/cargo.json -o .grain/rust.api.json
 ```
 
-Extract TypeScript from the declaration entry point selected by the package’s `types` or `typings` field. Grain prefers a TypeScript installation with the Go compiler API. This workspace pins TypeScript 7.1 RC under the `grain-typescript` npm alias. Use `--typescript` to select a compiler installation. Projects with an older local compiler can continue to use its JavaScript API.
+Extract TypeScript from the declaration entry point selected by the package’s `types` or `typings` field. The default build uses Rust 1.100 and tsrs for one-shot extraction. Use `--typescript` to select a compiler installation or `GRAIN_TYPESCRIPT_BACKEND=bridge` to use the Node bridge. The workspace pins TypeScript 7.1.2 as `grain-typescript` for bridge operations.
 
 ```sh
 cargo run -p grain-cli -- extract-typescript --manifest path/to/package.json \
@@ -182,6 +182,8 @@ The optional [Markdown generator](docs/generator.md) consumes the same engine. I
 Include a [changeset](.changeset/README.md) with user-facing changes. After a merge to `main`, GitHub Actions versions the affected packages, publishes to crates.io and npm, and creates a GitHub Release for each version. Install the `grain` executable with `cargo install grain-cli --locked` or run `npx @graindocs/cli --help`. The npm launcher selects a native build for Linux, macOS or Windows on x64 or ARM64.
 
 ## Conformance
+
+Already using API Extractor? [Preview your current inputs in Grain](apps/docs/content/docs/migration.mdx#start-from-api-extractor) or [try the discord.js workflow](examples/discordjs/README.md#compare-a-workspace-package).
 
 `pnpm conformance -- --profile api-extractor` exercises the API Extractor profile. Run `pnpm conformance` for all profiles. Each entry stays in the denominator and receives credit only when its executable check passes.
 
