@@ -103,6 +103,8 @@ The [registry explorer](https://graindoc.dev) is a separate application. It can 
 
 ## Where to investigate
 
+Suppose the signature shows `Book` as plain text. Inspect the generated signature for a reference to `Book`. If the reference is absent, check extraction and linking. If it is present, follow its target in the published data. If the target opens, check how the page turns references into links.
+
 | Symptom | First boundary to inspect | Implementation |
 | --- | --- | --- |
 | A function is missing from the JSON | Input declaration and export path | [Language extractors](https://github.com/suneettipirneni/grain/tree/007f8a7/crates) |

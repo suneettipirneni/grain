@@ -25,7 +25,7 @@ A public path can name several overloads. Several paths can lead to the same dec
 
 ## Parse and inspect
 
-Save the file as `catalog.api.json`. In the same directory, run `npm install @graindoc/model @graindoc/crawler`. Save this ES module there as `inspect-model.mts` and run `node inspect-model.mts`. The model path is relative to your current working directory.
+Save the file as `catalog.api.json`. In the same directory, run `pnpm add @graindoc/model @graindoc/crawler`. Save this ES module there as `inspect-model.mts` and run `node inspect-model.mts`. The model path is relative to your current working directory.
 
 ```ts title="inspect-model.mts"
 import { readFile } from "node:fs/promises";
@@ -50,6 +50,8 @@ for (const { symbol } of overloads) console.log(symbol?.signature.text);
 <ApiLink package="@graindoc/model" symbol="parseApiModel" /> accepts JSON text or a decoded object and rejects duplicate identities. <ApiLink package="@graindoc/crawler" symbol="createCrawler" /> indexes the model for repeated lookups.
 
 ## Build navigation
+
+Imagine building a sidebar with one entry per public name. If you store just one declaration for `findBook`, the second signature can overwrite the first. Group the entries for display and keep each declaration ID so that selecting the ISBN signature opens the right record.
 
 - `children(catalog)` lists visible root exports. Supply a path such as `["Book"]` to list members.
 - `walk(catalog, { minimumRelease: "beta" })` iterates through beta and public API entries.

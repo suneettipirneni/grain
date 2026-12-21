@@ -40,6 +40,8 @@ Use the folder chosen at the start of the page. The older package index can refe
 
 ## Resolve a release once per request
 
+Suppose a request starts while release A is current. The team publishes B between the manifest read and the first chunk read. If you ask for “current” twice, you can combine A’s file list with B’s directory. Keep A’s resolved base URL for the rest of that request.
+
 Install `@graindoc/client` in the application. Put this module in `lib/catalog.ts` for Next.js or `src/lib/catalog.server.ts` for Start. Use `GRAIN_ORIGIN=http://127.0.0.1:4100` locally and a trusted HTTPS origin in production. Keep the origin in server configuration.
 
 ```ts title="lib/catalog.ts"

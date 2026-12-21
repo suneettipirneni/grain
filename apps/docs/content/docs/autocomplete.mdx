@@ -101,11 +101,13 @@ Only the package name mapping survives compilation. The type information covers 
 
 ## Catch stale paths in CI
 
+Try renaming an export in a disposable copy of the library. Regenerate the model **and** the catalog of names, then type-check the original usage. If the old name still compiles, check which generated file the app imports. A type check against yesterday’s catalog can still pass.
+
 If you commit the generated module, compare it with the new model **before** any step that overwrites the module.
 
 ```bash
 graindoc typegen catalog.api.json -o src/grain.gen.ts --check
-npx tsc --noEmit
+pnpm exec tsc --noEmit
 ```
 
 The first command fails if the catalog is missing or stale. Regenerate it locally and review the changes. The second command identifies call sites that still use a removed package, path or overload.

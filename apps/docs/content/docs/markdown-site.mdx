@@ -30,6 +30,8 @@ The `package` field gives the unqualified name its context. For a link into a di
 
 ## Describe the site
 
+Keep three locations separate as you read the configuration. The Markdown directory supplies the lesson. The saved model supplies the Python declaration. The output directory holds the combined website. Edit the lesson or regenerate the model from Python, then rebuild the website.
+
 Save this separately from your extraction config. The site uses the saved model, so someone publishing the site can skip Python extraction when the model is up to date.
 
 ```json title="site.json"

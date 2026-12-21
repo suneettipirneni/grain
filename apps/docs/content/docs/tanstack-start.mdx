@@ -13,8 +13,8 @@ Start with a source checkout and finish with a directory you can upload to a CDN
 ```bash
 tar -xzf tanstack-start.tar.gz
 cd tanstack-start
-npm install
-npm run build
+pnpm install
+pnpm run build
 python3 -m http.server 4173 --directory dist/client
 ```
 
@@ -22,7 +22,7 @@ Open [the index](http://localhost:4173/), follow the ISBN link and refresh. You 
 
 ## Generate the page data from source
 
-In your own app, install `@graindoc/cli@^0.6.0` as a dev dependency. The example starts at the same boundary as a TypeScript library build, with a declaration file and its comments. The starter supplies a package manifest with `name` set to `@example/catalog`, `version` set to `1.0.0` and `types` set to `index.d.ts`.
+In your own app, run `pnpm add -D @graindoc/cli@^0.6.0`. The example starts at the same boundary as a TypeScript library build, with a declaration file and its comments. The starter supplies a package manifest with `name` set to `@example/catalog`, `version` set to `1.0.0` and `types` set to `index.d.ts`.
 
 ```ts title="catalog/index.d.ts"
 /** A title in the library catalog. @public */
@@ -51,7 +51,7 @@ For your own SDK, build its declarations first. Change `manifest` to the package
 }
 ```
 
-Run `npx graindoc`. Open `.graindoc/api.json` and search for `isbn: string`. If it’s missing, check your declaration build and public release tags before debugging routing.
+Run `pnpm exec graindoc`. Open `.graindoc/api.json` and search for `isbn: string`. If it’s missing, check your declaration build and public release tags before debugging routing.
 
 ### Use one list for links and pages
 
@@ -79,6 +79,8 @@ await writeFile("pages.json", JSON.stringify(pages, null, 2));
 Run `node reference.mts`. Expect two objects in `pages.json`. Adding a third overload updates the list and the set of pages on the next build. For more functions, include the export path in the URL. For a full SDK with aliases and re-exports, use the [crawler](/sdk) to resolve public paths and split the data by page.
 
 ## Tell Start which pages to prerender
+
+Separate two questions. Can the router display a book when you give it an overload number? Does the build know which numbers to visit? A working development route answers the first. Listing the two paths for prerendering answers the second and makes direct visits work on a file host.
 
 The starter includes `src/router.tsx` and `src/routes/__root.tsx`. Keep these files in an existing Start project. Add the [prerender configuration](https://tanstack.com/start/latest/docs/framework/react/guide/static-prerendering) to your Start plugin before the React plugin.
 
@@ -171,8 +173,8 @@ function BookPage() {
 Run `graindoc && node reference.mts && vite build` in your build script. The starter includes that sequence. For development it runs the same generation step before starting Vite. Repeat generation after editing declarations and restart Vite if you added a route.
 
 ```bash
-npm ci
-npm run build
+pnpm install --frozen-lockfile
+pnpm run build
 grep -q 'id: number' dist/client/books/1/index.html
 grep -q 'isbn: string' dist/client/books/2/index.html
 ```

@@ -52,11 +52,17 @@ test("a reader can build, change and publish the TypeScript example", (t) => {
   const cli = resolve(process.env.GRAIN_BIN ?? "../../target/debug/graindoc");
   symlinkSync(cli, join(bin, "graindoc"));
   const run = (cmd, ...args) =>
-    execFileSync(cmd, args, { cwd, encoding: "utf8", stdio: "pipe" });
+    execFileSync(cmd, args, {
+      cwd,
+      encoding: "utf8",
+      stdio: "pipe",
+      // Keep pnpm from replacing the local tools with registry packages.
+      env: { ...process.env, pnpm_config_verify_deps_before_run: "false" },
+    });
   const read = (file) => readFileSync(join(cwd, file), "utf8");
   const apply = (file) => copyFileSync(join(done, file), join(cwd, file));
-  run("npm", "run", "build");
-  assert.match(run("npm", "start"), /The Left Hand of Darkness/);
+  run("pnpm", "run", "build");
+  assert.match(run("pnpm", "start"), /The Left Hand of Darkness/);
   assert.equal(
     JSON.parse(read("package.json")).devDependencies["@graindoc/cli"],
     undefined,
@@ -64,7 +70,7 @@ test("a reader can build, change and publish the TypeScript example", (t) => {
   apply("package.json");
   assert.ok(JSON.parse(read("package.json")).devDependencies["@graindoc/cli"]);
   run(cli, "init");
-  run("npm", "run", "docs");
+  run("pnpm", "run", "docs");
   assert.match(
     run(cli, "inspect", "--symbol", "findBook"),
     /findBook\(id: number\): Book/,
@@ -72,11 +78,11 @@ test("a reader can build, change and publish the TypeScript example", (t) => {
   assert.match(run(cli, "inspect", "--symbol", "Book.title"), /title: string/);
 
   apply("demo.ts");
-  assert.throws(() => run("npm", "start"), /Book not found/);
+  assert.throws(() => run("pnpm", "start"), /Book not found/);
   apply("src/index.ts");
-  run("npm", "run", "docs");
+  run("pnpm", "run", "docs");
   assert.equal(
-    run("npm", "start").match(/The Left Hand of Darkness/g)?.length,
+    run("pnpm", "start").match(/The Left Hand of Darkness/g)?.length,
     2,
   );
   assert.match(
@@ -97,7 +103,7 @@ test("a reader can build, change and publish the TypeScript example", (t) => {
       readFileSync(join("../../examples/vite-hono", file), "utf8"),
     );
   }
-  run("npm", "run", "docs");
+  run("pnpm", "run", "docs");
   const app = join(done, "examples/vite-hono");
   const main = readFileSync(join(app, "main.tsx"), "utf8");
   assert.match(main, /import .*LookupChoices.*from "\.\/LookupChoices.tsx"/);
@@ -157,11 +163,11 @@ test("a reader can build, change and publish the TypeScript example", (t) => {
         "number | string): Book | undefined {",
       ),
   );
-  run("npm", "run", "build");
+  run("pnpm", "run", "build");
   assert.throws(() => run(cli, ...compare));
   assert.match(read(".graindoc/current.api.md"), /undefined/);
   apply("src/index.ts");
-  run("npm", "run", "docs");
+  run("pnpm", "run", "docs");
   run(cli, ...compare);
   // The static alternative uses a separate config and Markdown guide.
   const staticSite = readFileSync("content/docs/hosting.mdx", "utf8");

@@ -11,17 +11,19 @@ For the [TypeScript tutorial](/reader), follow [Deploy the Hono service](/publis
 Start from the project root and build in the same environment that will run the Node process.
 
 ```bash
-npm --prefix examples/vite-hono ci
-npm --prefix examples/vite-hono run build
-npm --prefix examples/vite-hono test
-HOST=0.0.0.0 PORT=8080 npm --prefix examples/vite-hono start
+pnpm --dir examples/vite-hono install --frozen-lockfile
+pnpm --dir examples/vite-hono run build
+pnpm --dir examples/vite-hono test
+HOST=0.0.0.0 PORT=8080 pnpm --dir examples/vite-hono start
 ```
 
 This assumes the public `.grain/catalog` directory was generated in the app as in the quickstart. The final command listens on all interfaces. Run it in the intended network behind your HTTPS proxy. Forward both document and API paths to the same service. A health check should read a manifest and a real nested file.
 
-Deploy the reader with its npm lockfile, server entry point, runtime dependencies, and public fragments. Copying only `dist` to a Node service would omit both the server and its data. For multiple instances, keep revisions available across deployments and test old tabs during a rolling upgrade.
+Deploy the reader with its pnpm lockfile, server entry point, runtime dependencies, and public fragments. Copying only `dist` to a Node service would omit both the server and its data. For multiple instances, keep revisions available across deployments and test old tabs during a rolling upgrade.
 
 ## Static hosting alternative
+
+Try a hard refresh on a declaration before choosing a host. With Hono, the server can return the app for a nested path. On a file host, that path needs a matching HTML file or a rewrite rule. Keep JSON requests outside any rule that sends visitors to the app’s home page.
 
 If your host only serves files, use the copy and rewrite steps below. For a generated HTML reference, see [the static site guide](/hosting).
 
@@ -33,8 +35,8 @@ Run the following commands from the project root. Build first because Vite clear
 
 ```bash
 set -e
-npm --prefix examples/vite-hono run build
-npm --prefix examples/vite-hono test
+pnpm --dir examples/vite-hono run build
+pnpm --dir examples/vite-hono test
 cd examples/vite-hono
 mkdir -p dist/api/grain
 cp -R .grain/catalog dist/api/grain/catalog
@@ -58,7 +60,7 @@ Preview the app locally before deployment. From `examples/vite-hono`, create a t
 
 ```bash
 printf '%s\n' '{"rewrites":[{"source":"api/releases","destination":"/api/releases.json"},{"source":"docs/**","destination":"/index.html"}]}' > dist/serve.json
-npx serve dist
+pnpm dlx serve dist
 ```
 
 Open the printed origin. Choose **findBook (2)**, refresh, and follow **Book**. Check that `/api/releases` returns JSON and `/api/grain/catalog/missing.json` returns 404. Stop the preview server and move `dist/serve.json` out of the publish directory before uploading.

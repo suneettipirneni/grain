@@ -75,7 +75,9 @@ Expect package IDs in the first response, a successful HEAD with an ETag in the 
 
 ## Connect Vite during development
 
-Use a second terminal at the project root and run `npm --prefix examples/vite-hono run dev`. Open [port 5173](http://127.0.0.1:5173/). Edit `style.css` and confirm the page updates. The [Vite proxy](https://vite.dev/config/server-options.html#server-proxy) forwards requests beginning with `/api` to Hono without stripping the prefix.
+Try the same API path on ports 4101 and 5173. The first request goes straight to Hono. The second passes through Vite. If only the second fails, check the proxy target and whether it preserves the path. If both fail, start with Hono and the generated files.
+
+Use a second terminal at the project root and run `pnpm --dir examples/vite-hono run dev`. Open [port 5173](http://127.0.0.1:5173/). Edit `style.css` and confirm the page updates. The [Vite proxy](https://vite.dev/config/server-options.html#server-proxy) forwards requests beginning with `/api` to Hono without stripping the prefix.
 
 ```ts title="vite.config.ts"
 import { defineConfig } from "vite";

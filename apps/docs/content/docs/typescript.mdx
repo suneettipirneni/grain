@@ -61,6 +61,8 @@ One. The second file imports the original interface. You’ll verify that the tw
 
 ## Compare root and subpath extraction
 
+Predict what a caller can import before running the comparison. The root exposes `findBook`. The other entry exposes `decode` and gives `Book` the public name `ResponseBook`. Seeing `Book` in the return type of `decode` alone would tell you nothing about whether callers can import it by that name.
+
 Save a config for just the root import and run `graindoc --config root.json`.
 
 ```json title="root.json"

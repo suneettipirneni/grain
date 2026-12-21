@@ -200,6 +200,8 @@ For an SSR app, open the initial route with a [request-scoped client](/client#se
 
 ## Give every state a different outcome
 
+Try three visits to the same component. Slow the network to see the loading state. Request a name you know is absent to see the empty state. Block the data request and reload to see the error state. A retry helps with the third case. A link back to the package helps with the second.
+
 After the hooks in `Contents`, check whether the package and its first export exist. Change the version in `id` and reload to try the first message.
 
 ```tsx

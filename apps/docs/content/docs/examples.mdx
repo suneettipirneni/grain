@@ -21,15 +21,17 @@ Only need the data? Download [the extended model](/catalog.api.json) for [React]
 
 ## Practice on the finished package
 
-Use Node 24 and npm. Start in the directory containing the solution download.
+If you’re comparing your work with the solution, start with `src/index.ts` for differences in the function, `graindoc.json` for differences in the generated files, and `examples/vite-hono/main.tsx` for differences in the page. Compare one at a time so you can tell which edit fixed the problem.
+
+Use Node 24 and pnpm. Start in the directory containing the solution download.
 
 ```bash
 tar -xzf catalog-site.tar.gz
 cd catalog-site
-npm install
-npm run docs
-npm start
-npx graindoc inspect examples/vite-hono/.grain/catalog --symbol findBook
+pnpm install
+pnpm run docs
+pnpm start
+pnpm exec graindoc inspect examples/vite-hono/.grain/catalog --symbol findBook
 ```
 
 The demo prints the same title twice. The following exercises each start from this state. Undo your edits between exercises.
@@ -55,12 +57,12 @@ const book = findBook(42);
 console.log(book.title + " by " + book.author);
 ```
 
-Run `npm run docs`, then `npm start`. Verify the comment with `npx graindoc inspect examples/vite-hono/.grain/catalog --symbol Book.author`. If compilation failed, check that both the interface and object contain the field.
+Run `pnpm run docs`, then `pnpm start`. Verify the comment with `pnpm exec graindoc inspect examples/vite-hono/.grain/catalog --symbol Book.author`. If compilation failed, check that both the interface and object contain the field.
 </Checkpoint>
 
 ### Spot a stale example
 
-Replace the ISBN in `demo.ts` with `"0441478123"`. Run `npm run docs` and `npm start`. Which command notices the change?
+Replace the ISBN in `demo.ts` with `"0441478123"`. Run `pnpm run docs` and `pnpm start`. Which command notices the change?
 
 <Checkpoint question="Why did the checks disagree?">
 The declarations still compile. The build only checks `src/`. The demo fails because the example implementation compares the entire string, including dashes. Keep a runnable example in CI when your documentation promises a particular runtime result.
@@ -68,10 +70,10 @@ The declarations still compile. The build only checks `src/`. The demo fails bec
 
 ### Follow a change through the build
 
-Change the sentence above the string overload in `src/index.ts`. Run `npx graindoc inspect examples/vite-hono/.grain/catalog --symbol findBook --overload 2` immediately. Predict which text you’ll see.
+Change the sentence above the string overload in `src/index.ts`. Run `pnpm exec graindoc inspect examples/vite-hono/.grain/catalog --symbol findBook --overload 2` immediately. Predict which text you’ll see.
 
 <Checkpoint question="How do I get the new sentence onto the site?">
-The old summary remains in the generated data. Run `npm run docs`, check `dist/index.d.ts` and repeat the inspection. Reload the [running Hono reader](/reader) to see the new text. [The deployment check](/publish#test-a-deep-link) verifies the signature independently.
+The old summary remains in the generated data. Run `pnpm run docs`, check `dist/index.d.ts` and repeat the inspection. Reload the [running Hono reader](/reader) to see the new text. [The deployment check](/publish#test-a-deep-link) verifies the signature independently.
 </Checkpoint>
 
 ## Watch and try in the browser

@@ -10,6 +10,8 @@ A reference tells readers what `findBook` accepts. A guide should tell them whic
 
 ## Choose what to write by hand
 
+For the bookshop, write the decision a caller has to make. “Use the number on the shelf label, or keep the printed ISBN as a string.” Let the declaration supply the exact types and return value. When the signature changes, review whether the advice still holds.
+
 Start with the reader's task. A librarian has a printed ISBN, including dashes. Keep it as a string. Converting it to a number loses the original representation and selects the wrong overload.
 
 Let Graindoc supply the exact declaration, its summary and type links. Write the reason for choosing it and the worked example in React. Keep the prose independent of the package’s source layout.
@@ -68,7 +70,7 @@ In `main.tsx`, import `IsbnGuide` from `"./IsbnGuide.tsx"`. In `Declaration`, ad
   )}
 ```
 
-With Hono running, start `npm --prefix examples/vite-hono run dev` from the project root. On port 5173, open **findBook (1)** and follow **Inspect the ISBN overload**. The guide should disappear when you reach overload 2. Use the Back button to return to the recipe.
+With Hono running, start `pnpm --dir examples/vite-hono run dev` from the project root. On port 5173, open **findBook (1)** and follow **Inspect the ISBN overload**. The guide should disappear when you reach overload 2. Use the Back button to return to the recipe.
 
 ## Render the source comment
 

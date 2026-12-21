@@ -3,7 +3,7 @@
 For the [downloadable example](https://handbook.graindoc.dev/polyglot), start in the quickstart project root with Node 24, Python 3.9+, pnpm 11.25.0 and a stable Rust toolchain. Unpack the bookshop under `examples`.
 
 ```sh
-npm install --save-dev @graindoc/cli typescript@7.1.1-rc
+pnpm add --save-dev @graindoc/cli typescript@7.1.1-rc
 export PATH="$PWD/node_modules/.bin:$PATH"
 rustup toolchain install nightly-2026-08-21 --profile minimal
 pnpm --dir examples/polyglot install --frozen-lockfile

@@ -43,6 +43,8 @@ One. The number tells you which file to read. The ID tells you which record insi
 
 ## Read the chunk
 
+Think of `isbn.chunk` as a position in the package’s list of files. Use that position to get a filename, then use the declaration ID to find the right record inside the file. Several declarations can share a file, so the first record may describe another function.
+
 Append this block to `trace.mts` and run it again. `chunk` is an index into `meta.chunks`. Treat the resulting string as a path relative to `base`, even though you just read a file under `packages/`.
 
 ```ts

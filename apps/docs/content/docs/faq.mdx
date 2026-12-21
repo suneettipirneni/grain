@@ -8,6 +8,8 @@ icon: BookOpen
 
 No. We recommend [Vite and Hono](/reader) for a customizable reader served alongside its API data. For static hosting, [Host API docs](/hosting) shows how to publish one folder. Your visitors can search it and follow links on an ordinary static host.
 
+Try opening a declaration with the browser’s Network panel visible. If you see a request for `manifest.json`, the reader needs a URL that serves the generated data. If the signature is already in the built HTML, you can serve that page directly. Both approaches can work on a static host.
+
 ## Can I show a single function in my app?
 
 Yes. [Render in React](/react) starts with a JSON import and one component. If the docs change more often than the app, [load the data from a URL](/react-client).

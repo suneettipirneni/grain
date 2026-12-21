@@ -23,7 +23,7 @@ Open the local URL, click **Generate** and search the preview for `findBook`. Sw
 
 ## Generate from a declaration tree
 
-In your app, run `npm install @graindoc/wasm`. For a local trial, run `pnpm --dir packages/wasm pack --pack-destination /tmp` in the Graindoc checkout and install the resulting tarball in the app.
+In your app, run `pnpm add @graindoc/wasm`. For a local trial, run `pnpm --dir packages/wasm pack --pack-destination /tmp` in the Graindoc checkout and install the resulting tarball in the app.
 
 ```sh
 pnpm add /tmp/graindoc-wasm-0.1.0.tgz
@@ -60,6 +60,8 @@ export const catalog = {
 The short form is `const { model, markdown } = await generate(catalog)`. The promise covers loading the module. Compilation then uses the calling thread, so put it in a worker to keep typing and scrolling responsive.
 
 ## Move compilation off the UI thread
+
+Try selecting a second package while the first is compiling. Give each request a number and keep the latest number in the UI. When a result arrives, display it only if its number still matches the selection. Otherwise a slow first job can replace the preview the user just requested.
 
 Use an ES module worker. The generated napi-rs loader locates its WASM asset relative to the JavaScript module. Vite can emit that asset during the production build. Keep the module out of dependency prebundling in development.
 

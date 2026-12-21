@@ -7,16 +7,18 @@ icon: Terminal
 Install the CLI locally to pin it in your lockfile. Run these commands at the project root on Node 24.
 
 ```bash
-npm install --save-dev @graindoc/cli
+pnpm add --save-dev @graindoc/cli
 export PATH="$PWD/node_modules/.bin:$PATH"
 graindoc --help
 ```
 
-If your registry returns 404, use the [source build](/quickstart#install-graindoc). For a one-off invocation use `npx @graindoc/cli --help`. Run `graindoc COMMAND --help` to see all arguments for your installed version. Examples below use paths relative to the working directory.
+If your registry returns 404, use the [source build](/quickstart#install-graindoc). For a one-off invocation use `pnpm --package=@graindoc/cli dlx graindoc --help`. Run `graindoc COMMAND --help` to see all arguments for your installed version. Examples below use paths relative to the working directory.
 
-If you already have [the TypeScript starter](/start), run `graindoc inspect --symbol findBook` inside it after `npm run docs`. Keep the starter config. The saved-model example below belongs in a separate directory.
+If you already have [the TypeScript starter](/start), run `graindoc inspect --symbol findBook` inside it after `pnpm run docs`. Keep the starter config. The saved-model example below belongs in a separate directory.
 
 ## Try one command
+
+Choose a command by the question you need to answer. `graindoc --show-config` tells you what the next run will read. `graindoc` generates the outputs. `graindoc inspect` lets you check what the run produced. When a source edit seems to have vanished, go through those three steps in order.
 
 Save [the extended catalog](/catalog.api.json) as `catalog.api.json` in this directory.
 
@@ -45,7 +47,7 @@ With the workspace CLI, use `graindoc init --print` to preview a configuration. 
 | A Python file or package | `graindoc init --source src/catalog.py` |
 | A saved model | `graindoc init --model catalog.api.json` |
 
-For editor completion, a local npm installation supplies the schema. With the standalone binary, run `graindoc schema > grain.schema.json` before initialization. Review the generated input and adjust the Python distribution version if needed.
+For editor completion, a local CLI installation supplies the schema. With the standalone binary, run `graindoc schema > grain.schema.json` before initialization. Review the generated input and adjust the Python distribution version if needed.
 
 ## Inspect the generated API
 

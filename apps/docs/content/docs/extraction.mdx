@@ -6,7 +6,7 @@ icon: FileCode2
 
 For declaration files selected by a visitor, [run the compiler in the browser](/wasm).
 
-For a library with an npm build script, [start in your package](/your-package). Use this page to generate a standalone file for another app or team.
+For a library with a build script, [start in your package](/your-package). Use this page to generate a standalone file for another app or team.
 
 A **model** is a JSON file containing your package’s names, signatures and comments. Make one when you’re ready to replace the sample in [Host API docs](/hosting) or [Render in React](/react).
 
@@ -68,6 +68,8 @@ Graindoc reads annotations, prefers stubs, and retains matching implementation d
 Run `graindoc` beside your `graindoc.json`. If you already ran the sample’s `practice.json`, continue with its output.
 
 ## Check the result
+
+Pick an export a user can import today. Write down its package, public name and one detail such as a parameter type. Look for all three in the same package record. A name alone can match a helper or a different version of the library.
 
 Open `catalog.json` and search for the function you chose. Find its `signature.text` and read it as if you were calling the function. Now check `documentation.summary`. Does it describe that call?
 

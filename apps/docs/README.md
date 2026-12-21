@@ -17,7 +17,7 @@ For local development run `pnpm --filter @grain/docs dev` after building the ada
 
 From `apps/docs`, run `graindoc --list` to inspect the four projects. Use `graindoc --filter sdk` for the linked SDK reference or `graindoc --filter sample` for the downloadable catalog’s browser data. The two bookshop projects write snapshots under `.grain`. The reader build copies them into the demo after Vite clears its output. Use `cargo run --locked -p grain-cli -- --list` if the local CLI is not on PATH.
 
-Use TypeScript for runnable examples. Write Node 24 scripts as `.mts`, framework modules as `.ts` and React components as `.tsx`. Keep filenames, commands and the downloaded sources in sync.
+Use TypeScript for runnable examples. Write Node 24 scripts as `.mts`, framework modules as `.ts` and React components as `.tsx`. Use pnpm for package commands. Keep filenames, commands and the downloaded sources in sync.
 
 Author pages under [content/docs](content/docs) and order them in [meta.json](content/docs/meta.json). Each separator in the metadata starts a collapsible sidebar section and an in-page outline. Within a section the footer follows the list order. For independent language or framework alternatives, set the next destination in [navigation.ts](lib/navigation.ts). Keep existing slugs stable. Register a linked diagram in [diagram.tsx](components/diagram.tsx) and embed it with `<Diagram kind="architecture" />`. Check the caption, keyboard links, narrow layout and dark theme when editing it.
 

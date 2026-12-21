@@ -18,6 +18,8 @@ You can stop at the local directory. Open a declaration, reload it, then follow 
 
 ## Stage 2 · Read a shared public snapshot
 
+Open the same deep link through each server and follow a type link from it. Compare the destination as well as the first signature. Two servers can return identical HTML for the first page while reading different releases for the next request.
+
 Start the [test origin](/shared-storage#rehearse-with-a-local-origin) and copy the [catalog module](/shared-storage#resolve-a-release-once-per-request) into `src/lib/catalog.server.ts`. Set `GRAIN_ORIGIN=http://127.0.0.1:4100` in the Node runtime. A [Start server function](https://tanstack.com/start/latest/docs/framework/react/guide/server-functions) keeps artifact reads on the server and returns only the fields used by the route.
 
 ```tsx title="src/routes/reference.tsx"

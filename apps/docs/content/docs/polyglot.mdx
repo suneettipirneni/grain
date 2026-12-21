@@ -55,6 +55,8 @@ The example checks in declaration files. In a real monorepo, build TypeScript pa
 
 ## Connect three languages
 
+Trace one link from the Rust comment to the TypeScript `Book`. The comment gives you the destination name. The frontend’s dependency graph supplies the catalog version. The extracted catalog supplies the fields. When a link fails, check those three pieces independently.
+
 The root `projects` list separates the two builds. Inside the bookshop, one `inputs` array lets Graindoc link the languages together. Check this file in the archive.
 
 ```json title="examples/polyglot/graindoc.json"
@@ -85,7 +87,7 @@ snapshot=$(node examples/polyglot/release.mts) &&
   cp -R "$snapshot/api" examples/vite-hono/.grain/build-100
 ```
 
-Restart Hono with `npm --prefix examples/vite-hono start`. Open [display in build-100](http://127.0.0.1:4101/docs/build-100/@shop~web/display). You can also follow the links in the generated Markdown if you only need the CLI.
+Restart Hono with `pnpm --dir examples/vite-hono start`. Open [display in build-100](http://127.0.0.1:4101/docs/build-100/@shop~web/display). You can also follow the links in the generated Markdown if you only need the CLI.
 
 ## Follow the links
 

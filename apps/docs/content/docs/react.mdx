@@ -10,14 +10,14 @@ Start in a React 18 or 19 app that can import JSON, such as a Vite or Next.js pr
 
 ## Get the sample data
 
-Coming from the [TypeScript site](/hosting)? Copy `.graindoc/catalog.api.json` beside the component after running `npm run docs`. The example only needs the catalog package and the two `findBook` signatures. Refresh this copy each time you build the library.
+Coming from the [TypeScript site](/hosting)? Copy `.graindoc/catalog.api.json` beside the component after running `pnpm run docs`. The example only needs the catalog package and the two `findBook` signatures. Refresh this copy each time you build the library.
 
 Alternatively, save [catalog.api.json](/catalog.api.json) next to the component you’re about to write. This file contains two packages. The first is a TypeScript library called `@example/catalog`. It has a function named `findBook`.
 
 Install the React package in your app.
 
 ```bash
-npm install @graindoc/react@0.4.1
+pnpm add @graindoc/react@0.4.1
 ```
 
 If your registry doesn’t have the package, use the [source install](/sdk#install-from-source). The `/model` import below comes with the React package.
@@ -73,6 +73,8 @@ return (
 If you only need a snippet in a page, you can stop here. To use your own library, [make a public model](/extraction), change the import and replace `findBook` with one of your exports.
 
 ## Let the reader choose
+
+Store just the selected overload in React state. Derive the signature and summary from the same match on every render. Otherwise it’s easy to update the parameter type while leaving the description of the previous call on screen.
 
 Click **ISBN** below. Notice how the description changes along with the code. This preview uses the extended sample. Your local summary comes from the comment in your own model.
 

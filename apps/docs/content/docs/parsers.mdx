@@ -60,6 +60,8 @@ Check that `checked.json` still contains `normalize_title`. Lower the limit to `
 
 ## Adapt the rule
 
+Try three short comments before applying the check to the entire library. A sentence should pass. Whitespace should fail. A parameter description with no opening sentence tests the important edge case. Decide whether it would give a reader enough information in a search result.
+
 The rule counts Unicode code points. If the constraint is visual truncation, also test the rendered result. A character count cannot predict line wrapping. The filter above uses the declaration’s own visibility and release. To inspect exactly what readers receive, supply an already trimmed public model. Hidden parents and aliases can change the visible surface.
 
 A parser sees the model before the current linking pass. If your project uses inherited comments and needs the final resolved summary, check the **linked output** in a [post-build test](/testing). When changing authored prose in a previously linked model, update `documentation.authored` where present.

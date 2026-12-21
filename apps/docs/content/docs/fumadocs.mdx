@@ -99,4 +99,6 @@ For ordinary fenced examples set `mdxOptions.rehypeCodeOptions` to `{ tokens: "j
 
 ## Check the export
 
+Follow a link in both directions. Start in an authored lesson and open a generated declaration. Copy the destination into a fresh tab, then use the sidebar to return to the lesson. If only the fresh tab fails, compare the link with the paths included in the static build.
+
 Search for a guide title and then a declaration. If the guide appears alone, check that `createFromSource(source)` receives the combined source. Focus a linked type with Tab, follow it and reload the destination. A stale signature usually means model generation ran after the site build. Generate first, then build the site and search index together.
