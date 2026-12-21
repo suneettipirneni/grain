@@ -21,7 +21,9 @@ fi
 test -f "$npm_root/bin/npm-cli.js" || { echo "Unable to locate npm CLI in $npm_root"; exit 1; }
 cp -LR "$npm_root" "$runtime/npm"
 printf '%s\n' '#!/usr/bin/env node' 'import("../npm/bin/npm-cli.js")' > "$runtime/bin/npm"
-chmod 755 "$runtime/bin/npm"
+cp -LR node_modules/pnpm "$runtime/pnpm"
+printf '%s\n' '#!/usr/bin/env node' 'import("../pnpm/bin/pnpm.mjs")' > "$runtime/bin/pnpm"
+chmod 755 "$runtime/bin/npm" "$runtime/bin/pnpm"
 
 # The functions have a smaller system image than the build container.
 install -m 755 "$(command -v curl)" "$runtime/bin/curl"
@@ -47,6 +49,7 @@ tar -C "$prefix/lib" --exclude='*/site-packages' --exclude='*/__pycache__' --exc
   tar -C "$runtime/python/lib" -xf -
 "$runtime/python/bin/python3.13" -I -S -c 'import ast, hashlib, zipfile, resource'
 "$runtime/bin/npm" --version
+"$runtime/bin/pnpm" --version
 cargo +1.100.0 build --features grain-cli/tsrs -p grain-cli -p grain-crawler-node --locked --release
 install -m 755 ../../target/release/libgrain_crawler_node.so "$runtime/bin/grain-crawler.node"
 strip "$runtime/bin/grain-crawler.node"
@@ -59,7 +62,7 @@ node_modules/.bin/next build
 
 # Native subprocesses are invisible to automatic JavaScript dependency tracing.
 for trace in '.next/server/app/[registry]/[...segments]/page.js.nft.json' .next/server/app/api/preview/route.js.nft.json; do
-  for package in next react discord.js date-fns discord-api-types; do
+  for package in next react discord.js date-fns discord-api-types prisma; do
     grep -Fq ".grain-runtime/references/$package@" "$trace" || { echo "Missing $package reference in $trace"; exit 1; }
   done
   grep -Fq '.grain-runtime/bin/grain-crawler.node' "$trace" || { echo "Missing native crawler in $trace"; exit 1; }

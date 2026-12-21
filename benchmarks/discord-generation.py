@@ -1,4 +1,4 @@
-"""Full fresh-process HTTP fragment generation from installed Discord and date-fns sources."""
+"""Full fresh-process HTTP fragment generation from installed Discord, date-fns and Prisma sources."""
 import argparse
 import hashlib
 import json
@@ -41,6 +41,9 @@ def config(directory, dest, native):
         source["typescript"] = compiler
     if package["name"] == "discord-api-types":
         source["entry_points"] = sorted(entries(directory, package), key=lambda e: e["path"])
+        minimum = "public"
+    elif package["name"] == "prisma":
+        source["entry_points"] = list(entries(directory, package))
         minimum = "public"
     elif package["name"] == "date-fns":
         # Use the ESM declaration graph and all named import subpaths.
@@ -97,6 +100,15 @@ def sample(binary, directory, native):
         # so variations in compiler diagnostics cannot hide declaration differences.
         manifest = load(dest / "manifest.json")["packages"][0]
         meta = load(dest / manifest["meta"])
+        if meta["id"]["name"] == "prisma":
+            # A module-only result is not a successful Prisma extraction.
+            target = next(e["target"]["target"] for e in meta["exports"]
+                          if e["path"] == ["definePrismaConfig"] and e["entry_point"]["path"] == "./config")
+            symbol = next(s for s in meta["symbols"] if s["id"] == target)
+            chunk = load(dest / meta["chunks"][symbol["chunk"]])
+            declaration = next(s for s in chunk if s["id"] == target)
+            if "ServiceConfig" not in declaration["signature"]["text"]:
+                raise ValueError("Incomplete prisma/config signature")
         diagnostics = meta.pop("diagnostics")
         row["diagnostics"] = len(diagnostics)
         unique = sorted({json.dumps(d, sort_keys=True) for d in diagnostics})
@@ -120,8 +132,9 @@ def sample(binary, directory, native):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("types", type=Path, help="installed discord-api-types directory")
-    parser.add_argument("checkout", type=Path, help="discord.js monorepo with built dependencies")
+    parser.add_argument("types", nargs="?", type=Path, help="installed discord-api-types directory")
+    parser.add_argument("checkout", nargs="?", type=Path, help="discord.js monorepo with built dependencies")
+    parser.add_argument("--prisma", type=Path, help="installed Prisma 8 CLI package directory")
     parser.add_argument("--date-fns", type=Path, help="installed date-fns directory")
     parser.add_argument("--baseline", type=Path, help="CLI with the Node backend")
     parser.add_argument("--native", type=Path, action="append", required=True)
@@ -133,9 +146,17 @@ def main():
     if args.baseline:
         builds.insert(0, (args.baseline.resolve(), False))
     results = {}
-    directories = [args.types.resolve(), args.checkout.resolve() / "packages/discord.js"]
+    if bool(args.types) != bool(args.checkout):
+        parser.error("pass both Discord directories or neither")
+    directories = []
+    if args.types:
+        directories.extend([args.types.resolve(), args.checkout.resolve() / "packages/discord.js"])
     if args.date_fns:
         directories.append(args.date_fns.resolve())
+    if args.prisma:
+        directories.append(args.prisma.resolve())
+    if not directories:
+        parser.error("supply at least one workload")
     for directory in directories:
         package = load(directory / "package.json")
         name = f"{package['name']}@{package['version']}"

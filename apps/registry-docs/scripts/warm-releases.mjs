@@ -14,6 +14,8 @@ if (
 }
 
 process.env.GRAIN_REQUIRE_PUBLISH = "1";
+// Use the same pinned pnpm executable as the hosted runtime.
+process.env.PATH = join(process.cwd(), "node_modules/.bin") + ":" + process.env.PATH;
 for (const { name } of bundledReleases) {
   const scratch = await mkdtemp(join(tmpdir(), "grain-warm-"));
   process.env.GRAIN_CACHE_DIR = scratch;

@@ -57,6 +57,15 @@ async function reclaimSpace(root: string) {
   }
 }
 
+function installerEnv(id: PackageId): Record<string, string> {
+  if (id.ecosystem !== "npm") return {};
+  // Keep large runtime binaries out of the declaration-only install.
+  // Other packages may expose types through optional dependencies.
+  if (id.name === "next") return { npm_config_omit: "optional" };
+  if (id.name === "prisma") return { GRAIN_NPM_INSTALLER: "pnpm", npm_config_omit: "optional" };
+  return {};
+}
+
 // Only pass the extractor the paths it needs. Registry downloads are public.
 export function hostedEnv(dir: string, stage: string, id: PackageId): NodeJS.ProcessEnv {
   return {
@@ -75,10 +84,7 @@ export function hostedEnv(dir: string, stage: string, id: PackageId): NodeJS.Pro
     npm_config_cache: join(stage, ".npm"),
     npm_config_update_notifier: "false",
     npm_config_ignore_scripts: "true",
-    // Next's optional SWC and image binaries can exhaust function storage.
-    // Its declarations only need the regular dependencies. Other packages
-    // may expose types through optional dependencies, so keep their defaults.
-    ...(id.ecosystem === "npm" && id.name === "next" && { npm_config_omit: "optional" }),
+    ...installerEnv(id),
   };
 }
 
@@ -196,7 +202,9 @@ function releaseSource(id: PackageId, npmInfo: NpmInfo, subpath?: string) {
   );
   // Invalidate each registry independently when its extracted model changes.
   const native = runtime || process.env.GRAIN_TYPESCRIPT_BACKEND === "tsrs";
-  const npmRevision = native ? "tsrs-7.1.0-v1" : 7;
+  const installer = runtime || process.env.GRAIN_REQUIRE_PUBLISH === "1" ? installerEnv(id) : process.env;
+  const pnpm = installer.GRAIN_NPM_INSTALLER === "pnpm";
+  const npmRevision = pnpm ? (native ? "tsrs-pnpm-v1" : "node-pnpm-v1") : native ? "tsrs-7.1.0-v1" : 7;
   const coordinate = [
     id.ecosystem === "npm" ? npmRevision : id.ecosystem === "cargo" ? 7 : 9,
     id.ecosystem,
@@ -337,7 +345,11 @@ async function generate(
         }
       }
       const extraction = run(grain, args, {
-        env: runtime ? hostedEnv(runtime, work, id) : { ...process.env, GRAIN_ARTIFACT_TOKEN: undefined },
+        env: runtime ? hostedEnv(runtime, work, id) : {
+          ...process.env,
+          ...(process.env.GRAIN_REQUIRE_PUBLISH === "1" && installerEnv(id)),
+          GRAIN_ARTIFACT_TOKEN: undefined,
+        },
         timeout: 120_000,
         maxBuffer: 512 * 1024,
         windowsHide: true,

@@ -1,3 +1,4 @@
+mod pnpm;
 mod public;
 
 use std::{
@@ -70,8 +71,16 @@ pub(super) fn extract(options: &NpmOptions) -> Result<Extraction> {
         )
         .context("install the published npm package and resolve its dependencies")
     };
+    let mut manager = Manager::Npm;
     if direct.is_none() {
-        install_release()?;
+        if std::env::var_os("GRAIN_NPM_INSTALLER").is_some_and(|v| v == "pnpm")
+            && let Some(version) = pnpm::pinned(options, package_name)
+        {
+            pnpm::install(&workspace, package_name, version)?;
+            manager = Manager::Pnpm;
+        } else {
+            install_release()?;
+        }
     }
 
     // A published package or its dependencies may themselves ship a package
@@ -117,45 +126,57 @@ pub(super) fn extract(options: &NpmOptions) -> Result<Extraction> {
         entry_points: Vec::new(),
     };
     let specifier = export_name(package_name, subpath);
-    let run_extractor =
-        |specifier: &str, types_manifest: Option<&Path>, installed: bool| -> Result<Extraction> {
-            let mut compiler_options = compiler_options.clone();
-            if options.subpath.is_none() && matches!(options.mode, ResolutionMode::Auto) {
-                let declaration_manifest = types_manifest.unwrap_or(&compiler_options.manifest);
-                compiler_options.entry_points = TypeScriptManifest::read(declaration_manifest)?
-                    .named_entries(declaration_manifest)?
-                    .into_iter()
-                    .filter(|point| point.file.is_file())
-                    .collect();
-            }
-            let extract = || {
-                extract_hosted(
-                    &compiler_options,
-                    &HostedEntry {
-                        workspace: &workspace,
-                        specifier,
-                        subpath,
-                        mode: options.mode,
-                        types_manifest,
-                    },
-                )
-            };
-            if !installed {
-                return extract();
-            }
-            // Both readers see the same installed tree. Join before a possible
-            // companion install changes that tree and preserve extraction errors.
-            std::thread::scope(|scope| {
-                let resolve = || installed_graph(workspace.clone(), options.offline);
-                let graph = std::thread::Builder::new().spawn_scoped(scope, resolve);
-                let mut extraction = extract()?;
-                extraction.dependencies = match graph {
-                    Ok(worker) => worker.join().unwrap()?,
-                    Err(_) => resolve()?,
-                };
-                Ok(extraction)
-            })
+    let run_extractor = |specifier: &str,
+                         types_manifest: Option<&Path>,
+                         installed: Option<Manager>|
+     -> Result<Extraction> {
+        let mut compiler_options = compiler_options.clone();
+        if options.subpath.is_none() && matches!(options.mode, ResolutionMode::Auto) {
+            let declaration_manifest = types_manifest.unwrap_or(&compiler_options.manifest);
+            compiler_options.entry_points = TypeScriptManifest::read(declaration_manifest)?
+                .named_entries(declaration_manifest)?
+                .into_iter()
+                .filter(|point| point.file.is_file())
+                .collect();
+        }
+        let extract = || {
+            extract_hosted(
+                &compiler_options,
+                &HostedEntry {
+                    workspace: &workspace,
+                    specifier,
+                    subpath,
+                    mode: options.mode,
+                    types_manifest,
+                },
+            )
         };
+        let Some(installer) = installed else {
+            return extract();
+        };
+        // Both readers see the same installed tree. Join before a possible
+        // companion install changes that tree and preserve extraction errors.
+        std::thread::scope(|scope| {
+            let resolve = || {
+                if matches!(installer, Manager::Pnpm) {
+                    Manager::Pnpm.resolve(&ResolverProject {
+                        root: workspace.clone(),
+                        locked: true,
+                        offline: false,
+                    })
+                } else {
+                    installed_graph(workspace.clone(), options.offline)
+                }
+            };
+            let graph = std::thread::Builder::new().spawn_scoped(scope, resolve);
+            let mut extraction = extract()?;
+            extraction.dependencies = match graph {
+                Ok(worker) => worker.join().unwrap()?,
+                Err(_) => resolve()?,
+            };
+            Ok(extraction)
+        })
+    };
     let mut declarations = None;
     let mut extraction = match &options.types_package {
         Some(companion) => {
@@ -170,16 +191,26 @@ pub(super) fn extract(options: &NpmOptions) -> Result<Extraction> {
             .context("install the requested declaration package")?;
             let types_manifest = installed_manifest(&workspace, package);
             declarations = Some(read_identity(&types_manifest)?);
-            run_extractor(&export_name(package, subpath), Some(&types_manifest), true)?
+            run_extractor(
+                &export_name(package, subpath),
+                Some(&types_manifest),
+                Some(Manager::Npm),
+            )?
         }
-        None => match run_extractor(&specifier, None, direct.is_none()) {
+        None => match run_extractor(&specifier, None, direct.is_none().then_some(manager)) {
             Ok(extraction) => extraction,
             Err(error)
                 if error.is::<MissingHostedDeclarations>()
                     && !package_name.starts_with("@types/") =>
             {
                 // The companion needs an actual npm project and lockfile.
-                if direct.take().is_some() {
+                if matches!(manager, Manager::Pnpm) {
+                    // Never mix npm and pnpm in the same dependency tree.
+                    fs::rename(&workspace, dir.path().join("unused"))?;
+                    init_project(&workspace)?;
+                    install_release()?;
+                    manager = Manager::Npm;
+                } else if direct.take().is_some() {
                     fs::rename(workspace.join("node_modules"), dir.path().join("unused"))?;
                     install_release()?;
                 }
@@ -198,7 +229,7 @@ pub(super) fn extract(options: &NpmOptions) -> Result<Extraction> {
                 })?;
                 let types_manifest = installed_manifest(&workspace, name(&candidates[0])?);
                 declarations = Some(read_identity(&types_manifest)?);
-                run_extractor(&specifier, Some(&types_manifest), true)?
+                run_extractor(&specifier, Some(&types_manifest), Some(Manager::Npm))?
             }
             Err(error) => return Err(error),
         },
@@ -208,7 +239,7 @@ pub(super) fn extract(options: &NpmOptions) -> Result<Extraction> {
         extraction.dependencies = graph;
     }
 
-    let mut provenance = json!({ "manager": "npm", "entry": subpath });
+    let mut provenance = json!({ "manager": if matches!(manager, Manager::Pnpm) { "pnpm" } else { "npm" }, "entry": subpath });
     // A scoped extraction still needs a switcher for sibling entry points.
     // Read only the manifest and file names, never compile sibling programs.
     if subpath != "."

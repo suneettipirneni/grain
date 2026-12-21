@@ -169,6 +169,9 @@ importers:
       '@types/react-dom':
         specifier: ^19.3.0
         version: 19.3.0(@types/react@19.3.4)
+      pnpm:
+        specifier: 11.25.0
+        version: 11.25.0
       prettier:
         specifier: ^3.10.3
         version: 3.10.3
@@ -3312,6 +3315,11 @@ packages:
   playwright@1.65.1:
     resolution: {integrity: sha512-vJ1FuoOrNwOKHUIVEvSt3jT1L+wjjDpwhwIstKtfvTh8XIG4FG4bIFuvNdMxi81LGfAhUgUZleVFaOLY4RIUUw==}
     engines: {node: '>=20'}
+    hasBin: true
+
+  pnpm@11.25.0:
+    resolution: {integrity: sha512-XN6SW08HX3Jetx+64YpC/+eEUkeJ8ZthxzHLhyHsKKruFg4BqNWvT+2ypCzb8wDv4j2zVrDUoXtNY+EfirfJVg==}
+    engines: {node: '>=22.13'}
     hasBin: true
 
   postcss-selector-parser@7.2.1:
@@ -6958,6 +6966,8 @@ snapshots:
   playwright@1.65.1:
     dependencies:
       playwright-core: 1.65.1
+
+  pnpm@11.25.0: {}
 
   postcss-selector-parser@7.2.1:
     dependencies:
