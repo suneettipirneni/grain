@@ -1,0 +1,30 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Graindoc · Local API preview</title>
+<style>
+  body { margin: 3rem auto; padding: 0 1.25rem; max-width: 60rem; font: 1rem/1.6 system-ui; color: #213830; }
+  textarea, pre { box-sizing: border-box; width: 100%; padding: 1rem; border: 1px solid #c4d6ce; border-radius: .6rem; background: #f5f9f7; font: .92rem/1.6 monospace; white-space: pre-wrap; overflow-wrap: anywhere; }
+  button { padding: .6rem 1rem; border: 0; background: #145844; color: white; font: inherit; border-radius: .5rem; cursor: pointer; }
+  button:disabled { opacity: .6; }
+</style>
+<h1>Local API preview</h1>
+<p>Edit a declaration or open a local file. The compiler runs in this tab.</p>
+<label>Open a declaration <input type="file" accept=".ts,.mts,.cts"></label>
+<p><label for="source">index.d.ts</label></p>
+<textarea id="source" rows="9" spellcheck="false">/** A book on the shelf.
+ * @public
+ */
+export interface Book { title: string }
+
+/** Look up a book by ISBN.
+ * @public
+ */
+export declare function findBook(isbn: string): Book;</textarea>
+<button>Generate</button>
+<a hidden download="catalog.api.json">Save model</a>
+<p role="status">Ready</p>
+<pre hidden></pre>
+<script type="module" src="./main.mjs"></script>
+</html>

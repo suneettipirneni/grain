@@ -2,6 +2,7 @@
 // without a check remains in the denominator. Renaming a feature requires
 // updating references to its ID in claims and automation.
 export const features = [
+  ["wasm-declaration-generation", "grain", "Generate the same linked declaration model as native tsrs in WASI, render public Markdown and reject missing entries"],
   ["engine-typescript-bridge-output", "grain", "Preserve native JSON bytes across bounded bridge writes, Unicode, short writes, backpressure, and output failures"],
   ["engine-typescript-scanner-reuse", "grain", "Reuse semantic scanners without leaking token state, generic scopes, or Unicode reference spans"],
   ["engine-typescript-scoped-types", "grain", "Batch inherited type queries across multiple batches while preserving generic scope, overloads, and fresh-session source changes"],

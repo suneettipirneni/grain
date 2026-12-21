@@ -1,0 +1,152 @@
+---
+title: Generate in the browser
+description: Turn local TypeScript declarations into a linked model and public Markdown in a Web Worker.
+icon: FileCode2
+---
+
+Use `@graindoc/wasm` when someone wants to inspect a package before uploading it, preview edits in a playground, or generate a reference offline. The browser loads a compiler once. The declaration text stays in the worker and Graindoc makes no registry requests.
+
+For a documentation site where every visitor reads the same release, [generate during CI](/github-actions) and [serve the artifacts with Hono](/reader). That way each visitor downloads only the data they read.
+
+## Try a local preview
+
+The [example app](https://github.com/suneettipirneni/grain/tree/main/packages/wasm/example) includes a declaration editor, Markdown preview and model download. Use a checkout containing `packages/wasm`. Run these commands at the repository root with Node 24 and the pinned pnpm and Rust versions.
+
+```sh
+rustup target add wasm32-wasip1
+pnpm install --frozen-lockfile
+pnpm --filter @graindoc/wasm build
+pnpm --filter @graindoc/wasm dev
+```
+
+Open the local URL, click **Generate** and search the preview for `findBook`. Switch the browser’s network panel to **Offline**, edit the return type, and generate again without reloading. **Save model** downloads the updated `catalog.api.json`.
+
+## Generate from a declaration tree
+
+In your app, run `npm install @graindoc/wasm`. For a local trial, run `pnpm --dir packages/wasm pack --pack-destination /tmp` in the Graindoc checkout and install the resulting tarball in the app.
+
+```sh
+pnpm add /tmp/graindoc-wasm-0.1.0.tgz
+```
+
+Start with a small package. The virtual filenames mirror the layout TypeScript would resolve on disk. Here `./book.js` resolves to the sibling `book.d.ts`. Include **all** the files on each call, even if you changed just one.
+
+```ts title="src/catalog.ts"
+import type { GenerationInput } from "@graindoc/wasm";
+
+export const catalog = {
+  name: "@example/catalog",
+  version: "1.0.0",
+  entry: "lib/index.d.ts",
+  files: {
+    "lib/index.d.ts": 'export * from "./book.js";',
+    "lib/book.d.ts": `
+      /** A book on the shelf.
+       * @public
+       */
+      export interface Book { title: string }
+
+      /** Resolve a {@link Book} by ISBN.
+       * @public
+       */
+      export declare function findBook(isbn: string): Book;
+    `,
+  },
+} satisfies GenerationInput;
+```
+
+The short form is `const { model, markdown } = await generate(catalog)`. The promise covers loading the module. Compilation then uses the calling thread, so put it in a worker to keep typing and scrolling responsive.
+
+## Move compilation off the UI thread
+
+Use an ES module worker. The generated napi-rs loader locates its WASM asset relative to the JavaScript module. Vite can emit that asset during the production build. Keep the module out of dependency prebundling in development.
+
+```ts title="vite.config.ts"
+import { defineConfig } from "vite";
+
+export default defineConfig({
+  worker: { format: "es" },
+  optimizeDeps: { exclude: ["@graindoc/wasm"] },
+});
+```
+
+```ts title="src/generate.worker.ts"
+import { generate, type GenerationInput } from "@graindoc/wasm";
+
+self.onmessage = async ({ data }: MessageEvent<GenerationInput>) => {
+  try {
+    self.postMessage(await generate(data));
+  } catch (error) {
+    self.postMessage({ error: String(error) });
+  }
+};
+```
+
+The following entry point creates its own preview element. A missing entry rejects the request. A missing import can still produce a partial model, so check the diagnostics before presenting the reference as complete.
+
+```ts title="src/main.ts"
+import type { GenerationResult } from "@graindoc/wasm";
+import { catalog } from "./catalog";
+
+const output = document.createElement("pre");
+document.body.append(output);
+const worker = new Worker(new URL("./generate.worker.ts", import.meta.url), {
+  type: "module",
+});
+
+worker.onerror = () => {
+  output.textContent = "Could not load the generation worker.";
+};
+worker.onmessage = ({ data }: MessageEvent<GenerationResult | { error: string }>) => {
+  if ("error" in data) {
+    output.textContent = data.error;
+    return;
+  }
+  const issues = data.model.packages[0].diagnostics ?? [];
+  const errors = issues.filter(issue => issue.severity === "error");
+  output.textContent = errors.length
+    ? errors.map(issue => issue.message).join("\n")
+    : Object.values(data.markdown).join("\n");
+};
+worker.postMessage(catalog);
+```
+
+Look for the `Book` interface and `findBook` signature. Temporarily remove `lib/book.d.ts` from the input and try again. The preview should now explain that the import cannot be resolved.
+
+## Choose what to keep
+
+| Result | What you can do with it |
+| --- | --- |
+| `model` | Save `JSON.stringify(model)` as a [portable model](/model), including source locations, diagnostics and internal symbols. Review its contents before distributing it. |
+| `markdown` | Read `markdown["index.md"]` for the index. Preserve the other filename keys when exporting a folder so relative links keep working. Only public API entries appear in the reference. |
+| `model.packages[0].diagnostics` | Show warnings alongside the preview and block publishing on errors. A clean model can omit this field. |
+
+Use text rendering for a plain preview. If you render Markdown as HTML, sanitize untrusted documentation and link targets. Terminate the worker when closing the editor or cancelling a long job. For a live editor, debounce input and discard outdated responses.
+
+## Know the boundaries
+
+- The compiler uses tsrs with its bundled standard library. It accepts one npm package and a single entry, defaulting to `index.d.ts`. File names are case-sensitive relative paths ending in `.d.ts`, `.d.mts` or `.d.cts`. Use forward slashes and omit `./` and `../`.
+- Emit declarations before opening a source project. Use the [TypeScript CLI workflow](/typescript) for custom tsconfig settings, package installation, declaration maps, multiple entry points and declaration rollups. This worker never starts a Node bridge.
+- The first request downloads the compiler. Serve the emitted asset as `application/wasm` and check that the response contains binary data if a deployment returns your HTML fallback. This single-threaded build works without shared memory or cross-origin isolation.
+- Repeated calls reuse the loaded module. Reloading a tab or terminating the worker starts over. Cache the worker, its imported chunks and the WASM asset together if the app must also **start** offline.
+- For a [hosted reader](/hosting) or [fragment output](/fragments), import the saved model into a Graindoc build. The browser API returns data in memory and does not write a site or start a server.
+
+## Generate several packages together
+
+Pass one declaration tree per package. The returned array follows the input order even when workers finish in a different order.
+
+```ts
+import { generateMany } from "@graindoc/wasm";
+
+const packages = ["catalog", "checkout"].map(name => ({
+  name,
+  version: "1.0.0",
+  files: { "index.d.ts": "export declare function ready(): boolean;" },
+}));
+const [catalog, checkout] = await generateMany(packages, { threads: "auto" });
+console.log(catalog.model, checkout.markdown);
+```
+
+Omit the options for automatic sizing. The pool uses the browser’s reported hardware concurrency, up to four workers and at most one per package. If the browser omits this hint, it uses one. Each worker loads a separate compiler and reuses it for the rest of the batch. Workers stop when the batch completes or a package fails.
+
+Use `{ threads: 2 }` to cap the batch at two workers or `{ threads: 1 }` to minimize memory. A positive integer overrides the automatic cap. One large declaration tree stays on a single worker. The browser must support module workers and your site must allow worker scripts.

@@ -4,6 +4,7 @@ mod events;
 mod inherited;
 mod inputs;
 pub(crate) use inputs::Inputs;
+#[cfg(not(target_arch = "wasm32"))]
 mod maps;
 #[cfg(test)]
 mod parity;
@@ -181,6 +182,7 @@ pub(crate) fn compile_with_inputs(
     // Catalog generation can run in a scratch directory inside a JS checkout.
     let cwd = match hosted {
         Some(entry) => entry.workspace.canonicalize()?,
+        None if cfg!(target_arch = "wasm32") => root.to_owned(),
         None => std::env::current_dir()?,
     };
     let type_roots = hosted.map(|_| {
@@ -457,7 +459,7 @@ fn read_program(
         reader.templates();
     }
     drop(_time);
-    let mut diagnostics: Vec<_> = diagnostics()?
+    let diagnostics: Vec<_> = diagnostics()?
         .into_iter()
         .map(|d| {
             let mut message = vec![];
@@ -476,7 +478,12 @@ fn read_program(
             }
         })
         .collect();
-    maps::apply(inputs, &mut reader, root, &mut diagnostics, &mut paths);
+    #[cfg(not(target_arch = "wasm32"))]
+    let diagnostics = {
+        let mut diagnostics = diagnostics;
+        maps::apply(inputs, &mut reader, root, &mut diagnostics, &mut paths);
+        diagnostics
+    };
     Ok(CompilerOutput {
         nodes: reader.nodes,
         exports: reader.exports,

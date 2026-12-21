@@ -2,7 +2,10 @@
 
 The catalog in `features.mjs` gives stable IDs to individual behaviors. The `api-extractor` profile tracks documented Microsoft API Extractor capabilities, including its documentation companion. The `graindoc` profile covers the Rust adapter, package manager resolution, the portable consumer packages, and cross-language behavior.
 
+Install the WASI target for compiler parity. Turbo builds the browser package before the suite. For direct runs, build it first with `pnpm --filter @graindoc/wasm build`.
+
 ```sh
+rustup target add wasm32-wasip1
 pnpm conformance
 pnpm conformance -- --profile api-extractor
 pnpm conformance -- --list

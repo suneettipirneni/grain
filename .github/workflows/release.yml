@@ -67,6 +67,7 @@ jobs:
       - name: Test packages and verify the release archives
         if: steps.plan.outputs.changes == 'true' || github.event_name == 'pull_request'
         run: |
+          rustup target add wasm32-wasip1
           pnpm --filter '@graindoc/*' build
           pnpm --filter '@graindoc/*' test
           cargo test --locked --workspace
@@ -163,6 +164,7 @@ jobs:
           pattern: grain-*
           path: dist/releases/
           merge-multiple: true
+      - run: rustup target add wasm32-wasip1
       - name: Resume interrupted uploads at their original commit
         if: needs.check.outputs.pending != ''
         env:

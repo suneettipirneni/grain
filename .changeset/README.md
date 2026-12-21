@@ -50,10 +50,10 @@ The release job generates six OS- and CPU-specific npm packages, each containing
 
 ## Switch npm to trusted publishing after the first release
 
-Use a short-lived token scoped to `@graindoc` for the first release. [npm plans to retire direct publishing with 2FA-bypass tokens in January 2027](https://github.blog/changelog/2026-07-08-npm-install-time-security-and-gat-bypass2fa-deprecation/). Once the packages exist, configure [trusted publishing](https://docs.npmjs.com/trusted-publishers/) for all 13 npm packages, including the six platform packages. Use a signed-in maintainer account with a current npm CLI and run the following in Bash.
+Use a short-lived token scoped to `@graindoc` for the first release. [npm plans to retire direct publishing with 2FA-bypass tokens in January 2027](https://github.blog/changelog/2026-07-08-npm-install-time-security-and-gat-bypass2fa-deprecation/). Once the packages exist, configure [trusted publishing](https://docs.npmjs.com/trusted-publishers/) for all 14 npm packages, including the six platform packages. Use a signed-in maintainer account with a current npm CLI and run the following in Bash.
 
 ```bash
-for package in cli client crawler fumadocs model react server cli-{darwin,linux,win32}-{arm64,x64}; do
+for package in cli client crawler fumadocs model react server wasm cli-{darwin,linux,win32}-{arm64,x64}; do
   npm trust github "@graindoc/$package" --repository suneettipirneni/grain --file release.yml --allow-publish --yes || break
 done
 ```

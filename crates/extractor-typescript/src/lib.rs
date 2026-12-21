@@ -1,5 +1,10 @@
 //! TypeScript adapter with in-process tsrs extraction and a Node compatibility bridge.
 
+#[cfg(all(target_arch = "wasm32", feature = "tsrs"))]
+mod virtual_package;
+#[cfg(all(target_arch = "wasm32", feature = "tsrs"))]
+pub use virtual_package::extract_virtual;
+
 mod accessors;
 mod backend;
 pub use backend::{native_requested, use_native};
@@ -133,7 +138,7 @@ fn compile(
             return convert::tsrs::compile(options, hosted, additional, for_rollup);
         }
         #[cfg(not(feature = "tsrs"))]
-        anyhow::bail!("build Grain with --features tsrs to enable the native compiler");
+        anyhow::bail!("build Graindoc with --features tsrs to enable the native compiler");
     }
     compile_bridge(options, hosted, additional, for_rollup)
 }

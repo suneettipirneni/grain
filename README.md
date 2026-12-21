@@ -65,9 +65,12 @@ The hooks use the same provider and Suspense boundaries. Use [bindCatalog](packa
 
 ### Check the whole workspace
 
+Use [@graindoc/wasm](packages/wasm) to [generate documentation in a browser worker](https://handbook.graindoc.dev/wasm) from local TypeScript declarations.
+
 Install the matching nightly for Rust extraction. Full conformance also uses npm, pnpm, Python 3.9+ and uv on your PATH. The suite builds the Rust workspace itself. Use `pnpm build` separately for production app builds.
 
 ```sh
+rustup target add wasm32-wasip1
 rustup toolchain install nightly-2026-08-21
 pnpm conformance
 ```

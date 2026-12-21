@@ -1,0 +1,48 @@
+# @graindoc/wasm
+
+Generate a linked Graindoc model and public Markdown from TypeScript declaration text. The napi-rs WASI module runs tsrs and the Graindoc linker in the browser.
+
+```ts
+import { generate } from "@graindoc/wasm";
+
+const { model, markdown } = await generate({
+  name: "catalog",
+  version: "1.0.0",
+  files: { "index.d.ts": "/** @public */ export interface Book { title: string }" },
+});
+console.log(model.packages[0].diagnostics ?? [], markdown["index.md"]);
+```
+
+Use a module worker for interactive apps. The first call loads a WASM asset. Later calls reuse the compiler module and start with fresh, case-sensitive files. Supply all referenced declarations under relative paths and use `entry` to override `index.d.ts`. Review diagnostics before sharing results. The full model may contain internal declarations.
+
+See the [handbook](https://grain-handbook.vercel.app/wasm) and the [Vite example](./example). From the repository root with Node 24 and the pinned Rust toolchain:
+
+```sh
+rustup target add wasm32-wasip1
+pnpm install --frozen-lockfile
+pnpm --filter @graindoc/wasm build
+pnpm --filter @graindoc/wasm test
+pnpm --filter @graindoc/wasm dev
+```
+
+For browser verification, install Chromium using `pnpm --filter @grain/conformance exec playwright install chromium` and run `node packages/conformance/browser-wasm.mjs`. The production test serves only static assets, generates a reference, disconnects and verifies an edited model.
+
+## Generate several packages together
+
+Pass one declaration tree per package. The returned array follows the input order even when workers finish in a different order.
+
+```ts
+import { generateMany } from "@graindoc/wasm";
+
+const packages = ["catalog", "checkout"].map(name => ({
+  name,
+  version: "1.0.0",
+  files: { "index.d.ts": "export declare function ready(): boolean;" },
+}));
+const [catalog, checkout] = await generateMany(packages, { threads: "auto" });
+console.log(catalog.model, checkout.markdown);
+```
+
+Omit the options for automatic sizing. The pool uses the browser’s reported hardware concurrency, up to four workers and at most one per package. If the browser omits this hint, it uses one. Each worker loads a separate compiler and reuses it for the rest of the batch. Workers stop when the batch completes or a package fails.
+
+Use `{ threads: 2 }` to cap the batch at two workers or `{ threads: 1 }` to minimize memory. A positive integer overrides the automatic cap. One large declaration tree stays on a single worker. The browser must support module workers and your site must allow worker scripts.

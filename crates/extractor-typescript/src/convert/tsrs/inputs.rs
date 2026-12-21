@@ -49,15 +49,44 @@ struct Observations {
 }
 
 #[derive(Default, Clone)]
-pub(crate) struct Inputs(Option<Arc<Mutex<Observations>>>);
+pub(crate) struct Inputs {
+    observations: Option<Arc<Mutex<Observations>>>,
+    #[cfg(target_arch = "wasm32")]
+    memory: Option<Arc<dyn FS>>,
+}
 
 impl Inputs {
+    #[cfg(target_arch = "wasm32")]
+    pub(crate) fn memory(files: std::collections::BTreeMap<String, String>) -> Self {
+        let fs = tsrs_vfs::vfstest::from_map_with_clock(
+            files,
+            true,
+            Arc::new(|| SystemTime::UNIX_EPOCH),
+        );
+        Self {
+            observations: None,
+            memory: Some(Arc::new(fs)),
+        }
+    }
+
+    fn source(&self) -> &dyn FS {
+        #[cfg(target_arch = "wasm32")]
+        if let Some(fs) = &self.memory {
+            return fs.as_ref();
+        }
+        osvfs::fs()
+    }
+
     pub(crate) fn tracked() -> Self {
-        Self(Some(Default::default()))
+        Self {
+            observations: Some(Default::default()),
+            #[cfg(target_arch = "wasm32")]
+            memory: None,
+        }
     }
 
     pub(crate) fn unchanged(&self) -> bool {
-        self.0.as_ref().is_some_and(|data| {
+        self.observations.as_ref().is_some_and(|data| {
             let data = data.lock().unwrap();
             !data.unstable
                 && data
@@ -68,7 +97,7 @@ impl Inputs {
     }
 
     fn record(&self, path: &str, value: Observation) {
-        if let Some(data) = &self.0 {
+        if let Some(data) = &self.observations {
             let mut data = data.lock().unwrap();
             let key = (path.into(), discriminant(&value));
             if let Some(previous) = data.probes.get(&key) {
@@ -84,7 +113,7 @@ impl Inputs {
     // Match the worker's package-manager guards even when the compiler
     // resolves a package without consulting the workspace lockfile.
     pub(super) fn workspace(&self, root: &Path) {
-        if self.0.is_none() {
+        if self.observations.is_none() {
             return;
         }
         // A newly added conventional entry can supersede an additional route.
@@ -117,8 +146,19 @@ impl Inputs {
     /// Rust-side path resolution can observe symlinks before the compiler
     /// opens their targets. Track those resolutions separately.
     pub(super) fn canonicalize(&self, path: &Path) -> std::io::Result<PathBuf> {
+        #[cfg(target_arch = "wasm32")]
+        if let Some(fs) = &self.memory {
+            let name = path.to_string_lossy();
+            if !fs.file_exists(&name) {
+                return Err(std::io::Error::new(
+                    std::io::ErrorKind::NotFound,
+                    format!("missing virtual file {name}"),
+                ));
+            }
+            return Ok(fs.realpath(&name).into());
+        }
         let result = path.canonicalize();
-        if self.0.is_some() {
+        if self.observations.is_some() {
             self.record(
                 &path.to_string_lossy(),
                 Observation::Canonical(result.as_ref().ok().cloned()),
@@ -130,48 +170,48 @@ impl Inputs {
 
 impl FS for Inputs {
     fn use_case_sensitive_file_names(&self) -> bool {
-        osvfs::fs().use_case_sensitive_file_names()
+        self.source().use_case_sensitive_file_names()
     }
 
     fn file_exists(&self, path: &str) -> bool {
-        let value = osvfs::fs().file_exists(path);
+        let value = self.source().file_exists(path);
         self.record(path, Observation::File(value));
         value
     }
 
     fn directory_exists(&self, path: &str) -> bool {
-        let value = osvfs::fs().directory_exists(path);
+        let value = self.source().directory_exists(path);
         self.record(path, Observation::Directory(value));
         value
     }
 
     fn read_file(&self, path: &str) -> Option<String> {
-        let value = osvfs::fs().read_file(path);
-        if self.0.is_some() {
+        let value = self.source().read_file(path);
+        if self.observations.is_some() {
             self.record(path, Observation::Read(value.as_ref().map(digest)));
         }
         value
     }
 
     fn get_accessible_entries(&self, path: &str) -> Entries {
-        let value = osvfs::fs().get_accessible_entries(path);
-        if self.0.is_some() {
+        let value = self.source().get_accessible_entries(path);
+        if self.observations.is_some() {
             self.record(path, Observation::Entries(value.clone()));
         }
         value
     }
 
     fn stat(&self, path: &str) -> Option<FileInfo> {
-        let value = osvfs::fs().stat(path);
-        if self.0.is_some() {
+        let value = self.source().stat(path);
+        if self.observations.is_some() {
             self.record(path, Observation::Stat(value.clone()));
         }
         value
     }
 
     fn realpath(&self, path: &str) -> String {
-        let value = osvfs::fs().realpath(path);
-        if self.0.is_some() {
+        let value = self.source().realpath(path);
+        if self.observations.is_some() {
             self.record(path, Observation::Real(value.clone()));
         }
         value
