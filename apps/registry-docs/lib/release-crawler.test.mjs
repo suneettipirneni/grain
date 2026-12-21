@@ -90,7 +90,7 @@ test("offline hosts open the previous registry cache without invoking a generato
   assert.equal(release.view.summary("widget").name, "Widget");
 });
 
-test("hosted installs limit optional binaries and use pnpm only for Prisma", async () => {
+test("every hosted npm install uses pnpm and only Next and Prisma omit optional binaries", async () => {
   const { hostedEnv } = await import("./registry.ts");
   const next = { ...id, name: "next", version: "16.5.1" };
   assert.equal(hostedEnv("/runtime", "/stage", id).GRAIN_TYPESCRIPT_BACKEND, "tsrs");
@@ -99,7 +99,12 @@ test("hosted installs limit optional binaries and use pnpm only for Prisma", asy
   const prisma = hostedEnv("/runtime", "/stage", { ...id, name: "prisma" });
   assert.equal(prisma.GRAIN_NPM_INSTALLER, "pnpm");
   assert.equal(prisma.npm_config_omit, "optional");
-  assert.equal(hostedEnv("/runtime", "/stage", id).GRAIN_NPM_INSTALLER, undefined);
+  for (const name of ["next", "react", "@scope/widget", "discord.js", "date-fns"]) {
+    assert.equal(hostedEnv("/runtime", "/stage", { ...id, name }).GRAIN_NPM_INSTALLER, "pnpm");
+  }
+  for (const ecosystem of ["cargo", "pypi"]) {
+    assert.equal(hostedEnv("/runtime", "/stage", { ...id, ecosystem }).GRAIN_NPM_INSTALLER, undefined);
+  }
   assert.equal(hostedEnv("/runtime", "/stage", id).npm_config_omit, undefined);
 });
 
@@ -124,6 +129,7 @@ test("direct npm declarations build once per subpath and conditional requests us
   };
   await writeFile(bin, `#!/usr/bin/env node
     import { mkdirSync, writeFileSync } from "node:fs";
+    if (process.env.GRAIN_NPM_INSTALLER !== "pnpm") process.exit(1);
     const args = process.argv.slice(2);
     const dir = args[args.indexOf("--output") + 1];
     mkdirSync(dir + "/packages");
@@ -215,7 +221,7 @@ test("signed artifacts restore across isolated hosts without a generator and rej
     process.env = previous;
     return rm(root, { recursive: true, force: true });
   });
-  const key = createHash("sha256").update(JSON.stringify(["registry-cache-v2", 7, "npm", "widget", "1.0.0", null])).digest("hex");
+  const key = createHash("sha256").update(JSON.stringify(["registry-cache-v2", "node-pnpm-v2", "npm", "widget", "1.0.0", null])).digest("hex");
   const store = artifactStore(key);
   const dir = await fixture(t);
   await writeFile(join(dir, "dependencies.json"), "{}");
