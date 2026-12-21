@@ -155,12 +155,26 @@ pub(crate) fn compile(
         }
         anyhow::bail!("no TypeScript declaration entry");
     }
-    let cwd = std::env::current_dir()?.to_string_lossy().into_owned();
+    // Hosted extractions must not inherit the server's ambient @types.
+    // Catalog generation can run in a scratch directory inside a JS checkout.
+    let cwd = match hosted {
+        Some(entry) => entry.workspace.canonicalize()?,
+        None => std::env::current_dir()?,
+    };
+    let type_roots = hosted.map(|_| {
+        vec![
+            cwd.join("node_modules/@types")
+                .to_string_lossy()
+                .into_owned(),
+        ]
+    });
+    let cwd = cwd.to_string_lossy().into_owned();
     let fs = Arc::new(bundled::wrap_fs(osvfs::fs()));
     let mut settings = CompilerOptions {
         module: ModuleKind::NODE_NEXT,
         module_resolution: ModuleResolutionKind::NODE_NEXT,
         target: ScriptTarget::ES_NEXT,
+        type_roots,
         no_emit: Tristate::True,
         ..Default::default()
     };
@@ -449,7 +463,11 @@ mod tests {
     #[test]
     fn hosted_import_precedes_require_and_preserves_external_routes() -> Result<()> {
         let tmp = tempfile::tempdir()?;
-        let workspace = tmp.path().canonicalize()?;
+        let outer = tmp.path().canonicalize()?;
+        let ambient = outer.join("node_modules/@types/leak");
+        fs::create_dir_all(&ambient)?;
+        fs::write(ambient.join("index.d.ts"), "declare const leak: string;")?;
+        let workspace = outer.join("scratch");
         let root = workspace.join("node_modules/pkg");
         let dep = workspace.join("node_modules/dep");
         fs::create_dir_all(&root)?;
@@ -488,6 +506,12 @@ mod tests {
             types_manifest: None,
         };
         let (_, result) = compile(&options, Some(&hosted), &[])?;
+        assert!(
+            !result
+                .input_paths
+                .iter()
+                .any(|file| file.starts_with(&ambient))
+        );
         let CompilerReference::External(reference) = &result.exports[0].reference else {
             panic!("expected dep/v10")
         };
