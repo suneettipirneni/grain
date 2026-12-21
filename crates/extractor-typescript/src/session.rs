@@ -19,6 +19,8 @@ pub struct SessionExtraction {
     pub compiler_reused: bool,
 }
 
+/// Without an explicit compiler path, tsrs builds use a native session.
+/// Native sessions reuse verified results, rebuilding the compiler on edits.
 /// Retains at most one result and one compiler worker. Calls are serialized by
 /// `&mut self`; create separate sessions for independent concurrent packages.
 /// Changed requests rebuild the complete program. Filesystem observations are
@@ -27,14 +29,29 @@ pub struct SessionExtraction {
 pub struct TypeScriptSession {
     options: TypeScriptOptions,
     worker: Option<Worker>,
+    #[cfg(feature = "tsrs")]
+    native: Option<convert::tsrs::Inputs>,
     result: Option<Arc<Extraction>>,
     prose_reuse: bool,
 }
 
 impl TypeScriptSession {
     pub fn new(mut options: TypeScriptOptions) -> Result<Self> {
+        #[cfg(feature = "tsrs")]
+        let native = (crate::native_requested()
+            || (options.typescript.is_none()
+                && std::env::var_os("GRAIN_TYPESCRIPT_BACKEND").is_none()))
+        .then(convert::tsrs::Inputs::default);
+        #[cfg(feature = "tsrs")]
+        let use_native = native.is_some();
+        #[cfg(not(feature = "tsrs"))]
+        let use_native = false;
         ensure!(
-            options.typescript.is_some(),
+            !crate::native_requested() || use_native,
+            "build Grain with --features tsrs to enable the native compiler"
+        );
+        ensure!(
+            options.typescript.is_some() || use_native,
             "TypeScript sessions require an explicit compiler path"
         );
         // Pin relative paths now, so changing the caller's cwd cannot change a
@@ -62,6 +79,8 @@ impl TypeScriptSession {
         Ok(Self {
             options,
             worker: None,
+            #[cfg(feature = "tsrs")]
+            native,
             result: None,
             prose_reuse: std::env::var_os("GRAIN_EXPERIMENTAL_PROSE_REUSE")
                 .is_some_and(|v| v == "1"),
@@ -82,6 +101,10 @@ impl TypeScriptSession {
     pub fn close(&mut self) {
         self.result = None;
         self.worker = None;
+        #[cfg(feature = "tsrs")]
+        if let Some(inputs) = &mut self.native {
+            *inputs = Default::default();
+        }
     }
 
     fn request(&mut self, fresh: bool) -> Result<SessionExtraction> {
@@ -93,10 +116,29 @@ impl TypeScriptSession {
     }
 
     fn request_inner(&mut self, fresh: bool) -> Result<SessionExtraction> {
-        ensure!(
-            !crate::native_requested(),
-            "tsrs supports one-shot extraction only"
-        );
+        #[cfg(feature = "tsrs")]
+        if let Some(inputs) = &mut self.native {
+            if !fresh
+                && let Some(previous) = &self.result
+                && inputs.unchanged()
+            {
+                return Ok(SessionExtraction {
+                    extraction: Arc::clone(previous),
+                    reused: true,
+                    compiler_reused: false,
+                });
+            }
+            self.result = None;
+            *inputs = convert::tsrs::Inputs::tracked();
+            let (coordinate, output) = convert::tsrs::compile_with_inputs(
+                &self.options,
+                None,
+                &self.options.entry_points,
+                false,
+                inputs,
+            )?;
+            return Ok(self.store(coordinate, output, false));
+        }
         let (coordinate, arguments) =
             prepare(&self.options, None, &self.options.entry_points, false)?;
         for _ in 0..2 {
@@ -133,20 +175,7 @@ impl TypeScriptSession {
                 "extracted" | "patched" => {
                     self.result = None;
                     let output = worker.decode_output(&response)?;
-                    let extraction = Arc::new(Extraction {
-                        inputs: grain_core::ExtractionInputs {
-                            paths: output.input_paths.clone(),
-                            uncacheable: output.input_discovery_error.clone(),
-                        },
-                        package: convert::convert(coordinate, output),
-                        dependencies: Default::default(),
-                    });
-                    self.result = Some(Arc::clone(&extraction));
-                    return Ok(SessionExtraction {
-                        extraction,
-                        reused: false,
-                        compiler_reused: response.compiler_reused,
-                    });
+                    return Ok(self.store(coordinate, output, response.compiler_reused));
                 }
                 "error" => bail!(
                     "TypeScript compiler session failed: {}",
@@ -156,6 +185,27 @@ impl TypeScriptSession {
             }
         }
         bail!("TypeScript compiler session could not stabilize")
+    }
+    fn store(
+        &mut self,
+        coordinate: grain_model::PackageId,
+        output: convert::CompilerOutput,
+        compiler_reused: bool,
+    ) -> SessionExtraction {
+        let extraction = Arc::new(Extraction {
+            inputs: grain_core::ExtractionInputs {
+                paths: output.input_paths.clone(),
+                uncacheable: output.input_discovery_error.clone(),
+            },
+            package: convert::convert(coordinate, output),
+            dependencies: Default::default(),
+        });
+        self.result = Some(Arc::clone(&extraction));
+        SessionExtraction {
+            extraction,
+            reused: false,
+            compiler_reused,
+        }
     }
 }
 

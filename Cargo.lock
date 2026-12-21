@@ -759,9 +759,11 @@ dependencies = [
  "anyhow",
  "grain-core",
  "grain-model",
+ "percent-encoding",
  "rayon",
  "serde",
  "serde_json",
+ "sha2",
  "tempfile",
  "tsrs_ast",
  "tsrs_checker",
@@ -771,8 +773,10 @@ dependencies = [
  "tsrs_module",
  "tsrs_parser",
  "tsrs_scanner",
+ "tsrs_sourcemap",
  "tsrs_tsoptions",
  "tsrs_vfs",
+ "url",
 ]
 
 [[package]]

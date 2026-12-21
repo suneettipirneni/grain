@@ -7,12 +7,12 @@ use super::{CompilerOutput, Names, is_identifier};
 
 #[derive(Deserialize)]
 pub(crate) struct NamespaceMember {
-    pub(super) name: String,
-    pub(super) local: usize,
-    is_type: bool,
-    is_value: bool,
-    is_namespace: bool,
-    generic_names: Vec<String>,
+    pub(crate) name: String,
+    pub(crate) local: usize,
+    pub(crate) is_type: bool,
+    pub(crate) is_value: bool,
+    pub(crate) is_namespace: bool,
+    pub(crate) generic_names: Vec<String>,
 }
 
 pub(super) fn render(
