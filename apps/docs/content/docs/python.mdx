@@ -25,7 +25,7 @@ def normalize_title(title: str) -> str: ...
 
 Save the project file beside the `shelf_tools` directory.
 
-```json title="grain.json"
+```json title="graindoc.json"
 {
   "input": { "language": "python", "source": "shelf_tools", "name": "shelf-tools", "version": "2.0.0" },
   "outputs": {
@@ -35,11 +35,11 @@ Save the project file beside the `shelf_tools` directory.
 }
 ```
 
-Run `grain`.
+Run `graindoc`.
 
 Follow the package from `reference/index.md`. Look for the `str` annotation from the stub and the sentence from the implementation. Check whether `legacy_title` appears in the exported paths. The stub describes what a typed caller sees. A helper present only in the implementation may be intentionally absent.
 
-<Checkpoint question="If the stub has no description, where could Grain get one?">
+<Checkpoint question="If the stub has no description, where could Graindoc get one?">
 Look for the matching function in the `.py` file. A stub can supply the signature while the implementation supplies its docstring. The next check looks for both in one record.
 </Checkpoint>
 
@@ -94,4 +94,4 @@ The import spelling `shelf_tools` can differ from the distribution name `shelf-t
 
 Run the same extraction against your built wheel file or use [the PyPI adapter](/registries#pypi). Compare the two lists of exported paths before investigating rendering. A missing stub in the wheel is a packaging issue. A syntax error can mean the selected Python interpreter is older than the package.
 
-Grain reads files without importing the module. Names installed dynamically at runtime and native extensions without stubs may need explicit declaration files. For a site that already contains reviewed prose, see [migration](/migration).
+Graindoc reads files without importing the module. Names installed dynamically at runtime and native extensions without stubs may need explicit declaration files. For a site that already contains reviewed prose, see [migration](/migration).

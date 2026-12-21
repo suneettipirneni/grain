@@ -1,5 +1,5 @@
-import type { FragmentPackage } from "@graindocs/crawler";
-import type { EntryPoint, Symbol, SymbolSummary } from "@graindocs/model";
+import type { FragmentPackage } from "@graindoc/crawler";
+import type { EntryPoint, Symbol, SymbolSummary } from "@graindoc/model";
 import type { HrefFor, PreviewMember } from "./types.ts";
 import { highlightedParts } from "./highlighting.ts";
 

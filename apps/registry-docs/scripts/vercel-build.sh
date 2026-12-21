@@ -59,5 +59,5 @@ for trace in '.next/server/app/[registry]/[...segments]/page.js.nft.json' .next/
   done
   grep -Fq '.grain-runtime/bin/pnpm' "$trace" && grep -Fq '.grain-runtime/pnpm/bin/pnpm.mjs' "$trace" || { echo "Missing pnpm in $trace"; exit 1; }
   grep -Fq '.grain-runtime/bin/grain-crawler.node' "$trace" || { echo "Missing native crawler in $trace"; exit 1; }
-  grep -q '.grain-runtime/bin/grain' "$trace" || { echo "Missing Grain runtime in $trace"; exit 1; }
+  grep -q '.grain-runtime/bin/grain' "$trace" || { echo "Missing Graindoc runtime in $trace"; exit 1; }
 done

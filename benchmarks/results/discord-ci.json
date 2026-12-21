@@ -1,0 +1,1349 @@
+{
+  "discord_js": "5c480b201395457202edb2137321d75016873494",
+  "grain_base": "8aa1e876c75e910497e9a1b52a9a871967f40cd7",
+  "environment": "macOS arm64, Node 24.21.0, pnpm 12.23.0, Grain release with local changes",
+  "task": "pnpm run docs, 4 Turbo workers, 25 cached builds and 14 uncached docs tasks per run",
+  "seconds": {
+    "upstream": [
+      23.146306250000002,
+      23.022370792000004,
+      23.337153959000005
+    ],
+    "grain": [
+      5.097984374999999,
+      4.955690333000003,
+      4.846373791999994
+    ]
+  },
+  "median_seconds": {
+    "upstream": 23.146306250000002,
+    "grain": 4.955690333000003
+  },
+  "speedup": 4.670652259256085,
+  "inputs": {
+    "brokers": {
+      "sha256": "cc6aa86a75bb5b46ac153dca3a677badf0e5167a9f0f6c9b9843e18c39311b34",
+      "files": 26,
+      "declarations": 6,
+      "external_declarations": 0,
+      "js": 0
+    },
+    "builders": {
+      "sha256": "74406cff4933b05ad667ddf52ede88ac0d31ce25d16a8a7896e0199990ec4c1c",
+      "files": 366,
+      "declarations": 91,
+      "external_declarations": 0,
+      "js": 0
+    },
+    "collection": {
+      "sha256": "f7d8eab9241cab7b989488b91169ee0697a64d969f0d7f92bc721948106faf19",
+      "files": 10,
+      "declarations": 2,
+      "external_declarations": 0,
+      "js": 0
+    },
+    "core": {
+      "sha256": "210ba48a7413917f40ec887327255c9d41f37926ba50e0141945a021c10ff044",
+      "files": 368,
+      "declarations": 26,
+      "external_declarations": 261,
+      "js": 0
+    },
+    "discord.js": {
+      "sha256": "711882ba80368e3256cd79f0743d338033386503416886629f7049459ca1536a",
+      "files": 618,
+      "declarations": 1,
+      "external_declarations": 261,
+      "js": 344
+    },
+    "formatters": {
+      "sha256": "d30a9309c283c9ae89f65aec2c6aa260ccad6262ba367f39447d66cf5b3f77f1",
+      "files": 14,
+      "declarations": 3,
+      "external_declarations": 0,
+      "js": 0
+    },
+    "next": {
+      "sha256": "db2b8c199b5de0227609a242a274e595f2588fa259d21b9659086c7a9a124ca3",
+      "files": 38,
+      "declarations": 9,
+      "external_declarations": 0,
+      "js": 0
+    },
+    "proxy": {
+      "sha256": "b35175e1eb9257cd465c45f2a9521aa1c7d7a13f2c9a76891f95444aedf7424c",
+      "files": 18,
+      "declarations": 4,
+      "external_declarations": 0,
+      "js": 0
+    },
+    "rest": {
+      "sha256": "86c89ad0c9c887866c8ac56b768674ed3ca12fe9df1a6bb504c57dd290958dfb",
+      "files": 70,
+      "declarations": 17,
+      "external_declarations": 0,
+      "js": 0
+    },
+    "rpc": {
+      "sha256": "c4dd7f48d967d70cb707e6aeaaac6e67fa4b8691a0857c3b389226fa4cd9c6c9",
+      "files": 26,
+      "declarations": 6,
+      "external_declarations": 0,
+      "js": 0
+    },
+    "structures": {
+      "sha256": "7ac8673e4487d728f87c9ef57b0cb504836fd255874d657a7599f66218109950",
+      "files": 650,
+      "declarations": 162,
+      "external_declarations": 0,
+      "js": 0
+    },
+    "util": {
+      "sha256": "5625a1937b8c09754b41feb7fe086dbe7692ffc3bf42a2c840c14745ff0ac29a",
+      "files": 54,
+      "declarations": 13,
+      "external_declarations": 0,
+      "js": 0
+    },
+    "voice": {
+      "sha256": "69092dd2ce536974308249193252513b0382394a8f4f2fb8d42a691fc74606dc",
+      "files": 118,
+      "declarations": 29,
+      "external_declarations": 0,
+      "js": 0
+    },
+    "ws": {
+      "sha256": "65186616926b18f409abc51d7695798185f6f43b7e55445bb96be51ebd5a23aa",
+      "files": 58,
+      "declarations": 14,
+      "external_declarations": 0,
+      "js": 0
+    }
+  },
+  "totals": {
+    "top_upstream": 5058,
+    "top_grain": 5066,
+    "top_matched": 5058,
+    "paths_upstream": 19450,
+    "paths_grain": 19301,
+    "paths_matched": 18827,
+    "events_upstream": 108,
+    "events_grain": 270,
+    "events_matched": 108,
+    "upstream_rows": 19866,
+    "grain_symbols": 20975,
+    "source_locations": 5068,
+    "computed_or_quoted": 394,
+    "inherited": 209,
+    "unresolved": 20,
+    "unmatched_sources": 134
+  },
+  "packages": {
+    "brokers": {
+      "top_upstream": 21,
+      "top_grain": 21,
+      "top_matched": 21,
+      "paths_upstream": 66,
+      "paths_grain": 66,
+      "paths_matched": 64,
+      "events_upstream": 0,
+      "events_grain": 1,
+      "events_matched": 0,
+      "upstream_rows": 66,
+      "grain_symbols": 93,
+      "source_locations": 21,
+      "computed_or_quoted": 1,
+      "inherited": 0,
+      "unresolved": 1,
+      "unmatched_sources": 0
+    },
+    "builders": {
+      "top_upstream": 197,
+      "top_grain": 198,
+      "top_matched": 197,
+      "paths_upstream": 721,
+      "paths_grain": 767,
+      "paths_matched": 700,
+      "events_upstream": 0,
+      "events_grain": 0,
+      "events_matched": 0,
+      "upstream_rows": 722,
+      "grain_symbols": 807,
+      "source_locations": 197,
+      "computed_or_quoted": 21,
+      "inherited": 0,
+      "unresolved": 0,
+      "unmatched_sources": 0
+    },
+    "collection": {
+      "top_upstream": 5,
+      "top_grain": 5,
+      "top_matched": 5,
+      "paths_upstream": 47,
+      "paths_grain": 49,
+      "paths_matched": 47,
+      "events_upstream": 0,
+      "events_grain": 0,
+      "events_matched": 0,
+      "upstream_rows": 90,
+      "grain_symbols": 163,
+      "source_locations": 5,
+      "computed_or_quoted": 0,
+      "inherited": 0,
+      "unresolved": 0,
+      "unmatched_sources": 0
+    },
+    "core": {
+      "top_upstream": 1775,
+      "top_grain": 1776,
+      "top_matched": 1775,
+      "paths_upstream": 5950,
+      "paths_grain": 5951,
+      "paths_matched": 5870,
+      "events_upstream": 0,
+      "events_grain": 78,
+      "events_matched": 0,
+      "upstream_rows": 5966,
+      "grain_symbols": 6094,
+      "source_locations": 1775,
+      "computed_or_quoted": 80,
+      "inherited": 0,
+      "unresolved": 0,
+      "unmatched_sources": 1
+    },
+    "discord.js": {
+      "top_upstream": 2623,
+      "top_grain": 2626,
+      "top_matched": 2623,
+      "paths_upstream": 10621,
+      "paths_grain": 10398,
+      "paths_matched": 10277,
+      "events_upstream": 108,
+      "events_grain": 137,
+      "events_matched": 108,
+      "upstream_rows": 10890,
+      "grain_symbols": 11212,
+      "source_locations": 2633,
+      "computed_or_quoted": 116,
+      "inherited": 209,
+      "unresolved": 19,
+      "unmatched_sources": 133
+    },
+    "formatters": {
+      "top_upstream": 52,
+      "top_grain": 52,
+      "top_matched": 52,
+      "paths_upstream": 81,
+      "paths_grain": 81,
+      "paths_matched": 81,
+      "events_upstream": 0,
+      "events_grain": 0,
+      "events_matched": 0,
+      "upstream_rows": 102,
+      "grain_symbols": 171,
+      "source_locations": 52,
+      "computed_or_quoted": 0,
+      "inherited": 0,
+      "unresolved": 0,
+      "unmatched_sources": 0
+    },
+    "next": {
+      "top_upstream": 1,
+      "top_grain": 1,
+      "top_matched": 1,
+      "paths_upstream": 1,
+      "paths_grain": 1,
+      "paths_matched": 1,
+      "events_upstream": 0,
+      "events_grain": 0,
+      "events_matched": 0,
+      "upstream_rows": 1,
+      "grain_symbols": 2,
+      "source_locations": 1,
+      "computed_or_quoted": 0,
+      "inherited": 0,
+      "unresolved": 0,
+      "unmatched_sources": 0
+    },
+    "proxy": {
+      "top_upstream": 8,
+      "top_grain": 8,
+      "top_matched": 8,
+      "paths_upstream": 8,
+      "paths_grain": 8,
+      "paths_matched": 8,
+      "events_upstream": 0,
+      "events_grain": 0,
+      "events_matched": 0,
+      "upstream_rows": 8,
+      "grain_symbols": 9,
+      "source_locations": 8,
+      "computed_or_quoted": 0,
+      "inherited": 0,
+      "unresolved": 0,
+      "unmatched_sources": 0
+    },
+    "rest": {
+      "top_upstream": 57,
+      "top_grain": 59,
+      "top_matched": 57,
+      "paths_upstream": 231,
+      "paths_grain": 233,
+      "paths_matched": 229,
+      "events_upstream": 0,
+      "events_grain": 6,
+      "events_matched": 0,
+      "upstream_rows": 231,
+      "grain_symbols": 246,
+      "source_locations": 57,
+      "computed_or_quoted": 2,
+      "inherited": 0,
+      "unresolved": 0,
+      "unmatched_sources": 0
+    },
+    "rpc": {
+      "top_upstream": 19,
+      "top_grain": 19,
+      "top_matched": 19,
+      "paths_upstream": 232,
+      "paths_grain": 232,
+      "paths_matched": 76,
+      "events_upstream": 0,
+      "events_grain": 30,
+      "events_matched": 0,
+      "upstream_rows": 235,
+      "grain_symbols": 254,
+      "source_locations": 19,
+      "computed_or_quoted": 156,
+      "inherited": 0,
+      "unresolved": 0,
+      "unmatched_sources": 0
+    },
+    "structures": {
+      "top_upstream": 156,
+      "top_grain": 157,
+      "top_matched": 156,
+      "paths_upstream": 869,
+      "paths_grain": 887,
+      "paths_matched": 869,
+      "events_upstream": 0,
+      "events_grain": 0,
+      "events_matched": 0,
+      "upstream_rows": 895,
+      "grain_symbols": 1121,
+      "source_locations": 156,
+      "computed_or_quoted": 0,
+      "inherited": 0,
+      "unresolved": 0,
+      "unmatched_sources": 0
+    },
+    "util": {
+      "top_upstream": 20,
+      "top_grain": 20,
+      "top_matched": 20,
+      "paths_upstream": 37,
+      "paths_grain": 37,
+      "paths_matched": 37,
+      "events_upstream": 0,
+      "events_grain": 0,
+      "events_matched": 0,
+      "upstream_rows": 37,
+      "grain_symbols": 44,
+      "source_locations": 20,
+      "computed_or_quoted": 0,
+      "inherited": 0,
+      "unresolved": 0,
+      "unmatched_sources": 0
+    },
+    "voice": {
+      "top_upstream": 80,
+      "top_grain": 80,
+      "top_matched": 80,
+      "paths_upstream": 386,
+      "paths_grain": 391,
+      "paths_matched": 386,
+      "events_upstream": 0,
+      "events_grain": 0,
+      "events_matched": 0,
+      "upstream_rows": 423,
+      "grain_symbols": 504,
+      "source_locations": 80,
+      "computed_or_quoted": 0,
+      "inherited": 0,
+      "unresolved": 0,
+      "unmatched_sources": 0
+    },
+    "ws": {
+      "top_upstream": 44,
+      "top_grain": 44,
+      "top_matched": 44,
+      "paths_upstream": 200,
+      "paths_grain": 200,
+      "paths_matched": 182,
+      "events_upstream": 0,
+      "events_grain": 18,
+      "events_matched": 0,
+      "upstream_rows": 200,
+      "grain_symbols": 255,
+      "source_locations": 44,
+      "computed_or_quoted": 18,
+      "inherited": 0,
+      "unresolved": 0,
+      "unmatched_sources": 0
+    }
+  },
+  "unresolved": {
+    "brokers": [
+      [
+        "RedisGateway",
+        "dispatch"
+      ]
+    ],
+    "discord.js": [
+      [
+        "ApplicationCommandManager",
+        "guild"
+      ],
+      [
+        "ChannelSelectMenuComponent",
+        "channelTypes"
+      ],
+      [
+        "CollapsibleItem",
+        "toJSON"
+      ],
+      [
+        "FetchGuildScheduledEventSubscribersOptions",
+        "after"
+      ],
+      [
+        "FetchGuildScheduledEventSubscribersOptions",
+        "before"
+      ],
+      [
+        "GuildChannelCreateOptions",
+        "parent"
+      ],
+      [
+        "GuildMember",
+        "equals"
+      ],
+      [
+        "GuildTemplate",
+        "toString"
+      ],
+      [
+        "InteractionCallbackResource",
+        "client"
+      ],
+      [
+        "MediaGalleryItem",
+        "toJSON"
+      ],
+      [
+        "ModalSubmitInteraction",
+        "update"
+      ],
+      [
+        "OverflowMenuGroup",
+        "toJSON"
+      ],
+      [
+        "PermissionOverwriteManager",
+        "channel"
+      ],
+      [
+        "ShardingManager",
+        "execArgv"
+      ],
+      [
+        "ShardingManager",
+        "mode"
+      ],
+      [
+        "SweepOptions",
+        "lifetime"
+      ],
+      [
+        "Sweepers",
+        "destroy"
+      ],
+      [
+        "UnfurledMediaItem",
+        "toJSON"
+      ],
+      [
+        "WebhookFetchMessageOptions",
+        "cache"
+      ]
+    ]
+  },
+  "unmatched_sources": {
+    "core": [
+      [
+        [
+          "Utils"
+        ],
+        "../../node_modules/.pnpm/discord-api-types@0.38.63/node_modules/discord-api-types/v10.d.ts"
+      ]
+    ],
+    "discord.js": [
+      [
+        [
+          "ALLOWED_EXTENSIONS"
+        ],
+        "../rest/src/lib/utils/constants.ts"
+      ],
+      [
+        [
+          "ALLOWED_SIZES"
+        ],
+        "../rest/src/lib/utils/constants.ts"
+      ],
+      [
+        [
+          "ALLOWED_STICKER_EXTENSIONS"
+        ],
+        "../rest/src/lib/utils/constants.ts"
+      ],
+      [
+        [
+          "APIRequest"
+        ],
+        "../rest/src/lib/utils/types.ts"
+      ],
+      [
+        [
+          "AUTH_UUID_NAMESPACE"
+        ],
+        "../rest/src/lib/utils/constants.ts"
+      ],
+      [
+        [
+          "AuthData"
+        ],
+        "../rest/src/lib/utils/types.ts"
+      ],
+      [
+        [
+          "Awaitable"
+        ],
+        "../util/src/types.ts"
+      ],
+      [
+        [
+          "BaseImageURLOptions"
+        ],
+        "../rest/src/lib/CDN.ts"
+      ],
+      [
+        [
+          "BootstrapOptions"
+        ],
+        "../ws/src/utils/WorkerBootstrapper.ts"
+      ],
+      [
+        [
+          "BurstHandlerMajorIdKey"
+        ],
+        "../rest/src/lib/utils/constants.ts"
+      ],
+      [
+        [
+          "CDN"
+        ],
+        "../rest/src/lib/CDN.ts"
+      ],
+      [
+        [
+          "CDNOptions"
+        ],
+        "../rest/src/lib/CDN.ts"
+      ],
+      [
+        [
+          "CloseCodes"
+        ],
+        "../ws/src/ws/WebSocketShard.ts"
+      ],
+      [
+        [
+          "Collection"
+        ],
+        "../collection/src/collection.ts"
+      ],
+      [
+        [
+          "Comparator"
+        ],
+        "../collection/src/collection.ts"
+      ],
+      [
+        [
+          "CompressionMethod"
+        ],
+        "../ws/src/utils/constants.ts"
+      ],
+      [
+        [
+          "CompressionParameterMap"
+        ],
+        "../ws/src/utils/constants.ts"
+      ],
+      [
+        [
+          "CreateWebSocketManagerOptions"
+        ],
+        "../ws/src/ws/WebSocketManager.ts"
+      ],
+      [
+        [
+          "DefaultDeviceProperty"
+        ],
+        "../ws/src/utils/constants.ts"
+      ],
+      [
+        [
+          "DefaultRestOptions"
+        ],
+        "../rest/src/lib/utils/constants.ts"
+      ],
+      [
+        [
+          "DefaultUserAgent"
+        ],
+        "../rest/src/lib/utils/constants.ts"
+      ],
+      [
+        [
+          "DefaultUserAgentAppendix"
+        ],
+        "../rest/src/lib/utils/constants.ts"
+      ],
+      [
+        [
+          "DefaultWebSocketManagerOptions"
+        ],
+        "../ws/src/utils/constants.ts"
+      ],
+      [
+        [
+          "DiscordAPIError"
+        ],
+        "../rest/src/lib/errors/DiscordAPIError.ts"
+      ],
+      [
+        [
+          "DiscordError"
+        ],
+        "../rest/src/lib/errors/DiscordAPIError.ts"
+      ],
+      [
+        [
+          "DiscordErrorData"
+        ],
+        "../rest/src/lib/errors/DiscordAPIError.ts"
+      ],
+      [
+        [
+          "DiscordErrorFieldInformation"
+        ],
+        "../rest/src/lib/errors/DiscordAPIError.ts"
+      ],
+      [
+        [
+          "DiscordErrorGroupWrapper"
+        ],
+        "../rest/src/lib/errors/DiscordAPIError.ts"
+      ],
+      [
+        [
+          "EmojiURLOptions"
+        ],
+        "../rest/src/lib/CDN.ts"
+      ],
+      [
+        [
+          "EmojiURLOptionsNotWebp"
+        ],
+        "../rest/src/lib/CDN.ts"
+      ],
+      [
+        [
+          "EmojiURLOptionsWebp"
+        ],
+        "../rest/src/lib/CDN.ts"
+      ],
+      [
+        [
+          "EmojiURLOptionsWithParameters"
+        ],
+        "../rest/src/lib/CDN.ts"
+      ],
+      [
+        [
+          "EmojiURLOptionsWithoutAnimatedParameter"
+        ],
+        "../rest/src/lib/CDN.ts"
+      ],
+      [
+        [
+          "Encoding"
+        ],
+        "../ws/src/utils/constants.ts"
+      ],
+      [
+        [
+          "Equatable"
+        ],
+        "../util/src/Equatable.ts"
+      ],
+      [
+        [
+          "FetchingStrategyOptions"
+        ],
+        "../ws/src/strategies/context/IContextFetchingStrategy.ts"
+      ],
+      [
+        [
+          "FileBodyEncodable"
+        ],
+        "../util/src/encodables.ts"
+      ],
+      [
+        [
+          "FileBodyEncodableResult"
+        ],
+        "../util/src/encodables.ts"
+      ],
+      [
+        [
+          "GatewayRateLimitError"
+        ],
+        "../util/src/gatewayRateLimitError.ts"
+      ],
+      [
+        [
+          "GetRateLimitOffsetFunction"
+        ],
+        "../rest/src/lib/utils/types.ts"
+      ],
+      [
+        [
+          "GetRetryBackoffFunction"
+        ],
+        "../rest/src/lib/utils/types.ts"
+      ],
+      [
+        [
+          "GetTimeoutFunction"
+        ],
+        "../rest/src/lib/utils/types.ts"
+      ],
+      [
+        [
+          "HTTPError"
+        ],
+        "../rest/src/lib/errors/HTTPError.ts"
+      ],
+      [
+        [
+          "HandlerRequestData"
+        ],
+        "../rest/src/lib/utils/types.ts"
+      ],
+      [
+        [
+          "HashData"
+        ],
+        "../rest/src/lib/utils/types.ts"
+      ],
+      [
+        [
+          "IContextFetchingStrategy"
+        ],
+        "../ws/src/strategies/context/IContextFetchingStrategy.ts"
+      ],
+      [
+        [
+          "IHandler"
+        ],
+        "../rest/src/lib/interfaces/Handler.ts"
+      ],
+      [
+        [
+          "IIdentifyThrottler"
+        ],
+        "../ws/src/throttling/IIdentifyThrottler.ts"
+      ],
+      [
+        [
+          "IShardingStrategy"
+        ],
+        "../ws/src/strategies/sharding/IShardingStrategy.ts"
+      ],
+      [
+        [
+          "IdentifyState"
+        ],
+        "../ws/src/throttling/SimpleIdentifyThrottler.ts"
+      ],
+      [
+        [
+          "ImageExtension"
+        ],
+        "../rest/src/lib/utils/constants.ts"
+      ],
+      [
+        [
+          "ImageURLOptions"
+        ],
+        "../rest/src/lib/CDN.ts"
+      ],
+      [
+        [
+          "ImportantGatewayOpcodes"
+        ],
+        "../ws/src/utils/constants.ts"
+      ],
+      [
+        [
+          "InternalRequest"
+        ],
+        "../rest/src/lib/utils/types.ts"
+      ],
+      [
+        [
+          "InvalidRequestWarningData"
+        ],
+        "../rest/src/lib/utils/types.ts"
+      ],
+      [
+        [
+          "JSONEncodable"
+        ],
+        "../util/src/encodables.ts"
+      ],
+      [
+        [
+          "Keep"
+        ],
+        "../collection/src/collection.ts"
+      ],
+      [
+        [
+          "MakeURLSearchParamsOptions"
+        ],
+        "../rest/src/lib/utils/utils.ts"
+      ],
+      [
+        [
+          "ManagerShardEventsMap"
+        ],
+        "../ws/src/ws/WebSocketManager.ts"
+      ],
+      [
+        [
+          "OAuthErrorData"
+        ],
+        "../rest/src/lib/errors/DiscordAPIError.ts"
+      ],
+      [
+        [
+          "OptionalWebSocketManagerOptions"
+        ],
+        "../ws/src/ws/WebSocketManager.ts"
+      ],
+      [
+        [
+          "OverwrittenMimeTypes"
+        ],
+        "../rest/src/lib/utils/constants.ts"
+      ],
+      [
+        [
+          "REST"
+        ],
+        "../rest/src/lib/REST.ts"
+      ],
+      [
+        [
+          "RESTEvents"
+        ],
+        "../rest/src/lib/utils/constants.ts"
+      ],
+      [
+        [
+          "RESTOptions"
+        ],
+        "../rest/src/lib/utils/types.ts"
+      ],
+      [
+        [
+          "RangeOptions"
+        ],
+        "../util/src/functions/range.ts"
+      ],
+      [
+        [
+          "RateLimitData"
+        ],
+        "../rest/src/lib/utils/types.ts"
+      ],
+      [
+        [
+          "RateLimitError"
+        ],
+        "../rest/src/lib/errors/RateLimitError.ts"
+      ],
+      [
+        [
+          "RateLimitQueueFilter"
+        ],
+        "../rest/src/lib/utils/types.ts"
+      ],
+      [
+        [
+          "RawFile"
+        ],
+        "../util/src/RawFile.ts"
+      ],
+      [
+        [
+          "RawFileEncodable"
+        ],
+        "../util/src/encodables.ts"
+      ],
+      [
+        [
+          "ReadonlyCollection"
+        ],
+        "../collection/src/collection.ts"
+      ],
+      [
+        [
+          "RequestBody"
+        ],
+        "../rest/src/lib/errors/DiscordAPIError.ts"
+      ],
+      [
+        [
+          "RequestData"
+        ],
+        "../rest/src/lib/utils/types.ts"
+      ],
+      [
+        [
+          "RequestHeaders"
+        ],
+        "../rest/src/lib/utils/types.ts"
+      ],
+      [
+        [
+          "RequestMethod"
+        ],
+        "../rest/src/lib/utils/types.ts"
+      ],
+      [
+        [
+          "RequiredWebSocketManagerOptions"
+        ],
+        "../ws/src/ws/WebSocketManager.ts"
+      ],
+      [
+        [
+          "ResponseLike"
+        ],
+        "../rest/src/lib/utils/types.ts"
+      ],
+      [
+        [
+          "RestEvents"
+        ],
+        "../rest/src/lib/utils/types.ts"
+      ],
+      [
+        [
+          "RestEventsMap"
+        ],
+        "../rest/src/lib/utils/types.ts"
+      ],
+      [
+        [
+          "RouteData"
+        ],
+        "../rest/src/lib/utils/types.ts"
+      ],
+      [
+        [
+          "RouteLike"
+        ],
+        "../rest/src/lib/utils/types.ts"
+      ],
+      [
+        [
+          "SendRateLimitState"
+        ],
+        "../ws/src/ws/WebSocketShard.ts"
+      ],
+      [
+        [
+          "SessionInfo"
+        ],
+        "../ws/src/ws/WebSocketManager.ts"
+      ],
+      [
+        [
+          "ShardRange"
+        ],
+        "../ws/src/ws/WebSocketManager.ts"
+      ],
+      [
+        [
+          "SimpleContextFetchingStrategy"
+        ],
+        "../ws/src/strategies/context/SimpleContextFetchingStrategy.ts"
+      ],
+      [
+        [
+          "SimpleIdentifyThrottler"
+        ],
+        "../ws/src/throttling/SimpleIdentifyThrottler.ts"
+      ],
+      [
+        [
+          "SimpleShardingStrategy"
+        ],
+        "../ws/src/strategies/sharding/SimpleShardingStrategy.ts"
+      ],
+      [
+        [
+          "StickerExtension"
+        ],
+        "../rest/src/lib/utils/constants.ts"
+      ],
+      [
+        [
+          "Utils"
+        ],
+        "../../node_modules/.pnpm/discord-api-types@0.38.63/node_modules/discord-api-types/v10.d.ts"
+      ],
+      [
+        [
+          "WebSocketManager"
+        ],
+        "../ws/src/ws/WebSocketManager.ts"
+      ],
+      [
+        [
+          "WebSocketManagerConnectOptions"
+        ],
+        "../ws/src/ws/WebSocketManager.ts"
+      ],
+      [
+        [
+          "WebSocketManagerOptions"
+        ],
+        "../ws/src/ws/WebSocketManager.ts"
+      ],
+      [
+        [
+          "WebSocketShard"
+        ],
+        "../ws/src/ws/WebSocketShard.ts"
+      ],
+      [
+        [
+          "WebSocketShardDestroyOptions"
+        ],
+        "../ws/src/ws/WebSocketShard.ts"
+      ],
+      [
+        [
+          "WebSocketShardDestroyRecovery"
+        ],
+        "../ws/src/ws/WebSocketShard.ts"
+      ],
+      [
+        [
+          "WebSocketShardEvents"
+        ],
+        "../ws/src/ws/WebSocketShard.ts"
+      ],
+      [
+        [
+          "WebSocketShardEventsMap"
+        ],
+        "../ws/src/ws/WebSocketShard.ts"
+      ],
+      [
+        [
+          "WebSocketShardStatus"
+        ],
+        "../ws/src/ws/WebSocketShard.ts"
+      ],
+      [
+        [
+          "WorkerBootstrapper"
+        ],
+        "../ws/src/utils/WorkerBootstrapper.ts"
+      ],
+      [
+        [
+          "WorkerContextFetchingStrategy"
+        ],
+        "../ws/src/strategies/context/WorkerContextFetchingStrategy.ts"
+      ],
+      [
+        [
+          "WorkerData"
+        ],
+        "../ws/src/strategies/sharding/WorkerShardingStrategy.ts"
+      ],
+      [
+        [
+          "WorkerReceivePayload"
+        ],
+        "../ws/src/strategies/sharding/WorkerShardingStrategy.ts"
+      ],
+      [
+        [
+          "WorkerReceivePayloadOp"
+        ],
+        "../ws/src/strategies/sharding/WorkerShardingStrategy.ts"
+      ],
+      [
+        [
+          "WorkerSendPayload"
+        ],
+        "../ws/src/strategies/sharding/WorkerShardingStrategy.ts"
+      ],
+      [
+        [
+          "WorkerSendPayloadOp"
+        ],
+        "../ws/src/strategies/sharding/WorkerShardingStrategy.ts"
+      ],
+      [
+        [
+          "WorkerShardingStrategy"
+        ],
+        "../ws/src/strategies/sharding/WorkerShardingStrategy.ts"
+      ],
+      [
+        [
+          "WorkerShardingStrategyOptions"
+        ],
+        "../ws/src/strategies/sharding/WorkerShardingStrategy.ts"
+      ],
+      [
+        [
+          "calculateShardId"
+        ],
+        "../util/src/functions/calculateShardId.ts"
+      ],
+      [
+        [
+          "calculateUserDefaultAvatarIndex"
+        ],
+        "../rest/src/lib/utils/utils.ts"
+      ],
+      [
+        [
+          "cleanCodeBlockContent"
+        ],
+        "src/util/Util.js"
+      ],
+      [
+        [
+          "cleanContent"
+        ],
+        "src/util/Util.js"
+      ],
+      [
+        [
+          "discordSort"
+        ],
+        "src/util/Util.js"
+      ],
+      [
+        [
+          "embedLength"
+        ],
+        "../util/src/functions/embedLength.ts"
+      ],
+      [
+        [
+          "fetchRecommendedShardCount"
+        ],
+        "src/util/Util.js"
+      ],
+      [
+        [
+          "flatten"
+        ],
+        "src/util/Flatten.js"
+      ],
+      [
+        [
+          "getInitialSendRateLimitState"
+        ],
+        "../ws/src/utils/constants.ts"
+      ],
+      [
+        [
+          "getUserAgentAppendix"
+        ],
+        "../util/src/functions/userAgentAppendix.ts"
+      ],
+      [
+        [
+          "isEquatable"
+        ],
+        "../util/src/Equatable.ts"
+      ],
+      [
+        [
+          "isFileBodyEncodable"
+        ],
+        "../util/src/encodables.ts"
+      ],
+      [
+        [
+          "isJSONEncodable"
+        ],
+        "../util/src/encodables.ts"
+      ],
+      [
+        [
+          "isRawFileEncodable"
+        ],
+        "../util/src/encodables.ts"
+      ],
+      [
+        [
+          "lazy"
+        ],
+        "../util/src/functions/lazy.ts"
+      ],
+      [
+        [
+          "makeURLSearchParams"
+        ],
+        "../rest/src/lib/utils/utils.ts"
+      ],
+      [
+        [
+          "managerToFetchingStrategyOptions"
+        ],
+        "../ws/src/strategies/context/IContextFetchingStrategy.ts"
+      ],
+      [
+        [
+          "parseEmoji"
+        ],
+        "src/util/Util.js"
+      ],
+      [
+        [
+          "parseResponse"
+        ],
+        "../rest/src/lib/utils/utils.ts"
+      ],
+      [
+        [
+          "parseWebhookURL"
+        ],
+        "src/util/Util.js"
+      ],
+      [
+        [
+          "range"
+        ],
+        "../util/src/functions/range.ts"
+      ],
+      [
+        [
+          "resolveColor"
+        ],
+        "src/util/Util.js"
+      ],
+      [
+        [
+          "resolveSKUId"
+        ],
+        "src/util/Util.js"
+      ],
+      [
+        [
+          "shouldUseGlobalFetchAndWebSocket"
+        ],
+        "../util/src/functions/runtime.ts"
+      ],
+      [
+        [
+          "verifyString"
+        ],
+        "src/util/Util.js"
+      ]
+    ]
+  },
+  "grain_model_sha256": {
+    "brokers": {
+      "native": "2f641ca45159d441cfdf395d7c67bd18a91bb647faff10bf8ad9ba1e50dd2f3f",
+      "bridge": "2f641ca45159d441cfdf395d7c67bd18a91bb647faff10bf8ad9ba1e50dd2f3f"
+    },
+    "builders": {
+      "native": "56fc1d54ba218565657a6be890c55d10847921f8d79ab97f7ee28e4f4b26bcb9",
+      "bridge": "56fc1d54ba218565657a6be890c55d10847921f8d79ab97f7ee28e4f4b26bcb9"
+    },
+    "collection": {
+      "native": "b9debcdc8e9c232e9ff222ebbdabf15efe7430289e8504d43f37f085d32eb32d",
+      "bridge": "b9debcdc8e9c232e9ff222ebbdabf15efe7430289e8504d43f37f085d32eb32d"
+    },
+    "core": {
+      "native": "b2971b65df5e71896146fc2ebb39f16a3a067c2a9044073458bcd6619076a68a",
+      "bridge": "b2971b65df5e71896146fc2ebb39f16a3a067c2a9044073458bcd6619076a68a"
+    },
+    "discord.js": {
+      "native": "92f0742a35a3d0b0a2cef1aefcb1f66351b16af9df9e87f8dafca0f351a43c1d",
+      "bridge": "92f0742a35a3d0b0a2cef1aefcb1f66351b16af9df9e87f8dafca0f351a43c1d"
+    },
+    "formatters": {
+      "native": "8ab1205b828e1f02f88cb553269468c73d04883c54840efd85f6be7dd9c260ad",
+      "bridge": "8ab1205b828e1f02f88cb553269468c73d04883c54840efd85f6be7dd9c260ad"
+    },
+    "next": {
+      "native": "e098d10883ca1f39e44b8c897a818f5bbb6ee80ce2c224e6d4dd0368b51b8a3f",
+      "bridge": "e098d10883ca1f39e44b8c897a818f5bbb6ee80ce2c224e6d4dd0368b51b8a3f"
+    },
+    "proxy": {
+      "native": "db6cc3b59a7938b61dbc763f378407828052b65d4d3a804a6b354897d3f1c0c2",
+      "bridge": "db6cc3b59a7938b61dbc763f378407828052b65d4d3a804a6b354897d3f1c0c2"
+    },
+    "rest": {
+      "native": "55f3b261d700efe71e1ba50ec393767cd04963e2912d13d37b4258e7f9ed396d",
+      "bridge": "55f3b261d700efe71e1ba50ec393767cd04963e2912d13d37b4258e7f9ed396d"
+    },
+    "rpc": {
+      "native": "6a7040b98ca18c87925a211187c1b8e6e1e80d86a8f21264c30faac350c4aa89",
+      "bridge": "6a7040b98ca18c87925a211187c1b8e6e1e80d86a8f21264c30faac350c4aa89"
+    },
+    "structures": {
+      "native": "8ab3f8c4c7264bd6ba872aea7db596ad1c0956f7f3ebe5a27beac895d1d7b448",
+      "bridge": "8ab3f8c4c7264bd6ba872aea7db596ad1c0956f7f3ebe5a27beac895d1d7b448"
+    },
+    "util": {
+      "native": "88f677cf2eb9f9ffdccd84d6ca67dc21cec2ef55d1b28e6a6069ba4d54dff32a",
+      "bridge": "88f677cf2eb9f9ffdccd84d6ca67dc21cec2ef55d1b28e6a6069ba4d54dff32a"
+    },
+    "voice": {
+      "native": "e56efc016a5713d4668dd192e525d79e9a63b58856be00a69bc28f0702b0d6a0",
+      "bridge": "e56efc016a5713d4668dd192e525d79e9a63b58856be00a69bc28f0702b0d6a0"
+    },
+    "ws": {
+      "native": "456bfe008afd55ba3ff536c71951c401fff13b806557a6ba473bd7411ce17137",
+      "bridge": "456bfe008afd55ba3ff536c71951c401fff13b806557a6ba473bd7411ce17137"
+    }
+  }
+}

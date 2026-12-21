@@ -25,7 +25,7 @@ No. The comment explicitly asks for 1.0.0. Leave out the version when the link s
 
 Suppose `shop.api.json` contains references to a separately extracted catalog. Save this file beside both models.
 
-```json title="grain.json"
+```json title="graindoc.json"
 {
   "models": ["shop.api.json", "catalog.api.json"],
   "graphs": ["deps.json"],
@@ -36,30 +36,30 @@ Suppose `shop.api.json` contains references to a separately extracted catalog. S
 Generate the graph from the lockfile, then run the project.
 
 ```bash
-grain resolve pnpm . -o deps.json
-grain
+graindoc resolve pnpm . -o deps.json
+graindoc
 ```
 
-The graph tells Grain which release to use. The destination model supplies declarations for that release. For npm projects, substitute `npm` for `pnpm`. You can also use `cargo` and `uv` for their corresponding projects.
+The graph tells Graindoc which release to use. The destination model supplies declarations for that release. For npm projects, substitute `npm` for `pnpm`. You can also use `cargo` and `uv` for their corresponding projects.
 
 ## Choose a companion project
 
-A Rust crate does not normally declare npm dependencies. Tell Grain which frontend’s lockfile should resolve npm links in the Rust documentation.
+A Rust crate does not normally declare npm dependencies. Tell Graindoc which frontend’s lockfile should resolve npm links in the Rust documentation.
 
 ```json title="companion.json"
 {
-  "extends": "./grain.json",
+  "extends": "./graindoc.json",
   "models": ["library.api.json", "frontend.api.json", "catalog.api.json"],
   "scopes": ["cargo:library@1.2.0=npm:frontend@1.0.0"],
   "outputs": { "model": { "path": "companion.api.json" } }
 }
 ```
 
-Run `grain --config companion.json`. Both sides of each scope require exact coordinates. The child inherits `graphs` from the previous example. To add more graphs, list them all in the child array.
+Run `graindoc --config companion.json`. Both sides of each scope require exact coordinates. The child inherits `graphs` from the previous example. To add more graphs, list them all in the child array.
 
 ## Override a destination
 
-Add rules to `grain.json` to send a reference to a guide instead of its declaration page.
+Add rules to `graindoc.json` to send a reference to a guide instead of its declaration page.
 
 ```json
 {

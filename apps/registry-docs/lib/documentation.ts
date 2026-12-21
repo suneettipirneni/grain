@@ -1,4 +1,4 @@
-import type { Documentation, DocNode } from "@graindocs/model";
+import type { Documentation, DocNode } from "@graindoc/model";
 
 // Some cached TypeScript fragments include a neighboring // comment and the
 // opening /** delimiter. Only strip that specific prefix. Keep the parsed

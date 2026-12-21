@@ -3,7 +3,7 @@ import { mkdir, mkdtemp, readFile, readdir, rename, rm, stat, writeFile } from "
 import { join } from "node:path";
 import { promisify } from "node:util";
 import { gunzip, gzip } from "node:zlib";
-import { isFragmentPath, parseFragmentManifest } from "@graindocs/model";
+import { isFragmentPath, parseFragmentManifest } from "@graindoc/model";
 
 const compress = promisify(gzip);
 const decompress = promisify(gunzip);

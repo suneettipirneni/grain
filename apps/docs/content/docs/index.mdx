@@ -1,33 +1,42 @@
 ---
 title: Introduction
-description: Turn a library into a searchable website or show its API in a React app.
+description: Start with a TypeScript package, publish its API documentation or integrate it into an existing site.
 icon: BookOpen
 ---
 
-## Try the catalog
+## Getting started
 
-Here’s a small library with a function called `findBook`. The first line below tells you how to call it. Read the text inside the parentheses. Could you pass the ISBN `0-306-40615-2` there?
-
-<Example guided />
-
-The first version expects a number. Choose **findBook · string** and notice what changes. The second version accepts the dashes and the leading zero. Both versions return a `Book`. Two ways to call one function are called **overloads**.
-
-## Choose a path
-
-Grain reads your library’s declarations and comments and saves them in a JSON file called a **model**. Both guides start with the same [catalog model](/catalog.api.json) you just explored. You can try either one without setting up a library first.
-
-<GuideLinks />
-
-Using TypeScript? [Try package and symbol autocomplete](/autocomplete) with the same catalog in your editor.
-
-When you’re ready to use your own code, [make a model from your package](/extraction). You can also [look up a published package](https://grain-docs-nine.vercel.app) without installing anything.
-
-## Follow the bookshop tutorial
-
-Want to see how these pieces work in a bigger app? Start with the first video. It shows how a reader chooses between the two versions of `findBook`. Each lesson includes a browser demo.
+Our recommended setup uses **React** for the reader, **Vite** to build it and **Hono** to serve it. Build a tiny library for a bookshop. You’ll start with one TypeScript function and finish with a shareable link to its documentation. All five lessons use the same folder. Bring Node 24 and npm.
 
 <Lessons />
 
-## How Grain works
+[Download the starter](/catalog-start.tar.gz) · [Download the finished example](/catalog-site.tar.gz)
 
-Follow [one link from findBook to Book](/architecture) to see how Grain turns a name in your code into a clickable type. The [API reference](/api) on this site uses that same process.
+[Browse examples, exercises and videos](/examples)
+
+## Choose a path
+
+Already have a package? [Connect your library to the reader](/your-package#pick-a-destination). For a static host or an existing React app, try one of these alternatives.
+
+<GuideLinks />
+
+| If you already have… | Start here |
+| --- | --- |
+| A library ready to ship | [TypeScript](/your-package), [Rust](/rust) or [Python](/python) |
+| An API Extractor job | [Compare one package before switching CI](/migration#start-from-api-extractor) |
+| A docs site | Generate pages when you build [Next.js](/nextjs), [TanStack Start](/tanstack-start) or [Fumadocs](/fumadocs) |
+| Declarations on a visitor’s device | [Generate in a browser worker with WebAssembly](/wasm) |
+| A published package | [Explore the registry](https://graindoc.dev) or [download its declarations](/registries) |
+| A broken page | [Trace a missing symbol from source to deployment](/troubleshooting) |
+
+## Try the catalog
+
+Pick **findBook · string** below. An ISBN such as `0-441-47812-3` keeps its leading zero when you pass a string. Switch to **Book.title** to see what you can print.
+
+<Example guided />
+
+This [extended catalog](/catalog.api.json) adds a Python helper to the TypeScript example. Use it to [try editor autocomplete](/autocomplete), [run the interactive reader](/quickstart) or [follow links across three languages](/polyglot).
+
+## Reference
+
+Look up a [CLI command](/cli), [configuration field](/options) or [JavaScript package](/sdk). For parameter types and return values, open the [generated API reference](/api).

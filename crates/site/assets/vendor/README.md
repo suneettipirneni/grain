@@ -1,6 +1,6 @@
 # Bundled browser assets
 
-These files are bundled into the Grain binary and copied into static output. No CDN is contacted at runtime.
+These files are bundled into the Graindoc binary and copied into static output. No CDN is contacted at runtime.
 
 | Asset | Version and source | License |
 | --- | --- | --- |

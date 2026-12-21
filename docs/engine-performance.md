@@ -1,14 +1,14 @@
 # Extraction engine performance
 
-Grain's active focus is a headless documentation engine: compiler-backed extraction, dependency resolution, a language-neutral model, and reliable cross-package links. Consumers choose their own framework, routes, styling, and static generation. The existing site generator remains an optional experimental consumer.
+Graindoc's active focus is a headless documentation engine: compiler-backed extraction, dependency resolution, a language-neutral model, and reliable cross-package links. Consumers choose their own framework, routes, styling, and static generation. The existing site generator remains an optional experimental consumer.
 
 ## Rust compiler reuse
 
-Previously, each Rust extraction created and discarded a temporary Cargo target directory. Repeated calls therefore rebuilt dependency compiler artifacts. The Rust adapter now uses `<cargo target_directory>/grain-rustdoc`, including when invoked directly through `grain extract` or through the library. Cargo owns source, dependency, feature, and compiler invalidation. This is compiler artifact reuse; Grain still resolves, reads, converts, links, and serializes the model on each CLI invocation.
+Previously, each Rust extraction created and discarded a temporary Cargo target directory. Repeated calls therefore rebuilt dependency compiler artifacts. The Rust adapter now uses `<cargo target_directory>/grain-rustdoc`, including when invoked directly through `graindoc extract` or through the library. Cargo owns source, dependency, feature, and compiler invalidation. This is compiler artifact reuse; Graindoc still resolves, reads, converts, links, and serializes the model on each CLI invocation.
 
 The adapter holds a process lock until the generated JSON has been read, preventing another extraction from overwriting feature-specific output before it is consumed. Calls sharing that target directory serialize. Normal Cargo documentation uses a different output directory.
 
-Pass `--fresh` to `grain extract` to use an empty temporary compiler target. Configured Rust inputs accept `"fresh": true`. This retains a reproducible comparison path and permits extraction where the normal target directory is unwritable. Cargo's own declared-input rules still apply to build scripts and procedural macros; persistent compiler artifacts do not make undeclared inputs trackable.
+Pass `--fresh` to `graindoc extract` to use an empty temporary compiler target. Configured Rust inputs accept `"fresh": true`. This retains a reproducible comparison path and permits extraction where the normal target directory is unwritable. Cargo's own declared-input rules still apply to build scripts and procedural macros; persistent compiler artifacts do not make undeclared inputs trackable.
 
 The engine conformance checks compare fresh and reused JSON after source additions/removals, feature toggles, dependency macro changes, and deletion of rustdoc output. They also check dependency artifact modification times and concurrent extractions with different features.
 

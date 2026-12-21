@@ -1,15 +1,10 @@
 #!/usr/bin/env node
 const { spawnSync } = require("node:child_process");
-const { version } = require("../package.json");
-
-const name = `@graindocs/cli-${process.platform}-${process.arch}`;
-const executable = process.platform === "win32" ? "grain.exe" : "grain";
 let binary;
 try {
-  binary = require.resolve(`${name}/bin/${executable}`);
-  if (require(`${name}/package.json`).version !== version) throw new Error("Version mismatch");
-} catch {
-  console.error(`Grain needs ${name}@${version}. Reinstall @graindocs/cli with optional dependencies enabled on a supported platform.`);
+  binary = require("../src/binary.cjs")();
+} catch (error) {
+  console.error(error.message);
   process.exit(1);
 }
 

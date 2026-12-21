@@ -2,7 +2,7 @@
 
 import { NativeSelect } from "@grain/ui/components/native-select";
 import { Suspense, useId, useState } from "react";
-import { createApiHooks, GrainProvider } from "@graindocs/react";
+import { createApiHooks, GrainProvider } from "@graindoc/react";
 import { catalog } from "../lib/grain.gen";
 
 const { useApiDeclaration } = createApiHooks(catalog);

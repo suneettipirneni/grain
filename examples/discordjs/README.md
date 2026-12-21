@@ -1,12 +1,41 @@
-# Grain on the Discord.js docs site
+# Graindoc on the Discord.js docs site
 
-The exporter writes the Discord.js website’s existing API reference format from Grain v1 models. Each declaration has its own file. Sitemaps, versions, entry points, and dependency lists are separate files. The website patch reads these files from `GRAIN_DOCS_BUCKET_URL` and uses the existing source for files that return 404. Production catalog and search continue to use the website’s existing services.
+The exporter writes the Discord.js website’s existing API reference format from Graindoc v1 models. Each declaration has its own file. Sitemaps, versions, entry points, and dependency lists are separate files. The website patch reads these files from `GRAIN_DOCS_BUCKET_URL` and uses the existing source for files that return 404. Production catalog and search continue to use the website’s existing services.
 
 The preview uses the upstream renderer and tested `discord.js@14.18.0`, `@discordjs/core@2.7.0`, `@discordjs/collection@2.1.1`, and the `discord-api-types@0.38.62` v10 entry point. [Upstream website source](https://github.com/discordjs/discord.js/tree/1b0ed9914f2832c2c31e539136330d59320d316d/apps/website)
 
+## Compare a workspace package
+
+Keep the current `pnpm run docs` job and website unchanged. For a local trial use the Graindoc build that lists `--api-extractor` under `graindoc init --help`. From a Graindoc source checkout with this change, run `cargo build --release --locked -p grain-cli` and `export PATH="$PWD/target/release:$PATH"`. The [migration guide](../../apps/docs/content/docs/migration.mdx#start-from-api-extractor) also shows a manual config for older CLIs.
+
+From a built discord.js checkout, start in `packages/core`. Use the declarations produced by the existing docs job. If those are absent, run `pnpm run build:docs` first.
+
+```sh
+graindoc init --api-extractor api-extractor.json --print
+graindoc init --api-extractor api-extractor.json
+graindoc --show-config
+graindoc run --config graindoc.json
+graindoc inspect .grain/api.json --symbol Client --json
+```
+
+Check that the preview selected `dist-docs/index.d.ts`, `tsconfig.docs.json` and the `discord-api-types` bundle. Compare `Client` signatures and source links with the existing docs. The generated model and fragments live under `.grain/`. Leave `docs/docs.api.json`, the split files and the upload job alone.
+
+For `packages/discord.js`, repeat the two initialization commands in that directory. Expect `typings/index.d.ts` and seven bundles. Add this top-level field to the generated config before running Graindoc to include JavaScript comments and events. Replace the example version with the one in the local manifest.
+
+```json
+{
+  "doc_parsers": [{
+    "builtin": "jsdoc",
+    "options": { "package": "npm:discord.js@14.16.3", "source": "src" }
+  }]
+}
+```
+
+The importer reads extraction inputs only. Review compiler and documentation messages separately. The [CI benchmark](../../benchmarks/README.md#discordjs-documentation-ci) treats diagnostics as warnings to compare output, which can differ from a release job's policy. Its [coverage report](../../benchmarks/results/discord-ci.json) lists unresolved paths and file differences. Check event payloads, inherited members, overloads and a few deep links before changing consumers. The exporter below is a separate integration for the website's format.
+
 ## Run the preview
 
-From the Grain checkout, install the workspace dependencies and build the Grain CLI. Generate the package models with the bundled TypeScript Go backend.
+From the Graindoc checkout, install the workspace dependencies and build the Graindoc CLI. Generate the package models with the default TypeScript backend.
 
 ```sh
 pnpm install --frozen-lockfile
@@ -76,7 +105,7 @@ For the controlled benchmark using matched generation inputs and the same local 
 
 Measured on December 6, 2026. Each row is the median of seven sequential document requests for the same versioned URL. Both deployments returned gzip. The local preview used a Next.js production build and served precomputed artifacts from a local static server. TTFB includes the delivery path, so the live and local timings describe the two deployments. A same-host test is needed to isolate engine latency. Document bytes include rendered HTML and inline data, with content differences between the two builds.
 
-| Page | Live TTFB | Grain preview TTFB | Live document | Grain document |
+| Page | Live TTFB | Graindoc preview TTFB | Live document | Graindoc document |
 | --- | ---: | ---: | ---: | ---: |
 | [Client 14.18.0](https://discord.js.org/docs/packages/discord.js/14.18.0/Client:Class) | 746 ms | 37 ms | 62.6 KiB | 52.2 KiB |
 | [ApplicationCommandsAPI 2.7.0](https://discord.js.org/docs/packages/core/2.7.0/ApplicationCommandsAPI:Class) | 351 ms | 12 ms | 19.4 KiB | 18.5 KiB |
@@ -88,7 +117,7 @@ Repeat the HTTP measurement with `curl --compressed --output /dev/null --write-o
 
 ## Native server client
 
-With the upstream patch already applied, apply [the server-client patch](server-site.patch). Bundle the example adapter into the website so it can use the local Grain packages before they are published. Run the bundler from the Grain checkout.
+With the upstream patch already applied, apply [the server-client patch](server-site.patch). Bundle the example adapter into the website so it can use the local Graindoc packages before they are published. Run the bundler from the Graindoc checkout.
 
 ```sh
 cd "$DISCORDJS_CHECKOUT"
@@ -99,11 +128,11 @@ pnpm dlx esbuild examples/discordjs/site-client.mjs --bundle --format=esm --plat
 cp examples/discordjs/site-client.d.mts "$DISCORDJS_CHECKOUT/apps/website/src/util/grainAdapter.d.mts"
 ```
 
-Host the native fragment directory and set `GRAIN_SERVER_URL` to its Grain base URL. The example can use Cloudflare Workers and R2. The website loads navigation from package metadata and projects individual declarations when requested. `GRAIN_SOURCE_BASE_URL` optionally links source paths to the source checkout. Set `GRAIN_CACHE_MS` to the maximum age of a server client snapshot. Its default is 30,000 ms, and zero keeps the client request-scoped. [Workers hosting](../../docs/hosting.md#cloudflare-workers-with-r2)
+Host the native fragment directory and set `GRAIN_SERVER_URL` to its Graindoc base URL. The example can use Cloudflare Workers and R2. The website loads navigation from package metadata and projects individual declarations when requested. `GRAIN_SOURCE_BASE_URL` optionally links source paths to the source checkout. Set `GRAIN_CACHE_MS` to the maximum age of a server client snapshot. Its default is 30,000 ms, and zero keeps the client request-scoped. [Workers hosting](../../docs/hosting.md#cloudflare-workers-with-r2)
 
 ### Prepare published versions for cache-free SSR
 
-For a published docs snapshot, prepare the renderer's JSON files from the same native server client before deploying. The command accepts a native fragment directory or a Grain server URL. Pass `--source-base URL` to attach repository source links.
+For a published docs snapshot, prepare the renderer's JSON files from the same native server client before deploying. The command accepts a native fragment directory or a Graindoc server URL. Pass `--source-base URL` to attach repository source links.
 
 ```sh
 node examples/discordjs/prepare.mjs ./fragments ./prepared-docs
@@ -113,9 +142,9 @@ Upload `prepared-docs` to a new versioned origin prefix and set `GRAIN_PROJECTED
 
 ## Release parity
 
-Use the published declarations and the dependency versions from the release lockfile when comparing with a versioned documentation site. For `discord.js@14.18.0`, the linked build used `discord-api-types@0.37.119` with its `./v10` and `./globals` entry points, `@discordjs/builders@1.10.1`, `@discordjs/formatters@0.6.0`, `@discordjs/rest@2.4.3`, `@discordjs/util@1.1.1`, `@discordjs/ws@1.2.1`, and `@discordjs/collection@1.5.3`. Install these versions in a pnpm project and pin them in its overrides. Resolve the project's lockfile with `grain resolve pnpm`, then use that graph with `grain run` and give each installed declaration package its own TypeScript input. [Release lockfile](https://github.com/discordjs/discord.js/blob/14.18.0/pnpm-lock.yaml) · [Upstream bundled package list](https://github.com/discordjs/discord.js/blob/14.18.0/packages/discord.js/api-extractor.json)
+Use the published declarations and the dependency versions from the release lockfile when comparing with a versioned documentation site. For `discord.js@14.18.0`, the linked build used `discord-api-types@0.37.119` with its `./v10` and `./globals` entry points, `@discordjs/builders@1.10.1`, `@discordjs/formatters@0.6.0`, `@discordjs/rest@2.4.3`, `@discordjs/util@1.1.1`, `@discordjs/ws@1.2.1`, and `@discordjs/collection@1.5.3`. Install these versions in a pnpm project and pin them in its overrides. Resolve the project's lockfile with `graindoc resolve pnpm`, then use that graph with `graindoc run` and give each installed declaration package its own TypeScript input. [Release lockfile](https://github.com/discordjs/discord.js/blob/14.18.0/pnpm-lock.yaml) · [Upstream bundled package list](https://github.com/discordjs/discord.js/blob/14.18.0/packages/discord.js/api-extractor.json)
 
-The signature patch turns Grain's declaration links into anchors in Shiki's highlighted output. The parity check compares normalized route paths, opens every emitted declaration page, and reports the projected signature links and the artifacts read to build navigation. The linked 14.18.0 build matched all 1,941 live routes, projected 24 additional routes, and contained 2,821 type links across 1,161 declaration signatures. Building its sidebar read eight package indexes and zero declaration chunks.
+The signature patch turns Graindoc's declaration links into anchors in Shiki's highlighted output. The parity check compares normalized route paths, opens every emitted declaration page, and reports the projected signature links and the artifacts read to build navigation. The linked 14.18.0 build matched all 1,941 live routes, projected 24 additional routes, and contained 2,821 type links across 1,161 declaration signatures. Building its sidebar read eight package indexes and zero declaration chunks.
 
 ```sh
 curl --fail --silent --show-error \
@@ -124,4 +153,4 @@ curl --fail --silent --show-error \
 node examples/discordjs/check-parity.mjs ./fragments discord.js 14.18.0 upstream-sitemap.json
 ```
 
-For full generation with the [in-process compiler](../../docs/typescript-engine-performance.md#experimental-in-process-typescript-extraction), build Grain with the `tsrs` feature and set `GRAIN_TYPESCRIPT_BACKEND=tsrs` when running `benchmark-generation.mjs`. The script selects the built-in JSDoc parser for this mode. The [Discord benchmark](../../benchmarks/README.md#discord-full-generation) compares both compiler paths and verifies the generated declaration and route data.
+For full generation with the [in-process compiler](../../docs/typescript-engine-performance.md#in-process-typescript-extraction), run `benchmark-generation.mjs` with the default build. It uses tsrs and the built-in JSDoc parser. Set `GRAIN_TYPESCRIPT_BACKEND=bridge` for the older compiler and external parser. See the [CI benchmark](../../benchmarks/README.md#discordjs-documentation-ci) for the full upstream package set. The [Discord benchmark](../../benchmarks/README.md#discord-full-generation) compares both compiler paths and verifies the generated declaration and route data.

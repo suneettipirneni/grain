@@ -1,5 +1,5 @@
 import { DocSection } from "./doc-section";
-import type { Heritage, Symbol } from "@graindocs/model";
+import type { Heritage, Symbol } from "@graindoc/model";
 import type { ReferenceProps } from "../lib/types.ts";
 import { KindIcon } from "./docs-controls";
 import { TypeText } from "./signature-tables";

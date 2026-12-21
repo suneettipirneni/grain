@@ -1,5 +1,5 @@
-import { createNextHandlers } from "@graindocs/server/next";
-import { createDirectorySource } from "@graindocs/server/node";
+import { createNextHandlers } from "@graindoc/server/next";
+import { createDirectorySource } from "@graindoc/server/node";
 
 const directory = process.env.GRAIN_OUTPUT_DIR;
 const source = directory ? createDirectorySource(directory) : () => undefined;

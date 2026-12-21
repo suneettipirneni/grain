@@ -6,6 +6,12 @@ icon: BookOpen
 
 A caller deciding between two overloads already knows the function name. Put the distinguishing fact in the first sentence. “Find a book” fits both calls. “Look up a printed ISBN, preserving leading zeros” explains when to use the string form.
 
+## Try it on the TypeScript package
+
+After [adding the ISBN signature](/update-reference), change its first sentence in `src/index.ts` to “Pass the ISBN exactly as printed, including dashes.” Run `npm run docs` and `npx graindoc inspect --symbol findBook --overload 2`. Check that the advice appears on the string form only.
+
+The next example uses the larger React reader to show how examples and links survive extraction. Its declarations are handwritten. For a compiled library, keep editing the original TypeScript.
+
 ## Document the call site
 
 Use the [reader archive](/reader.tar.gz) from the [quickstart](/quickstart). Replace the comment above the string overload in `examples/vite-hono/input/typescript/index.d.ts`. Keep the declaration itself and its position.
@@ -19,7 +25,7 @@ Use the [reader archive](/reader.tar.gz) from the [quickstart](/quickstart). Rep
  * @returns The matching catalog record.
  * @example
  * ```ts
- * const book = findBook("0-306-40615-2");
+ * const book = findBook("0-441-47812-3");
  * console.log(book.title);
  * ```
  * @public

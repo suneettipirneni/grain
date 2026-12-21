@@ -98,7 +98,7 @@ struct Route {
 }
 
 // Full exports are uncommon (aliases, external references, custom docs).
-// Keep their original objects on the JS side, validated by @graindocs/model.
+// Keep their original objects on the JS side, validated by @graindoc/model.
 enum Source {
     Local(i32),
     Full(usize),

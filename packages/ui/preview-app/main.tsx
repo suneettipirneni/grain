@@ -227,7 +227,7 @@ function Preview() {
       <header className="border-b">
         <div className="mx-auto flex max-w-5xl items-center gap-2 px-5 py-3">
           <GrainMark className="size-8 text-brand" />
-          <span className="text-xl font-bold tracking-[-0.05em]">Grain UI</span>
+          <span className="text-xl font-bold tracking-[-0.05em]">Graindoc UI</span>
           <ToggleGroup
             variant="segment"
             size="icon"

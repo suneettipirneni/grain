@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
-import { createFragmentCrawler } from "@graindocs/crawler";
-import { parsePackageMeta } from "@graindocs/model";
+import { createFragmentCrawler } from "@graindoc/crawler";
+import { parsePackageMeta } from "@graindoc/model";
 
 export async function checkRouteIndexes(env) {
   const id = { ecosystem: "test", name: "route-closure", version: "1" };

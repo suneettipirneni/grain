@@ -37,7 +37,12 @@ function sourceReader(ts, program, root) {
       const originEnd = origin && lookupMap(file, end);
       const mappedName = origin && relative(origin.file);
       if (mappedName && origin.file === originEnd?.file) {
-        if (usableSource(origin.file)) return { file: mappedName, start: origin.position, end: originEnd.position };
+        // Parameter properties can be emitted out of source order.
+        const [line, column] = origin.position;
+        const [endLine, endColumn] = originEnd.position;
+        if ((line < endLine || (line === endLine && column <= endColumn)) && usableSource(origin.file)) {
+          return { file: mappedName, start: origin.position, end: originEnd.position };
+        }
       }
     }
     const origin = sourceMapper?.tryGetSourcePosition({ fileName: file.fileName, pos: start });

@@ -34,6 +34,9 @@ jobs:
           node-version: 24
       - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
       - run: pnpm install --frozen-lockfile
+      # The parallel release tests each call cargo metadata. Install the pinned
+      # toolchain once so concurrent rustup processes cannot race on downloads.
+      - run: cargo --version
       - run: node --test scripts/release/*.test.mjs
       - name: Remind contributors about release notes
         if: github.event_name == 'pull_request'
@@ -64,8 +67,9 @@ jobs:
       - name: Test packages and verify the release archives
         if: steps.plan.outputs.changes == 'true' || github.event_name == 'pull_request'
         run: |
-          pnpm --filter '@graindocs/*' build
-          pnpm --filter '@graindocs/*' test
+          rustup target add wasm32-wasip1
+          pnpm --filter '@graindoc/*' build
+          pnpm --filter '@graindoc/*' test
           cargo test --locked --workspace
           node scripts/release/publish.mjs pack
           cargo package --workspace --locked --allow-dirty
@@ -160,6 +164,7 @@ jobs:
           pattern: grain-*
           path: dist/releases/
           merge-multiple: true
+      - run: rustup target add wasm32-wasip1
       - name: Resume interrupted uploads at their original commit
         if: needs.check.outputs.pending != ''
         env:

@@ -1,12 +1,12 @@
 ---
 title: Configuration options
-description: Look up grain.json fields, defaults, path rules and which settings affect each output.
+description: Look up graindoc.json fields, defaults, path rules and which settings affect each output.
 icon: Files
 ---
 
 Use [Configuration](/configuration) for copyable project setups. Use this page to change one behavior in an existing build. Unknown options can fail validation. The CLI uses snake case in JSON and kebab case for flags such as `--include-referenced`.
 
-For example, suppose your build works and you want to rename its output. Find `outputs.model.path` in your JSON, replace the filename and run `grain`. Check the new file before changing anything else. You can leave `input` alone because the library you’re reading hasn’t changed.
+For example, suppose your build works and you want to rename its output. Find `outputs.model.path` in your JSON, replace the filename and run `graindoc`. Check the new file before changing anything else. You can leave `input` alone because the library you’re reading hasn’t changed.
 
 ## Project inputs
 
@@ -24,12 +24,12 @@ For example, suppose your build works and you want to rename its output. Find `o
 | `diagnostics` | Map of linker codes to severities or `null` to suppress. Applied before `messages` |
 | `deny_warnings` | Fail on warnings after writing outputs. Defaults to false |
 | `messages` | Diagnostic settings for `compiler`, `extractor` and `documentation` |
-| `outputs` | Files and directories written by `grain` |
+| `outputs` | Files and directories written by `graindoc` |
 | `site` | Settings for [site commands](/markdown-site) |
 
 Paths in inherited settings stay relative to the file that declares them. Prefix a path with `${projectDir}/` to resolve it in the selected member instead.
 
-Each `projects` entry names a file, a directory containing `grain.json`, or a pattern such as `packages/*/grain.json`. Each `*` matches one directory level. Wildcards skip hidden directories, symlinked directories, `dist`, `target` and `node_modules`. An empty match fails. Grain expands nested lists in order, sorts pattern matches by path and runs each resolved file once. It checks for cycles and conflicting destinations before execution. A failure stops later projects. Earlier outputs remain on disk.
+Each `projects` entry names a file, a directory containing `graindoc.json`, or a pattern such as `packages/*/graindoc.json`. Each `*` matches one directory level. Wildcards skip hidden directories, symlinked directories, `dist`, `target` and `node_modules`. An empty match fails. Graindoc expands nested lists in order, sorts pattern matches by path and runs each resolved file once. It checks for cycles and conflicting destinations before execution. A failure stops later projects. Earlier outputs remain on disk.
 
 ## Language inputs
 
@@ -80,4 +80,4 @@ This partial config includes a particular diagnostic in reports. A code-specific
 }
 ```
 
-Run `grain` and check the exit status before staging files. A failed report comparison can still leave a candidate on disk. Keep `--update` for explicit [baseline approval](/review).
+Run `graindoc` and check the exit status before staging files. A failed report comparison can still leave a candidate on disk. Keep `--update` for explicit [baseline approval](/review).

@@ -1,7 +1,7 @@
 // Node-only adapter for compact indexes written by grain registry --format registry-cache.
 import { createRequire } from "node:module";
 import { isAbsolute } from "node:path";
-import { parsePackageMeta } from "@graindocs/model";
+import { parsePackageMeta } from "@graindoc/model";
 import { entryKey, rank, rootKey, selects } from "./crawler.mjs";
 import { createFragmentCrawler } from "./fragments.mjs";
 

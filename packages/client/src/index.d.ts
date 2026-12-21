@@ -1,8 +1,8 @@
-import type { CrawlOptions, WalkOptions } from "@graindocs/crawler";
+import type { CrawlOptions, WalkOptions } from "@graindoc/crawler";
 import type {
   EntryPoint, Export, Package, PackageId, Reference, Release,
   Signature, Symbol, SymbolId, SymbolSummary, TypeExpression, TypeReference,
-} from "@graindocs/model";
+} from "@graindoc/model";
 
 export type PackageCoordinate = string | PackageId;
 export type HostedSymbolSummary = Omit<SymbolSummary, "chunk">;

@@ -164,7 +164,7 @@ cargo build --release --locked -p grain-cli
 python3 benchmarks/generator-incremental.py --pages 1000 10000 --runs 3
 ```
 
-The M3 harness separates uncached computation, empty Grain caches, warm caches, and repeated prose edits. It records work counters, stages, wall time, RSS, clean-output parity, and a separate Node experiment comparing full MiniSearch indexing with replacement of changed records. It also measures imported and live TypeScript/Rust sites. OS/compiler caches are retained, and browser latency is measured separately. On macOS, `/usr/bin/time -l` needs permission to query process resource counters. The original `generator.py` now explicitly uses `--no-cache` so its fresh-build measurements remain comparable.
+The M3 harness separates uncached computation, empty Graindoc caches, warm caches, and repeated prose edits. It records work counters, stages, wall time, RSS, clean-output parity, and a separate Node experiment comparing full MiniSearch indexing with replacement of changed records. It also measures imported and live TypeScript/Rust sites. OS/compiler caches are retained, and browser latency is measured separately. On macOS, `/usr/bin/time -l` needs permission to query process resource counters. The original `generator.py` now explicitly uses `--no-cache` so its fresh-build measurements remain comparable.
 
 ## TypeScript incremental extraction
 
@@ -208,7 +208,7 @@ GRAIN_PYTHON=/absolute/path/to/python3.13 node benchmarks/registry-visits.mjs \
   /candidate/apps/registry-docs /candidate/target/release/grain 3 > visits.jsonl
 ```
 
-The primary workload generates all entry points of `discord-api-types@0.38.62` and opens a real declaration under `./v10`. Controls cover a package with companion typings, a package with transitive dependencies, a Rust trait and a typed Python class. The harness copies the production builds to temporary directories, starts Next on loopback port 3176 (override with `BENCH_PORT`), and uses fresh Grain, npm and Next fetch caches for each cold visit. Each revisit uses a fresh browser context and the same server. The harness checks the requested signature, model publication and generation count. Output times are milliseconds since navigation start. `usable` measures the first observed visible signature, `ttfb` the first response byte, and `end` the document response end. OS file caches, DNS and upstream registry/CDN caches are outside the harness. Use exact releases and compare on the same machine without concurrent builds.
+The primary workload generates all entry points of `discord-api-types@0.38.62` and opens a real declaration under `./v10`. Controls cover a package with companion typings, a package with transitive dependencies, a Rust trait and a typed Python class. The harness copies the production builds to temporary directories, starts Next on loopback port 3176 (override with `BENCH_PORT`), and uses fresh Graindoc, npm and Next fetch caches for each cold visit. Each revisit uses a fresh browser context and the same server. The harness checks the requested signature, model publication and generation count. Output times are milliseconds since navigation start. `usable` measures the first observed visible signature, `ttfb` the first response byte, and `end` the document response end. OS file caches, DNS and upstream registry/CDN caches are outside the harness. Use exact releases and compare on the same machine without concurrent builds.
 
 For stage timings, run the same release CLI separately with an empty npm cache:
 
@@ -229,9 +229,9 @@ For a Discord-only comparison, set `BENCH_RELEASE=/npm/discord-api-types/0.38.62
 
 The [Discord API Types results](results/discord-api-types-fragments.json) separate a CLI-only change on a fixed production site from the full comparison with both sites rebuilt. To include hover previews, set `BENCH_PREVIEW=1` with `BENCH_RELEASE=/npm/discord-api-types/0.38.62` and run seven rounds. After the warm navigation the harness checks the signature in four consecutive local preview responses. The first includes any route startup work. The other three measure reuse without a browser HTTP cache.
 
-For packages with at least 4,096 symbols, Grain assigns chunk ordinals during serialization and sends completed bodies to up to three writer threads. Each queue holds at most two waiting chunks. The writer stage finishes before index and manifest publication. The `fragments.chunks` profile covers both serialization and writing and is included in `fragments.write`.
+For packages with at least 4,096 symbols, Graindoc assigns chunk ordinals during serialization and sends completed bodies to up to three writer threads. Each queue holds at most two waiting chunks. The writer stage finishes before index and manifest publication. The `fragments.chunks` profile covers both serialization and writing and is included in `fragments.write`.
 
-The fixed-site comparison measured 281 to 142 ms for fragment publication, 120 to 86 ms for TypeScript conversion, and 2.90 to 2.67 s to a visible cold signature. CLI peak individual-process RSS fell from 329 to 307 MiB. npm timing varied between samples. All 881 chunks, the dependency graph, Grain diagnostics and both indexes excluding diagnostics matched. Both binaries showed the existing intermittent TypeScript `ts2559` diagnostic in `payloads/v8/guild.d.ts`.
+The fixed-site comparison measured 281 to 142 ms for fragment publication, 120 to 86 ms for TypeScript conversion, and 2.90 to 2.67 s to a visible cold signature. CLI peak individual-process RSS fell from 329 to 307 MiB. npm timing varied between samples. All 881 chunks, the dependency graph, Graindoc diagnostics and both indexes excluding diagnostics matched. Both binaries showed the existing intermittent TypeScript `ts2559` diagnostic in `payloads/v8/guild.d.ts`.
 
 With both the CLI and server changes, the seven paired browser runs measured a median 3.69 to 3.26 s for cold signatures and 443 to 151 ms for warm signatures. First previews fell from 163 to 50 ms and subsequent previews from 91 to 3 ms. The two complete builds showed more timing variation than the fixed-site runs, including a cold visit over five seconds on each side. These are local results with the page and preview sharing one Node process.
 
@@ -255,7 +255,7 @@ The [paired results](results/discord-api-types-edge.json) use the optimized CLI 
 
 The bridge batches inherited property queries across sibling declarations and sends export roots with entry-point indexes. Rust reconstructs member paths for each alias. A separate preinstalled run reduced bridge output from 20.37 MB to 15.22 MB. The linker now indexes routes by package and path, sorts offsets for large records, and preserves the input order of ties.
 
-All 881 chunks, the graph, both indexes excluding diagnostics and the Grain diagnostics matched. Both CLIs produced the same two variants of TypeScript diagnostic output. Complete single-entry models matched byte for byte on Discord.js, Discord API Types and TypeScript with the native compiler, and on Discord API Types with TypeScript 5.9.3.
+All 881 chunks, the graph, both indexes excluding diagnostics and the Graindoc diagnostics matched. Both CLIs produced the same two variants of TypeScript diagnostic output. Complete single-entry models matched byte for byte on Discord.js, Discord API Types and TypeScript with the native compiler, and on Discord API Types with TypeScript 5.9.3.
 
 ## Verified npm archive and streaming compiler output
 
@@ -272,7 +272,7 @@ The [paired samples and output hashes](results/discord-api-types-public-tarball.
 
 The baseline acquisition measurement times npm install. The candidate measures the `npm.public_tarball` stage including metadata, download, integrity verification and extraction. In the one-shot compiler path, `ts.decode_stream` now overlaps serialization within `ts.bridge_process`. Compare `ts.compile_total` across these builds. Standalone bridge profiling and retained compiler sessions still use the JSON envelope.
 
-Cold CLI generation improved in six of seven pairs. The requested signature appeared sooner in all seven cold browser pairs. The graph, all 881 chunks, both indexes excluding diagnostics and Grain diagnostics matched across every run. Both builds produced the same two variants of TypeScript diagnostic output. Network timings vary. The direct acquisition results apply to eligible public packages with embedded declarations and no runtime dependencies.
+Cold CLI generation improved in six of seven pairs. The requested signature appeared sooner in all seven cold browser pairs. The graph, all 881 chunks, both indexes excluding diagnostics and Graindoc diagnostics matched across every run. Both builds produced the same two variants of TypeScript diagnostic output. Network timings vary. The direct acquisition results apply to eligible public packages with embedded declarations and no runtime dependencies.
 
 ## Private registry index and artifact serving
 
@@ -356,7 +356,7 @@ node benchmarks/registry-visits.mjs apps/registry-docs target/release/grain apps
 
 The bridge skips redundant property lookups for simple, unmerged interfaces and loads wildcard export tables on demand. Rust assigns IDs in compiler order and processes documentation alongside export expansion for large inputs. The two parallel stages overlap within conversion.
 
-The graph, 881 chunks, decoded index excluding diagnostics, and Grain diagnostics matched for all 13,623 symbols and 34,542 exports. Two optimized samples omitted the compiler's intermittent `ts2559` for `payloads/v8/guild.d.ts`. Both diagnostic hashes also occur in the [earlier fragment comparison](results/discord-api-types-fragments.json). Separate single-entry extractions of discord.js, Discord API Types and TypeScript matched byte for byte under both TypeScript 7.1.1-rc and 5.9.3.
+The graph, 881 chunks, decoded index excluding diagnostics, and Graindoc diagnostics matched for all 13,623 symbols and 34,542 exports. Two optimized samples omitted the compiler's intermittent `ts2559` for `payloads/v8/guild.d.ts`. Both diagnostic hashes also occur in the [earlier fragment comparison](results/discord-api-types-fragments.json). Separate single-entry extractions of discord.js, Discord API Types and TypeScript matched byte for byte under both TypeScript 7.1.1-rc and 5.9.3.
 
 The faster response did not improve time to a visible signature. In six additional cold visits with the optimized CLI, three per crawler, React scheduled its streamed reveal callback (`$RV`) for 2,300 ms after navigation start. Each callback waited 210–278 ms. The trace recorded the original timer delays without changing them. This behavior depends on the React build and when the response arrives.
 
@@ -415,6 +415,35 @@ All 5,516 v10 export routes matched and both modes advertised 31 entry points. S
 
 The same results file includes a separate comparison of the native crawler on a complete snapshot. Looking up members of 256 parents took 6.81 ms before indexing and 1.56 ms afterwards, with both indexes warm and identical ordered member IDs. The browser samples measure response sizes. The two-server test used a loopback store and measured complete HTTP responses. Neither measures time to a visible signature in production.
 
+## Discord.js documentation CI
+
+Run only in a dedicated temporary clone of discordjs/discord.js. The harness temporarily changes the package docs scripts, replaces generated docs, and restores package manifests on exit. Use an empty results directory outside both checkouts. A run interrupted by a hard kill can leave the clone modified.
+
+```sh
+cargo build --locked --release -p grain-cli
+work=$(mktemp -d)
+git clone https://github.com/discordjs/discord.js.git "$work/discord.js"
+(cd "$work/discord.js" && pnpm install --frozen-lockfile && touch .grain-disposable)
+python3 benchmarks/discord-ci.py "$work/discord.js" "$work/results" --runs 3 --verify-bridge node_modules/grain-typescript
+```
+
+The baseline runs the main-branch documentation workflow's `pnpm run docs` with four Turbo workers. Both variants warm `pnpm run build` before timing and check the number of cache misses. The Graindoc variant replaces only API Extractor and split generation with `graindoc run` producing a model and fragments. Both run the upstream declaration builds and JavaScript docgen. Graindoc also reads the same JavaScript sources with its built-in JSDoc parser. The package list and entry, tsconfig and bundle settings come from the checkout.
+
+`samples.json` contains wall times in seconds. `inputs.json` fingerprints the source tree, generated declaration files, configs, lockfile and docgen output excluding its timestamp. `coverage.json` compares package-local public paths and events. Multiple overloads sharing a path count once. Matching names do not establish signature or prose parity. The two output formats have different schemas. The optional `--verify-bridge` check uses the installed Graindoc compiler package to regenerate every model after timing. A byte mismatch fails the run and records both SHA-256 hashes in `backends.json`.
+
+[Recorded CI comparison](results/discord-ci.json) includes package-level volume, remaining path and source differences, and model hashes. Counts describe the input trees, including the same external declarations in each bundle that uses them. They do not count compiler reads. Source locations compare the top-level name and file, including JSDoc origins. Computed or quoted keys and inherited members are reported separately from direct export paths.
+
+## Discord.js extraction parity
+
+Use a discord.js checkout with installed dependencies and built workspace packages. Install Graindoc's pinned compiler with pnpm. Build the runner once with the tsrs feature, then run both backends against the same declaration entry, docs config and bundled packages.
+
+```sh
+RUSTFLAGS="-C target-cpu=native" cargo +1.100.0 build --locked --profile throughput -p grain-extractor-typescript --features tsrs --example discord
+python3 benchmarks/discord-extraction.py /path/to/discord.js --runs 10
+```
+
+The runner uses tsrs for native extraction and the pinned TypeScript bridge for comparison. It times fresh processes through compact JSON output, excludes one warmup per backend, and alternates run order. Every output must match the bridge's first SHA-256 exactly, including row order and diagnostics. Hashing occurs outside the timed interval. This benchmark stops before linking or site generation.
+
 ## Discord full generation
 
 Use an installed `discord-api-types` package and a discord.js checkout with built workspace dependencies. Add `--date-fns` to cover the ESM root and every named import declaration of date-fns 4.4.0. Pass a saved baseline CLI to compare the Node compiler and external JSDoc extension against the Rust implementation.
@@ -447,3 +476,19 @@ python3 benchmarks/discord-generation.py --prisma "$project/node_modules/prisma"
 Use a CLI built with the tsrs feature as above. Add the same `--prisma` option to the Discord and date-fns command to run them together. Each sample must publish the `./config` export and a `definePrismaConfig` signature containing `ServiceConfig`.
 
 [Recorded samples](results/prisma.json) include one cold and one warm install per configuration. The warm run installs into a fresh directory with the same manager cache and no lockfile. Disk totals from `du -sk` include the cache, store and all projects created so far in that trial. They count hard links once and may overstate physical space for filesystem clones. Network times vary. The seven alternating generation runs per backend used installed npm and default pnpm trees. All publication hashes matched.
+
+### Documentation benchmark card
+
+Open [the comparison card](discord-card.html) locally. For the measured series use the CI command above with `--runs 4 --memory` on macOS. Both tools start twice. The card compares the median elapsed times and the median of the four per-run peak physical footprints. Input verification and the optional bridge comparison run outside the measurements.
+
+Each `{tool}-{round}.json` row records elapsed seconds, observed process count, combined physical footprint in bytes and combined resident bytes. The sampler traverses descendants from pnpm approximately every 50 ms. It sums simultaneous macOS `ri_phys_footprint` readings before selecting the highest sample. Short spikes may be missed. Summed RSS can count shared pages more than once, so the card uses physical footprint. The earlier three-run series in `results/discord-ci.json` was timed without this sampler.
+
+## Graindoc in a browser
+
+Run `node benchmarks/discord-wasm.mjs /path/to/discord.js /path/to/packages/wasm` with a release build of the experimental WASM package and Chromium installed through the conformance workspace. Use the discord.js revision in `results/discord-ci.json` and build the package docs first. The module directory can be in a separate checkout.
+
+Pass a third argument of `auto` (default) or a positive worker count, for example `node benchmarks/discord-wasm.mjs /path/to/discord.js /path/to/packages/wasm 2`. Automatic selection uses up to four logical processors and falls back to one. Each Web Worker owns a compiler. The timer covers dispatch through receipt of all audit summaries. It excludes browser launch. Cold and warm calls share the same workers within a context.
+
+The [historical single-worker browser sample](results/discord-wasm.json) ran in Chromium on Apple silicon. A single module worker processes the 382 workspace declarations from 13 TypeScript packages sequentially. Their input digests matched the native benchmark. Each of four fresh browser contexts runs once with module initialization and once with the same loaded module. Both calls regenerate the model and Markdown. The clock starts after delivery of declaration text and excludes browser startup, network transfer, declaration builds, output inspection and disk writes.
+
+Median first call was 1.63 s and repeat generation was 1.24 s. This is a separate workload. The browser API does not run JavaScript docgen or bundle external packages. The standalone discord.js typings also exceeded Chromium’s default stack in the full-workload trial. Across the 13 completed packages, 708 of 2,435 upstream top-level names matched. All 1,727 missing names were in `@discordjs/core`, which bundles discord-api-types in CI. Do not compare browser timings directly with end-to-end CI timings.

@@ -3,9 +3,9 @@ import {
   GrainProvider, createGrainClient, useApiLookup, type GrainClient, useApiPackages, useApiPackage, useApiDeclaration,
   useApiSymbol, useApiNavigation, useApiRoute, useApiOverview, useApiReference,
   useApiReferenceSummaries, type GrainClientState, type PackageId, type ApiSymbolView,
-} from "@graindocs/react";
-import { createGrainServerClient } from "@graindocs/client/server";
-import { ApiStream, loadApiQuery, createApiRenderer } from "@graindocs/react/stream";
+} from "@graindoc/react";
+import { createGrainServerClient } from "@graindoc/client/server";
+import { ApiStream, loadApiQuery, createApiRenderer } from "@graindoc/react/stream";
 
 const client = createGrainClient("https://example.com/api");
 const path = ["Book", "title"] as const;

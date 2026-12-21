@@ -18,7 +18,7 @@ import {
   useApiNavigation,
   useApiPackages,
   useApiSymbol,
-} from "@graindocs/react";
+} from "@graindoc/react";
 import { createRouter, inventory, apiBase } from "./runtime.ts";
 import "./style.css";
 

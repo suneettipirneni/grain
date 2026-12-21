@@ -55,7 +55,7 @@ test("the downloaded starter runs the TypeScript JSON examples without workspace
   const app = join(cwd, "examples/vite-hono");
   const pkg = JSON.parse(readFileSync(join(app, "package.json"), "utf8"));
   assert.equal(pkg.type, "module");
-  for (const dependency of ["@graindocs/server", "@graindocs/react"]) {
+  for (const dependency of ["@graindoc/server", "@graindoc/react"]) {
     assert.match(pkg.dependencies[dependency], /^\^?\d+\./);
   }
   for (const file of [
@@ -90,7 +90,7 @@ test("the downloaded starter runs the TypeScript JSON examples without workspace
 
 test("the handbook verification and measurement scripts work on exported files", () => {
   for (const [page, filename, args, expected] of [
-    ["testing", "verify.mts", [], /findBook\(isbn: string\).*#Book:interface/],
+    ["testing", "verify-data.mts", [], /findBook\(isbn: string\).*#Book:interface/],
     [
       "performance",
       "measure.mts",
@@ -149,7 +149,7 @@ test("TypeScript lessons compile against the public hooks and downloadable model
     ["comments", "inspect-comment.mts"],
     ["extraction", "inspect.mts"],
     ["quickstart", "count-symbols.mts"],
-    ["testing", "verify.mts"],
+    ["testing", "verify-data.mts"],
     ["performance", "measure.mts"],
     ["linking", "check-link.mts"],
     ["sdk", "inspect-client.mts"],
@@ -161,6 +161,8 @@ test("TypeScript lessons compile against the public hooks and downloadable model
     [...guide(page + ".mdx").matchAll(/^```tsx[^\n]*\n([\s\S]*?)^```/gm)].map(
       ([, code]) => code,
     );
+  const [, choice, choicesComponent] = blocks("react-reader");
+  writeFileSync(join(cwd, "LookupChoices.tsx"), choice + choicesComponent);
   const [single, summary, picker] = blocks("react");
   const [root, menu, signature, choices, title, catalog] = blocks("react-client");
   copyFileSync("out/grain.gen.ts", join(cwd, "grain.gen.ts"));
@@ -169,7 +171,7 @@ test("TypeScript lessons compile against the public hooks and downloadable model
   writeFileSync(join(cwd, "typed.ts"), script("client", "typed.ts"));
   const client = [...guide("client.mdx").matchAll(/^```ts\n([\s\S]*?)^```/gm)]
     .map(([, code]) => code)
-    .filter(code => !code.includes('from "@graindocs/client/server"'));
+    .filter(code => !code.includes('from "@graindoc/client/server"'));
   writeFileSync(join(cwd, "lookup.mts"), client.join("\n"));
   for (const [name, code] of Object.entries({
     single,
@@ -196,3 +198,22 @@ test("TypeScript lessons compile against the public hooks and downloadable model
   );
   assert.equal(result, "");
 });
+
+for (const framework of ["nextjs", "tanstack-start"]) {
+  test(framework + " starter builds static pages from the handbook declarations", (t) => {
+    const cwd = mkdtempSync(join(tmpdir(), "grain-starter-"));
+    t.after(() => rmSync(cwd, { recursive: true, force: true }));
+    const archive = "out/" + framework + ".tar.gz";
+    execFileSync("tar", ["-xzf", archive, "-C", cwd]);
+    const read = (file) => readFileSync(join(cwd, framework, file), "utf8");
+    const manifest = JSON.parse(read("package.json"));
+    assert.match(manifest.scripts.build, /^graindoc && /);
+    assert.match(read("catalog/index.d.ts"), /findBook\(isbn: string\)/);
+    assert.match(read("reference.mts"), /pages.json/);
+    assert.match(read(framework === "nextjs" ? "next.config.ts" : "vite.config.ts"),
+      framework === "nextjs" ? /output: "export"/ : /prerender:/);
+    const blocks = [...guide(framework + ".mdx").matchAll(/^```\w+ title="([^"]+)"\n([\s\S]*?)^```/gm)];
+    assert.ok(blocks.length >= 5);
+    for (const [, file, source] of blocks) assert.equal(read(file), source, file);
+  });
+}

@@ -3,16 +3,16 @@
 M3 adds persistent extraction and page results, bounded rendering, changed-file publication, and explanations of cache reuse. Caching is enabled by default for `build`, `check`, and `dev`.
 
 ```sh
-grain build --config grain.json --explain
-grain build --config grain.json --json
-grain dev --config grain.json
+graindoc build --config graindoc.json --explain
+graindoc build --config graindoc.json --json
+graindoc dev --config graindoc.json
 # Recompute without reading or writing persistent task results.
-grain build --config grain.json --no-cache
+graindoc build --config graindoc.json --no-cache
 # Select a disposable cache location and bound parallel page rendering.
-grain build --config grain.json --cache-dir .grain/my-cache --jobs 4
+graindoc build --config graindoc.json --cache-dir .grain/my-cache --jobs 4
 ```
 
-The default cache is `.grain/cache/<project-key>`, separated by content/configuration and draft/preview context. `--jobs` accepts 1–32; the default is available CPU parallelism capped at four. Cache paths must stay outside content and output and use a dedicated empty directory or an existing Grain-owned cache. Cache data is local, disposable, and may contain untrimmed API models; never deploy it. Removing it causes a fresh computation. It is not a portable interchange format and currently has no size-based eviction policy.
+The default cache is `.grain/cache/<project-key>`, separated by content/configuration and draft/preview context. `--jobs` accepts 1–32; the default is available CPU parallelism capped at four. Cache paths must stay outside content and output and use a dedicated empty directory or an existing Graindoc-owned cache. Cache data is local, disposable, and may contain untrimmed API models; never deploy it. Removing it causes a fresh computation. It is not a portable interchange format and currently has no size-based eviction policy.
 
 ## What gets reused
 
@@ -24,7 +24,7 @@ Built-in extraction stores the linked publication as one task. A source or lockf
 
 ## Input boundaries
 
-Cache keys cover effective extraction configuration, source/dependency trees, observed TypeScript compiler/config/source-map inputs, dependency-resolution directory listings, ancestor lock/configuration files, installed compiler files, the Grain executable, and an environment digest for source builds. Environment values are not written to reports or cache metadata. Imported models need no source compiler and avoid that environment/toolchain dependency.
+Cache keys cover effective extraction configuration, source/dependency trees, observed TypeScript compiler/config/source-map inputs, dependency-resolution directory listings, ancestor lock/configuration files, installed compiler files, the Graindoc executable, and an environment digest for source builds. Environment values are not written to reports or cache metadata. Imported models need no source compiler and avoid that environment/toolchain dependency.
 
 Rust build scripts, procedural macros, include macros, redirected/conditional module paths, source inputs overlapping the guide directory, protocol-1 external extractors, and custom documentation parsers, and custom compiler/runtime hooks rerun conservatively. These cases can read inputs that their current contracts do not fully declare. The report names the reason. Their unchanged generated pages can still be reused downstream. No new extension protocol or API model version is required.
 

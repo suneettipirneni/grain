@@ -1,4 +1,4 @@
-# Grain UI
+# Graindoc UI
 
 The registry explorer and the local component preview share this source package. It contains the shadcn Base Nova catalog, Base UI primitives, Lucide icons, and a Tailwind CSS 4 theme. Each component has a separate entry point so importing a button does not import the charts or highlighter.
 

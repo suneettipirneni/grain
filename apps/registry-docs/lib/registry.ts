@@ -1,4 +1,4 @@
-import type { EntryPoint, PackageId } from "@graindocs/model";
+import type { EntryPoint, PackageId } from "@graindoc/model";
 import type { Release, Details } from "./types.ts";
 import { artifactStore } from "./artifact-store.ts";
 import { bundledReleases } from "./bundled.ts";
@@ -194,6 +194,13 @@ export async function openRelease(
 
 type NpmInfo = () => ReturnType<typeof npmRelease>;
 
+// Use the same compiler decision for the cache namespace and CLI arguments.
+export function prefersNativeCompiler() {
+  const backend = process.env.GRAIN_TYPESCRIPT_BACKEND;
+  return Boolean(runtime) || backend === "tsrs" ||
+    (!process.env.GRAIN_TYPESCRIPT && backend !== "node" && backend !== "bridge");
+}
+
 function releaseSource(id: PackageId, npmInfo: NpmInfo, subpath?: string) {
   // The model cache and compiler are supplied by the Node host at runtime.
   const root = resolve(
@@ -201,7 +208,7 @@ function releaseSource(id: PackageId, npmInfo: NpmInfo, subpath?: string) {
       (runtime ? temporaryCache : "../../.grain/registry-docs-v1"),
   );
   // Invalidate each registry independently when its extracted model changes.
-  const native = runtime || process.env.GRAIN_TYPESCRIPT_BACKEND === "tsrs";
+  const native = prefersNativeCompiler();
   const npmRevision = native ? "tsrs-pnpm-v2" : "node-pnpm-v2";
   const coordinate = [
     id.ecosystem === "npm" ? npmRevision : id.ecosystem === "cargo" ? 7 : 9,
@@ -224,7 +231,7 @@ function releaseSource(id: PackageId, npmInfo: NpmInfo, subpath?: string) {
     const full = legacy || await readRelease(join(/*turbopackIgnore: true*/ root, hash(coordinate)), id);
     if (full || id.ecosystem !== "npm") return full;
     // Offline machines can still have artifacts from before the pnpm migration.
-    for (const revision of native ? ["tsrs-pnpm-v1", "tsrs-7.1.0-v1"] : ["node-pnpm-v1", 7]) {
+    for (const revision of native ? ["tsrs-pnpm-v1", "tsrs-7.1.0-v1", "node-pnpm-v2", "node-pnpm-v1", 7] : ["node-pnpm-v1", 7]) {
       const previous = [revision, ...coordinate.slice(1)];
       for (const parts of [["registry-subpath-v3", ...previous], ["registry-cache-v2", ...previous], previous]) {
         const cached = await readRelease(join(/*turbopackIgnore: true*/ root, hash(parts)), id);
@@ -267,7 +274,7 @@ function releaseSource(id: PackageId, npmInfo: NpmInfo, subpath?: string) {
         }
       }
     });
-    if (!payload) throw new RegistryError("Grain did not produce a usable package index.");
+    if (!payload) throw new RegistryError("Graindoc did not produce a usable package index.");
     return payload;
   }
   return { local, restore, build };
@@ -316,7 +323,7 @@ async function generate(
     id.ecosystem === "pypi" ? "pip" : id.ecosystem,
     id.name + "@" + id.version,
     ...(id.ecosystem === "npm"
-      ? ["--registry", "https://registry.npmjs.org/", ...(runtime ? [] : ["--typescript", compiler])]
+      ? ["--registry", "https://registry.npmjs.org/", ...(prefersNativeCompiler() ? [] : ["--typescript", compiler])]
       : []),
     "--format",
     "registry-cache",
@@ -372,16 +379,16 @@ async function generate(
       );
       if (failure.code === "ENOENT")
         throw new RegistryError(
-          "The Grain executable is missing. Build it or set GRAIN_BIN.",
+          "The Graindoc executable is missing. Build it or set GRAIN_BIN.",
         );
       if (failure.killed)
         throw new RegistryError("Generation timed out. Try again shortly.");
       throw new RegistryError(
         id.ecosystem === "cargo"
-          ? "Grain could not read compatible rustdoc data from docs.rs for this release."
+          ? "Graindoc could not read compatible rustdoc data from docs.rs for this release."
           : id.ecosystem === "pypi"
-            ? "Grain could not extract a Python API from this release’s published wheels."
-            : "Grain could not generate docs for this release. The package may lack supported TypeScript declarations.",
+            ? "Graindoc could not extract a Python API from this release’s published wheels."
+            : "Graindoc could not generate docs for this release. The package may lack supported TypeScript declarations.",
       );
     }
     try {

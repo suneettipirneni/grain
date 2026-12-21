@@ -1,0 +1,82 @@
+---
+title: Run Vite and Hono
+description: Serve the TypeScript catalog through Hono and use Vite to build a React reader for it.
+icon: Globe
+---
+
+**React, Vite and Hono are the recommended setup for a new Graindoc site.** Vite builds the interface. Hono serves that interface and the API data from one origin. You can change the UI without rerunning extraction and update a comment without rebuilding React.
+
+Continue in `catalog-start` after [adding the ISBN overload](/update-reference). Use Node 24.2 or newer in the 24.x line. Run every command from the folder containing `src/index.ts`.
+
+## Add the reader
+
+[Download the reader](/reader.tar.gz) into your package directory. Extract it under `examples` so the app and the library keep separate dependencies and build outputs.
+
+```bash
+mkdir -p examples
+tar -xzf reader.tar.gz -C examples
+```
+
+You now have `examples/vite-hono/server.ts` and `examples/vite-hono/main.tsx`. The archive also contains sample data for a [later exercise](/quickstart). Leave that data alone. You’ll point the reader at the package you just built.
+
+## Connect your package
+
+Replace the **root** `graindoc.json`. The important change is the fragments path. Hono looks for a dataset named `catalog` under the app’s `.grain` folder. Graindoc writes the public declarations directly there.
+
+```json title="graindoc.json"
+{
+  "input": { "language": "typescript", "manifest": "package.json" },
+  "outputs": {
+    "fragments": {
+      "minimum": "public",
+      "path": "examples/vite-hono/.grain/catalog"
+    }
+  }
+}
+```
+
+**Joining here?** [Download the finished project](/catalog-site.tar.gz), extract it and run `npm install` in `catalog-site`. It already includes the app, both overloads and this configuration. Start with the commands below.
+
+## Build and run
+
+```bash
+npm --prefix examples/vite-hono install
+npm run docs
+npx graindoc inspect examples/vite-hono/.grain/catalog --symbol findBook --overload 2
+npm --prefix examples/vite-hono run build
+npm --prefix examples/vite-hono test
+npm --prefix examples/vite-hono start
+```
+
+If a Graindoc dependency is unavailable, use the **From source** tab under [Install Graindoc](/quickstart#install-graindoc). Run only the commands inside that tab from this project root. They install the local packages in the app. Resume with `npm run docs`.
+
+`npm run docs` compiles the library and regenerates the data. The app build typechecks the reader and writes the browser files to `examples/vite-hono/dist`. Its tests use Hono directly. The final command starts the server on port 4101.
+
+Open [the ISBN declaration](http://127.0.0.1:4101/docs/catalog/@example~catalog/findBook/2). Reload it, then follow **Book**. You should see the string signature first and the returned interface second. Compare the summary with the comment you wrote.
+
+## Trace a single page
+
+| Open this address | What answers | What to look for |
+| --- | --- | --- |
+| [Release list](http://127.0.0.1:4101/api/releases) | Hono checks which datasets exist at startup | An array containing `catalog` |
+| [Catalog manifest](http://127.0.0.1:4101/api/grain/catalog/manifest.json) | The Graindoc handler reads generated JSON | `@example/catalog` and its metadata path |
+| [Numeric lookup](http://127.0.0.1:4101/docs/catalog/@example~catalog/findBook/1) | Hono sends the Vite build. React follows the route and loads the data. | `id: number` |
+| [Missing file](http://127.0.0.1:4101/api/grain/catalog/missing.json) | The API handler | HTTP 404 |
+
+The first `catalog` in the page URL selects a dataset. `@example~catalog` encodes the package name, `findBook` selects the export and `2` selects its second signature. The [routing guide](/vite-hono) explains how to change the example’s default package.
+
+## Edit the interface
+
+Leave Hono running. In another terminal at the same root, run the Vite development server.
+
+```bash
+npm --prefix examples/vite-hono run dev
+```
+
+Open [the same page on port 5173](http://127.0.0.1:5173/docs/catalog/@example~catalog/findBook/2). Change a color in `examples/vite-hono/style.css`. The development page updates immediately. Vite proxies `/api` requests to Hono, so both ports show the same catalog.
+
+<Checkpoint question="I edited the ISBN comment. Which command updates the page?">
+Run `npm run docs` in the library root and reload the page. Vite watches the interface. The comment comes from the declarations. If the catalog was missing when Hono started, restart it after generating the files.
+</Checkpoint>
+
+Leave both processes running. Next, [build a picker with React hooks](/react-reader) using the same client and the two signatures you just loaded. If your host accepts only static files, [generate a standalone site](/hosting) instead.

@@ -10,6 +10,22 @@ Start with one name that should be visible. Search for it in your local JSON, th
 - Present locally but missing online? [Check the response](#requests-fail-after-deployment).
 - Visible but unclickable? [Check the link](#a-reference-renders-as-plain-text).
 
+## Find the first failing step
+
+For the [TypeScript project](/start), run these checks in order from the directory containing `graindoc.json`. Stop when you find the first mismatch. Fix that input and rerun the remaining steps.
+
+| Run | Expected after the ISBN lesson | If it differs |
+| --- | --- | --- |
+| `npm run build` | Two signatures in `dist/index.d.ts` | Check the export in `src/index.ts` and the compiler’s output directory. |
+| `npm start` | The same title twice | Check the ISBN dashes and the local `exports` path. |
+| `npx graindoc --show-config` | Your library’s `package.json` | Move to the package directory or pass `--config graindoc.json`. |
+| `npm run docs` | A fresh `dist/api/manifest.json` | Compare `outputs.fragments.path` and the working directory. |
+| `npx graindoc inspect --symbol findBook --overload 2` | A string parameter | Check the release tier and order in the declaration file. |
+
+After [connecting Vite and Hono](/reader), the manifest moves to `examples/vite-hono/.grain/catalog/manifest.json`. Check `http://127.0.0.1:4101/api/releases` for `catalog`. If it’s missing, regenerate the data and restart Hono. Pass `examples/vite-hono/.grain/catalog` after `inspect` to read that dataset. If port 4101 works but port 5173 fails, check the Vite proxy and the port Hono is listening on. [Run the deployment check](/publish#test-a-deep-link) against the service origin.
+
+For the [static site alternative](/hosting), run `npx graindoc check`. For `grain-site-link` compare the Markdown package ID with the ID printed by `inspect`.
+
 ## An export is missing
 
 1. Inspect the emitted declaration, rustdoc feature set, or Python stub. Regenerate from the same inputs delivered to users.

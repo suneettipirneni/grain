@@ -1,4 +1,4 @@
-import { isFragmentPath } from "@graindocs/model";
+import { isFragmentPath } from "@graindoc/model";
 
 const immutable = "public, max-age=31536000, immutable";
 const revalidate = "public, max-age=0, must-revalidate";

@@ -25,13 +25,13 @@ Try dropping the final segment in the [local reader](/quickstart). It cannot pic
 
 ## Packages and coordinates
 
-A **package** is one version of a library. Grain uses an ecosystem, a name and a version together as a **coordinate**. For `npm:@example/catalog@1.0.0`, the ecosystem is `npm`, the scoped name is `@example/catalog` and the version is `1.0.0`. That first `@` belongs to the name. A Rust crate might use `cargo:shop-core@1.0.0`, and a Python module might use `pypi:shop-tools@1.0.0`.
+A **package** is one version of a library. Graindoc uses an ecosystem, a name and a version together as a **coordinate**. For `npm:@example/catalog@1.0.0`, the ecosystem is `npm`, the scoped name is `@example/catalog` and the version is `1.0.0`. That first `@` belongs to the name. A Rust crate might use `cargo:shop-core@1.0.0`, and a Python module might use `pypi:shop-tools@1.0.0`.
 
 A **workspace** contains multiple projects you can develop together. Each member retains its own coordinate. Publishing a new catalog does not require the Rust crate to change version.
 
 ## Exports and declarations
 
-A **declaration** describes something defined in the source, such as a function or interface. Grain represents it as a **symbol**. Its **signature** shows how to call or use it. Its documentation contains prose, examples and references.
+A **declaration** describes something defined in the source, such as a function or interface. Graindoc represents it as a **symbol**. Its **signature** shows how to call or use it. Its documentation contains prose, examples and references.
 
 An **export** is a way a caller reaches a declaration. An **entry point** selects the package root (`.`) or a subpath such as `./http`. **Conditions** such as `import` and `require` can select different declarations there. An **export path** is a sequence of names within that surface. For the title property, use `["Book", "title"]`. Re-exports can give one declaration more than one public path.
 
@@ -39,7 +39,7 @@ An **overload** is one of several signatures for the same function. In this cata
 
 <Screenshot image="string" caption="The second overload takes isbn as a string. The linked return type opens the Book interface." />
 
-The footer shows the **symbol ID**, `npm:@example/catalog@1.0.0#findBook:function~2`. It identifies this declaration in this model. Use the IDs returned by Grain. A package upgrade or a change to overload order can change the ID. For durable URLs, decide whether the link means a specific release or the current public path.
+The footer shows the **symbol ID**, `npm:@example/catalog@1.0.0#findBook:function~2`. It identifies this declaration in this model. Use the IDs returned by Graindoc. A package upgrade or a change to overload order can change the ID. For durable URLs, decide whether the link means a specific release or the current public path.
 
 ## Extraction and linking
 

@@ -1,5 +1,5 @@
 {
-  "name": "@graindocs/crawler",
+  "name": "@graindoc/crawler",
   "version": "0.3.0",
   "license": "MIT",
   "repository": {
@@ -20,7 +20,7 @@
     }
   },
   "scripts": { "test": "node --test test/*.test.mjs" },
-  "dependencies": { "@graindocs/model": "workspace:^" },
+  "dependencies": { "@graindoc/model": "workspace:^" },
   "files": ["src"],
   "sideEffects": false
 }

@@ -1,4 +1,4 @@
-import type { GrainServerOptions } from "@graindocs/server";
+import type { GrainServerOptions } from "@graindoc/server";
 
 export type StartArtifactHandler = (context: { request: Request }) => Promise<Response>;
 

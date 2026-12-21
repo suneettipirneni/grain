@@ -6,11 +6,11 @@ icon: Plug
 
 Start with the [working Start page](/tanstack-start). Pick a function and keep its URL handy. We’ll use that same URL to check whether two app servers agree about which version a visitor should see.
 
-## Stage 1 · Serve files on one node
+## Stage 1 · Publish static pages
 
-One server can keep the public files in its own `artifacts` folder. Ship that folder with the app. The browser can request files from the route you already built.
+Deploy the starter’s `dist/client/` directory. Reload `/books/2/` with JavaScript disabled to check that the ISBN overload is in the HTML. Rebuild when the source changes.
 
-When adding a second replica, compare the manifest served by both nodes during a rolling deployment. If requests can see different releases, an index from one server may point to a chunk the other lacks. Keep both generations available or move to shared storage.
+If docs need to update independently of the site, you can add a runtime reader. When adding a second replica, compare the manifest served by both nodes during a rolling deployment. Keep both generations of the files available or move to shared storage.
 
 <Checkpoint question="If you have one app server and every reader sees the same public docs, what else do you need?">
 You can stop at the local directory. Open a declaration, reload it, then follow a link to another declaration. Shared storage becomes useful when different app servers can return different versions of the same files.
@@ -47,7 +47,7 @@ function Reference() {
 }
 ```
 
-Open `/reference` directly and through client navigation. Switch the test pointer and reload. Both instances should now return the same revision. Use `router.invalidate()` after a release notification to reload active route data. If you also keep a Grain browser client, call `refresh()` or replace it when the dataset changes.
+Open `/reference` directly and through client navigation. Switch the test pointer and reload. Both instances should now return the same revision. Use `router.invalidate()` after a release notification to reload active route data. If you also keep a Graindoc browser client, call `refresh()` or replace it when the dataset changes.
 
 A public site can stop here. The next example answers a different question. What if two people opening the same URL are allowed to see different packages?
 
@@ -73,7 +73,7 @@ export const getPartnerCatalog = createServerFn({ method: "GET" }).handler(async
 Replace `getCatalog()` in the loader with `getPartnerCatalog()`. This example assumes the internal origin is already restricted to your app network. If storage requires a credential, supply it in the server client’s `headers` and keep it out of loader results. Never accept an arbitrary storage origin from a URL parameter.
 
 <Callout type="warn" title="Check every response that contains private content">
-Apply [private, no-store](https://developer.mozilla.org/en-US/docs/Web/HTTP/Reference/Headers/Cache-Control) to the SSR document as well as the function response and bypass shared CDN caching for these routes. Inspect the final responses through your actual host. Grain’s default artifact handlers send public cache policies. Keep them on public datasets only.
+Apply [private, no-store](https://developer.mozilla.org/en-US/docs/Web/HTTP/Reference/Headers/Cache-Control) to the SSR document as well as the function response and bypass shared CDN caching for these routes. Inspect the final responses through your actual host. Graindoc’s default artifact handlers send public cache policies. Keep them on public datasets only.
 </Callout>
 
 ## Stage 4 · Operate across teams

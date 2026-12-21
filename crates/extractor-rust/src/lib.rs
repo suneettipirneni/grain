@@ -40,7 +40,7 @@ impl Extractor for RustExtractor {
                     )
                 })
             })
-            .context("Grain needs a Cargo library target")?;
+            .context("Graindoc needs a Cargo library target")?;
         // Let Cargo own compiler invalidation (sources, features, toolchain, build scripts).
         // A dedicated target tree avoids interfering with the user's normal cargo doc output.
         let fresh = options

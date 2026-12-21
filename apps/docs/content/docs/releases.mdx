@@ -112,7 +112,7 @@ Apply the [two routing rules](/host-reader#build-and-preview) and stage the whol
 A hosted client can update without rebuilding a frontend that reads data at runtime. The R2 Worker supports an optional publishing endpoint.
 
 ```ts title="src/worker.ts"
-import { createCloudflareWorker } from "@graindocs/server/cloudflare";
+import { createCloudflareWorker } from "@graindoc/server/cloudflare";
 export default createCloudflareWorker({
   publishTokenBinding: "GRAIN_PUBLISH_TOKEN",
   cacheImmutable: true,
@@ -122,7 +122,7 @@ export default createCloudflareWorker({
 Bind the R2 bucket as `GRAIN_DOCS` and store the token as a Worker secret. Supply that same secret only to the trusted publish step. Use a dedicated bucket or prefix for the site.
 
 ```bash
-npm install --save-dev @graindocs/client
+npm install --save-dev @graindoc/client
 npx grain-push "$after/api" https://api.example.com/
 ```
 

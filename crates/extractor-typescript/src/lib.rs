@@ -1,6 +1,13 @@
-//! TypeScript adapter with a Node compiler worker and optional in-process tsrs backend.
+//! TypeScript adapter with in-process tsrs extraction and a Node compatibility bridge.
+
+#[cfg(all(target_arch = "wasm32", feature = "tsrs"))]
+mod virtual_package;
+#[cfg(all(target_arch = "wasm32", feature = "tsrs"))]
+pub use virtual_package::extract_virtual;
 
 mod accessors;
+mod backend;
+pub use backend::{native_requested, use_native};
 mod convert;
 mod docs;
 #[cfg(feature = "tsrs")]
@@ -115,11 +122,7 @@ pub fn declaration_rollup(
     omit_trimming_comments: bool,
 ) -> Result<String> {
     let (_, output) = compile(options, None, &[], true)?;
-    rollup::render(output, minimum, omit_trimming_comments)
-}
-
-pub fn native_requested() -> bool {
-    std::env::var_os("GRAIN_TYPESCRIPT_BACKEND").is_some_and(|v| v == "tsrs")
+    rollup::render(&output, minimum, omit_trimming_comments)
 }
 
 fn compile(
@@ -129,15 +132,23 @@ fn compile(
     for_rollup: bool,
 ) -> Result<(PackageId, convert::CompilerOutput)> {
     let _total = grain_core::profile::phase("ts.compile_total");
-    if native_requested() {
+    if use_native(options.typescript.as_deref()) {
         #[cfg(feature = "tsrs")]
         {
-            ensure!(!for_rollup, "tsrs does not yet support declaration rollups");
-            return convert::tsrs::compile(options, hosted, additional);
+            return convert::tsrs::compile(options, hosted, additional, for_rollup);
         }
         #[cfg(not(feature = "tsrs"))]
-        anyhow::bail!("build Grain with --features tsrs to enable the native compiler");
+        anyhow::bail!("build Graindoc with --features tsrs to enable the native compiler");
     }
+    compile_bridge(options, hosted, additional, for_rollup)
+}
+
+fn compile_bridge(
+    options: &TypeScriptOptions,
+    hosted: Option<&HostedEntry<'_>>,
+    additional: &[TypeScriptEntry],
+    for_rollup: bool,
+) -> Result<(PackageId, convert::CompilerOutput)> {
     let setup = grain_core::profile::phase("ts.setup");
     let (coordinate, arguments) = prepare(options, hosted, additional, for_rollup)?;
     let dir = compiler_directory()?;
@@ -352,6 +363,13 @@ fn streamed_compiler_records_require_complete_frames() {
 }
 
 fn validated_entries(additional: &[TypeScriptEntry]) -> Result<Vec<TypeScriptEntry>> {
+    validated_entries_with(additional, Path::canonicalize)
+}
+
+fn validated_entries_with(
+    additional: &[TypeScriptEntry],
+    canonicalize: impl Fn(&Path) -> std::io::Result<PathBuf>,
+) -> Result<Vec<TypeScriptEntry>> {
     let mut additional = additional.to_vec();
     for entry in &mut additional {
         ensure!(
@@ -359,7 +377,7 @@ fn validated_entries(additional: &[TypeScriptEntry]) -> Result<Vec<TypeScriptEnt
                 && (entry.route.path != "." || !entry.route.conditions.is_empty()),
             "an additional TypeScript entry needs a path or root conditions"
         );
-        entry.file = entry.file.canonicalize().with_context(|| {
+        entry.file = canonicalize(&entry.file).with_context(|| {
             format!(
                 "locate entry point {} at {}",
                 entry.route.label(),

@@ -1,17 +1,17 @@
-import type { CatalogClient, DeclarationReader, GrainCatalog, PackageName, PathInput, PathOptions } from "@graindocs/client/catalog";
-import type { DeclarationLookup, DeclarationOptions, GrainClient, GrainClientOptions, HostedGrainClient, HostedPackage, PackageCoordinate, ResolvedSymbolSummary } from "@graindocs/client";
-import type { CrawlOptions } from "@graindocs/crawler";
-import type { PackageId, Reference, Symbol, SymbolId } from "@graindocs/model";
+import type { CatalogClient, DeclarationReader, GrainCatalog, PackageName, PathInput, PathOptions } from "@graindoc/client/catalog";
+import type { DeclarationLookup, DeclarationOptions, GrainClient, GrainClientOptions, HostedGrainClient, HostedPackage, PackageCoordinate, ResolvedSymbolSummary } from "@graindoc/client";
+import type { CrawlOptions } from "@graindoc/crawler";
+import type { PackageId, Reference, Symbol, SymbolId } from "@graindoc/model";
 import type { ApiNavigation, ApiSymbolView, HrefFor } from "./views.js";
 import type { ReactElement, ReactNode } from "react";
 
-export { createGrainClient } from "@graindocs/client";
+export { createGrainClient } from "@graindoc/client";
 export type {
   DeclarationLookup, DeclarationOptions, GrainClient, GrainClientOptions, GrainClientState,
   HostedDeclaration, HostedGrainClient, HostedPackage,
   HostedSymbolSummary, PackageCoordinate, ResolvedSymbolSummary,
-} from "@graindocs/client";
-export type { PackageId, Reference, SymbolId } from "@graindocs/model";
+} from "@graindoc/client";
+export type { PackageId, Reference, SymbolId } from "@graindoc/model";
 export type {
   ApiDocNode, ApiDocumentationView, ApiLink, ApiNavigation, ApiParameterView,
   ApiSignatureView, ApiSymbolView, ApiTypeLink, ApiTypeView, HrefFor,
@@ -122,8 +122,8 @@ export function usePreloadedApiQuery(query: PreloadedApiQuery<unknown>): ApiQuer
 export function defineApiView<T>(select: (symbol: ApiSymbolView) => T): ApiView<T>;
 export function useApiView<T>(view: ApiView<T>, reference?: ApiSymbolReference, hrefFor?: HrefFor): T | undefined;
 
-export { bindCatalog } from "@graindocs/client";
-export type { CatalogClient, GrainCatalog, PackageName, SymbolPath } from "@graindocs/client";
+export { bindCatalog } from "@graindoc/client";
+export type { CatalogClient, GrainCatalog, PackageName, SymbolPath } from "@graindoc/client";
 
 export interface CatalogHooks<C extends GrainCatalog> {
   useApiPackage(name: PackageName<C>): HostedPackage | undefined;

@@ -6,7 +6,7 @@ icon: Code
 
 Type `@example/catalog` and your editor can suggest `Book.title` and `findBook`. Switch to the Python package `catalog-tools` and the suggestion changes to `normalize_title`. Both packages live in the [same model](/catalog.api.json).
 
-Grain generates a small TypeScript module that describes those choices. TypeScript checks them while you edit. The app still loads signatures and documentation on demand.
+Graindoc generates a small TypeScript module that describes those choices. TypeScript checks them while you edit. The app still loads signatures and documentation on demand.
 
 ## Try it in your editor
 
@@ -15,7 +15,7 @@ Use the [workspace SDK](/sdk#install-from-source) for these examples. Download [
 To run the example, save [catalog.api.json](/catalog.api.json) at the root of a React 19 app that serves its `public` directory at the site root. Use the workspace CLI to create the files the provider will read.
 
 ```bash
-grain fragment catalog.api.json -o public/sample
+graindoc fragment catalog.api.json -o public/sample
 ```
 
 Save this component beside `grain.gen.ts` and render `<BookSignature />` on a page.
@@ -23,7 +23,7 @@ Save this component beside `grain.gen.ts` and render `<BookSignature />` on a pa
 ```tsx title="BookSignature.tsx"
 "use client";
 
-import { createApiHooks, GrainProvider } from "@graindocs/react";
+import { createApiHooks, GrainProvider } from "@graindoc/react";
 import { catalog } from "./grain.gen";
 
 const { useApiDeclaration } = createApiHooks(catalog);
@@ -59,10 +59,10 @@ TypeScript flags the path because the Python package has no such export. Choose 
 
 ## Use the same names outside React
 
-In a route loader or server, pass the catalog and your existing client to <ApiLink package="@graindocs/client" entryPoint="." symbol="bindCatalog" />. This example accepts a URL so you can use it with the sample or your own server.
+In a route loader or server, pass the catalog and your existing client to <ApiLink package="@graindoc/client" entryPoint="." symbol="bindCatalog" />. This example accepts a URL so you can use it with the sample or your own server.
 
 ```ts title="lookup.ts"
-import { bindCatalog, createGrainClient } from "@graindocs/client";
+import { bindCatalog, createGrainClient } from "@graindoc/client";
 import { catalog } from "./grain.gen";
 
 export function bookshop(baseUrl: string) {
@@ -82,12 +82,12 @@ export function bookshop(baseUrl: string) {
 For a one-off build, run the [CLI](/cli#generate-typescript-completions) against a saved model or a fragment directory. To reproduce the download above, save [catalog.api.json](/catalog.api.json) in your project root and run this command.
 
 ```bash
-grain typegen catalog.api.json -o src/grain.gen.ts
+graindoc typegen catalog.api.json -o src/grain.gen.ts
 ```
 
-For ongoing development, put both outputs in `grain.json`. Run `grain` to update them together. The provider can keep using `baseUrl="/sample"`.
+For ongoing development, put both outputs in `graindoc.json`. Run `graindoc` to update them together. The provider can keep using `baseUrl="/sample"`.
 
-```json title="grain.json"
+```json title="graindoc.json"
 {
   "models": ["catalog.api.json"],
   "outputs": {
@@ -104,7 +104,7 @@ Only the package name mapping survives compilation. The type information covers 
 If you commit the generated module, compare it with the new model **before** any step that overwrites the module.
 
 ```bash
-grain typegen catalog.api.json -o src/grain.gen.ts --check
+graindoc typegen catalog.api.json -o src/grain.gen.ts --check
 npx tsc --noEmit
 ```
 

@@ -34,7 +34,7 @@ try {
     if (page === undefined) throw new Error(`Missing Discord.js documentation file ${key}`);
     await writeFile(join(stage, slug, file), JSON.stringify(page));
   }
-  if (!files.size) throw new Error("No Discord.js-compatible packages in the Grain snapshot");
+  if (!files.size) throw new Error("No Discord.js-compatible packages in the Graindoc snapshot");
   await rename(stage, destination);
 } finally {
   await rm(stage, { recursive: true, force: true });

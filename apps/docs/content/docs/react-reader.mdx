@@ -1,0 +1,142 @@
+---
+title: Build a picker with React hooks
+description: Read the overloads from your catalog, label each choice from its signature and keep the selected call in the URL.
+icon: Atom
+---
+
+Keep [Vite and Hono](/reader) running. Open [findBook on port 5173](http://127.0.0.1:5173/docs/catalog/@example~catalog/findBook/1). The sidebar says **findBook (1)** and **findBook (2)**. A bookseller knows what they have in hand, but what does “2” mean?
+
+You’ll add **Catalog number** and **ISBN** links above the signature. Each link opens the corresponding page. Try the two choices in this embedded example first.
+
+<SharedCatalog />
+
+The preview uses a shared client from a React provider. In your app, the route loader already created the client. You’ll pass it directly to the hooks. If you downloaded the [finished example](/catalog-site.tar.gz), the edits below are already in place. Open the files alongside the lesson.
+
+## Start with the package index
+
+Open `examples/vite-hono/main.tsx` and find `Declaration`. The reader already uses this hook.
+
+```tsx
+const { matches } = useApiNavigation(client, pkg, { path: [name] });
+```
+
+Here `client` reads the catalog from Hono, `pkg` identifies the package and `name` comes from the URL. The path is an array because a member such as `Book.title` needs two segments, `["Book", "title"]`.
+
+Temporarily add `<p>{matches.length} matches</p>` immediately below the closing `</h1>` in `Declaration`. Save and compare **findBook** with **Book**. Both function URLs show two matches. The interface shows one. Remove that temporary line.
+
+The index tells you which signatures exist. To learn what each one accepts, read its declaration.
+
+## Read one declaration
+
+Create `examples/vite-hono/LookupChoices.tsx` with the following code. The starter already includes React, React Router and `@graindoc/react`.
+
+```tsx title="LookupChoices.tsx"
+import { NavLink } from "react-router";
+import {
+  type GrainClient,
+  type PackageId,
+  useApiDeclaration,
+  useApiNavigation,
+} from "@graindoc/react";
+
+type CatalogProps = { client: GrainClient; pkg: PackageId };
+type ChoiceProps = CatalogProps & { overload: number; to: string };
+
+function Choice({ client, pkg, overload, to }: ChoiceProps) {
+  const view = useApiDeclaration(client, pkg, ["findBook"], { overload });
+  if (!view) return <li>Lookup unavailable</li>;
+
+  const argument = view.signature.parameters[0]?.parameter.name;
+  const label = argument === "isbn" ? "ISBN" : "Catalog number";
+  return (
+    <li>
+      <NavLink to={to} end>{label}</NavLink>
+      {" — "}{view.documentation.summary}
+    </li>
+  );
+}
+```
+
+`useApiDeclaration` selects a single declaration by path and overload. With `overload: 2` the first parameter is `isbn`. With `overload: 1` it’s `id`. The explanation comes from the comment you wrote in [the second lesson](/update-reference). The labels are specific to this bookshop.
+
+<Checkpoint question="What happens if I leave out the overload?">
+Both declarations match `findBook`. The hook returns `undefined` for an ambiguous lookup, so you’ll see **Lookup unavailable**. If you need to distinguish an ambiguous lookup from a missing name, use `useApiLookup` and inspect its `status`.
+</Checkpoint>
+
+## Turn matches into links
+
+Append this component to the same file. It gets the available overload numbers from the index, so removing a signature also removes its link.
+
+```tsx title="LookupChoices component"
+type Props = CatalogProps & { hrefFor: (overload: number) => string };
+
+export function LookupChoices({ client, pkg, hrefFor }: Props) {
+  const { matches } = useApiNavigation(client, pkg, { path: ["findBook"] });
+  return (
+    <section aria-label="Ways to find a book">
+      <h2>What do you have?</h2>
+      <ul>
+        {matches.map(({ symbol }) => {
+          if (!symbol?.overload) return null;
+          return (
+            <Choice
+              key={symbol.id}
+              client={client}
+              pkg={pkg}
+              overload={symbol.overload}
+              to={hrefFor(symbol.overload)}
+            />
+          );
+        })}
+      </ul>
+    </section>
+  );
+}
+```
+
+Why a separate `Choice` component? The number of matches can change. React expects the same hook order on each render of a component. Mapping to a child gives each choice its own top-level hook call. The stable symbol ID is its React key.
+
+Here we load both descriptions so a bookseller can compare them. For a large list, show names from `useApiNavigation` and load the full declaration only when someone selects it. The starter’s `Declaration` uses `useApiSymbol` because it already has the selected symbol ID.
+
+## Add the picker to the page
+
+In `main.tsx` add this import with the others.
+
+```tsx title="Picker import"
+import { LookupChoices } from "./LookupChoices.tsx";
+```
+
+Inside `Declaration` insert this block directly above `<h2>Signature</h2>`. The reader’s `pathFor` helper keeps the release and package in each URL.
+
+```tsx title="Picker placement"
+{name === "findBook" && pkg.name === "@example/catalog" && (
+  <Suspense fallback={<p role="status">Loading lookup choices…</p>}>
+    <LookupChoices
+      client={client}
+      pkg={pkg}
+      hrefFor={(number) => pathFor(release, pkg, name, number)}
+    />
+  </Suspense>
+)}
+```
+
+While a hook waits for data, React can show the nearest `Suspense` fallback. A warm cache may make it too fast to notice. When the lookup completes without a unique match, `Choice` handles the empty result. A failed request reaches the route’s error boundary.
+
+## Check your work
+
+1. Select **ISBN** under **What do you have?**. The URL should end in `/2` and the signature should read `findBook(isbn: string): Book`.
+2. Reload the page. The selected link stays highlighted. React Router reads the URL and `NavLink` marks the active choice. There’s no second selection to keep in sync with `useState`.
+3. Choose **Catalog number**. Look for `/1` and `id: number`. Follow **Book** in the signature. The picker should disappear.
+4. Change the comment on the ISBN overload in `src/index.ts`. Run `npm run docs` from the library root and reload the ISBN page. The text next to the link should change.
+
+Stop Vite and Hono with Ctrl+C in their respective terminals. Rebuild the interface, test it and serve the production version.
+
+```bash
+npm --prefix examples/vite-hono run build
+npm --prefix examples/vite-hono test
+npm --prefix examples/vite-hono start
+```
+
+Repeat the first check on [port 4101](http://127.0.0.1:4101/docs/catalog/@example~catalog/findBook/1). Commit `LookupChoices.tsx` alongside `main.tsx` before [deploying the service](/publish).
+
+For an existing React app, learn how to [share the client through a provider](/react-client) or [render a local JSON model](/react).

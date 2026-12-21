@@ -1,8 +1,15 @@
-//! In-process compiler for one-shot declaration extraction.
+//! In-process compiler for declaration extraction, rollups, and session refreshes.
 mod declarations;
 mod events;
 mod inherited;
+mod inputs;
+pub(crate) use inputs::Inputs;
+#[cfg(not(target_arch = "wasm32"))]
+mod maps;
+#[cfg(test)]
+mod parity;
 mod signatures;
+mod templates;
 mod tsdoc;
 
 use super::*;
@@ -19,16 +26,16 @@ use tsrs_core::{
     tspath::ComparePathsOptions,
 };
 use tsrs_scanner as scanner;
-use tsrs_vfs::{FS, bundled, osvfs};
+use tsrs_vfs::{FS, bundled};
 
 type Decl = P<AstNode>;
 type Sym = P<Binding>;
 type File = P<SourceFile>;
 
-struct ConfigHost(String);
+struct ConfigHost(String, Inputs);
 impl tsrs_tsoptions::ParseConfigHost for ConfigHost {
     fn fs(&self) -> &dyn FS {
-        osvfs::fs()
+        &self.1
     }
     fn get_current_directory(&self) -> &str {
         &self.0
@@ -40,7 +47,7 @@ impl tsrs_tsoptions::ParseConfigHost for ConfigHost {
 
 impl tsrs_module::ResolutionHost for ConfigHost {
     fn fs(&self) -> &dyn FS {
-        osvfs::fs()
+        &self.1
     }
     fn get_current_directory(&self) -> &str {
         &self.0
@@ -51,7 +58,10 @@ impl tsrs_module::ResolutionHost for ConfigHost {
 // primary entry determines which declaration owns the unqualified ID.
 fn hosted_file(entry: &HostedEntry<'_>, root: &Path) -> Result<Option<std::path::PathBuf>> {
     use crate::ResolutionMode;
-    let host = ConfigHost(entry.workspace.to_string_lossy().into_owned());
+    let host = ConfigHost(
+        entry.workspace.to_string_lossy().into_owned(),
+        Inputs::default(),
+    );
     let resolver = tsrs_module::new_resolver(tsrs_module::ResolverOptions::new(
         &host,
         P::new(CompilerOptions {
@@ -90,6 +100,7 @@ fn hosted_file(entry: &HostedEntry<'_>, root: &Path) -> Result<Option<std::path:
 
 struct Reader<'a> {
     checker: &'a mut Checker,
+    rollup: bool,
     roots: HashMap<File, String>,
     external: HashMap<File, PackageSelector>,
     ids: HashMap<Decl, usize>,
@@ -105,21 +116,33 @@ pub(crate) fn compile(
     options: &TypeScriptOptions,
     hosted: Option<&HostedEntry<'_>>,
     additional: &[TypeScriptEntry],
+    rollup: bool,
+) -> Result<(PackageId, CompilerOutput)> {
+    compile_with_inputs(options, hosted, additional, rollup, &Inputs::default())
+}
+
+pub(crate) fn compile_with_inputs(
+    options: &TypeScriptOptions,
+    hosted: Option<&HostedEntry<'_>>,
+    additional: &[TypeScriptEntry],
+    rollup: bool,
+    inputs: &Inputs,
 ) -> Result<(PackageId, CompilerOutput)> {
     let setup = grain_core::profile::phase("ts.native.program");
-    let path = options.manifest.canonicalize()?;
-    let manifest = TypeScriptManifest::read(&path)?;
+    let path = inputs.canonicalize(&options.manifest)?;
+    let manifest = inputs.manifest(&path)?;
     let coordinate = manifest.coordinate()?;
     let source = hosted.and_then(|h| h.types_manifest).unwrap_or(&path);
     let types_manifest;
     let declarations = if source == path {
         &manifest
     } else {
-        types_manifest = TypeScriptManifest::read(source)?;
+        types_manifest = inputs.manifest(source)?;
         &types_manifest
     };
     let root = source.parent().context("missing package root")?;
-    let mut entries = crate::validated_entries(additional)?;
+    inputs.workspace(root);
+    let mut entries = crate::validated_entries_with(additional, |p| inputs.canonicalize(p))?;
     let primary = if let Some(h) = hosted {
         hosted_file(h, root)?
     } else {
@@ -159,6 +182,7 @@ pub(crate) fn compile(
     // Catalog generation can run in a scratch directory inside a JS checkout.
     let cwd = match hosted {
         Some(entry) => entry.workspace.canonicalize()?,
+        None if cfg!(target_arch = "wasm32") => root.to_owned(),
         None => std::env::current_dir()?,
     };
     let type_roots = hosted.map(|_| {
@@ -169,7 +193,7 @@ pub(crate) fn compile(
         ]
     });
     let cwd = cwd.to_string_lossy().into_owned();
-    let fs = Arc::new(bundled::wrap_fs(osvfs::fs()));
+    let fs = Arc::new(bundled::wrap_fs(inputs.clone()));
     let mut settings = CompilerOptions {
         module: ModuleKind::NODE_NEXT,
         module_resolution: ModuleResolutionKind::NODE_NEXT,
@@ -182,17 +206,17 @@ pub(crate) fn compile(
         if hosted.is_none() {
             root.ancestors()
                 .map(|d| d.join("tsconfig.json"))
-                .find(|p| p.is_file())
+                .find(|p| inputs.file_exists(&p.to_string_lossy()))
         } else {
             None
         }
     });
     if let Some(p) = &config {
         let (parsed, _) = tsrs_tsoptions::get_parsed_command_line_of_config_file(
-            &p.canonicalize()?.to_string_lossy(),
+            &inputs.canonicalize(p)?.to_string_lossy(),
             None,
             None,
-            &ConfigHost(cwd.clone()),
+            &ConfigHost(cwd.clone(), inputs.clone()),
             None,
         );
         let opts = parsed
@@ -206,7 +230,7 @@ pub(crate) fn compile(
     }
     let mut files = vec![];
     for e in &mut entries {
-        e.file = e.file.canonicalize()?;
+        e.file = inputs.canonicalize(&e.file)?;
         ensure!(
             hosted.is_none() || e.file.starts_with(root),
             "entry outside package"
@@ -244,6 +268,13 @@ pub(crate) fn compile(
     // Binding is complete. The diagnostic workers own the program's checker
     // pool, so traversal uses its own checker over the same bound sources.
     // Only diagnostics cross the join, never checker-specific symbols or types.
+    let request = Request {
+        root,
+        entries: &entries,
+        bundle: &options.bundle,
+        rollup,
+        inputs,
+    };
     let result = std::thread::scope(|scope| {
         let semantic = || {
             let _phase = grain_core::profile::phase("ts.semantic");
@@ -259,55 +290,55 @@ pub(crate) fn compile(
         let Some(checking) = worker else {
             diagnostics.extend(semantic());
             let mut checker = program.get_type_checker(&ctx);
-            return read_program(
-                program,
-                &mut checker,
-                root,
-                &entries,
-                &options.bundle,
-                || Ok(diagnostics),
-            );
+            return read_program(program, &mut checker, &request, || Ok(diagnostics));
         };
         let region = tsrs_core::arena::Region::new_scratch(1 << 20);
         let _scope = region.enter_scratch();
         let mut checker = tsrs_checker::new_checker(program);
-        read_program(
-            program,
-            &mut checker,
-            root,
-            &entries,
-            &options.bundle,
-            || {
-                diagnostics.extend(
-                    checking
-                        .join()
-                        .map_err(|_| anyhow::anyhow!("semantic worker panicked"))?,
-                );
-                Ok(diagnostics)
-            },
-        )
+        read_program(program, &mut checker, &request, || {
+            diagnostics.extend(
+                checking
+                    .join()
+                    .map_err(|_| anyhow::anyhow!("semantic worker panicked"))?,
+            );
+            Ok(diagnostics)
+        })
     });
     // SAFETY: this one-shot program is never shared with an update. All checker
     // handles and AST pointers stay inside read_program. Its output is owned.
     unsafe { compiler::free_unshared_program(program) };
     let mut result = result?;
-    if hosted.is_none() && root.join("tsdoc.json").is_file() {
-        result.doc_config = tsdoc::load(&root.join("tsdoc.json"), &mut Default::default())?;
+    if hosted.is_none() && inputs.file_exists(&root.join("tsdoc.json").to_string_lossy()) {
+        result.doc_config = tsdoc::load(inputs, &root.join("tsdoc.json"), &mut Default::default())?;
     }
     Ok((coordinate, result))
+}
+
+struct Request<'a> {
+    root: &'a Path,
+    entries: &'a [TypeScriptEntry],
+    bundle: &'a [String],
+    rollup: bool,
+    inputs: &'a Inputs,
 }
 
 fn read_program(
     program: &'static Program,
     checker: &mut Checker,
-    root: &Path,
-    entries: &[TypeScriptEntry],
-    bundle: &[String],
+    request: &Request<'_>,
     diagnostics: impl FnOnce() -> Result<Vec<P<ast::Diagnostic>>>,
 ) -> Result<CompilerOutput> {
+    let Request {
+        root,
+        entries,
+        bundle,
+        rollup,
+        inputs,
+    } = *request;
     let _time = grain_core::profile::phase("ts.traversal");
 
     let mut reader = Reader {
+        rollup,
         checker,
         roots: HashMap::new(),
         external: HashMap::new(),
@@ -330,10 +361,11 @@ fn read_program(
         let origin = origins.entry(dir.to_owned()).or_insert_with(|| {
             dir.ancestors().find_map(|d| {
                 let manifest = d.join("package.json");
-                if !manifest.is_file() {
+                if !inputs.file_exists(&manifest.to_string_lossy()) {
                     return None;
                 }
-                TypeScriptManifest::read(&manifest)
+                inputs
+                    .manifest(&manifest)
                     .ok()?
                     .coordinate()
                     .ok()
@@ -423,8 +455,11 @@ fn read_program(
             }
         }
     }
+    if rollup {
+        reader.templates();
+    }
     drop(_time);
-    let diagnostics = diagnostics()?
+    let diagnostics: Vec<_> = diagnostics()?
         .into_iter()
         .map(|d| {
             let mut message = vec![];
@@ -443,13 +478,19 @@ fn read_program(
             }
         })
         .collect();
+    #[cfg(not(target_arch = "wasm32"))]
+    let diagnostics = {
+        let mut diagnostics = diagnostics;
+        maps::apply(inputs, &mut reader, root, &mut diagnostics, &mut paths);
+        diagnostics
+    };
     Ok(CompilerOutput {
         nodes: reader.nodes,
         exports: reader.exports,
         diagnostics,
         entry_points: routes,
         input_paths: paths,
-        input_discovery_error: Some("native compiler inputs are not tracked incrementally".into()),
+        input_discovery_error: Some("native input observations are session-local".into()),
         package_documentation,
         doc_config: BTreeMap::new(),
     })
@@ -505,7 +546,7 @@ mod tests {
             mode: crate::ResolutionMode::Auto,
             types_manifest: None,
         };
-        let (_, result) = compile(&options, Some(&hosted), &[])?;
+        let (_, result) = compile(&options, Some(&hosted), &[], false)?;
         assert!(
             !result
                 .input_paths
@@ -535,6 +576,7 @@ mod tests {
  * @packageDocumentation
  */
 export * as Utils from "./utils";
+export * from "./extra";
 export interface Events { change: [value: string, previous?: string]; }
 declare class EventEmitter<T> { value: T; }
 /** Notifications. */
@@ -547,6 +589,7 @@ export interface Merged { y: string }
             root.join("utils.d.ts"),
             "export declare function get(): number;",
         )?;
+        fs::write(root.join("extra.d.ts"), "export interface Extra {}")?;
         fs::write(root.join("tsdoc.json"), r#"{"extends":["./tags.json"]}"#)?;
         fs::write(
             root.join("tags.json"),
@@ -560,10 +603,16 @@ export interface Merged { y: string }
             bundle: vec![],
             entry_points: vec![],
         };
-        let (_, output) = compile(&options, None, &[])?;
+        let (_, output) = compile(&options, None, &[], false)?;
         assert!(output.package_documentation.contains("Native package"));
         assert!(output.doc_config.contains_key("test"));
-        assert!(output.exports.iter().any(|e| e.path == ["Utils", "get"]));
+        // Wildcards use the originating file order even when listed second.
+        assert_eq!(output.nodes[0].name, "Extra");
+        assert_eq!(output.nodes[1].name, "get");
+        assert_eq!(output.nodes[2].name, "Utils");
+        assert_eq!(output.exports[0].path, ["Extra"]);
+        assert_eq!(output.exports[1].path, ["Utils"]);
+        assert_eq!(output.exports[2].path, ["Utils", "get"]);
         let client = output.nodes.iter().find(|n| n.name == "Client").unwrap();
         assert_eq!(client.markdown, "Notifications.");
         assert_eq!(client.events[0].name, "change");

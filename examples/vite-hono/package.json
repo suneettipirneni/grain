@@ -10,8 +10,8 @@
     "typecheck": "tsc --noEmit"
   },
   "dependencies": {
-    "@graindocs/react": "^0.3.0",
-    "@graindocs/server": "^0.2.0",
+    "@graindoc/react": "^0.4.1",
+    "@graindoc/server": "^0.2.0",
     "@hono/node-server": "^1.19.0",
     "hono": "^4.0.0",
     "react": "^19.2.0",

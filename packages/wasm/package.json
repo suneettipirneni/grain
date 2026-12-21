@@ -1,0 +1,63 @@
+{
+  "name": "@graindoc/wasm",
+  "version": "0.1.0",
+  "description": "Generate Graindoc API models and Markdown from TypeScript declarations in the browser",
+  "type": "module",
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/suneettipirneni/grain.git",
+    "directory": "packages/wasm"
+  },
+  "publishConfig": {
+    "access": "public"
+  },
+  "files": [
+    "src",
+    "dist/grain.wasip1-browser.js",
+    "dist/grain.wasip1.cjs",
+    "dist/grain.wasm32-wasip1.wasm"
+  ],
+  "exports": {
+    ".": {
+      "types": "./src/index.d.ts",
+      "default": "./src/index.mjs"
+    },
+    "./grain.wasm": "./dist/grain.wasm32-wasip1.wasm"
+  },
+  "napi": {
+    "binaryName": "grain",
+    "targets": [
+      "wasm32-wasip1"
+    ],
+    "wasm": {
+      "threadlessInitialMemory": 1280,
+      "browser": {
+        "asyncInit": true
+      }
+    }
+  },
+  "dependencies": {
+    "@graindoc/model": "workspace:^",
+    "@napi-rs/wasm-runtime": "1.3.0",
+    "@emnapi/core": "2.0.0-beta.6",
+    "@emnapi/runtime": "2.0.0-beta.6"
+  },
+  "devDependencies": {
+    "@napi-rs/cli": "3.12.0",
+    "vite": "8.4.2",
+    "emnapi": "2.0.0-beta.6"
+  },
+  "imports": {
+    "#binding": {
+      "node": "./dist/grain.wasip1.cjs",
+      "default": "./dist/grain.wasip1-browser.js"
+    }
+  },
+  "scripts": {
+    "build": "napi build --manifest-path ../../crates/wasm/Cargo.toml --target wasm32-wasip1 --release --output-dir dist --strip -- --locked",
+    "prepack": "pnpm run build",
+    "dev": "vite example",
+    "test": "node --test test/*.test.mjs"
+  }
+}

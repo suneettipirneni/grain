@@ -5,17 +5,17 @@ settings:
   excludeLinksFromLockfile: false
 
 overrides:
-  '@graindocs/react': link:../../packages/react
-  '@graindocs/server': link:../../packages/server
+  '@graindoc/react': link:../../packages/react
+  '@graindoc/server': link:../../packages/server
 
 importers:
 
   .:
     dependencies:
-      '@graindocs/react':
+      '@graindoc/react':
         specifier: link:../../packages/react
         version: link:../../packages/react
-      '@graindocs/server':
+      '@graindoc/server':
         specifier: link:../../packages/server
         version: link:../../packages/server
       '@hono/node-server':

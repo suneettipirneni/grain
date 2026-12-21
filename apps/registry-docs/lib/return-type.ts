@@ -1,4 +1,4 @@
-import type { Signature, TypeExpression, TypeReference } from "@graindocs/model";
+import type { Signature, TypeExpression, TypeReference } from "@graindoc/model";
 
 // Some producers supply links only on the full signature. Project those
 // references onto its return annotation without matching parameter names.

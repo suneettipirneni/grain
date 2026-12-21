@@ -1,6 +1,7 @@
 mod doc_parsers;
 mod input;
 mod load;
+pub(crate) use load::project_file;
 mod projects;
 mod site;
 pub(super) use projects::run;
@@ -161,7 +162,7 @@ fn untrimmed() -> Release {
     Release::Internal
 }
 
-fn run_project(path: &Path, config: Config, update: bool) -> Result<()> {
+fn run_project(path: &Path, config: Config, update: bool, print_model: bool) -> Result<()> {
     let inputs = config.input.into_iter().chain(config.inputs).collect();
     let mut parsers = config.doc_parsers;
     let Batch {
@@ -170,17 +171,6 @@ fn run_project(path: &Path, config: Config, update: bool) -> Result<()> {
         typescript,
         ..
     } = doc_parsers::extract(&mut parsers, inputs, path)?;
-    let rollups = config
-        .outputs
-        .rollups
-        .iter()
-        .map(|output| {
-            Ok((
-                output,
-                rollup_input(&typescript, output.package.as_deref())?,
-            ))
-        })
-        .collect::<Result<Vec<_>>>()?;
     for path in config.graphs {
         graph
             .dependencies
@@ -209,6 +199,26 @@ fn run_project(path: &Path, config: Config, update: bool) -> Result<()> {
     config.messages.apply(&mut model);
 
     let diagnostic_result = crate::check_diagnostics(&model, config.deny_warnings);
+    if print_model {
+        diagnostic_result?;
+        if let Some(output) = config.outputs.model
+            && let Some(minimum) = output.minimum
+        {
+            model = grain_core::trim_owned(model, minimum, output.include_referenced);
+        }
+        return write_json(None, &model);
+    }
+    let rollups = config
+        .outputs
+        .rollups
+        .iter()
+        .map(|output| {
+            Ok((
+                output,
+                rollup_input(&typescript, output.package.as_deref())?,
+            ))
+        })
+        .collect::<Result<Vec<_>>>()?;
     if let Some(output) = config.outputs.model {
         if let Some(minimum) = output.minimum {
             let published = grain_core::trim(&model, minimum, output.include_referenced);

@@ -1,0 +1,110 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Graindoc vs. discord.js API Extractor · Documentation benchmark</title>
+<style>
+@font-face{font-family:Inter;src:url(../crates/site/assets/vendor/inter-latin.woff2) format("woff2");font-weight:100 900;font-display:swap}
+*{box-sizing:border-box}
+:root{font:16px Inter,system-ui,sans-serif;color:#111f35;--muted:#50637a;--blue:#0067ce;--line:#dce5ee;font-variant-numeric:tabular-nums}
+body{margin:0;background:#edf3f8;min-height:100svh;display:grid;align-items:center;padding:44px}
+main{width:min(100%,1056px);margin:auto;background:white;border:1px solid #dae3ee;border-radius:26px;box-shadow:0 20px 60px -26px #28426536,0 3px 6px #16395706;overflow:hidden;--pad:52px}
+header{position:relative;isolation:isolate;overflow:hidden;padding:40px var(--pad) 35px;background:linear-gradient(115deg,#fff 47%,#e8f5ff)}
+.brand{display:flex;align-items:center;gap:10px;font-size:26px;letter-spacing:-1px;font-weight:695}
+.brand svg{width:34px}
+.tag{font:600 12px ui-monospace,Menlo,monospace;letter-spacing:1.55px;color:#49627b;border-left:1px solid #cbd8e5;padding:3px 0 3px 18px;margin-left:9px}
+#art{position:absolute;right:0;top:0;height:100%;z-index:-1}
+h1{font-size:clamp(34px,4.2vw,49px);letter-spacing:-.055em;line-height:1.06;margin:34px 0 12px;font-weight:660}
+p{margin:0;line-height:1.55;color:var(--muted)}
+header p{font-size:17px;letter-spacing:-.02em}
+.charts{display:grid;grid-template-columns:1fr 1fr;border-block:1px solid var(--line);padding:38px 0 42px}
+section{padding:0 var(--pad);min-width:0}
+section+section{border-left:1px solid var(--line)}
+h2{font-size:18px;font-weight:580;letter-spacing:-.035em;margin:0 0 7px}
+.stat{display:flex;align-items:baseline;gap:13px;color:var(--blue);line-height:1.07;margin-bottom:29px}
+strong{font-size:clamp(54px,6.8vw,78px);font-weight:620;letter-spacing:-.075em;font-variant-numeric:proportional-nums}
+.stat span{font-size:23px;font-weight:540;letter-spacing:-.045em}
+.label{display:flex;justify-content:space-between;align-items:baseline;gap:6px;margin:20px 0 9px;font-weight:520;font-size:15px;letter-spacing:-.02em}
+.label b{font-size:17px;letter-spacing:-.03em;font-weight:625;white-space:nowrap}
+.track{height:15px;border-radius:4px;background:#edf2f7;overflow:hidden}
+.bar{height:100%;border-radius:inherit;background:linear-gradient(100deg,#0061da,#00a7ee)}
+.baseline{background:repeating-linear-gradient(120deg,#526880 0 3px,#637993 3px 5px)}
+footer{padding:25px var(--pad);display:flex;align-items:center;justify-content:space-between;gap:12px;background:#fbfcfe}
+footer p{font-size:14px;letter-spacing:-.01em}
+footer b{font-weight:600;color:#263c55}
+button{display:flex;align-items:center;gap:13px;font:550 14px Inter,system-ui;white-space:nowrap;background:white;border:1px solid #cedbe7;border-radius:10px;color:#244664;padding:12px 15px;cursor:pointer}
+button:hover,button:focus-visible{background:#ecf7ff;color:#0056a6}
+button[aria-expanded=true] svg{transform:rotate(180deg)}
+aside{padding:26px var(--pad) 36px;border-top:1px solid var(--line);font-size:14px}
+table{width:100%;text-align:right;border-collapse:collapse;margin:17px 0}
+th,td{padding:9px 4px;border-bottom:1px solid var(--line)}
+th:first-child,td:first-child{text-align:left}
+aside p+p{margin-top:10px}
+@media(max-width:960px){main{--pad:30px}body{padding:22px}#art{right:-60px}.stat span{font-size:19px}.label{font-size:14px}}
+@media(max-width:780px){main{--pad:24px;border-radius:20px}body{padding:12px}.charts{grid-template-columns:1fr;padding:0}section{padding:25px var(--pad) 28px}section+section{border-left:0;border-top:1px solid var(--line)}header{padding-block:24px}header p{font-size:14px}#art{height:96px;right:-8px;top:0}.brand{font-size:21px;gap:6px}.brand svg{width:27px}.tag{font-size:10px;padding-left:10px;margin-left:4px}h1{margin:32px 0 8px;font-size:clamp(21px,6.5vw,35px)}.stat{margin-bottom:18px}.label{margin:13px 0 6px}.track{height:12px}footer{align-items:flex-start;flex-direction:column}footer p{font-size:13px}table{font-size:11px}.label b{font-size:15px}}
+@media(max-width:440px){#art{height:86px;right:-8px}.tag{letter-spacing:.9px}main{--pad:18px}body{padding:7px}.label{font-size:13px}.stat{gap:10px}}
+@media print{body{padding:0;background:white}main{box-shadow:none;print-color-adjust:exact}button{display:none}}
+</style>
+<main>
+<header>
+<div class="brand"><svg viewBox="0 0 36 36" fill="#008fe6" aria-hidden="true"><path d="M1 12 18 2l17 10-7 4-10-6-10 6zM1 15l7 4v10l-7-4zM10.5 17.5 18 13l7.5 4.5L18 22zM10.5 21l6 3.5V34l-6-3.5zM19.5 24.5 35 15v10l-15.5 9z"/></svg>Graindoc<span class="tag">BENCHMARK</span></div>
+<svg id="art" viewBox="0 0 400 240" aria-hidden="true"></svg>
+<h1>Building the discord.js docs</h1>
+<p>14 packages · 4 workers · 4 runs per tool</p>
+</header>
+<div class="charts"></div>
+<footer>
+<p><b>14 packages · 383 declarations · 344 JavaScript files</b><br>Same inputs and worker count for both builds.</p>
+<button aria-controls="notes" aria-expanded="false">View runs <svg width="14" height="9" viewBox="0 0 14 9" fill="none"><path d="m1 1 6 6 6-6" stroke="currentColor" stroke-width="1.8"/></svg></button>
+</footer>
+<aside id="notes" hidden>
+<h2>Full docs task · pnpm run docs</h2>
+<p>Both tools ran on the same Mac with Node 24.21.0 and pnpm 12.23.0 at discord.js commit <code>5c480b201</code>. Each tool ran first in two pairs. All 25 prerequisite builds were cached. All 14 docs tasks ran from scratch.</p>
+<table><thead><tr><th>First in pair</th><th>Graindoc<br>time</th><th>API Extractor<br>time</th><th>Graindoc<br>peak</th><th>API Extractor<br>peak</th></tr></thead><tbody></tbody></table>
+<p>Both runs include declaration builds and JavaScript docgen. Graindoc writes its model and fragments in place of API Extractor and split documentation. Installation, verification and uploads are outside the timer.</p>
+<p>Peak memory is the highest combined macOS physical footprint sampled across the command and its descendants every 50 ms. Brief spikes can fall between samples. Each bar starts at zero and uses the larger median as its scale.</p>
+</aside>
+</main>
+<script>
+const runs = {"upstream": [{"seconds": 22.428412209, "footprint": 1967442752, "rss": 2220195840, "samples": 424}, {"seconds": 21.445030082999992, "footprint": 2303858344, "rss": 2595815424, "samples": 404}, {"seconds": 21.649207040999997, "footprint": 2254646760, "rss": 2540716032, "samples": 410}, {"seconds": 21.901047958999996, "footprint": 2352346112, "rss": 2611740672, "samples": 416}], "grain": [{"seconds": 4.997748792000003, "footprint": 1082276776, "rss": 1381957632, "samples": 95}, {"seconds": 4.4904191250000025, "footprint": 976501312, "rss": 1292288000, "samples": 86}, {"seconds": 4.8652934579999965, "footprint": 978133736, "rss": 1321582592, "samples": 93}, {"seconds": 4.52054612500001, "footprint": 1109643792, "rss": 1395359744, "samples": 85}]};
+const median = a => {const v=[...a].sort((x,y)=>x-y);return (v[1]+v[2])/2};
+function format(n,memory){return memory?(n/2**30).toFixed(2)+' GiB':n.toFixed(2)+' s'}
+for(const key of ['seconds','footprint']){
+  const memory=key==='footprint';
+  const [grain,upstream]=['grain','upstream'].map(tool=>median(runs[tool].map(r=>r[key])));
+  const value=memory?Math.round(100*(1-grain/upstream))+'%':(upstream/grain).toFixed(2)+'×';
+  function row(name,n,style){
+    return `<div class="label">${name}<b>${format(n,memory)}</b></div><div class="track"><div class="bar ${style}" style="width:${100*n/Math.max(grain,upstream)}%"></div></div>`;
+  }
+  document.querySelector('.charts').insertAdjacentHTML('beforeend',`<section><h2>${memory?'Median peak memory':'Median build time'}</h2>
+    <div class="stat"><strong>${value}</strong><span>${memory?'less memory':'faster'}</span></div>
+    ${row('Graindoc',grain,'')}${row('discord.js API Extractor',upstream,'baseline')}</section>`);
+}
+document.querySelector('tbody').innerHTML=runs.grain.map((g,i)=>{
+  const u=runs.upstream[i];
+  return `<tr><td>${i%2?'Graindoc':'API Extractor'}</td><td>${format(g.seconds)}</td><td>${format(u.seconds)}</td><td>${format(g.footprint,true)}</td><td>${format(u.footprint,true)}</td></tr>`;
+}).join('');
+document.querySelector('button').onclick=function(){
+  const notes=document.getElementById('notes');
+  notes.hidden=!notes.hidden;
+  this.setAttribute('aria-expanded',!notes.hidden);
+  this.firstChild.textContent=notes.hidden?'View runs ':'Hide runs ';
+  if(!notes.hidden)notes.scrollIntoView({block:'nearest'});
+};
+// Isometric tiles echo the three faces of the Graindoc mark.
+let shapes='';
+for(let y=0;y<240;y+=11)for(let x=0;x<400;x+=19)
+  shapes+=`<circle cx="${x+(y%22?9.5:0)}" cy="${y}" r="1" fill="#328ad9" opacity="${Math.max(0,(x-65)/1280)}"/>`;
+const palette=[['#effaff','#cce7ff','#a5d1fc'],['#c1e9ff','#8bcaff','#4aa4ef'],['#7bd9ff','#32b5ff','#158cea'],['#3ab4ff','#0084f2','#0361d6'],['#2599ff','#0368df','#034cb6']];
+const tiles=[[0,0,0,1,0,0,0],[0,0,1,1,1,0,0],[1,0,1,2,2,1,0],[0,1,2,3,3,2,1],[1,1,2,3,5,3,1],[0,1,2,2,3,2,1],[0,0,1,1,2,1,0]];
+for(let i=0;i<7;i++)for(let j=0;j<7;j++)for(let z=0;z<tiles[i][j];z++){
+ const x=253+(i-j)*23,y=36+(i+j)*13-z*26;
+ const [top,left,right]=palette[Math.min(4,tiles[i][j]-1)];
+ shapes+=`<g transform="translate(${x},${y})" stroke="white" stroke-width=".9" stroke-linejoin="round"><path fill="${top}" d="M0-13 23 0 0 13-23 0Z"/><path fill="${left}" d="M-23 0 0 13V39L-23 26Z"/><path fill="${right}" d="M23 0 0 13V39L23 26Z"/></g>`;
+}
+document.querySelector('#art').innerHTML=shapes;
+if(location.hash==='#image'){
+  document.querySelector('button').outerHTML='<code style="font-size:14px;color:#50637a">pnpm run docs</code>';
+}
+</script>
+</html>

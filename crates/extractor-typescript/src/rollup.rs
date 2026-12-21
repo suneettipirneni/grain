@@ -1,4 +1,4 @@
-mod edits;
+pub(crate) mod edits;
 mod names;
 mod namespace;
 mod selection;
@@ -21,23 +21,23 @@ use selection::Selection;
 #[derive(Deserialize)]
 pub(super) struct Template {
     pub(super) unit: usize,
-    name: Option<String>,
-    source: String,
-    prefix: String,
-    suffix: String,
-    edits: Vec<Edit>,
-    children: Vec<Child>,
+    pub(crate) name: Option<String>,
+    pub(crate) source: String,
+    pub(crate) prefix: String,
+    pub(crate) suffix: String,
+    pub(crate) edits: Vec<Edit>,
+    pub(crate) children: Vec<Child>,
 }
 
 #[derive(Deserialize)]
-struct Child {
+pub(crate) struct Child {
     #[serde(flatten)]
-    span: Span,
-    local: usize,
+    pub(crate) span: Span,
+    pub(crate) local: usize,
 }
 
 pub(super) fn render(
-    output: CompilerOutput,
+    output: &CompilerOutput,
     minimum: Release,
     omit_trimming_comments: bool,
 ) -> Result<String> {
@@ -60,8 +60,8 @@ pub(super) fn render(
         externals,
         removals,
         omitted,
-    } = Selection::collect(&output, minimum)?;
-    let names = Names::assign(&output, &public, &chosen, externals, &namespaces);
+    } = Selection::collect(output, minimum)?;
+    let names = Names::assign(output, &public, &chosen, externals, &namespaces);
     let mut document = String::new();
     for (external, name) in &names.externals {
         let specifier = serde_json::to_string(&external.specifier)?;
@@ -94,7 +94,7 @@ pub(super) fn render(
             template,
             &removals[&index],
             &names,
-            &output,
+            output,
             omit_trimming_comments,
         )?;
         writeln!(document, "{declaration}\n")?;
@@ -108,13 +108,13 @@ pub(super) fn render(
         }
     }
     for (local, members) in namespaces {
-        namespace::render(&mut document, &output, &names, local, &members)?;
+        namespace::render(&mut document, output, &names, local, &members)?;
     }
     let mut export_names = BTreeSet::new();
     let mut type_exports = BTreeSet::new();
     let mut assignment = None;
     for (local, public_name, type_only) in public {
-        let name = names.local(&output, local)?;
+        let name = names.local(output, local)?;
         if public_name == "export=" {
             assignment = Some(name);
             continue;

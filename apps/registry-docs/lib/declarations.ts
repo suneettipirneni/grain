@@ -1,5 +1,5 @@
-import type { EntryPoint } from "@graindocs/model";
-import type { FragmentPackage } from "@graindocs/crawler";
+import type { EntryPoint } from "@graindoc/model";
+import type { FragmentPackage } from "@graindoc/crawler";
 import type { Selection, Query } from "./types.ts";
 import { docsRegistry, fromSegments, exactVersion, selection } from "./address.ts";
 

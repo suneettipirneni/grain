@@ -1,6 +1,6 @@
 # Markdown sites
 
-Grain's Markdown developer preview publishes a complete static site with a native binary. Building and serving Markdown requires no Node.js, language compiler, package installation, or remote search service. Combine authored pages with TypeScript and Rust references using the [API site guide](generator-api.md).
+Graindoc's Markdown developer preview publishes a complete static site with a native binary. Building and serving Markdown requires no Node.js, language compiler, package installation, or remote search service. Combine authored pages with TypeScript and Rust references using the [API site guide](generator-api.md).
 
 ## Build and preview
 
@@ -8,16 +8,16 @@ From this checkout:
 
 ```sh
 cargo build --release -p grain-cli
-target/release/grain build fixtures/generator/docs -o .grain/example --title Grain
-target/release/grain dev fixtures/generator/docs --title Grain
+target/release/grain build fixtures/generator/docs -o .grain/example --title Graindoc
+target/release/grain dev fixtures/generator/docs --title Graindoc
 ```
 
-With `grain` on your PATH:
+With `graindoc` on your PATH:
 
 ```sh
-grain build docs
-grain dev docs --port 4173
-grain check docs
+graindoc build docs
+graindoc dev docs --port 4173
+graindoc check docs
 ```
 
 The default production output is `dist/docs`. Serve that directory with any static HTTP host supporting directory indexes. Content, navigation, and code examples work without JavaScript. Search and copy buttons are progressively enabled by JavaScript. Search uses bundled files and a browser worker; it never calls a search service. Use HTTP to preview, since browser module and worker policies prevent reliable `file://` use.
@@ -28,7 +28,7 @@ The default production output is `dist/docs`. Serve that directory with any stat
 
 ## Configuration
 
-With no directory argument, Grain loads `grain.json` from the working directory when present. Use `--config` to select a file explicitly. A site configuration is:
+With no directory argument, Graindoc loads `graindoc.json` from the working directory when present. Use `--config` to select a file explicitly. A site configuration is:
 
 ```json
 {
@@ -76,7 +76,7 @@ See the [configuration guide](../reference/configuration.md#options).
 
 Markdown supports tables, task lists, strikethrough, footnotes, fenced code, and GFM callouts such as `> [!NOTE]`. Code is highlighted at build time. Unknown languages and blocks over 120 KB render as escaped plain text. No examples execute during generation.
 
-Links resolve from the original source file, including included content. Use relative Markdown paths or content-root paths beginning with `/`; Grain rewrites them for the configured deployment base. Published routes are also accepted for root-relative links. Local assets and page fragments are checked. Broken links to missing pages, unpublished drafts, and missing headings fail the build with original file/line diagnostics. External HTTP(S), mail, and telephone links are preserved without online availability checks. Raw HTML is sanitized, has limited formatting support, and is not part of Markdown link validation; use Markdown for reliable links and images.
+Links resolve from the original source file, including included content. Use relative Markdown paths or content-root paths beginning with `/`; Graindoc rewrites them for the configured deployment base. Published routes are also accepted for root-relative links. Local assets and page fragments are checked. Broken links to missing pages, unpublished drafts, and missing headings fail the build with original file/line diagnostics. External HTTP(S), mail, and telephone links are preserved without online availability checks. Raw HTML is sanitized, has limited formatting support, and is not part of Markdown link validation; use Markdown for reliable links and images.
 
 Include a shared source file on its own line:
 
@@ -92,7 +92,7 @@ The renderer emits HTML pages, a generated landing page when needed, `404.html`,
 
 `.grain-build.json` format 2 records page identities, forward/reverse dependencies, and stable source/task fingerprints. Runtime execution reasons are in the CLI report. It is an internal format, separate from the persistent task cache and not a public interchange contract. It includes configuration paths; exclude dotfiles when deploying if those paths are private. `.grain-site.json` tracks generated-file ownership. Output is deterministic for unchanged inputs, settings, and paths; relocated configurations can change metadata.
 
-Publishing validates ownership, stages changed artifacts, and journals replacement with recovery on failure. Initial or entirely replaced generations use directory staging. Concurrent publishers to the same output are locked out. Stale owned files are removed, unrelated files are retained, and manually edited generated files cause a refusal instead of being overwritten. A nonempty destination without a Grain manifest is rejected. Output cannot overlap content or be the project directory. The preview server swaps immutable in-memory generations; external servers reading a directory during changed-file publication can briefly see a mixture of generations.
+Publishing validates ownership, stages changed artifacts, and journals replacement with recovery on failure. Initial or entirely replaced generations use directory staging. Concurrent publishers to the same output are locked out. Stale owned files are removed, unrelated files are retained, and manually edited generated files cause a refusal instead of being overwritten. A nonempty destination without a Graindoc manifest is rejected. Output cannot overlap content or be the project directory. The preview server swaps immutable in-memory generations; external servers reading a directory during changed-file publication can briefly see a mixture of generations.
 
 The generator currently has one publication, locale, theme, and content root. API pages and dependency-scoped symbol links are available in M2. Custom templates, MDX, version switching, and translation workflows belong to later milestones in the [plan](generator-plan.md).
 

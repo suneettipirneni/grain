@@ -1,8 +1,93 @@
 import assert from "node:assert/strict";
-import { mkdirSync, writeFileSync } from "node:fs";
+import { spawnSync } from "node:child_process";
+import { copyFileSync, cpSync, existsSync, mkdirSync, writeFileSync } from "node:fs";
+import { join } from "node:path";
+import { pathToFileURL } from "node:url";
 import { symbol, target } from "./environment.mjs";
 
 export const checks = {
+  "grain-project-model": async env => {
+    const cwd = env.path("direct package");
+    mkdirSync(cwd);
+    env.write("direct package/package.json", { name: "shelf", version: "1.0.0", types: "index.d.ts" });
+    env.write("direct package/tsconfig.json", { files: ["index.d.ts"] });
+    writeFileSync(join(cwd, "index.d.ts"), "/** @public */ export interface Shelf {}");
+    env.write("direct package/base.json", {
+      input: { language: "typescript", manifest: "package.json", entry: "index.d.ts" },
+    });
+    env.write("direct package/grain.json", {
+      extends: "./base.json",
+      outputs: { model: { path: "saved.json", minimum: "public" }, fragments: { path: "fragments" } },
+    });
+    const run = (...args) => spawnSync(env.bin, args, { cwd, encoding: "utf8" });
+    const direct = run("--print-model");
+    assert.equal(direct.status, 0, direct.stderr);
+    assert.notEqual(run("--print-model", "--update").status, 0);
+    assert.notEqual(run("extract-typescript", "--api-extractor", "other.json").status, 0);
+    const model = JSON.parse(direct.stdout);
+    assert.ok(symbol(model.packages[0], "Shelf"));
+
+    // Resolve the same versioned optional dependency as an installed wrapper.
+    const wrapper = env.path("wrapper");
+    mkdirSync(wrapper);
+    for (const file of ["src", "package.json"]) {
+      cpSync(join(env.root, "packages/cli", file), join(wrapper, file), { recursive: true });
+    }
+    const platform = `wrapper/node_modules/@graindoc/cli-${process.platform}-${process.arch}`;
+    mkdirSync(env.path(platform + "/bin"), { recursive: true });
+    env.write(platform + "/package.json", { version: env.json("wrapper/package.json").version });
+    copyFileSync(env.bin, env.path(platform + "/bin/" + (process.platform === "win32" ? "grain.exe" : "grain")));
+    const { extract } = await import(pathToFileURL(join(wrapper, "src/index.mjs")));
+    mkdirSync(join(cwd, "nested"));
+    assert.deepEqual(await extract({ cwd: join(cwd, "nested") }), model);
+    assert.deepEqual(await extract({ cwd, config: "grain.json" }), model);
+    env.write("direct package/workspace.json", { projects: ["grain.json", "base.json"] });
+    const workspace = { cwd, config: "workspace.json" };
+    await assert.rejects(extract(workspace), /requires one project/);
+    assert.deepEqual(await extract({ ...workspace, filter: "grain.json" }), model);
+    await assert.rejects(extract({ cwd, config: "missing.json" }), /missing.json/);
+    await assert.rejects(extract({ cwd, apiExtractor: "other.json" }), /Unknown extract option/);
+    assert.equal(existsSync(join(cwd, "saved.json")), false);
+    assert.equal(existsSync(join(cwd, "fragments")), false);
+    const saved = run("run");
+    assert.equal(saved.status, 0, saved.stderr);
+    assert.deepEqual(env.json("direct package/saved.json"), model);
+  },
+  "api-extractor-init": env => {
+    const cwd = env.path("ae-import");
+    mkdirSync(cwd);
+    env.write("ae-import/package.json", { name: "shelf", version: "1.0.0" });
+    env.write("ae-import/tsconfig.docs.json", { files: ["index.d.ts"] });
+    writeFileSync(env.path("ae-import/index.d.ts"), "/** @public */ export interface Shelf {}");
+    writeFileSync(env.path("ae-base.json"), `{
+      // The project token is relative to the leaf package.
+      "compiler": {"tsconfigFilePath": "<projectFolder>/tsconfig.docs.json"},
+      "mainEntryPointFilePath": "<projectFolder>/old.d.ts",
+      "bundledPackages": ["external"],
+    }`);
+    env.write("ae-import/api-extractor.json", {
+      extends: "../ae-base.json", mainEntryPointFilePath: "<projectFolder>/index.d.ts",
+      bundledPackages: [], docModel: { enabled: true, apiJsonFilePath: "<projectFolder>/docs.api.json" },
+    });
+    env.write("ae-import/docs.api.json", { original: true });
+    const init = (...args) => spawnSync(env.bin, ["init", "--api-extractor", "api-extractor.json", ...args],
+      { cwd, encoding: "utf8" });
+    const preview = init("--print");
+    assert.equal(preview.status, 0, preview.stderr);
+    assert.equal(existsSync(env.path("ae-import/graindoc.json")), false);
+    assert.deepEqual(JSON.parse(preview.stdout).input, { language: "typescript", manifest: "package.json",
+      entry: "index.d.ts", tsconfig: "tsconfig.docs.json", bundle: [] });
+    assert.equal(init().status, 0);
+    assert.match(init().stderr, /already exists/);
+    env.run(["run", "--config", env.path("ae-import/graindoc.json")]);
+    assert.equal(env.json("ae-import/.grain/api.json").packages[0].id.name, "shelf");
+    assert.deepEqual(env.json("ae-import/docs.api.json"), { original: true });
+    assert.match(env.run(["inspect", env.path("ae-import/.grain/fragments"), "--symbol", "Shelf"]).stdout, /Shelf/);
+    env.write("ae-import/api-extractor.json", { extends: "./api-extractor.json" });
+    assert.match(init("--print").stderr, /cyclic/);
+    env.write("ae-import/api-extractor.json", { compiler: { overrideTsconfig: {} } });
+    assert.match(init("--print").stderr, /overrideTsconfig/);
+  },
   "cli-inspect": env => {
     const model = "examples/fumadocs/catalog.api.json";
     const fragments = env.path("inspect");
@@ -81,7 +166,7 @@ export const checks = {
     assert.equal(symbol(pkg, "get", "method").release, "public");
     assert.equal(symbol(pkg, "hidden", "method").release, "internal");
   },
-  "typescript-go-default": env => {
+  "typescript-native-default": env => {
     env.run(["extract-typescript", "--manifest", "fixtures/npm/widget/package.json", "-o", env.path("default-compiler.json")]);
     const [pkg] = env.json("default-compiler.json").packages;
     const references = symbol(pkg, "transform").signature.result_type.references;

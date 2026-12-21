@@ -1,3 +1,4 @@
+import { checks as wasm } from "./checks/wasm.mjs";
 import { parseArgs } from "node:util";
 import { features } from "./features.mjs";
 import { environment } from "./checks/environment.mjs";
@@ -69,7 +70,7 @@ if (values.list) {
 }
 
 const checks = new Map();
-for (const domain of [apiSurface, artifacts, consumer, extraction, extensions, fidelity, fragments, generator, generatorApi, incremental, engine, linking, react, relinking, reporting, signatureTypes, workspace]) {
+for (const domain of [wasm, apiSurface, artifacts, consumer, extraction, extensions, fidelity, fragments, generator, generatorApi, incremental, engine, linking, react, relinking, reporting, signatureTypes, workspace]) {
   for (const [id, assertion] of Object.entries(domain)) {
     if (checks.has(id) || !features.some(([known]) => known === id)) {
       throw new Error(`Duplicate or unknown check ${id}`);

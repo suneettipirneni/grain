@@ -107,6 +107,15 @@ impl Reader<'_> {
         }
     }
 
+    // The TypeScript API orders module exports by declaration location.
+    // Match it before traversal so references, diagnostics and exports all
+    // follow the same discovery order, including across wildcard exports.
+    fn ordered_exports(&mut self, module: Sym) -> Vec<Sym> {
+        let mut exports = self.checker.get_exports_of_module_exported(module);
+        exports.sort_by(|&a, &b| self.checker.compare_symbols_exported(Some(a), Some(b)));
+        exports
+    }
+
     pub(super) fn collect_exports(&mut self, file: File, route: usize) {
         let Some(module) = file.symbol() else { return };
         let mut stars = HashMap::new();
@@ -120,7 +129,7 @@ impl Reader<'_> {
                 if let Some(binding) = self.checker.get_symbol_at_location_exported(expression) {
                     for &decl in binding.declarations() {
                         if let Some(local) = self.collect(decl, None) {
-                            self.export(local, vec!["export=".into()], route, false);
+                            self.export(local, vec!["export=".into()], route, false, None);
                         }
                     }
                 }
@@ -139,7 +148,7 @@ impl Reader<'_> {
                 }
             }
         }
-        for sym in self.checker.get_exports_of_module_exported(module) {
+        for sym in self.ordered_exports(module) {
             let resolved = self.resolve(sym);
             let star = stars.get(&sym).or_else(|| stars.get(&resolved)).copied();
             let type_only = star.is_some_and(|d| d.as_export_declaration().is_type_only)
@@ -155,8 +164,55 @@ impl Reader<'_> {
                 .declarations()
                 .first()
                 .filter(|d| d.kind() == K::NamespaceExport)
-                && let Some(index) = self.collect(alias, None)
+                && ast::get_source_file_of_node(alias).is_some_and(|f| self.roots.contains_key(&f))
             {
+                if self.rollup
+                    && let Some(spec) = alias
+                        .parent()
+                        .and_then(|p| p.as_export_declaration().module_specifier)
+                    && let Some(&decl) = resolved.declarations().first()
+                    && !text(spec).trim_matches(['\'', '"']).starts_with('.')
+                    && let Some(reference) = self.external_ref(decl, resolved)
+                {
+                    self.exports.push(CompilerExport {
+                        entry_index: route,
+                        path: vec![sym.name().into()],
+                        reference,
+                        type_only,
+                        binding: Some(templates::external(spec, "*".into())),
+                        namespace: None,
+                    });
+                    continue;
+                }
+                // Discover members before the namespace, but emit the namespace
+                // export first, as the bridge does for export * as ns.
+                let mut members = Vec::new();
+                let mut namespace = self.rollup.then(Vec::new);
+                for item in self.ordered_exports(resolved) {
+                    let target = self.resolve(item);
+                    for &decl in target.declarations() {
+                        if let Some(local) = self.collect(decl, None) {
+                            members.push((local, item.name()));
+                            if let Some(namespace) = &mut namespace {
+                                let flags = target.flags.get();
+                                namespace.push(crate::rollup::NamespaceMember {
+                                    local,
+                                    name: item.name().into(),
+                                    is_type: flags.intersects(SymbolFlags::Type),
+                                    is_value: flags.intersects(SymbolFlags::Value),
+                                    is_namespace: flags.intersects(SymbolFlags::Namespace),
+                                    generic_names: generics(decl)
+                                        .iter()
+                                        .filter_map(|n| n.name().map(text))
+                                        .collect(),
+                                });
+                            }
+                        }
+                    }
+                }
+                let Some(index) = self.collect(alias, None) else {
+                    continue;
+                };
                 if ast::get_source_file_of_node(alias) != Some(file)
                     && let Some(star) = star
                     && star
@@ -171,24 +227,21 @@ impl Reader<'_> {
                 {
                     self.nodes[index].source = source;
                 }
-                self.export(index, vec![sym.name().into()], route, type_only);
-                for item in self.checker.get_exports_of_module_exported(resolved) {
-                    for &d in self.resolve(item).declarations() {
-                        if let Some(local) = self.collect(d, None) {
-                            self.export(
-                                local,
-                                vec![sym.name().into(), item.name().into()],
-                                route,
-                                type_only,
-                            );
-                        }
-                    }
+                self.export(index, vec![sym.name().into()], route, type_only, namespace);
+                for (local, name) in members {
+                    self.export(
+                        local,
+                        vec![sym.name().into(), name.into()],
+                        route,
+                        type_only,
+                        None,
+                    );
                 }
                 continue;
             }
             for &decl in resolved.declarations() {
                 if let Some(local) = self.collect(decl, None) {
-                    self.export(local, vec![sym.name().into()], route, type_only);
+                    self.export(local, vec![sym.name().into()], route, type_only, None);
                 } else if let Some(mut reference) = self.external_ref(decl, resolved) {
                     // Use the dependency's public export name, even when
                     // its declarations were bundled under a private alias.
@@ -202,22 +255,24 @@ impl Reader<'_> {
                             .as_export_declaration()
                             .module_specifier
                     });
+                    let specifier = direct
+                        .or_else(|| star.and_then(|s| s.as_export_declaration().module_specifier));
+                    let member = direct
+                        .and_then(|_| named?.as_export_specifier().property_name)
+                        .map(text)
+                        .unwrap_or_else(|| sym.name().into());
                     if let CompilerReference::External(r) = &mut reference
-                        && let Some(specifier) = direct.or_else(|| {
-                            star.and_then(|s| s.as_export_declaration().module_specifier)
-                        })
+                        && let Some(specifier) = specifier
                         && set_subpath(r, specifier)
                     {
-                        let original =
-                            direct.and_then(|_| named?.as_export_specifier().property_name);
-                        r.path = vec![original.map(text).unwrap_or_else(|| sym.name().into())];
+                        r.path = vec![member.clone()];
                     }
                     self.exports.push(CompilerExport {
                         entry_index: route,
                         path: vec![sym.name().into()],
                         reference,
                         type_only,
-                        binding: None,
+                        binding: specifier.map(|spec| templates::external(spec, member)),
                         namespace: None,
                     });
                 }
@@ -225,7 +280,14 @@ impl Reader<'_> {
         }
     }
 
-    fn export(&mut self, index: usize, path: Vec<String>, route: usize, type_only: bool) {
+    fn export(
+        &mut self,
+        index: usize,
+        path: Vec<String>,
+        route: usize,
+        type_only: bool,
+        namespace: Option<Vec<crate::rollup::NamespaceMember>>,
+    ) {
         let n = &self.nodes[index];
         if n.visibility == Visibility::Private || n.kind == "type-parameter" {
             return;
@@ -237,7 +299,7 @@ impl Reader<'_> {
             reference: CompilerReference::Local { local: index },
             type_only,
             binding: None,
-            namespace: None,
+            namespace,
         });
     }
 
@@ -369,7 +431,7 @@ impl Reader<'_> {
         if n.kind() == K::ModuleDeclaration
             && let Some(symbol) = n.symbol()
         {
-            for member in self.checker.get_exports_of_module_exported(symbol) {
+            for member in self.ordered_exports(symbol) {
                 children.extend(self.resolve(member).declarations());
             }
         }

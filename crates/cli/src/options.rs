@@ -9,10 +9,10 @@ pub const RUSTDOC_TOOLCHAIN: &str = "nightly-2026-08-21";
 
 #[derive(Parser)]
 #[command(
-    name = "grain",
+    name = "graindoc",
     version,
     about = "Extract, link, and review portable API documentation",
-    after_help = "With no command, Grain runs the nearest grain.json in this directory or its parents, up to the Git root.",
+    after_help = "With no command, Graindoc runs the nearest graindoc.json in this directory or its parents, up to the Git root.",
     args_conflicts_with_subcommands = true
 )]
 pub struct Cli {
@@ -36,6 +36,9 @@ pub struct ProjectArgs {
     /// Print selected configs as JSON after inheritance and path resolution. Writes no outputs.
     #[arg(long, conflicts_with_all = ["list", "update"])]
     pub show_config: bool,
+    /// Print one project's linked model as JSON without publishing configured outputs.
+    #[arg(long, conflicts_with_all = ["list", "show_config", "update"])]
+    pub print_model: bool,
     /// Approve changes to the configured API report baselines.
     #[arg(long)]
     pub update: bool,
@@ -43,13 +46,13 @@ pub struct ProjectArgs {
 
 #[derive(Subcommand)]
 pub enum Command {
-    /// Create a grain.json for a package, workspace or existing API model.
+    /// Create a graindoc.json for a package, workspace or existing API model.
     Init(crate::init::InitArgs),
     /// List generated packages, browse exports or show declaration signatures.
     Inspect(crate::inspect::InspectArgs),
     /// Generate TypeScript autocomplete for package names and public export paths.
     Typegen(crate::inspect::typegen::TypegenArgs),
-    /// Print the grain.json editor schema to standard output.
+    /// Print the graindoc.json editor schema to standard output.
     Schema,
     /// Build a standalone Markdown documentation site.
     Build(SiteArgs),
@@ -62,7 +65,7 @@ pub enum Command {
     },
     /// Validate Markdown pages, routes, includes, and local links without publishing.
     Check(SiteArgs),
-    /// Run the nearest grain.json project (the default command).
+    /// Run the nearest graindoc.json project (the default command).
     Run(ProjectArgs),
     /// Generate documentation for a package published on a registry.
     Registry(crate::registry::RegistryArgs),
@@ -70,7 +73,7 @@ pub enum Command {
     Extract {
         #[command(flatten)]
         rust: RustArgs,
-        /// Write a Grain API model. Defaults to standard output.
+        /// Write a Graindoc API model. Defaults to standard output.
         #[arg(short, long)]
         output: Option<PathBuf>,
         /// Write Cargo's resolved dependency graph as a separate file.
@@ -90,6 +93,9 @@ pub enum Command {
     /// Extract the API of a TypeScript declaration entry point.
     #[command(name = "extract-typescript")]
     ExtractTypescript {
+        /// Include an external package in the model. Repeat for multiple packages.
+        #[arg(long)]
+        bundle: Vec<String>,
         #[arg(long, default_value = "package.json")]
         manifest: PathBuf,
         #[arg(long)]

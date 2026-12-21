@@ -1,6 +1,6 @@
 ---
 title: Model and crawler
-description: Parse a Grain v1 model, find public names, and render links from compiler-provided type ranges.
+description: Parse a Graindoc v1 model, find public names, and render links from compiler-provided type ranges.
 icon: FileJson
 ---
 
@@ -25,12 +25,12 @@ A public path can name several overloads. Several paths can lead to the same dec
 
 ## Parse and inspect
 
-Save the file as `catalog.api.json`. In the same directory, run `npm install @graindocs/model @graindocs/crawler`. Save this ES module there as `inspect-model.mts` and run `node inspect-model.mts`. The model path is relative to your current working directory.
+Save the file as `catalog.api.json`. In the same directory, run `npm install @graindoc/model @graindoc/crawler`. Save this ES module there as `inspect-model.mts` and run `node inspect-model.mts`. The model path is relative to your current working directory.
 
 ```ts title="inspect-model.mts"
 import { readFile } from "node:fs/promises";
-import { packageCoordinate, parseApiModel } from "@graindocs/model";
-import { createCrawler } from "@graindocs/crawler";
+import { packageCoordinate, parseApiModel } from "@graindoc/model";
+import { createCrawler } from "@graindoc/crawler";
 
 const json = await readFile("catalog.api.json", "utf8");
 const model = parseApiModel(json);
@@ -47,7 +47,7 @@ const overloads = api.lookup(catalog, ["findBook"]);
 for (const { symbol } of overloads) console.log(symbol?.signature.text);
 ```
 
-<ApiLink package="@graindocs/model" symbol="parseApiModel" /> accepts JSON text or a decoded object and rejects duplicate identities. <ApiLink package="@graindocs/crawler" symbol="createCrawler" /> indexes the model for repeated lookups.
+<ApiLink package="@graindoc/model" symbol="parseApiModel" /> accepts JSON text or a decoded object and rejects duplicate identities. <ApiLink package="@graindoc/crawler" symbol="createCrawler" /> indexes the model for repeated lookups.
 
 ## Build navigation
 

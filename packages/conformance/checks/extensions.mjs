@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { copyFileSync, mkdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
-import { createCrawler } from "@graindocs/crawler";
+import { createCrawler } from "@graindoc/crawler";
 import { target } from "./environment.mjs";
 
 function input(env, fields = {}) {

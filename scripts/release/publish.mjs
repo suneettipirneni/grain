@@ -41,7 +41,7 @@ async function registry(url) {
 }
 
 function pack(pkg) {
-  if (pkg.name === "@graindocs/cli") return packWrapper().archive;
+  if (pkg.name === "@graindoc/cli") return packWrapper().archive;
   const dir = mkdtempSync(join(tmpdir(), "grain-pack-"));
   run("pnpm", "--dir", pkg.dir, "pack", "--pack-destination", dir);
   const archive = join(dir, readdirSync(dir)[0]);
@@ -95,13 +95,13 @@ async function publish() {
     if (!tags.has(item.tag) && git("tag", "--list", item.tag))
       throw new Error(`Tag already exists on a different commit: ${item.tag}`);
   }
-  const launcher = batch.find(item => item.name === "@graindocs/cli");
+  const launcher = batch.find(item => item.name === "@graindoc/cli");
   const cli = launcher && !tags.has(launcher.tag)
     ? prepareCli(tags.has(`grain-cli@${launcher.version}`)) : null;
   for (const pkg of modules.values()) {
     const item = batch.find(entry => entry.name === pkg.name);
     if (!item || tags.has(item.tag)) continue;
-    if (pkg.name === "@graindocs/cli") {
+    if (pkg.name === "@graindoc/cli") {
       for (const platform of cli.packages) await publishNpm(platform);
     }
     if (pkg.kind === "npm") await publishNpm(pkg);

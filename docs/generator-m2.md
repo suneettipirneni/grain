@@ -20,7 +20,7 @@ Verified locally on December 11, 2026. TypeScript and Rust source extraction and
 
 Both suites serve exported files through an ordinary static HTTP server. Chromium 159.0.8154.6, Playwright 1.65.1, and axe-core 4.14.0 verify no-JavaScript reading, keyboard interactions, 320px layouts, and 200% text. Tested desktop/mobile/search views have no automated WCAG A/AA violations. These checks do not establish comprehensive accessibility conformance. Screenshots were visually reviewed; the largest usability mismatch was the overcrowded Rust navigation, corrected by showing package roots and nearby declarations. API summaries and explicit overload labels make the retained Markdown theme work for reference pages.
 
-Local screenshots are in `.grain/m2-baseline/browser/`; detailed test logs are in `.grain/m2-baseline/`. [Source and binary hashes](../benchmarks/results/generator-m2-source-hashes.json) identify the measured implementation. The checked-in model snapshot is regenerated with `grain run --config fixtures/generator-api/extract.json`.
+Local screenshots are in `.grain/m2-baseline/browser/`; detailed test logs are in `.grain/m2-baseline/`. [Source and binary hashes](../benchmarks/results/generator-m2-source-hashes.json) identify the measured implementation. The checked-in model snapshot is regenerated with `graindoc run --config fixtures/generator-api/extract.json`.
 
 ## Bounded release timing
 
@@ -31,7 +31,7 @@ Local screenshots are in `.grain/m2-baseline/browser/`; detailed test logs are i
 | Imported models | 128 ms | 2.3 ms | 75.2 ms |
 | TypeScript and Rust sources | 834 ms | 707.5 ms | 74.6 ms |
 
-Wall time includes process startup and complete file publication. `api_extract_link` includes model loading/linking in imported mode and extraction/linking in source mode. Rendering includes highlighted linked signatures. Compiler installation, network fetching, SSR, and browser latency are excluded. No Grain persistent cache exists; every run renders all pages. This run does not establish peak-memory or edit-to-visible budgets.
+Wall time includes process startup and complete file publication. `api_extract_link` includes model loading/linking in imported mode and extraction/linking in source mode. Rendering includes highlighted linked signatures. Compiler installation, network fetching, SSR, and browser latency are excluded. No Graindoc persistent cache exists; every run renders all pages. This run does not establish peak-memory or edit-to-visible budgets.
 
 ## Boundary and next milestone
 

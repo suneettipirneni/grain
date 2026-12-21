@@ -1,4 +1,4 @@
-import { catalogPackage, catalogPath } from "@graindocs/client/catalog";
+import { catalogPackage, catalogPath } from "@graindoc/client/catalog";
 import { lookupDeclaration } from "./lookup.mjs";
 import { navigationView } from "./hosted.mjs";
 

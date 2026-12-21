@@ -31,6 +31,10 @@ pub(crate) fn run(mut args: ProjectArgs) -> Result<()> {
         plan.add(&path)?;
     }
     let projects = plan.select(&args.filter, &cwd)?;
+    ensure!(
+        !args.print_model || projects.len() == 1,
+        "--print-model requires one project. Use --filter or --config to select one"
+    );
     validate(&projects)?;
     if args.show_config {
         return crate::files::write_json(None, &projects);
@@ -49,7 +53,7 @@ pub(crate) fn run(mut args: ProjectArgs) -> Result<()> {
         if multiple {
             eprintln!("Running {label}");
         }
-        run_project(&project.path, project.config, args.update)
+        run_project(&project.path, project.config, args.update, args.print_model)
             .with_context(|| format!("run {label}"))?;
     }
     Ok(())
@@ -187,7 +191,7 @@ fn expand(base: &Path, entry: &Path) -> Result<Vec<PathBuf>> {
     }
     for path in &mut paths {
         if path.is_dir() {
-            path.push("grain.json");
+            *path = load::project_file(path)?.unwrap_or_else(|| path.join("graindoc.json"));
         }
     }
     if wildcard {
@@ -243,7 +247,7 @@ fn validate(projects: &[Project]) -> Result<()> {
 impl Project {
     fn matches(&self, filter: &Path, path: Option<&Path>) -> bool {
         let dir = self.path.parent();
-        let name = if self.path.ends_with("grain.json") {
+        let name = if self.path.ends_with("grain.json") || self.path.ends_with("graindoc.json") {
             dir.and_then(Path::file_name)
         } else {
             self.path.file_stem()
@@ -260,7 +264,7 @@ impl Project {
         if config.input.is_none() && config.inputs.is_empty() && config.models.is_empty() {
             if config.site.is_some() {
                 bail!(
-                    "site without API inputs. Use `grain build --config {}` to publish it",
+                    "site without API inputs. Use `graindoc build --config {}` to publish it",
                     self.path.display()
                 );
             }

@@ -80,7 +80,7 @@ def sample(binary, directory, native):
         command = [str(binary), "run", "--config", str(settings)]
         if sys.platform == "darwin":
             command = ["/usr/bin/time", "-lp", *command]
-        env = dict(os.environ, GRAIN_PROFILE="1", GRAIN_TYPESCRIPT_BACKEND="tsrs" if native else "")
+        env = dict(os.environ, GRAIN_PROFILE="1", GRAIN_TYPESCRIPT_BACKEND="tsrs" if native else "bridge")
         if native:
             env["PATH"] = ""
         start = time.perf_counter()

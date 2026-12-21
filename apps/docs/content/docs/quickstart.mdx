@@ -4,6 +4,8 @@ description: Run a custom React reference, follow a return type, then change a s
 icon: Zap
 ---
 
+This extended version of the [Vite and Hono reader](/reader) adds Python and a saved dataset. Use a fresh folder for this lesson. For the recommended first project, [start with a basic TypeScript package](/start).
+
 Open the demo and choose **findBook (2)**. A librarian looking up a printed ISBN needs this version. Try following its return type, `Book`, to find out what the librarian gets back.
 
 <Walkthrough id="lookup" />
@@ -34,7 +36,7 @@ Start in an empty directory. The [starter archive](/reader.tar.gz) includes the 
 mkdir grain-tutorial
 cd grain-tutorial
 mkdir examples
-curl -fsSLo reader.tar.gz https://grain-handbook.vercel.app/reader.tar.gz
+curl -fsSLo reader.tar.gz https://handbook.graindoc.dev/reader.tar.gz
 tar -xzf reader.tar.gz -C examples
 ```
 
@@ -43,9 +45,9 @@ Open `examples/vite-hono/catalog.api.json` and search for `findBook`. That file 
 Stay in `grain-tutorial` for the rest of the tutorial. This is your project root. The app lives in `examples/vite-hono`. Later lessons add a second project alongside it.
 </Step>
 <Step>
-### Install Grain
+### Install Graindoc
 
-Install the CLI at the project root. The reader’s own `package.json` declares `@graindocs/react` and `@graindocs/server` alongside React Router, Vite and Hono.
+Install the CLI at the project root. The reader’s own `package.json` declares `@graindoc/react` and `@graindoc/server` alongside React Router, Vite and Hono.
 
 ```bash
 npm init -y
@@ -56,13 +58,13 @@ npm install --save-dev typescript@7.1.2
 <Tabs items={["npm", "From source"]}>
 <Tab>
 
-Run `npm view @graindocs/cli version` first. If it prints a version below **0.3.0** or your registry cannot find a Grain package, use **From source**. Keep optional dependencies enabled for the native CLI binary.
+Run `npm view @graindoc/cli version` first. If it prints a version below **0.6.0** or your registry cannot find a Graindoc package, use **From source**. Keep optional dependencies enabled for the native CLI binary.
 
 ```bash
-npm install --save-dev @graindocs/cli
+npm install --save-dev @graindoc/cli
 npm --prefix examples/vite-hono install
 export PATH="$PWD/node_modules/.bin:$PATH"
-grain --help
+graindoc --help
 ```
 
 </Tab>
@@ -80,7 +82,7 @@ for pkg in model crawler client server react; do
 done
 npm --prefix examples/vite-hono install "$PWD"/packs/*.tgz
 export PATH="$PWD/grain-source/target/debug:$PATH"
-grain --help
+graindoc --help
 ```
 
 The [SDK guide](/sdk#install-from-source) explains how to use these archives in other apps.
@@ -90,20 +92,20 @@ The [SDK guide](/sdk#install-from-source) explains how to use these archives in 
 
 The reader uses TypeScript for the React app, Hono server and tests. Its build runs `tsc --noEmit` before Vite bundles the browser code. To check an edit without bundling, run `npm --prefix examples/vite-hono run typecheck`.
 
-Check that `grain --help` lists `--list` and `--filter`. If either is missing, [check your CLI revision](/installation#verify-the-installation). Repeat your chosen PATH command in each new terminal from the project root. TypeScript is used when you regenerate the model.
+Check that `graindoc --help` lists `--list` and `--filter`. If either is missing, [check your CLI revision](/installation#verify-the-installation). Repeat your chosen PATH command in each new terminal from the project root. TypeScript is used when you regenerate the model.
 </Step>
 <Step>
 ### Split the catalog into browser requests
 
 The archive includes two configs. Start with `preview.json`, which reads the saved catalog so you can try the reader before installing Python. Save this file next to the root `package.json`.
 
-```json title="grain.json"
+```json title="graindoc.json"
 { "projects": ["examples/vite-hono/preview.json"] }
 ```
 
 ```bash
-grain --list
-grain
+graindoc --list
+graindoc
 ```
 
 The list should print `examples/vite-hono/preview.json`. Open that file to see how `models` selects the saved JSON and `outputs.fragments` names the directory Hono serves.
@@ -137,18 +139,18 @@ Select **Book** under **Referenced declarations**. The footer now ends in `#Book
 
 Install Python 3.9 or newer. Leave the server running and open another terminal at the project root. Repeat the PATH command for your installation. In `examples/vite-hono/input/typescript/index.d.ts`, change the comment “Find a book by its ISBN.” to “Look up a paperback by ISBN.” Keep the signature and public tag intact.
 
-Replace the root config with the following. A directory entry selects its `grain.json`. Open `examples/vite-hono/grain.json` to see both language inputs and both outputs.
+Replace the root config with the following. A directory entry selects its `graindoc.json`. Open `examples/vite-hono/graindoc.json` to see both language inputs and both outputs.
 
-```json title="grain.json"
+```json title="graindoc.json"
 { "projects": ["examples/vite-hono"] }
 ```
 
 ```bash
-grain --list
-grain
+graindoc --list
+graindoc
 ```
 
-Now the list should show `examples/vite-hono/grain.json`. One run refreshes `catalog.api.json` and the fragments under `.grain/catalog` inside the reader. Save this TypeScript file at the tutorial root to check the generated packages.
+Now the list should show `examples/vite-hono/graindoc.json`. One run refreshes `catalog.api.json` and the fragments under `.grain/catalog` inside the reader. Save this TypeScript file at the tutorial root to check the generated packages.
 
 ```ts title="count-symbols.mts"
 import model from "./examples/vite-hono/catalog.api.json" with { type: "json" };
@@ -183,7 +185,7 @@ Save a second config at the tutorial root. It reads the same catalog without run
 ```
 
 ```bash
-grain --config reference.json
+graindoc --config reference.json
 ```
 
 Open `.grain/catalog/index.md`. Follow the package link and look for the sentence you just changed. Both outputs reflect the same declaration. Restore your comment and repeat generation if you want a clean baseline.

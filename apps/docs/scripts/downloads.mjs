@@ -1,3 +1,5 @@
+import { buildCatalogSite } from "./catalog.mjs";
+import "./frameworks.mjs";
 import { execFileSync } from "node:child_process";
 import { copyFileSync, mkdirSync } from "node:fs";
 import { resolve } from "node:path";
@@ -11,7 +13,7 @@ execFileSync(
     "-C",
     "../../examples",
     "polyglot/README.md",
-    "polyglot/grain.json",
+    "polyglot/graindoc.json",
     "polyglot/check.mts",
     "polyglot/release.mts",
     "polyglot/package.json",
@@ -37,7 +39,7 @@ const reader = resolve(root, "vite-hono");
 mkdirSync(resolve(reader, "input/typescript"), { recursive: true });
 const inputs = [
   "catalog.api.json",
-  "grain.json",
+  "graindoc.json",
   "preview.json",
   "input/catalog.py",
   "input/typescript/package.json",
@@ -57,6 +59,7 @@ const sources = [
   "vite.config.ts",
   "tsconfig.json",
 ];
+buildCatalogSite(sources.filter((file) => file !== "README.md"));
 for (const file of inputs) {
   copyFileSync(resolve("../../examples/fumadocs", file), resolve(reader, file));
 }

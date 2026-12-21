@@ -1,5 +1,5 @@
-import type { FragmentExport, FragmentPackage } from "@graindocs/crawler";
-import type { SymbolSummary, EntryPoint } from "@graindocs/model";
+import type { FragmentExport, FragmentPackage } from "@graindoc/crawler";
+import type { SymbolSummary, EntryPoint } from "@graindoc/model";
 import type { NavigationRow, RouteHref } from "./types.ts";
 const groups: Record<string, readonly [plural: string, label: string, icon: string, tone: string]> = {
   struct: ["Structs", "Struct", "symbol-struct", "blue"],

@@ -1,0 +1,124 @@
+{
+  "chromium": "159.0.8154.6",
+  "inputSha256": "6c422c94aa077fb43e07bf26151ad65814cb625db60259cfab85bfaf4eafea6b",
+  "wasmSha256": "2ac761c7d17feb50ed635235ca16edb69fdc4ca058c334f4ee572670ed6a45d3",
+  "declarations": 382,
+  "coldMs": [
+    1621.6999999284744,
+    1631,
+    1626.8000000715256,
+    1636.9000000953674
+  ],
+  "warmMs": [
+    1243.5,
+    1228.4000000953674,
+    1237.7000000476837,
+    1239.0999999046326
+  ],
+  "packages": [
+    {
+      "name": "@discordjs/brokers",
+      "pages": 2,
+      "diagnostics": 34,
+      "upstream": 21,
+      "browser": 21,
+      "matched": 21
+    },
+    {
+      "name": "@discordjs/builders",
+      "pages": 2,
+      "diagnostics": 630,
+      "upstream": 197,
+      "browser": 197,
+      "matched": 197
+    },
+    {
+      "name": "@discordjs/collection",
+      "pages": 2,
+      "diagnostics": 8,
+      "upstream": 5,
+      "browser": 5,
+      "matched": 5
+    },
+    {
+      "name": "@discordjs/core",
+      "pages": 2,
+      "diagnostics": 202,
+      "upstream": 1775,
+      "browser": 48,
+      "matched": 48
+    },
+    {
+      "name": "@discordjs/formatters",
+      "pages": 2,
+      "diagnostics": 74,
+      "upstream": 52,
+      "browser": 52,
+      "matched": 52
+    },
+    {
+      "name": "@discordjs/next",
+      "pages": 2,
+      "diagnostics": 1,
+      "upstream": 1,
+      "browser": 1,
+      "matched": 1
+    },
+    {
+      "name": "@discordjs/proxy",
+      "pages": 2,
+      "diagnostics": 13,
+      "upstream": 8,
+      "browser": 8,
+      "matched": 8
+    },
+    {
+      "name": "@discordjs/rest",
+      "pages": 2,
+      "diagnostics": 73,
+      "upstream": 57,
+      "browser": 57,
+      "matched": 57
+    },
+    {
+      "name": "@discordjs/rpc",
+      "pages": 2,
+      "diagnostics": 36,
+      "upstream": 19,
+      "browser": 19,
+      "matched": 19
+    },
+    {
+      "name": "@discordjs/structures",
+      "pages": 2,
+      "diagnostics": 421,
+      "upstream": 156,
+      "browser": 157,
+      "matched": 156
+    },
+    {
+      "name": "@discordjs/util",
+      "pages": 2,
+      "diagnostics": 24,
+      "upstream": 20,
+      "browser": 20,
+      "matched": 20
+    },
+    {
+      "name": "@discordjs/voice",
+      "pages": 2,
+      "diagnostics": 126,
+      "upstream": 80,
+      "browser": 80,
+      "matched": 80
+    },
+    {
+      "name": "@discordjs/ws",
+      "pages": 2,
+      "diagnostics": 65,
+      "upstream": 44,
+      "browser": 44,
+      "matched": 44
+    }
+  ]
+}

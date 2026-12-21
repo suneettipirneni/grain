@@ -4,19 +4,24 @@ description: Check documentation on pull requests and reconcile it after a packa
 icon: GitPullRequest
 ---
 
-First, make sure you can run the command locally that you want GitHub to repeat. For [a static website](/hosting), try `npx grain build --config site.json`. A simple pull request job after Node setup can start with those same steps.
+## Check the Vite and Hono reader
+
+After checkout and Node 24 setup, run these steps in the [TypeScript tutorial project](/reader). Commit the npm lockfiles for both the package and reader. The catalog’s `npm start` runs the demo and exits. The reader tests send requests to Hono without starting a persistent server.
 
 ```yaml
 - run: npm ci
-- run: npx grain build --config site.json
-- run: test -s dist/api/index.html
+- run: npm --prefix examples/vite-hono ci
+- run: npm run docs
+- run: npm start
+- run: npm --prefix examples/vite-hono run build
+- run: npm --prefix examples/vite-hono test
 ```
 
-The first step installs the dependencies in your lockfile. The second builds the site. The third fails if the index is empty or missing. Commit the public sample inputs and configuration so the runner can read them.
+For a preview, use [the service verification script](/publish#test-a-deep-link) against the preview origin. The following workflow is for the larger multi-language workspace.
 
 ## Check the full bookshop app
 
-This workflow assumes the runner can install the Grain packages from npm. Start with the [quickstart](/quickstart) and [bookshop](/polyglot) in your own repository. Install the publisher with `npm install --save-dev @graindocs/client` at the project root. Commit the [root project list](/polyglot#run-both-projects), both member configs, the root and reader npm lockfiles, the polyglot pnpm lockfile, and the sample sources. The runner uses Node 24.
+This workflow assumes the runner can install the Graindoc packages from npm. Start with the [quickstart](/quickstart) and [bookshop](/polyglot) in your own repository. Install the publisher with `npm install --save-dev @graindoc/client` at the project root. Commit the [root project list](/polyglot#run-both-projects), both member configs, the root and reader npm lockfiles, the polyglot pnpm lockfile, and the sample sources. The runner uses Node 24.
 
 ## Check pull requests
 
@@ -57,8 +62,8 @@ jobs:
           test -s "$snapshot/reference/index.md"
           test -s "$snapshot/api/manifest.json"
       - run: npm --prefix examples/vite-hono ci
-      - run: npx grain --list
-      - run: npx grain --filter vite-hono
+      - run: npx graindoc --list
+      - run: npx graindoc --filter vite-hono
       - run: npm --prefix examples/vite-hono run build
       - run: npm --prefix examples/vite-hono test
 ```
@@ -67,11 +72,11 @@ The route tests verify HEAD, conditional reads, HTML deep links and missing arti
 
 ## Check the deployed candidate
 
-Save the [declaration test](/testing) as `verify.mts` in your repository. For a preview serving the **catalog** starter, run this step after the host reports that the candidate is ready. Supply `CANDIDATE_BASE` from the deployment output for that run.
+Save the [declaration test](/testing) as `verify-data.mts` in your repository. For a preview serving the **catalog** starter, run this step after the host reports that the candidate is ready. Supply `CANDIDATE_BASE` from the deployment output for that run.
 
 ```yaml
 - name: Verify the catalog in the candidate
-  run: node verify.mts "$CANDIDATE_BASE/api/grain/catalog"
+  run: node verify-data.mts "$CANDIDATE_BASE/api/grain/catalog"
 ```
 
 The four-package bookshop uses a different surface. For that dataset run the [Rust-to-catalog link check](/linking#prove-a-link-survives-an-upgrade) against the staged model and open the same target on the deployed host. A successful check against a previous production URL cannot establish that the candidate is ready.

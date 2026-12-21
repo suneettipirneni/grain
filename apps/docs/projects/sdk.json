@@ -2,6 +2,11 @@
   "inputs": [
     {
       "language": "typescript",
+      "manifest": "../../../packages/cli/package.json",
+      "entry": "../../../packages/cli/src/index.d.mts"
+    },
+    {
+      "language": "typescript",
       "manifest": "../../../packages/model/package.json",
       "entry": "../../../packages/model/src/index.d.ts",
       "entry_points": [
@@ -71,6 +76,11 @@
           "file": "../../../packages/fumadocs/dist/preview.d.ts"
         }
       ]
+    },
+    {
+      "language": "typescript",
+      "manifest": "../../../packages/wasm/package.json",
+      "entry": "../../../packages/wasm/src/index.d.ts"
     }
   ],
   "outputs": { "model": { "path": "../.grain/sdk.json", "minimum": "public" } }

@@ -1,4 +1,4 @@
-# Grain documentation generator plan
+# Graindoc documentation generator plan
 
 Status: historical generator roadmap. M0–M3 work is retained locally as an experiment. Active development now focuses on the [headless extraction engine](engine-performance.md); M4 is not the next milestone. See [M3 evidence and remaining performance limits](generator-m3.md).
 
@@ -6,13 +6,13 @@ Companion: [research and competitive assessment](generator-research-2026-12-10.m
 
 ## Product contract
 
-Grain turns Markdown, source code, and API specifications into fast documentation that stays connected as software changes.
+Graindoc turns Markdown, source code, and API specifications into fast documentation that stays connected as software changes.
 
 The first audience is library and SDK maintainers with authored guides and generated references. A Markdown-only project must work without a configuration file, Node, Python, a language compiler, an account, or a hosted service. Language toolchains become necessary only when their adapters run; imported artifacts do not require those toolchains.
 
 The same product should grow to handle packages, versions, locales, and multiple repositories. Simple projects should not have to understand those concepts. Ship a complete default experience: content, navigation, search, code highlighting, accessible styling, local preview, and deployable static HTML.
 
-The distinguishing demonstration is a dependency upgrade: Grain identifies the affected guides and examples, explains unresolved references, and updates the necessary output without silently linking readers to a different version.
+The distinguishing demonstration is a dependency upgrade: Graindoc identifies the affected guides and examples, explains unresolved references, and updates the necessary output without silently linking readers to a different version.
 
 ## Decisions to build around
 
@@ -49,24 +49,24 @@ Avoid reorganizing existing crates merely to match the new architecture diagram.
 
 ```sh
 # A folder containing Markdown is enough.
-grain dev docs
-grain build docs
+graindoc dev docs
+graindoc build docs
 
 # A configured project includes guides and API inputs.
-grain build --config grain.json
-grain check --config grain.json
-grain check --config grain.json --examples
+graindoc build --config graindoc.json
+graindoc check --config graindoc.json
+graindoc check --config graindoc.json --examples
 
 # Make correctness and performance inspectable.
-grain build --explain
-grain inspect references <symbol>
+graindoc build --explain
+graindoc inspect references <symbol>
 ```
 
 `build` writes a complete site to `dist/docs` by default. `dev` uses a separate cache/output area and serves the last successful generation when a new edit fails. `check` produces terminal or JSON diagnostics; executing examples is opt-in. `--explain` reports invalidation reasons and stage timings.
 
 Start from `docs/index.md` if present. Infer page titles and deterministic navigation from headings and paths; an optional configuration overrides order and labels. Report conflicting routes, ambiguous index pages, and invalid configuration instead of guessing silently.
 
-Use the existing `grain.json` convention and inheritance rules. Add an optional `site` section, leaving `inputs`, `models`, `graphs`, and existing API outputs available. Minimal proposed shape:
+Use the existing `graindoc.json` convention and inheritance rules. Add an optional `site` section, leaving `inputs`, `models`, `graphs`, and existing API outputs available. Minimal proposed shape:
 
 ```json
 {
@@ -81,7 +81,7 @@ Use the existing `grain.json` convention and inheritance rules. Add an optional 
 }
 ```
 
-The configuration contract must specify defaults, input order, duplicate handling, and path origins before implementation. `grain build` uses this configuration; `grain run` keeps its established extraction/output behavior. Frontmatter provides page-local title, identifier, slug, description, navigation order, and draft status. Locale/version selectors become supported features in their milestone, not ignored settings in earlier releases.
+The configuration contract must specify defaults, input order, duplicate handling, and path origins before implementation. `graindoc build` uses this configuration; `graindoc run` keeps its established extraction/output behavior. Frontmatter provides page-local title, identifier, slug, description, navigation order, and draft status. Locale/version selectors become supported features in their milestone, not ignored settings in earlier releases.
 
 Ordinary relative Markdown links remain supported. Typed symbol references can reuse the existing `{@link ...}` spelling. Includes resolve relative to their declaring file and retain origin spans for diagnostics. Explicit author identifiers support stable page identity; file-derived identifiers are convenient defaults but cannot survive arbitrary renames automatically.
 
@@ -126,7 +126,7 @@ An absent version uses the originating publication's resolved dependency scope. 
 
 Separate the software dependency graph from the build dependency graph. Record file reads, directory/glob membership, source includes, configuration, tool/adapter versions, build variants, lookup namespaces, and output ownership. Lookup dependencies must include failed and ambiguous resolutions: adding a previously missing symbol must invalidate the relevant page.
 
-Use content digests for correctness; file timestamps and watcher events are scheduling hints. Cache extraction separately from page rendering. A prose edit must not invoke source compilers. A compiler may still reanalyze an entire package; Grain should not promise symbol-level incremental compilation from every toolchain.
+Use content digests for correctness; file timestamps and watcher events are scheduling hints. Cache extraction separately from page rendering. A prose edit must not invoke source compilers. A compiler may still reanalyze an entire package; Graindoc should not promise symbol-level incremental compilation from every toolchain.
 
 Cache built-in extraction only when all relevant compiler/project inputs can be accounted for. Protocol-1 custom adapters without trustworthy input declarations rerun conservatively. Unknown environment/network dependencies disable reuse unless explicitly pinned. A cached extracted artifact can still avoid downstream work when its content is unchanged.
 
@@ -153,11 +153,11 @@ Exit: existing behavior is recorded; new fixture expectations are explicit; no c
 
 Implementation status: implemented as the Markdown developer preview. `build`, `check`, and `dev`, static search, responsive theme, output ownership, source-located link validation, and preview recovery are covered by Rust, CLI, and browser checks. M3 now supplies persistent reuse. See [usage and limitations](generator.md).
 
-Deliver `grain build` and `grain dev`; authored-page parsing; route planning; a bundled responsive theme; syntax highlighting; navigation/TOC; static local search; assets, sitemap, and 404 output; initial task identities and dependency recording.
+Deliver `graindoc build` and `graindoc dev`; authored-page parsing; route planning; a bundled responsive theme; syntax highlighting; navigation/TOC; static local search; assets, sitemap, and 404 output; initial task identities and dependency recording.
 
 The first implementation may rebuild broadly, but it must expose stages and record enough dependency information to evolve without replacing the pipeline. Common formatting includes tables, code blocks, callouts, and source includes. Keep additional directive syntax small.
 
-Exit: a user with only the Grain binary and a Markdown folder can build and preview a useful site. Content and navigation work with JavaScript disabled. Search works without a remote service. Keyboard navigation, visible focus, semantic headings, 320px layouts, 200% text, nested hosting paths, missing links, and route collisions are checked in rendered output. Watch mode handles additions, edits, and deletions.
+Exit: a user with only the Graindoc binary and a Markdown folder can build and preview a useful site. Content and navigation work with JavaScript disabled. Search works without a remote service. Keyboard navigation, visible focus, semantic headings, 320px layouts, 200% text, nested hosting paths, missing links, and route collisions are checked in rendered output. Watch mode handles additions, edits, and deletions.
 
 ### M2 — Authored guides and accurate API references together
 
@@ -228,9 +228,9 @@ The first implementation packages should be independently reviewable:
 
 1. Record the baseline and add generator fixtures/harness plus schema examples.
 2. Add authored document parsing, source spans, frontmatter, identity, and route rules.
-3. Add the task interface, deterministic output manifest, and `grain build` path.
+3. Add the task interface, deterministic output manifest, and `graindoc build` path.
 4. Add the default static renderer/theme, assets, navigation, and code highlighting.
-5. Add static search and `grain dev`, then complete the M1 browser acceptance checks.
+5. Add static search and `graindoc dev`, then complete the M1 browser acceptance checks.
 6. Connect existing API extraction/import and guide references for M2.
 
 Detailed task expansion for later milestones follows evidence from the earlier ones. Do not estimate calendar dates before the baseline and first renderer/search measurements establish effort. Each milestone ends with a working example, evidence against its acceptance criteria, and a short list of remaining limitations.
@@ -243,4 +243,4 @@ Preserve the current API model and extension protocol while introducing new cont
 
 Defer hosted collaboration, automatic AI prose generation, an extension marketplace, many new source-language parsers, custom compiler frontends, and full PDF publishing. Optional framework islands, agent/MCP access, and remote artifact registries should consume stable core outputs later.
 
-The main risk is spending all effort on infrastructure before a user has a good docs site. M1 prevents that. The second risk is sacrificing language fidelity for uniformity. M2's fixtures prevent that. M3 and M4 then establish the speed and maintenance advantage that justify building Grain.
+The main risk is spending all effort on infrastructure before a user has a good docs site. M1 prevents that. The second risk is sacrificing language fidelity for uniformity. M2's fixtures prevent that. M3 and M4 then establish the speed and maintenance advantage that justify building Graindoc.

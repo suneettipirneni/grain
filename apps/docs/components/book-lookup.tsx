@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { useGrain } from "@graindocs/react/model";
+import { useGrain } from "@graindoc/react/model";
 import model from "../../../examples/fumadocs/catalog.api.json";
 
 export function BookLookup() {

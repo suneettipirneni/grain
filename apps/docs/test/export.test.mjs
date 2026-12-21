@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { existsSync, readFileSync, readdirSync } from "node:fs";
 import { join } from "node:path";
 import test from "node:test";
-import { createGrainClient } from "@graindocs/client";
+import { createGrainClient } from "@graindoc/client";
 
 const root = "out";
 const html = readdirSync(root, { recursive: true }).filter(
@@ -117,6 +117,10 @@ test("each demo snapshot resolves the Rust link to its own catalog", async () =>
 
 test("pre-release package and symbol URLs redirect to published API pages", () => {
   const redirects = JSON.parse(read("vercel.json")).redirects;
+  // The old digest encodes the 0.5.1 symbol ID even after a CLI bump.
+  const old = "/api/npm-graindocs-cli-0-5-1-4a934413ab5bc54d/extractoptions-config-91643cc08c830b49";
+  assert.match(redirects.find(rule => rule.source === old)?.destination ?? "",
+    /^\/api\/npm-graindoc-cli-[^/]+\/extractoptions-config-/);
   const destinations = new Set();
   for (const { source, destination } of redirects) {
     assert.ok(routes.has(destination), destination);
@@ -124,7 +128,11 @@ test("pre-release package and symbol URLs redirect to published API pages", () =
     destinations.add(destination);
   }
   for (const path of routes.keys()) {
-    if (path.startsWith("/api/npm-graindocs-"))
+    if (path.startsWith("/api/npm-graindoc-wasm-")) {
+      assert.ok(!destinations.has(path), path);
+      continue;
+    }
+    if (path.startsWith("/api/npm-graindoc-"))
       assert.ok(destinations.has(path), path);
   }
 });

@@ -3,7 +3,7 @@ import { pageSize, searchRegistry } from "./search.ts";
 import type { PackageItem } from "./types.ts";
 
 export const registryHeaders = {
-  "User-Agent": "Grain/0.1 (local package API documentation explorer)",
+  "User-Agent": "Graindoc/0.1 (local package API documentation explorer)",
 };
 type Page = { items: PackageItem[]; total: number; received: number };
 

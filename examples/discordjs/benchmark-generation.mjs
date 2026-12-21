@@ -28,16 +28,18 @@ function timed(command, args, log) {
 }
 
 const grain = resolve(binary);
+const native = !["bridge", "node"].includes(process.env.GRAIN_TYPESCRIPT_BACKEND);
 function runGrain(sample) {
-  const config = join(results, "grain.json");
+  const config = join(results, "graindoc.json");
   const fragments = join(results, "fragments", String(sample));
   writeFileSync(config, JSON.stringify({
     input: {
       language: "typescript", manifest: join(project, "package.json"), entry: join(project, "typings/index.d.ts"),
-      tsconfig: join(project, "tsconfig.docs.json"), typescript: join(root, "node_modules/grain-typescript"),
+      tsconfig: join(project, "tsconfig.docs.json"), ...(!native && { typescript: join(root, "node_modules/grain-typescript") }),
       bundle: extractor.bundledPackages,
     },
-    doc_parsers: process.env.GRAIN_TYPESCRIPT_BACKEND === "tsrs" ? [{
+    doc_parsers: native ? [{
+      root,
       builtin: "jsdoc",
       options: { package: `npm:${manifest.name}@${manifest.version}`, source: join(project, "src") },
     }] : [{

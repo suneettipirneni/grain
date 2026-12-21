@@ -1,163 +1,175 @@
 ---
 title: Next.js App Router
-description: Serve a Grain model from a Next.js app and render a declaration directly in a Server Component.
+description: Turn source comments into a static API reference and deploy the out directory to any file host.
 icon: Files
 ---
 
-If you just want a function on a page, start with [one React component](/react). This lesson adds a server route so that other pages can request the same data.
+When your SDK changes in Git, rebuild its documentation in CI. Next.js renders a list of signatures and one HTML page per overload at build time. Readers need no API server.
 
-We’ll open two addresses. First `/api/grain/manifest.json` will show the raw data. Then `/books` will show a function a reader can use.
+## Run the finished site
 
-## Prepare the files
-
-Use the Node.js runtime. Save [catalog.api.json](/catalog.api.json) in the app root, then run these commands there.
+[Download the Next.js starter](/nextjs.tar.gz). Use Node 24 and extract it in an empty directory.
 
 ```bash
-npm install @graindocs/server @graindocs/client
-npm install --save-dev @graindocs/cli
+tar -xzf nextjs.tar.gz
+cd nextjs
+npm install
+npm run build
+python3 -m http.server 3000 --directory out
 ```
 
-Save this alongside the catalog. Run `npx grain` from the app root whenever the model changes. For a [source build](/sdk#install-from-source), install the local tarballs and run `grain` directly.
+Open [the index](http://localhost:3000/), follow the ISBN link and refresh. The address `/books/2/` maps to `out/books/2/index.html`. The number signature lives at `/books/1/`. Python is just a convenient local file server.
 
-```json title="grain.json"
+Change the ISBN comment in `catalog/index.d.ts` and run `npm run build` again. Reload the page. That edit followed the entire path from source through Graindoc to HTML. The rest of this guide walks through how the starter works.
+
+## Generate the page data from source
+
+In your own app, install `@graindoc/cli@^0.6.0` as a dev dependency. The example starts at the same boundary as a TypeScript library build, with a declaration file and its comments. The starter supplies a package manifest with `name` set to `@example/catalog`, `version` set to `1.0.0` and `types` set to `index.d.ts`.
+
+```ts title="catalog/index.d.ts"
+/** A title in the library catalog. @public */
+export interface Book {
+  title: string;
+}
+
+/** Find a book by its catalog number. @public */
+export declare function findBook(id: number): Book;
+/** Find a book by its ISBN. @public */
+export declare function findBook(isbn: string): Book;
+```
+
+For your own SDK, build its declarations first. Change `manifest` to the package’s `package.json` and `entry` to its emitted declaration file. Keep comments enabled in the TypeScript build. Both paths are relative to the Graindoc project.
+
+```json title="graindoc.json"
 {
-  "models": ["catalog.api.json"],
-  "outputs": { "fragments": { "path": "artifacts" } }
+  "input": {
+    "language": "typescript",
+    "manifest": "catalog/package.json",
+    "entry": "catalog/index.d.ts"
+  },
+  "outputs": {
+    "model": { "path": ".graindoc/api.json", "minimum": "public" }
+  }
 }
 ```
 
-Keep `artifacts` outside `public` when the route owns access to the files. You should see `manifest.json` plus `packages` and `chunks` directories.
+Run `npx graindoc`. Open `.graindoc/api.json` and search for `isbn: string`. If it’s missing, check your declaration build and public release tags before debugging routing.
 
-## Share a handler
+### Use one list for links and pages
 
-A handler is a function that answers an HTTP request. Here it reads from the `artifacts` folder. We keep it in a separate file because both the route and the page will use it.
+The full model contains information the browser doesn’t need. This build script selects the public overloads and writes only the fields the pages display. It fails the build if the example export disappears.
 
-```ts title="lib/grain.ts"
-import { createDirectorySource } from "@graindocs/server/node";
-import { createNextHandlers } from "@graindocs/server/next";
+```ts title="reference.mts"
+import { writeFile } from "node:fs/promises";
+import model from "./.graindoc/api.json" with { type: "json" };
 
-export const basePath = "/api/grain";
-export const handlers = createNextHandlers({
-  basePath,
-  source: createDirectorySource("artifacts"),
-});
-```
+const pages = model.packages[0].symbols
+  .filter(s => s.kind === "function" && s.name === "findBook")
+  .map(s => ({
+    id: String(s.overload ?? 1),
+    name: s.name,
+    summary: s.documentation.summary,
+    signature: s.signature.text,
+  }));
 
-<ApiLink package="@graindocs/server" symbol="createNextHandlers" /> returns two Fetch handlers. Mount both in a [catch-all route handler](https://nextjs.org/docs/app/getting-started/route-handlers) so requests for nested JSON files reach the same source.
-
-```ts title="app/api/grain/[...artifact]/route.ts"
-import { handlers } from "../../../../lib/grain";
-
-export const runtime = "nodejs";
-export const { GET, HEAD } = handlers;
-```
-
-The route above serves public artifacts. For restricted data enforce the same authorization in every entry point, including the server-rendered page, and use an appropriate private cache policy.
-
-Start the app with `npm run dev` and open `/api/grain/manifest.json`. Check for `@example/catalog`. If you see a 404, check the route filename and the location of `artifacts` before writing the page.
-
-## Render on the server
-
-Call the handler in process to avoid a request back to your own deployment. This also works while building a static page before the server starts.
-
-```tsx title="app/books/page.tsx"
-import { createGrainServerClient } from "@graindocs/client/server";
-import { notFound } from "next/navigation";
-import { basePath, handlers } from "../../lib/grain";
-
-export default async function Books() {
-  const client = createGrainServerClient(handlers.GET, { basePath });
-  const id = "npm:@example/catalog@1.0.0";
-  const pkg = await client.openPackage(id);
-  const entry = pkg?.lookup(["findBook"]).find(e => e.symbol?.overload === 2);
-  if (!entry?.symbol) notFound();
-  const fn = await client.symbol(id, entry.symbol.id);
-  if (!fn) notFound();
-
-  return (
-    <main>
-      <h1>{fn.name}</h1>
-      <p>{fn.documentation.summary}</p>
-      <pre>{fn.signature.text}</pre>
-    </main>
-  );
+if (!pages.length || new Set(pages.map(p => p.id)).size !== pages.length) {
+  throw new Error("Expected distinct findBook overloads");
 }
+await writeFile("pages.json", JSON.stringify(pages, null, 2));
 ```
 
-Open `/books`. You should see `findBook(isbn: string)` in the signature. The [React guide](/react) shows how to add an interactive picker. Create the browser client with `/api/grain` and pass `client.dehydrate()` as its initial state if you want to reuse loaded artifacts.
+Run `node reference.mts`. Expect two objects in `pages.json`. Adding a third overload updates the list and the set of pages on the next build. For more functions, include the export path in the URL. For a full SDK with aliases and re-exports, use the [crawler](/sdk) to resolve public paths and split the data by page.
 
-If `/books` shows the ISBN signature, you have a working server-rendered page. Continue only if you want separate links for the two ways to call this function.
+## Export the App Router site
 
-## Give each overload a bookmark
-
-To let callers share both signatures, replace the fixed page with the dynamic route below. Each supported overload has its own URL.
-
-```tsx title="app/books/[overload]/page.tsx"
-import { createGrainServerClient } from "@graindocs/client/server";
-import { notFound } from "next/navigation";
-import { basePath, handlers } from "../../../lib/grain";
-
-export const dynamicParams = false;
-export function generateStaticParams() {
-  return [{ overload: "1" }, { overload: "2" }];
-}
-
-export default async function Books({
-  params,
-}: { params: Promise<{ overload: string }> }) {
-  const { overload } = await params;
-  const client = createGrainServerClient(handlers.GET, { basePath });
-  const id = "npm:@example/catalog@1.0.0";
-  const pkg = await client.openPackage(id);
-  const entry = pkg?.lookup(["findBook"]).find(
-    item => String(item.symbol?.overload) === overload,
-  );
-  if (!entry?.symbol) notFound();
-  const fn = await client.symbol(id, entry.symbol.id);
-  if (!fn) notFound();
-
-  return (
-    <main>
-      <h1>{fn.name}</h1>
-      <p>{fn.documentation.summary}</p>
-      <pre>{fn.signature.text}</pre>
-    </main>
-  );
-}
-```
-
-Directly open `/books/1` and `/books/2` in separate tabs. The parameter changes. `/books/3` should return 404. The list above is deliberately bounded to the example. For a changing SDK generate it from the same package inventory as the page. With this variant use `/books/*` in the output trace below and `/books/2` in the production check.
-
-## Include data in the deployment
-
-Next.js can trace JavaScript imports, but these JSON filenames are selected at runtime. For a Node deployment that packages traced files, explicitly include the artifacts in the [output file trace](https://nextjs.org/docs/app/api-reference/config/next-config-js/output).
+Set [static export](https://nextjs.org/docs/app/guides/static-exports) in your Next config. Trailing slashes give each page its own directory and index file, which makes deep links work on ordinary static hosts.
 
 ```ts title="next.config.ts"
 import type { NextConfig } from "next";
 
 export default {
-  outputFileTracingIncludes: {
-    "/api/grain/*": ["./artifacts/**/*"],
-    "/books": ["./artifacts/**/*"],
-  },
+  output: "export",
+  trailingSlash: true,
 } satisfies NextConfig;
 ```
 
-For large datasets, store fragments on a [separate host](/artifacts) and give the server client its absolute URL instead. If you need updates between builds, use request-time rendering and choose a cache policy that matches the dataset’s lifetime. A prerendered `/books` page needs a new build to pick up a new package.
+The starter uses a root `app` directory and a minimal layout. For `src/app` adjust the relative imports by one level. Server Components read the generated JSON during the build.
 
-## Check production
+```tsx title="app/page.tsx"
+import Link from "next/link";
+import pages from "../pages.json";
 
-Start the production build with `npm run build` followed by `npm start` in a standalone Next.js app. Set the base to the printed origin and repeat against the deployed origin.
-
-```bash
-BASE=http://localhost:3000
-curl -fsS "$BASE/books" | grep 'isbn: string'
-curl -fsS "$BASE/api/grain/manifest.json"
-curl -I "$BASE/api/grain/manifest.json"
+export default function Index() {
+  return (
+    <main>
+      <h1>Catalog API</h1>
+      <ul>{pages.map(page => (
+        <li key={page.id}>
+          <Link href={`/books/${page.id}/`}>{page.summary}</Link>
+        </li>
+      ))}</ul>
+    </main>
+  );
+}
 ```
 
-Open a `packages/…json` path from the manifest under `/api/grain/`. If the page works but nested JSON returns 404, verify the splat directory name, the handler’s base path, and the files shipped with the deployment.
+### Enumerate every dynamic URL
 
-## Grow beyond one deployment
+[generateStaticParams](https://nextjs.org/docs/app/api-reference/functions/generate-static-params) reads the same list as the index. Every link has an HTML file. `dynamicParams = false` restricts the route to those known paths.
 
-[Scale a public Next.js site](/scale-nextjs) with shared storage, versioned releases, and production checks.
+```tsx title="app/books/[overload]/page.tsx"
+import Link from "next/link";
+import { notFound } from "next/navigation";
+import pages from "../../../pages.json";
+
+export const dynamicParams = false;
+export function generateStaticParams() {
+  return pages.map(page => ({ overload: page.id }));
+}
+
+export default async function BookPage({
+  params,
+}: { params: Promise<{ overload: string }> }) {
+  const { overload } = await params;
+  const page = pages.find(p => p.id === overload);
+  if (!page) notFound();
+  return (
+    <main>
+      <Link href="/">Catalog API</Link>
+      <h1>{page.name}</h1>
+      <p>{page.summary}</p>
+      <pre><code>{page.signature}</code></pre>
+    </main>
+  );
+}
+```
+
+## Build and deploy
+
+The starter’s build script runs `graindoc && node reference.mts && next build --webpack`. In an existing app, run the first two commands before your usual Next build. Run them before `next dev` as well and repeat them whenever declarations change.
+
+```bash
+npm ci
+npm run build
+grep -q 'id: number' out/books/1/index.html
+grep -q 'isbn: string' out/books/2/index.html
+```
+
+Commit the lockfile after the first install. Upload **only `out/`**, including `_next/`. Open a deep link with JavaScript disabled and check that the signature is visible. Test `/books/3/` on the provided two-overload sample. Expect a 404.
+
+<Checkpoint question="What happens when a comment changes after deployment?">
+The deployed HTML still contains the previous comment. Trigger a rebuild from the same commit as your SDK, then publish the complete export together.
+</Checkpoint>
+
+## Troubleshoot a production page
+
+| Symptom | What to check |
+| --- | --- |
+| Cannot resolve `pages.json` | Run generation before Next loads the routes. Keep dev dependencies installed in the build stage. |
+| Works after clicking, fails after refresh | Confirm the upload includes each `index.html`. Enable directory indexes and remove SPA fallback rewrites. |
+| Old signature survives a rebuild | Compare the emitted declaration, generated model and page data in order. Invalidate a cached SDK build if its output is stale. |
+| Public pages show the wrong release | Pin the source revision. Include a version segment in links and params when hosting several releases. |
+
+## When you need a runtime
+
+For an interactive reader, generate [fragments](/fragments) under `public/api/grain` before building and let a browser client read those static URLs. For per-user access checks or live data, switch to a server deployment, remove `output: "export"` and mount <ApiLink package="@graindoc/server" symbol="createNextHandlers" /> in a catch-all route. See [scaling a Next.js site](/scale-nextjs).

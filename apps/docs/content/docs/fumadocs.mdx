@@ -8,10 +8,10 @@ This handbook uses the same adapter for its [API reference](/api). The example b
 
 ## Add a model at build time
 
-Save [catalog.api.json](/catalog.api.json) as `lib/catalog.api.json`. Open it and find `findBook`. After this step the site should know where to put a page for that name. Install `@graindocs/fumadocs` with your app's package manager. Keep your existing guides. The loader below combines two sources. `guide` is your written content, and `api` is the new set of pages from the JSON.
+Save [catalog.api.json](/catalog.api.json) as `lib/catalog.api.json`. Open it and find `findBook`. After this step the site should know where to put a page for that name. Install `@graindoc/fumadocs` with your app's package manager. Keep your existing guides. The loader below combines two sources. `guide` is your written content, and `api` is the new set of pages from the JSON.
 
 ```ts title="lib/source.ts"
-import { createGrainSource } from "@graindocs/fumadocs";
+import { createGrainSource } from "@graindoc/fumadocs";
 import { loader } from "fumadocs-core/source";
 import { defineDocs } from "fumadocs-mdx/macro";
 import model from "./catalog.api.json";
@@ -95,7 +95,7 @@ Remove `overload={2}` from the first selector and render the guide. The name alo
 
 The author knows that `lookup` is an alias for `findBook`. Lexical matching cannot infer that mapping from the call. Use local bindings when different examples use the same name for different declarations.
 
-For ordinary fenced examples set `mdxOptions.rehypeCodeOptions` to `{ tokens: "jsx", addLanguageClass: true }` in `source.config.ts`. Keep the adapter’s returned `pre` registered as above. To enable previews, import `@graindocs/fumadocs/style.css` in the layout and wrap the article in `GrainReferencePreviews` from `@graindocs/fumadocs/previews`.
+For ordinary fenced examples set `mdxOptions.rehypeCodeOptions` to `{ tokens: "jsx", addLanguageClass: true }` in `source.config.ts`. Keep the adapter’s returned `pre` registered as above. To enable previews, import `@graindoc/fumadocs/style.css` in the layout and wrap the article in `GrainReferencePreviews` from `@graindoc/fumadocs/previews`.
 
 ## Check the export
 

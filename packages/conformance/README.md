@@ -1,8 +1,11 @@
-# Grain feature conformance
+# Graindoc feature conformance
 
-The catalog in `features.mjs` gives stable IDs to individual behaviors. The `api-extractor` profile tracks documented Microsoft API Extractor capabilities, including its documentation companion. The `grain` profile covers the Rust adapter, package manager resolution, the portable consumer packages, and cross-language behavior.
+The catalog in `features.mjs` gives stable IDs to individual behaviors. The `api-extractor` profile tracks documented Microsoft API Extractor capabilities, including its documentation companion. The `graindoc` profile covers the Rust adapter, package manager resolution, the portable consumer packages, and cross-language behavior.
+
+Install the WASI target for compiler parity. Turbo builds the browser package before the suite. For direct runs, build it first with `pnpm --filter @graindoc/wasm build`.
 
 ```sh
+rustup target add wasm32-wasip1
 pnpm conformance
 pnpm conformance -- --profile api-extractor
 pnpm conformance -- --list
@@ -12,7 +15,7 @@ node packages/conformance/suite.mjs --json --minimum 90
 
 Use `--list` to discover feature IDs. Repeat `--feature` to rerun specific failures. The suite rejects unknown IDs and IDs outside the selected profile. Text output shows each check as it finishes. JSON output remains a single document.
 
-Build the workspace before running the Node command directly. The suite uses `target/debug/grain` and the workspace’s pinned TypeScript Go compiler by default. Set `GRAIN_BIN` for a different binary or `GRAIN_TYPESCRIPT` for a different compatible TypeScript compiler installation. The Sphinx check uses Python 3.9 or later and the bundled HTML fixture defined in the check.
+Build the workspace before running the Node command directly. The suite uses `target/debug/grain` and tsrs by default, with the workspace’s pinned TypeScript compiler for explicit bridge checks. Set `GRAIN_BIN` for a different binary or `GRAIN_TYPESCRIPT` for a different compatible TypeScript compiler installation. The Sphinx check uses Python 3.9 or later and the bundled HTML fixture defined in the check.
 
 | Status | Evidence |
 | --- | --- |

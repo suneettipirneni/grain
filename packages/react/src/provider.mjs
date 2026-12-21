@@ -1,7 +1,7 @@
 "use client";
 
 import { Component, createContext, createElement, Fragment, Suspense, useContext, useMemo, useSyncExternalStore } from "react";
-import { createGrainClient } from "@graindocs/client";
+import { createGrainClient } from "@graindoc/client";
 
 const ClientContext = createContext(null);
 const noop = () => () => {};

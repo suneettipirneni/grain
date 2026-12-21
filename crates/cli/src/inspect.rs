@@ -18,7 +18,7 @@ use crate::{
 
 #[derive(Args)]
 #[command(
-    after_help = "Examples:\n  grain inspect\n  grain inspect --package @example/catalog\n  grain inspect --symbol Book.title\n  grain inspect model.json --symbol findBook --overload 2 --json"
+    after_help = "Examples:\n  graindoc inspect\n  graindoc inspect --package @example/catalog\n  graindoc inspect --symbol Book.title\n  graindoc inspect model.json --symbol findBook --overload 2 --json"
 )]
 pub struct InspectArgs {
     /// Generated fragment directory or saved API model.
@@ -116,7 +116,7 @@ fn fragment<T: DeserializeOwned>(root: &Path, folder: &str, file: &str) -> Resul
                 && !len.is_empty()
                 && len.bytes().all(|b| b.is_ascii_digit())
         });
-    ensure!(valid, "invalid Grain {folder} fragment path {file:?}");
+    ensure!(valid, "invalid Graindoc {folder} fragment path {file:?}");
     let path = root
         .join(file)
         .canonicalize()
@@ -169,7 +169,7 @@ fn manifest(input: &Path) -> Result<Dataset<Entry>> {
     let manifest: Dataset<Entry> = read(&input.join("manifest.json"))?;
     ensure!(
         manifest.format_version == FORMAT_VERSION && manifest.fragment_version == Some(1),
-        "unsupported Grain manifest in {}",
+        "unsupported Graindoc manifest in {}",
         input.display()
     );
     Ok(manifest)
@@ -179,7 +179,7 @@ fn indexes(input: &Path) -> Result<Vec<Index>> {
     let model: Dataset<Index> = read(input)?;
     ensure!(
         model.format_version == FORMAT_VERSION,
-        "unsupported Grain format {}",
+        "unsupported Graindoc format {}",
         model.format_version
     );
     Ok(model.packages)

@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { parsePackageMeta } from "@graindocs/model";
+import { parsePackageMeta } from "@graindoc/model";
 import { createFragmentCrawler } from "../src/index.mjs";
 
 const id = { ecosystem: "npm", name: "pkg", version: "1.0.0" };

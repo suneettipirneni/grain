@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { writeFileSync } from "node:fs";
-import { createCrawler } from "@graindocs/crawler";
+import { createCrawler } from "@graindoc/crawler";
 import { symbol, target } from "./environment.mjs";
 
 function links(type) {

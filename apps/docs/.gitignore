@@ -7,3 +7,7 @@
 /public/demo/
 /public/catalog.api.json
 /public/grain.gen.ts
+/public/nextjs.tar.gz
+/public/tanstack-start.tar.gz
+/public/catalog-start.tar.gz
+/public/catalog-site.tar.gz

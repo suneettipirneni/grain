@@ -1,6 +1,6 @@
 {
   "$schema": "http://json-schema.org/draft-07/schema#",
-  "title": "Grain project",
+  "title": "Graindoc project",
   "description": "Paths are relative to the declaring file. Use ${projectDir}/ for per-project files in inherited settings.",
   "type": "object",
   "additionalProperties": false,

@@ -1,26 +1,26 @@
-# @graindocs/fumadocs
+# @graindoc/fumadocs
 
-Add Grain-generated API references to a Fumadocs site and use declarations directly in hand-written MDX. The adapter reads a linked Grain v1 JSON model on the server. Your existing Fumadocs loader builds the sidebar, search index, and static routes.
+Add Graindoc-generated API references to a Fumadocs site and use declarations directly in hand-written MDX. The adapter reads a linked Graindoc v1 JSON model on the server. Your existing Fumadocs loader builds the sidebar, search index, and static routes.
 
 ## Run the example
 
-From the Grain workspace root, run the following commands and open `/docs` on the local server. The example includes a generated TypeScript and Python model and a hand-written catalog guide.
+From the Graindoc workspace root, run the following commands and open `/docs` on the local server. The example includes a generated TypeScript and Python model and a hand-written catalog guide.
 
 ```sh
 pnpm install --frozen-lockfile
-pnpm --filter @graindocs/fumadocs build
+pnpm --filter @graindoc/fumadocs build
 pnpm --filter @grain/example-fumadocs dev
 ```
 
-To regenerate the sample model after editing the declarations, run `(cd examples/fumadocs && cargo run -p grain-cli)`. For your own project, extract and link the packages you want to document. The [Grain setup guide](../../README.md#getting-started) shows the commands for TypeScript, Python, and Rust.
+To regenerate the sample model after editing the declarations, run `(cd examples/fumadocs && cargo run -p grain-cli)`. For your own project, extract and link the packages you want to document. The [Graindoc setup guide](../../README.md#getting-started) shows the commands for TypeScript, Python, and Rust.
 
 ## Add the source to Fumadocs
 
-In this workspace, add `"@graindocs/fumadocs": "workspace:^"` to the site's dependencies. The adapter targets Fumadocs Core 16.20.4 or newer in the 16.x series and React 19.2+. Use the same copy of `fumadocs-core` as your site. For a separate project before registry publication, pack the Grain model, crawler, and adapter packages with pnpm and install those tarballs together.
+In this workspace, add `"@graindoc/fumadocs": "workspace:^"` to the site's dependencies. The adapter targets Fumadocs Core 16.20.4 or newer in the 16.x series and React 19.2+. Use the same copy of `fumadocs-core` as your site. For a separate project before registry publication, pack the Graindoc model, crawler, and adapter packages with pnpm and install those tarballs together.
 
 ```ts
 // lib/source.ts
-import { createGrainSource } from '@graindocs/fumadocs';
+import { createGrainSource } from '@graindoc/fumadocs';
 import { loader } from 'fumadocs-core/source';
 import { defineDocs } from 'fumadocs-mdx/macro';
 import model from './sdk.api.json';
@@ -30,7 +30,7 @@ export const api = createGrainSource(model, { prefix: 'api' });
 export const source = loader({ guide: guides.toFumadocsSource(), api }, { baseUrl: '/docs' });
 ```
 
-This mounts the API overview at `/docs/api`. Each package version gets its own overview. Public paths, including subpath exports and aliases, link to the corresponding declaration. Overloads have separate URLs derived from their symbol IDs. The optional `title` defaults to “API reference”. The optional `minimumRelease` defaults to `public` and also accepts `beta`, `alpha`, and `internal`. The source follows Grain’s export visibility and hidden-ancestor filtering. See the [Fumadocs source contract](https://www.fumadocs.dev/docs/headless/source-api/source).
+This mounts the API overview at `/docs/api`. Each package version gets its own overview. Public paths, including subpath exports and aliases, link to the corresponding declaration. Overloads have separate URLs derived from their symbol IDs. The optional `title` defaults to “API reference”. The optional `minimumRelease` defaults to `public` and also accepts `beta`, `alpha`, and `internal`. The source follows Graindoc’s export visibility and hidden-ancestor filtering. See the [Fumadocs source contract](https://www.fumadocs.dev/docs/headless/source-api/source).
 
 ## Render API pages and register guide components
 
@@ -82,7 +82,7 @@ The adapter can link ordinary fenced examples and extracted documentation code b
 
 1. In the Fumadocs MDX config, set `mdxOptions.rehypeCodeOptions.tokens` to `'jsx'` and enable `addLanguageClass: true`. This exposes the highlighted token elements to the adapter.
 2. Pass your current `pre` renderer as `Pre` and register the returned `pre` in your MDX components. This preserves your code block's syntax colors, copy controls, and line markup.
-3. Import `@graindocs/fumadocs/style.css` and wrap the article or docs layout in `GrainReferencePreviews` from `@graindocs/fumadocs/previews`. Linked tokens show the declaration and its opening documentation on hover or keyboard focus. Clicking follows the host loader's URL.
+3. Import `@graindoc/fumadocs/style.css` and wrap the article or docs layout in `GrainReferencePreviews` from `@graindoc/fumadocs/previews`. Linked tokens show the declaration and its opening documentation on hover or keyboard focus. Clicking follows the host loader's URL.
 
 ```tsx
 const components = {

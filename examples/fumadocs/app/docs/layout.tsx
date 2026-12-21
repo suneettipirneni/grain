@@ -1,4 +1,4 @@
-import { GrainReferencePreviews } from "@graindocs/fumadocs/previews";
+import { GrainReferencePreviews } from "@graindoc/fumadocs/previews";
 import type { ReactNode } from "react";
 import { DocsLayout } from "fumadocs-ui/layouts/docs";
 import { source } from "../../lib/source";

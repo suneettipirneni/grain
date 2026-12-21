@@ -1,6 +1,6 @@
 "use client";
 import { useState } from "react";
-import { GrainProvider, useApiDeclaration } from "@graindocs/react";
+import { GrainProvider, useApiDeclaration } from "@graindoc/react";
 import { NativeSelect } from "@grain/ui/components/native-select";
 import { Badge } from "@grain/ui/components/badge";
 

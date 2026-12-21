@@ -1,5 +1,5 @@
-import type { EntryPoint, Symbol } from "@graindocs/model";
-import { typescriptSignature, type TypeView } from "@graindocs/model/typescript";
+import type { EntryPoint, Symbol } from "@graindoc/model";
+import { typescriptSignature, type TypeView } from "@graindoc/model/typescript";
 import type { Release } from "./types.ts";
 import { packageLinks } from "./links.ts";
 import { previewRequest, resolveDeclaration } from "./declarations.ts";
