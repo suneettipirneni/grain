@@ -1,4 +1,9 @@
-# @graindocs/server
+# @graindoc/server
+
+## 0.2.1
+
+- Publish the Graindoc SDK, framework adapters and CLI under `@graindoc`. Replace `@graindocs/` in dependencies and imports with `@graindoc/` and refresh your lockfile. Older releases remain available under the previous scope.
+- Update @graindoc/model to 0.2.1.
 
 ## 0.2.0
 

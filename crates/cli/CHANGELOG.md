@@ -1,5 +1,15 @@
 # grain-cli
 
+## 0.6.0
+
+- Preview or create a side-by-side Graindoc configuration with `graindoc init --api-extractor api-extractor.json`. Import the declaration entry, tsconfig and bundled packages from JSONC files with local relative inheritance. Keep existing API reports and documentation outputs in place.
+- Use `extract()` from `@graindoc/cli` or `graindoc --print-model` to read the linked model from a single `graindoc.json` project without publishing its configured outputs. Select a workspace member with `filter` or `--filter`. The standalone TypeScript command also accepts repeated `--bundle` flags.
+- Use `graindoc` to run Graindoc and `graindoc init` to create `graindoc.json`. The previous `grain` command and `grain.json` files remain supported. If both filenames exist in one directory, Graindoc prefers `graindoc.json`. Update explicit config paths and inheritance references when renaming a project file.
+- Use tsrs by default for TypeScript extraction, reusable sessions and declaration rollups and map declarations back to local sources. The default build requires Rust 1.100. The JSDoc parser now records typedef sources and inherited events. Custom TypeScript installations use the Node bridge. Set `GRAIN_TYPESCRIPT_BACKEND=bridge` to opt into that backend.
+- Publish the Graindoc SDK, framework adapters and CLI under `@graindoc`. Replace `@graindocs/` in dependencies and imports with `@graindoc/` and refresh your lockfile. Older releases remain available under the previous scope.
+- Update grain-extractor-typescript to 0.3.0.
+- Update grain-registry to 1.3.0.
+
 ## 0.5.1
 
 - Update grain-registry to 1.2.0.

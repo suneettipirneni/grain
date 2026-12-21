@@ -1,5 +1,12 @@
 # grain-extractor-typescript
 
+## 0.3.0
+
+- Support package-local declaration maps, declaration rollups, and reusable extraction sessions with the in-process tsrs compiler. Native sessions verify the observed inputs before reusing a result and rebuild after edits.
+- Generate linked API models and public Markdown in a browser worker with `@graindoc/wasm`. The tsrs adapter accepts a package of in-memory TypeScript declarations on wasm32. No project files are uploaded.
+- Use tsrs by default for TypeScript extraction, reusable sessions and declaration rollups and map declarations back to local sources. The default build requires Rust 1.100. The JSDoc parser now records typedef sources and inherited events. Custom TypeScript installations use the Node bridge. Set `GRAIN_TYPESCRIPT_BACKEND=bridge` to opt into that backend.
+- Match TypeScript's declaration order for re-exports and discover namespace members before their namespace in the tsrs adapter.
+
 ## 0.2.0
 
 - Speed up linking, trimming and fragment publication for large packages. Add optional in-process TypeScript extraction with the tsrs Cargo feature and a built-in JSDoc parser. Update the registry compiler to TypeScript 7.1.2 and refresh the Fumadocs UI dependency.

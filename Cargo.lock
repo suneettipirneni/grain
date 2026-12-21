@@ -654,7 +654,7 @@ dependencies = [
 
 [[package]]
 name = "grain-cli"
-version = "0.5.1"
+version = "0.6.0"
 dependencies = [
  "anyhow",
  "clap",
@@ -755,7 +755,7 @@ dependencies = [
 
 [[package]]
 name = "grain-extractor-typescript"
-version = "0.2.0"
+version = "0.3.0"
 dependencies = [
  "anyhow",
  "grain-core",
@@ -790,7 +790,7 @@ dependencies = [
 
 [[package]]
 name = "grain-registry"
-version = "1.2.0"
+version = "1.3.0"
 dependencies = [
  "anyhow",
  "base64 0.22.1",

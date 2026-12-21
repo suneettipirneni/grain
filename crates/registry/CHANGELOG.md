@@ -1,5 +1,10 @@
 # grain-registry
 
+## 1.3.0
+
+- Use tsrs by default for TypeScript extraction, reusable sessions and declaration rollups and map declarations back to local sources. The default build requires Rust 1.100. The JSDoc parser now records typedef sources and inherited events. Custom TypeScript installations use the Node bridge. Set `GRAIN_TYPESCRIPT_BACKEND=bridge` to opt into that backend.
+- Update grain-extractor-typescript to 0.3.0.
+
 ## 1.2.0
 
 - Reuse the pnpm workspace when adding companion declarations such as `@types/react`. Pinned public releases can also use pnpm with `--offline` or `--types-package`.

@@ -1,4 +1,11 @@
-# @graindocs/react
+# @graindoc/react
+
+## 0.4.1
+
+- Publish the Graindoc SDK, framework adapters and CLI under `@graindoc`. Replace `@graindocs/` in dependencies and imports with `@graindoc/` and refresh your lockfile. Older releases remain available under the previous scope.
+- Update @graindoc/crawler to 0.3.1.
+- Update @graindoc/model to 0.2.1.
+- Update @graindoc/client to 0.2.1.
 
 ## 0.4.0
 
