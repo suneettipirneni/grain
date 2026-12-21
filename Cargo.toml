@@ -17,14 +17,14 @@ pulldown-cmark = { version = "0.13", default-features = false }
 serde = { version = "1", features = ["derive"] }
 serde_json = "1"
 tempfile = "3"
-grain-model = { version = "0.1.0", path = "crates/model" }
-grain-core = { version = "0.2.0", path = "crates/core" }
-grain-extension = { version = "0.1.0", path = "crates/extension" }
+grain-model = { version = "0.1.1", path = "crates/model" }
+grain-core = { version = "0.2.1", path = "crates/core" }
+grain-extension = { version = "0.2.0", path = "crates/extension" }
 grain-resolver = { version = "0.1.1", path = "crates/resolver" }
 grain-extractor-python = { version = "0.1.1", path = "crates/extractor-python" }
 grain-extractor-rust = { version = "0.1.1", path = "crates/extractor-rust" }
-grain-extractor-typescript = { version = "0.1.2", path = "crates/extractor-typescript" }
-grain-registry = { version = "1.1.0", path = "crates/registry" }
+grain-extractor-typescript = { version = "0.2.0", path = "crates/extractor-typescript" }
+grain-registry = { version = "1.1.1", path = "crates/registry" }
 grain-content = { version = "0.1.0", path = "crates/content" }
 grain-build = { version = "0.1.0", path = "crates/build" }
 grain-site = { version = "0.1.1", path = "crates/site" }
