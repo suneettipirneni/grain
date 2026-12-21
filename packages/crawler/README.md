@@ -1,9 +1,9 @@
-# @graindocs/crawler
+# @graindoc/crawler
 
-Build a lookup index over a Grain API model. Use export paths for navigation and declaration IDs for cross-reference lookup.
+Build a lookup index over a Graindoc API model. Use export paths for navigation and declaration IDs for cross-reference lookup.
 
 ```js
-import { createCrawler } from "@graindocs/crawler";
+import { createCrawler } from "@graindoc/crawler";
 
 const data = await fetch("/site.api.json").then(response => response.json());
 const api = createCrawler(data);
@@ -46,11 +46,11 @@ const symbols = crawler.symbolsInExcerpt('npm:@example/catalog@1.0.0', 'Book | B
 
 `resolveExcerpt` returns the original text split into parts with zero, one, or several targets. A repeated symbol appears once in `symbolsInExcerpt`. Both methods accept an entry point, minimum release, and optional source language. On an open fragment package the same methods take the excerpt directly and return symbol summaries from the loaded index. Use the full package index to resolve paths outside a scoped route. Passing an existing `TypeExpression` uses its recorded reference spans.
 
-For your own name resolver, `parseExcerpt(text, { language })` in `@graindocs/model` returns the spelling, path segments, and half-open UTF-8 byte span of each lexical candidate. `resolveExcerptReferences(text, token => references, options)` turns those candidates into a standard Grain type expression. This is lexical analysis for documentation snippets. A compiler or explicit binding can supply precise targets for local variables and overloaded calls.
+For your own name resolver, `parseExcerpt(text, { language })` in `@graindoc/model` returns the spelling, path segments, and half-open UTF-8 byte span of each lexical candidate. `resolveExcerptReferences(text, token => references, options)` turns those candidates into a standard Graindoc type expression. This is lexical analysis for documentation snippets. A compiler or explicit binding can supply precise targets for local variables and overloaded calls.
 
 ## Optional native index for the registry
 
-The workspace includes a Node-API addon for the private output of `grain registry --format registry-cache`. Build it from the workspace root for the Node server's OS and CPU. The binary is separate from the npm package.
+The workspace includes a Node-API addon for the private output of `graindoc registry --format registry-cache`. Build it from the workspace root for the Node server's OS and CPU. The binary is separate from the npm package.
 
 ```sh
 export GRAIN_CRAWLER_NATIVE="$(node packages/crawler/scripts/build-native.mjs)"
@@ -60,7 +60,7 @@ node --test packages/crawler/test/*.test.mjs
 ```js
 import { readFile } from "node:fs/promises";
 import { join } from "node:path";
-import { createNativeFragmentCrawler } from "@graindocs/crawler/native";
+import { createNativeFragmentCrawler } from "@graindoc/crawler/native";
 
 const read = file => readFile(join(directory, file));
 const crawler = createNativeFragmentCrawler(

@@ -33,7 +33,7 @@ export const checks = {
     for (const file of ["src", "package.json"]) {
       cpSync(join(env.root, "packages/cli", file), join(wrapper, file), { recursive: true });
     }
-    const platform = `wrapper/node_modules/@graindocs/cli-${process.platform}-${process.arch}`;
+    const platform = `wrapper/node_modules/@graindoc/cli-${process.platform}-${process.arch}`;
     mkdirSync(env.path(platform + "/bin"), { recursive: true });
     env.write(platform + "/package.json", { version: env.json("wrapper/package.json").version });
     copyFileSync(env.bin, env.path(platform + "/bin/" + (process.platform === "win32" ? "grain.exe" : "grain")));
@@ -74,12 +74,12 @@ export const checks = {
       { cwd, encoding: "utf8" });
     const preview = init("--print");
     assert.equal(preview.status, 0, preview.stderr);
-    assert.equal(existsSync(env.path("ae-import/grain.json")), false);
+    assert.equal(existsSync(env.path("ae-import/graindoc.json")), false);
     assert.deepEqual(JSON.parse(preview.stdout).input, { language: "typescript", manifest: "package.json",
       entry: "index.d.ts", tsconfig: "tsconfig.docs.json", bundle: [] });
     assert.equal(init().status, 0);
     assert.match(init().stderr, /already exists/);
-    env.run(["run", "--config", env.path("ae-import/grain.json")]);
+    env.run(["run", "--config", env.path("ae-import/graindoc.json")]);
     assert.equal(env.json("ae-import/.grain/api.json").packages[0].id.name, "shelf");
     assert.deepEqual(env.json("ae-import/docs.api.json"), { original: true });
     assert.match(env.run(["inspect", env.path("ae-import/.grain/fragments"), "--symbol", "Shelf"]).stdout, /Shelf/);

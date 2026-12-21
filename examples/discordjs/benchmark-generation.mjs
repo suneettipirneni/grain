@@ -30,7 +30,7 @@ function timed(command, args, log) {
 const grain = resolve(binary);
 const native = !["bridge", "node"].includes(process.env.GRAIN_TYPESCRIPT_BACKEND);
 function runGrain(sample) {
-  const config = join(results, "grain.json");
+  const config = join(results, "graindoc.json");
   const fragments = join(results, "fragments", String(sample));
   writeFileSync(config, JSON.stringify({
     input: {

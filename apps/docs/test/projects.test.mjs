@@ -56,9 +56,9 @@ test("the handbook project tutorial works with the exported starters", (t) => {
       options,
     );
   };
-  const root = join(cwd, "grain.json");
+  const root = join(cwd, "graindoc.json");
   writeFileSync(join(cwd, "catalog.api.json"), readFileSync("out/catalog.api.json"));
-  writeFileSync(root, configs("autocomplete", "grain.json")[0]);
+  writeFileSync(root, configs("autocomplete", "graindoc.json")[0]);
   run("fragment", "catalog.api.json", "-o", "public/sample");
   run("typegen", "catalog.api.json", "-o", "src/grain.gen.ts");
   run("typegen", "public/sample", "-o", "src/grain.gen.ts", "--check");
@@ -69,7 +69,7 @@ test("the handbook project tutorial works with the exported starters", (t) => {
   assert.equal(generated(), download);
 
   const reader = join(examples, "vite-hono");
-  const [preview, source] = configs("quickstart", "grain.json");
+  const [preview, source] = configs("quickstart", "graindoc.json");
   writeFileSync(root, preview);
   run();
   const manifest = join(reader, ".grain/catalog/manifest.json");
@@ -99,10 +99,10 @@ test("the handbook project tutorial works with the exported starters", (t) => {
   run("--config", "reference.json");
   assert.ok(existsSync(join(cwd, ".grain/catalog/index.md")));
 
-  writeFileSync(root, configs("polyglot", "grain.json")[0]);
+  writeFileSync(root, configs("polyglot", "graindoc.json")[0]);
   assert.deepEqual(run("--list").trim().replaceAll("\\", "/").split("\n"), [
-    "examples/vite-hono/grain.json",
-    "examples/polyglot/grain.json",
+    "examples/vite-hono/graindoc.json",
+    "examples/polyglot/graindoc.json",
   ]);
   run("--filter", "vite-hono");
   assert.ok(!existsSync(join(examples, "polyglot/.grain")));

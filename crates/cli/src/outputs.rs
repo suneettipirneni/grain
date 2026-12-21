@@ -10,7 +10,7 @@ pub fn read_model(path: &Path) -> Result<ApiModel> {
     let model: ApiModel = read(path)?;
     ensure!(
         model.format_version == FORMAT_VERSION,
-        "unsupported Grain format {} in {}",
+        "unsupported Graindoc format {} in {}",
         model.format_version,
         path.display()
     );
@@ -65,7 +65,7 @@ pub fn documents(input: &Path, output: &Path, minimum: Release, yaml: bool) -> R
     }
     ensure!(
         !model.packages.is_empty(),
-        "no Grain packages found in {}",
+        "no Graindoc packages found in {}",
         input.display()
     );
     grain_core::link(&mut model, &Default::default(), &Default::default())?;

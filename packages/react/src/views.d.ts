@@ -1,9 +1,9 @@
-import type { HostedExport, HostedSymbolSummary } from "@graindocs/client";
-import type { ResolvedTypeReference } from "@graindocs/crawler";
+import type { HostedExport, HostedSymbolSummary } from "@graindoc/client";
+import type { ResolvedTypeReference } from "@graindoc/crawler";
 import type {
   DocNode, Documentation, EntryPoint, Event, GenericParameter, Heritage, InheritedMember,
   Package, Parameter, Reference, Signature, Symbol,
-} from "@graindocs/model";
+} from "@graindoc/model";
 
 export type HrefFor<LinkedSymbol = HostedSymbolSummary> = (reference: Reference, symbol: LinkedSymbol | undefined) => string | undefined;
 

@@ -6,7 +6,7 @@ export function Hero() {
   return (
     <header className="hero">
       <div>
-        <h1>Grain documentation</h1>
+        <h1>Graindoc documentation</h1>
         <p>
           Publish searchable API docs or show a single function in your React
           app. Start with TypeScript, Rust, or Python.

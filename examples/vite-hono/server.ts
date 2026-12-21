@@ -2,8 +2,8 @@ import { existsSync } from "node:fs";
 import { Hono } from "hono";
 import { serve } from "@hono/node-server";
 import { serveStatic } from "@hono/node-server/serve-static";
-import { createHonoHandler } from "@graindocs/server/hono";
-import { createDirectorySource } from "@graindocs/server/node";
+import { createHonoHandler } from "@graindoc/server/hono";
+import { createDirectorySource } from "@graindoc/server/node";
 
 export function reader(root = ".grain") {
   const app = new Hono();

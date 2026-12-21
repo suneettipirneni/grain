@@ -1,4 +1,4 @@
-import { isFragmentPath } from "@graindocs/model";
+import { isFragmentPath } from "@graindoc/model";
 
 const maximumSize = 4 * 1024 * 1024;
 

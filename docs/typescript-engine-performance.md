@@ -10,12 +10,12 @@ The CLI, registry and extractor enable `tsrs` by default. Build with Rust 1.100.
 
 ```sh
 cargo +1.100.0 build --release --locked -p grain-cli
-GRAIN_PROFILE=1 target/release/grain run --config grain.json
+GRAIN_PROFILE=1 target/release/grain run --config graindoc.json
 ```
 
-The compiler, checker and declaration traversal run in the Grain process. The native compiler uses its own bundled libraries. This avoids starting a compiler worker and transferring declarations over IPC. Package installation and configured documentation extensions can still run external programs. For discord.js, the [built-in JSDoc parser](doc-parsers.md#in-process-jsdoc-for-declaration-builds) can parse source files while the compiler checks declarations. The native benchmark runs with an empty executable search path.
+The compiler, checker and declaration traversal run in the Graindoc process. The native compiler uses its own bundled libraries. This avoids starting a compiler worker and transferring declarations over IPC. Package installation and configured documentation extensions can still run external programs. For discord.js, the [built-in JSDoc parser](doc-parsers.md#in-process-jsdoc-for-declaration-builds) can parse source files while the compiler checks declarations. The native benchmark runs with an empty executable search path.
 
-[Reusable sessions](typescript-incremental.md), declaration rollups and local declaration maps run in-process. Supply a `typescript` path or set `GRAIN_TYPESCRIPT_BACKEND=bridge` to use a JavaScript compiler installation. An explicit `GRAIN_TYPESCRIPT_BACKEND=tsrs` overrides the compiler path. Use `--no-default-features` for a bridge-only CLI. Run `grain rollup --manifest package.json --minimum public -o public.d.ts` to emit a public declaration bundle.
+[Reusable sessions](typescript-incremental.md), declaration rollups and local declaration maps run in-process. Supply a `typescript` path or set `GRAIN_TYPESCRIPT_BACKEND=bridge` to use a JavaScript compiler installation. An explicit `GRAIN_TYPESCRIPT_BACKEND=tsrs` overrides the compiler path. Use `--no-default-features` for a bridge-only CLI. Run `graindoc rollup --manifest package.json --minimum public -o public.d.ts` to emit a public declaration bundle.
 
 For package-owned declarations, including files reached through re-exports, the adapter checks an explicit `sourceMappingURL` or an adjacent `.map` file. It reads version 3 maps with local sources, including inline base64 and percent-encoded maps. Source links and diagnostics retain the declaration coordinates when the original source is absent, outside the package, or the range cannot be mapped to a single file. Bundled dependencies keep their dependency-relative declaration locations.
 
@@ -25,16 +25,16 @@ For a local installation tuned to the build machine, use the throughput profile.
 
 ```sh
 RUSTFLAGS="-C target-cpu=native" cargo +1.100.0 build -p grain-cli --profile throughput --locked
-GRAIN_TYPESCRIPT_BACKEND=tsrs target/throughput/grain run --config grain.json
+GRAIN_TYPESCRIPT_BACKEND=tsrs target/throughput/grain run --config graindoc.json
 ```
 
 ### Work shared within one generation
 
-- After binding, one checker traverses the declarations while the compiler pool collects semantic diagnostics. Traversal owns its checker and allocation region. The two paths join before Grain releases the compiler program. Single-threaded programs use the pool sequentially.
+- After binding, one checker traverses the declarations while the compiler pool collects semantic diagnostics. Traversal owns its checker and allocation region. The two paths join before Graindoc releases the compiler program. Single-threaded programs use the pool sequentially.
 - The native reader reuses semantic type rendering within a declaration. It derives annotation links from the signature excerpt and rebases their byte offsets. Conversion parses each documentation block once for release checks and publication.
 - The linker checks independent declaration batches in parallel and merges their diagnostics in source order. It skips building inheritance tables when no documentation needs inheritance. Trimming consumes the model when the full version has no remaining readers.
 - Fresh large publications encode declaration families in bounded batches and publish their chunks with one directory rename. Existing publications keep collision checks. The manifest is written last.
-- Chunk packing and the HTTP indexes share the canonical symbol positions. Grain encodes exports and diagnostics while packing declaration chunks, then copies those byte ranges into compact views wherever the wire format needs a full row. The metadata digest continues from the already hashed prefix. Prefetch planning records every matching export row, including unresolved aliases, so route generation can reuse the normalized paths. Scoped views renumber their own rows. Route workers share references discovered for each declaration and track visited rows independently.
+- Chunk packing and the HTTP indexes share the canonical symbol positions. Graindoc encodes exports and diagnostics while packing declaration chunks, then copies those byte ranges into compact views wherever the wire format needs a full row. The metadata digest continues from the already hashed prefix. Prefetch planning records every matching export row, including unresolved aliases, so route generation can reuse the normalized paths. Scoped views renumber their own rows. Route workers share references discovered for each declaration and track visited rows independently.
 
 ### Discord and date-fns generation
 

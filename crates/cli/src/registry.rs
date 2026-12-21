@@ -94,7 +94,7 @@ enum Format {
     Fragments,
     /// Complete package metadata and declaration chunks for local server reads.
     LocalFragments,
-    /// Private on-disk cache for the matching Grain registry server.
+    /// Private on-disk cache for the matching Graindoc registry server.
     RegistryCache,
     Markdown,
     Yaml,

@@ -1,6 +1,6 @@
 # Custom documentation parsers
 
-A parser can interpret project-specific comments, add structured event payloads, or replace parts of the document tree. Grain runs the parsers in configuration order after extraction and model loading. It then resolves any new references and writes the usual JSON, fragment, and rendered outputs.
+A parser can interpret project-specific comments, add structured event payloads, or replace parts of the document tree. Graindoc runs the parsers in configuration order after extraction and model loading. It then resolves any new references and writes the usual JSON, fragment, and rendered outputs.
 
 ```json
 {
@@ -13,7 +13,7 @@ A parser can interpret project-specific comments, add structured event payloads,
 }
 ```
 
-The same configuration works with any Grain input, including Rust and workspaces. To process existing Grain models, omit `input` and set `"models": ["./package.api.json"]`. Supply the original dependency graph through `graphs` if the parser needs Grain to resolve new dependency references.
+The same configuration works with any Graindoc input, including Rust and workspaces. To process existing Graindoc models, omit `input` and set `"models": ["./package.api.json"]`. Supply the original dependency graph through `graphs` if the parser needs Graindoc to resolve new dependency references.
 
 ## JavaScript
 
@@ -61,7 +61,7 @@ See the [portable model format](format.md) for document nodes, events, and type 
 
 ## Documentation-only commands
 
-For a command that only enriches comments, set `"documentation_only": true` on its entry in `doc_parsers`. This lets Grain keep signatures, inherited members, exports and the dependency graph in Rust. The [Discord.js example](../examples/discordjs/benchmark-generation.mjs) uses this mode with the [JSDoc parser](../examples/extensions/jsdoc/enrich.cjs).
+For a command that only enriches comments, set `"documentation_only": true` on its entry in `doc_parsers`. This lets Graindoc keep signatures, inherited members, exports and the dependency graph in Rust. The [Discord.js example](../examples/discordjs/benchmark-generation.mjs) uses this mode with the [JSDoc parser](../examples/extensions/jsdoc/enrich.cjs).
 
 The request keeps the usual versions, root and options. Its `documentation_only.packages` array replaces `model`. Each package contains `id` and `symbols`. Each symbol contains `id`, `name`, `kind`, `path`, `documentation` and `relations`.
 
@@ -82,7 +82,7 @@ for (const pkg of documentation_only.packages) {
 process.stdout.write(JSON.stringify({ protocol_version: 1, edits }));
 ```
 
-Each edit replaces the complete documentation and may also supply an `extensions` object. Grain merges its top-level keys into the symbol's extensions. Duplicate or unknown IDs fail the run. Use the full parser contract for changes to declarations or dependencies.
+Each edit replaces the complete documentation and may also supply an `extensions` object. Graindoc merges its top-level keys into the symbol's extensions. Duplicate or unknown IDs fail the run. Use the full parser contract for changes to declarations or dependencies.
 
 ## In-process JSDoc for declaration builds
 
@@ -98,6 +98,6 @@ With the `tsrs` Cargo feature, the built-in parser can fill missing documentatio
 }
 ```
 
-The source directory is relative to the parser root, which defaults to the configuration directory. Grain parses `.js`, `.cjs` and `.mjs` files without executing them. It matches classes, members and `@typedef` declarations by name. Explicit `@event Class#event` tags supplement typed events and carry through simple named class inheritance. Checker payloads take precedence. Events added from comments include source locations and summaries in `extensions.jsdoc_events`. Existing summaries take precedence. Matched comments include parameter, return and example sections and a source location in `extensions.jsdoc`.
+The source directory is relative to the parser root, which defaults to the configuration directory. Graindoc parses `.js`, `.cjs` and `.mjs` files without executing them. It matches classes, members and `@typedef` declarations by name. Explicit `@event Class#event` tags supplement typed events and carry through simple named class inheritance. Checker payloads take precedence. Events added from comments include source locations and summaries in `extensions.jsdoc_events`. Existing summaries take precedence. Matched comments include parameter, return and example sections and a source location in `extensions.jsdoc`.
 
-For a single TypeScript input in `grain run`, placing this parser first allows Grain to read comments while the compiler checks declarations. Applying the comments still happens in configuration order. Use a custom parser for other naming conventions or additional tags.
+For a single TypeScript input in `graindoc run`, placing this parser first allows Graindoc to read comments while the compiler checks declarations. Applying the comments still happens in configuration order. Use a custom parser for other naming conventions or additional tags.

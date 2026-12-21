@@ -14,7 +14,7 @@ const note = (name, type, summary = "Changed.") => ({
 test("only public modules are eligible, in dependency order", () => {
   const names = [...modules.keys()];
   assert.ok(names.includes("grain-cli"));
-  assert.ok(names.includes("@graindocs/server"));
+  assert.ok(names.includes("@graindoc/server"));
   assert.ok(!names.includes("@grain/conformance"));
   for (const pkg of modules.values()) {
     for (const name of pkg.dependencies) assert.ok(names.indexOf(name) < names.indexOf(pkg.name));
@@ -26,8 +26,8 @@ test("only public modules are eligible, in dependency order", () => {
 });
 
 test("a compatible update rebuilds embedded code and skips unrelated libraries", () => {
-  const batch = plan(modules, [note("grain-model", "patch"), note("@graindocs/client", "major")]);
-  assert.deepEqual(batch.map(pkg => pkg.name), ["grain-model", "grain-cli", "@graindocs/cli", "@graindocs/client", "@graindocs/react"]);
+  const batch = plan(modules, [note("grain-model", "patch"), note("@graindoc/client", "major")]);
+  assert.deepEqual(batch.map(pkg => pkg.name), ["grain-model", "grain-cli", "@graindoc/cli", "@graindoc/client", "@graindoc/react"]);
 });
 
 test("highest bump wins and dependency bumps respect pre-1.0 compatibility", () => {
@@ -92,7 +92,7 @@ test("version, resume a partially tagged commit, then version again", () => {
 });
 
 test("Rust CLI, npm launcher and dependency-triggered CLI bumps stay in sync", () => {
-  const names = ["grain-cli", "@graindocs/cli"];
+  const names = ["grain-cli", "@graindoc/cli"];
   for (const name of names) {
     const batch = plan(modules, [note(name, "minor")]);
     assert.deepEqual(batch.map(pkg => pkg.name), names);

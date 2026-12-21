@@ -1,6 +1,6 @@
 ---
 title: Markdown site
-description: Combine a hand-written guide with generated declaration pages and local search using the Grain CLI.
+description: Combine a hand-written guide with generated declaration pages and local search using the Graindoc CLI.
 icon: BookOpen
 ---
 
@@ -46,21 +46,21 @@ Save this separately from your extraction config. The site uses the saved model,
 ```
 
 ```bash
-grain check --config site.json
-grain build --config site.json
-grain dev --config site.json --port 4173
+graindoc check --config site.json
+graindoc build --config site.json
+graindoc dev --config site.json --port 4173
 ```
 
 Open [the manual](http://127.0.0.1:4173/manual/). Follow the function link, check the signature and search for `normalize_title`. The base path is part of the address. Preview uses its own output, so stop the server and rerun `build` after editing the guide.
 
 ## Catch a broken link
 
-Change the function spelling inside the directive to `normalize_titles` and run `grain check --config site.json`. The command should fail and point back to the source. Restore the spelling. A code span around the directive would display the literal syntax, which is useful for teaching the syntax but would skip link resolution.
+Change the function spelling inside the directive to `normalize_titles` and run `graindoc check --config site.json`. The command should fail and point back to the source. Restore the spelling. A code span around the directive would display the literal syntax, which is useful for teaching the syntax but would skip link resolution.
 
 Add another guide named `docs/imports.md`. Link to the first page using `[Check a title](index.md#check-an-empty-title)`. The checker validates the heading and the renderer applies the deployment base. Recheck after renaming a heading or marking a page as a draft.
 
 ## Ship the generated directory
 
-Run `grain build --config site.json --json` and check the page counts. Mount the contents of `dist/manual` at `/manual/` on a static host with directory indexes. For a root deployment change `base` to `/` and rebuild. Test over HTTP so search workers can load. For a canonical production site, add `site.url` with the origin only and leave the subpath in `site.base`.
+Run `graindoc build --config site.json --json` and check the page counts. Mount the contents of `dist/manual` at `/manual/` on a static host with directory indexes. For a root deployment change `base` to `/` and rebuild. Test over HTTP so search workers can load. For a canonical production site, add `site.url` with the origin only and leave the subpath in `site.base`.
 
 Use [the configuration reference](/options) to include raw inputs in a single build. If a model relies on a dependency graph or companion scopes, include those alongside `models` so the site can resolve the same links.

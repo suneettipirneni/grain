@@ -4,12 +4,12 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import test from "node:test";
 import { Hono } from "hono";
-import { createGrainClient } from "@graindocs/client";
-import { createCloudflareWorker } from "@graindocs/server/cloudflare";
-import { createHonoHandler } from "@graindocs/server/hono";
-import { createTanStackStartHandlers } from "@graindocs/server/tanstack-start";
-import { createNextHandlers } from "@graindocs/server/next";
-import { createDirectorySource } from "@graindocs/server/node";
+import { createGrainClient } from "@graindoc/client";
+import { createCloudflareWorker } from "@graindoc/server/cloudflare";
+import { createHonoHandler } from "@graindoc/server/hono";
+import { createTanStackStartHandlers } from "@graindoc/server/tanstack-start";
+import { createNextHandlers } from "@graindoc/server/next";
+import { createDirectorySource } from "@graindoc/server/node";
 
 const metadata = "packages/deadbeefdeadbeef-19.json";
 const chunk = "chunks/0123456789abcdef-20.json";

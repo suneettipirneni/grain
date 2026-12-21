@@ -9,24 +9,32 @@ use serde_json::Value;
 
 use crate::files::read;
 
-pub(super) fn discover(start: &Path) -> Result<PathBuf> {
-    for directory in start.ancestors() {
-        let path = directory.join("grain.json");
-        // A broken symlink should fail here instead of selecting a parent project.
+pub(crate) fn project_file(directory: &Path) -> Result<Option<PathBuf>> {
+    for name in ["graindoc.json", "grain.json"] {
+        let path = directory.join(name);
         match path.symlink_metadata() {
             Ok(_) => {
                 ensure!(path.is_file(), "expected a file at {}", path.display());
-                return Ok(path);
+                return Ok(Some(path));
             }
             Err(error) if error.kind() == std::io::ErrorKind::NotFound => {}
             Err(error) => return Err(error).with_context(|| format!("inspect {}", path.display())),
+        }
+    }
+    Ok(None)
+}
+
+pub(super) fn discover(start: &Path) -> Result<PathBuf> {
+    for directory in start.ancestors() {
+        if let Some(path) = project_file(directory)? {
+            return Ok(path);
         }
         if directory.join(".git").try_exists()? {
             break;
         }
     }
     bail!(
-        "no grain.json found searching upward from {}. Run grain init or pass --config <FILE>",
+        "no graindoc.json or grain.json found searching upward from {}. Run graindoc init or pass --config <FILE>",
         start.display()
     )
 }

@@ -4,15 +4,15 @@ description: Build a searchable reference, preview it on your computer, then pub
 icon: Globe
 ---
 
-Imagine a reader opening your docs and searching for `findBook`. They should be able to read its description and click the return type to see what a book contains. We’ll build that site with Grain’s static site generator, currently in developer preview.
+Imagine a reader opening your docs and searching for `findBook`. They should be able to read its description and click the return type to see what a book contains. We’ll build that site with Graindoc’s static site generator, currently in developer preview.
 
-Start in a fresh directory and [install the Grain CLI](/installation#install-the-cli). Run `grain --version` there first. Once it prints a version, you have everything you need for the sample.
+Start in a fresh directory and [install the Graindoc CLI](/installation#install-the-cli). Run `graindoc --version` there first. Once it prints a version, you have everything you need for the sample.
 
 ## Start with one file
 
 [Download the sample catalog](/catalog.api.json) and put it in your directory. Rename `catalog.api.json` to `api.json` so it matches the configuration below.
 
-Open the file in your editor and search for `findBook`. You should see the function name and its comment. This **model** is the data for your site. Grain will turn it into pages.
+Open the file in your editor and search for `findBook`. You should see the function name and its comment. This **model** is the data for your site. Graindoc will turn it into pages.
 
 ## Write the home page
 
@@ -24,9 +24,9 @@ Create a folder called `docs`. Inside it, save this Markdown file.
 Choose a package in the sidebar or search for a function by name.
 ```
 
-That’s the only page you need to write. Grain will generate the list of packages, the individual API pages and search.
+That’s the only page you need to write. Graindoc will generate the list of packages, the individual API pages and search.
 
-## Tell Grain where the files are
+## Tell Graindoc where the files are
 
 Save this file beside `api.json`. The two inputs are the model you downloaded and the `docs` folder you just made. The output, `dist`, is a new directory for the website.
 
@@ -49,7 +49,7 @@ Save this file beside `api.json`. The two inputs are the model you downloaded an
 Run this command in the directory containing `site.json`.
 
 ```bash
-grain dev --config site.json --port 4173
+graindoc dev --config site.json --port 4173
 ```
 
 Open [the local site](http://127.0.0.1:4173/). First look for **Library guide**. That’s your Markdown. Now open **API reference** in the sidebar and choose **@example/catalog**. Those pages came from the JSON.
@@ -57,7 +57,7 @@ Open [the local site](http://127.0.0.1:4173/). First look for **Library guide**.
 Search for `findBook` and open a result. If you see `id: number`, try the other result. Once you see `isbn: string`, follow `Book`. If you see its `title` property, your pages link to one another. Try changing the heading in `docs/index.md` and saving. Which pages changed?
 
 <Checkpoint question="If you want to rename the home page, do you need to regenerate the model?">
-Edit `docs/index.md`. Grain uses that file for the home page and reads `api.json` for the library reference. You can change the introduction without touching any code.
+Edit `docs/index.md`. Graindoc uses that file for the home page and reads `api.json` for the library reference. You can change the introduction without touching any code.
 </Checkpoint>
 
 ## Publish the site
@@ -65,7 +65,7 @@ Edit `docs/index.md`. Grain uses that file for the home page and reads `api.json
 Stop the preview with **Ctrl+C**. The preview lets you edit locally. This command writes the files you can upload.
 
 ```bash
-grain build --config site.json
+graindoc build --config site.json
 ```
 
 Look for `dist/index.html` and `dist/api/index.html`. Upload **the contents of `dist`** to the root of a static host that serves `index.html` for directories. Include `_grain`, which contains the styles and search files. Leave `site.json` and `api.json` on your computer.

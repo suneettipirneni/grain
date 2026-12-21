@@ -32,7 +32,7 @@ printf '%s\n' '{"revision":"build-100"}' > .grain/origin/current.json
 python3 -m http.server 4100 --bind 127.0.0.1 --directory .grain/origin
 ```
 
-Use a fresh revision name each time. The names identify a whole site snapshot, independently of the package versions inside it. `current.json` is a convention used by these examples. Grain itself expects the base URL that contains `manifest.json`.
+Use a fresh revision name each time. The names identify a whole site snapshot, independently of the package versions inside it. `current.json` is a convention used by these examples. Graindoc itself expects the base URL that contains `manifest.json`.
 
 <Checkpoint question="If current.json changes halfway through a page load, which folder should the next request use?">
 Use the folder chosen at the start of the page. The older package index can refer to files that only exist in that folder. Read the pointer once, then keep the selected name for the whole page.
@@ -40,10 +40,10 @@ Use the folder chosen at the start of the page. The older package index can refe
 
 ## Resolve a release once per request
 
-Install `@graindocs/client` in the application. Put this module in `lib/catalog.ts` for Next.js or `src/lib/catalog.server.ts` for Start. Use `GRAIN_ORIGIN=http://127.0.0.1:4100` locally and a trusted HTTPS origin in production. Keep the origin in server configuration.
+Install `@graindoc/client` in the application. Put this module in `lib/catalog.ts` for Next.js or `src/lib/catalog.server.ts` for Start. Use `GRAIN_ORIGIN=http://127.0.0.1:4100` locally and a trusted HTTPS origin in production. Keep the origin in server configuration.
 
 ```ts title="lib/catalog.ts"
-import { createGrainServerClient } from "@graindocs/client/server";
+import { createGrainServerClient } from "@graindoc/client/server";
 
 export async function readCatalog(origin: string, pinned?: string) {
   const signal = AbortSignal.timeout(5000);
@@ -87,7 +87,7 @@ The five-second budget is an example. Set it below your host’s request timeout
 3. Verify the new manifest, a package index, and a declaration through the actual reader origin. Include the search index and version-specific guide URLs in the same check if you publish them separately.
 4. Replace the pointer conditionally against its previous ETag or use one serialized writer with a fresh inventory check. Keep the old directory. Do not redirect every fragment request through a moving `latest` path.
 
-A [Grain Worker](/releases#publish-only-changed-fragments) offers a different publication strategy. It atomically switches a manifest at a stable base and reuses immutable artifacts. Choose it when the primary goal is incremental transfer. The pointer layout here favors explicit, separately addressable releases.
+A [Graindoc Worker](/releases#publish-only-changed-fragments) offers a different publication strategy. It atomically switches a manifest at a stable base and reuses immutable artifacts. Choose it when the primary goal is incremental transfer. The pointer layout here favors explicit, separately addressable releases.
 
 ## Test a version change
 

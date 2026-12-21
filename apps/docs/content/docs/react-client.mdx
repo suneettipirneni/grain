@@ -6,20 +6,20 @@ icon: Atom
 
 In [Render in React](/react), the JSON was part of the app. Now imagine the library team wants to update that file without rebuilding your app. Put the data at a URL and let a **client** fetch it when someone opens the page.
 
-Use React 19 and the workspace version of `@graindocs/react` for the URL provider and path hooks. For older versions, use the [explicit client example](#load-navigation-first).
+Use React 19 and the workspace version of `@graindoc/react` for the URL provider and path hooks. For older versions, use the [explicit client example](#load-navigation-first).
 
 ## Put the files in your app
 
 Start with [the catalog file](/catalog.api.json) in your project root and [install the CLI](/installation). In a project that serves `public` at the site root, save this file beside the catalog.
 
-```json title="grain.json"
+```json title="graindoc.json"
 {
   "models": ["catalog.api.json"],
   "outputs": { "fragments": { "path": "public/sample" } }
 }
 ```
 
-Run `grain` beside the config. Check `public/sample/manifest.json` before starting the server.
+Run `graindoc` beside the config. Check `public/sample/manifest.json` before starting the server.
 
 Open `/sample/manifest.json` on your dev server. Compare it with [this manifest](/sample/manifest.json). Look for the two package names. The other files in the folder hold the details for each package.
 
@@ -37,7 +37,7 @@ Start with this client component. We’ll add `Picker` and `Signature` in the ne
 "use client";
 
 import { Suspense, useState } from "react";
-import { GrainProvider, useApiDeclaration } from "@graindocs/react";
+import { GrainProvider, useApiDeclaration } from "@graindoc/react";
 
 const id = "npm:@example/catalog@1.0.0";
 
@@ -56,7 +56,7 @@ export function Reader() {
 }
 ```
 
-<ApiLink package="@graindocs/react" symbol="GrainProvider" /> creates one client above its Suspense boundary. A relative URL shows the fallback during server rendering and starts reading in the browser. Use an absolute URL for server-rendered data. If you already have a client, pass `client={client}` in place of `baseUrl`.
+<ApiLink package="@graindoc/react" symbol="GrainProvider" /> creates one client above its Suspense boundary. A relative URL shows the fallback during server rendering and starts reading in the browser. Use an absolute URL for server-rendered data. If you already have a client, pass `client={client}` in place of `baseUrl`.
 
 A failed request reaches `errorFallback` in the browser. **Try again** clears cached reads and renders the reader again. Omit this prop to let your own error boundary handle failures.
 
@@ -100,10 +100,10 @@ function Signature({ overload }: { overload: number }) {
 The same client remembers completed requests. Open the Network panel, reload once, then switch back and forth. The first choice may already have loaded both signatures because they share a file. Creating a new client on each render would throw that work away.
 </Checkpoint>
 
-<ApiLink package="@graindocs/react" entryPoint="." symbol="useApiDeclaration" overload={1} /> waits for the selected export. With no unique match it returns `undefined`. To distinguish an ambiguous path from a missing export, add this component to `Reader.tsx` and render `<Choices />` inside the provider. For a member, pass separate path segments such as `["Book", "title"]`.
+<ApiLink package="@graindoc/react" entryPoint="." symbol="useApiDeclaration" overload={1} /> waits for the selected export. With no unique match it returns `undefined`. To distinguish an ambiguous path from a missing export, add this component to `Reader.tsx` and render `<Choices />` inside the provider. For a member, pass separate path segments such as `["Book", "title"]`.
 
 ```tsx
-import { useApiLookup } from "@graindocs/react";
+import { useApiLookup } from "@graindoc/react";
 
 function Choices() {
   const result = useApiLookup(id, ["findBook"]);
@@ -118,14 +118,14 @@ function Choices() {
 }
 ```
 
-The hooks read the nearest provider. Use <ApiLink package="@graindocs/react" symbol="useGrainClient" /> when you need the client itself. For example, call `client.refresh()` in an event handler to reload mounted readers. A preloaded query captures its own promises, so create a new query after refreshing.
+The hooks read the nearest provider. Use <ApiLink package="@graindoc/react" symbol="useGrainClient" /> when you need the client itself. For example, call `client.refresh()` in an event handler to reload mounted readers. A preloaded query captures its own promises, so create a new query after refreshing.
 
 ## Enable autocomplete
 
-[Download the sample catalog](/autocomplete) or generate it yourself. Run `grain typegen public/sample -o grain.gen.ts` from your application root. Put this file beside the generated module. Render `<Title />` inside the same provider.
+[Download the sample catalog](/autocomplete) or generate it yourself. Run `graindoc typegen public/sample -o grain.gen.ts` from your application root. Put this file beside the generated module. Render `<Title />` inside the same provider.
 
 ```tsx title="Title.tsx"
-import { createApiHooks } from "@graindocs/react";
+import { createApiHooks } from "@graindoc/react";
 import { catalog } from "./grain.gen";
 
 const { useApiDeclaration } = createApiHooks(catalog);
@@ -138,7 +138,7 @@ export function Title() {
 
 The typed hooks still suspend while reading data. They suggest the package’s public paths and reject misspellings at compile time. Try `["Book", "title"]` for the same member or `"findBook", { overload: 2 }` for an overload. Create the hooks once at module scope. Pass an existing client as the second argument to `createApiHooks` to use it directly.
 
-For the in-memory variant, import `createApiHooks` from `@graindocs/react/model` and pass the crawler as the first argument to each generated hook. [Generate the catalog during a build](/cli#generate-typescript-completions) to keep it in sync.
+For the in-memory variant, import `createApiHooks` from `@graindoc/react/model` and pass the crawler as the first argument to each generated hook. [Generate the catalog during a build](/cli#generate-typescript-completions) to keep it in sync.
 
 ## Load navigation first
 
@@ -150,7 +150,7 @@ Want a full list of exports instead of two fixed choices? The following alternat
 import { Suspense, useEffect, useState } from "react";
 import {
   createGrainClient, useApiNavigation, useApiSymbol, type GrainClient,
-} from "@graindocs/react";
+} from "@graindoc/react";
 
 const id = "npm:@example/catalog@1.0.0";
 
@@ -192,11 +192,11 @@ The effect creates the client in the browser. The outer boundary waits for navig
 
 ## Render richer views
 
-<ApiLink package="@graindocs/react" entryPoint="." symbol="useApiSymbol" overload={1} /> exposes a structured view. Iterate over `view.signature.excerpt.parts` for linked types. Pass an `hrefFor` callback to control link destinations. Use `useApiOverview` for root navigation or `useApiRoute` for a known public path.
+<ApiLink package="@graindoc/react" entryPoint="." symbol="useApiSymbol" overload={1} /> exposes a structured view. Iterate over `view.signature.excerpt.parts` for linked types. Pass an `hrefFor` callback to control link destinations. Use `useApiOverview` for root navigation or `useApiRoute` for a known public path.
 
 ## Reuse server data
 
-For an SSR app, open the initial route with a [request-scoped client](/client#server-rendering). Supply its dehydrated state when constructing the client and use an absolute URL if the component renders on the server. For a complete in-memory model, use the crawler-based hooks from `@graindocs/react/model` instead. Those hooks take a crawler as the first argument.
+For an SSR app, open the initial route with a [request-scoped client](/client#server-rendering). Supply its dehydrated state when constructing the client and use an absolute URL if the component renders on the server. For a complete in-memory model, use the crawler-based hooks from `@graindoc/react/model` instead. Those hooks take a crawler as the first argument.
 
 ## Give every state a different outcome
 

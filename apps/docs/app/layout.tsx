@@ -6,18 +6,18 @@ import { navigation } from "../lib/navigation";
 import "@fontsource-variable/inter/wght.css";
 import "@fontsource-variable/jetbrains-mono/wght.css";
 import "fumadocs-ui/style.css";
-import "@graindocs/fumadocs/style.css";
+import "@graindoc/fumadocs/style.css";
 import "./style.css";
 
 export const metadata = {
-  title: { default: "Grain documentation", template: "%s · Grain" },
+  title: { default: "Graindoc documentation", template: "%s · Graindoc" },
 };
 
 function Brand() {
   return (
     <span className="brand">
       <img src="/icon.svg" alt="" width="28" height="28" />
-      Grain <span>Docs</span>
+      Graindoc
     </span>
   );
 }
@@ -49,7 +49,7 @@ export default function Layout({ children }: { children: ReactNode }) {
                 label: "Package explorer",
                 icon: <Compass />,
                 text: "Package explorer",
-                url: "https://grain-docs-nine.vercel.app",
+                url: "https://graindoc.dev",
               },
             ]}
             sidebar={{ prefetch: false }}

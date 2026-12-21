@@ -64,8 +64,8 @@ jobs:
       - name: Test packages and verify the release archives
         if: steps.plan.outputs.changes == 'true' || github.event_name == 'pull_request'
         run: |
-          pnpm --filter '@graindocs/*' build
-          pnpm --filter '@graindocs/*' test
+          pnpm --filter '@graindoc/*' build
+          pnpm --filter '@graindoc/*' test
           cargo test --locked --workspace
           node scripts/release/publish.mjs pack
           cargo package --workspace --locked --allow-dirty

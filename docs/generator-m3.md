@@ -6,7 +6,7 @@ Implemented work includes persistent extraction/page caches, bounded rendering, 
 
 ## Measurements
 
-[Recorded generator results](../benchmarks/results/generator-m3-timing.json) separate uncached computation, empty Grain caches, warm caches, and prose edits. They retain OS/compiler caches and are synthetic local measurements.
+[Recorded generator results](../benchmarks/results/generator-m3-timing.json) separate uncached computation, empty Graindoc caches, warm caches, and prose edits. They retain OS/compiler caches and are synthetic local measurements.
 
 | Workload | Uncached median | Warm median | Prose edit median |
 | --- | ---: | ---: | ---: |
@@ -15,7 +15,7 @@ Implemented work includes persistent extraction/page caches, bounded rendering, 
 | 111 pages with imported APIs | 136 ms | 44 ms | 66 ms |
 | 111 pages with live extraction | 868 ms | 140 ms | 156 ms |
 
-Large Markdown sites gained little: global discovery, validation, indexing, search serialization, and output verification remain. Empty Grain caches cost about 499 ms at 1,000 pages and 4,886 ms at 10,000 pages. Peak process RSS reached about 491 MiB. These results do not meet the original broad speed ambitions.
+Large Markdown sites gained little: global discovery, validation, indexing, search serialization, and output verification remain. Empty Graindoc caches cost about 499 ms at 1,000 pages and 4,886 ms at 10,000 pages. Peak process RSS reached about 491 MiB. These results do not meet the original broad speed ambitions.
 
 A separate Node search experiment measured full indexing at approximately 50 ms/570 ms for 1,000/10,000 records versus 0.2 ms/2 ms for replacing one record in an existing in-memory index. This is a candidate optimization, not measured browser or network performance of an implemented delta protocol.
 

@@ -1,5 +1,5 @@
 {
-  "name": "@graindocs/react",
+  "name": "@graindoc/react",
   "version": "0.4.0",
   "license": "MIT",
   "repository": {
@@ -36,9 +36,9 @@
     "test": "pnpm typecheck"
   },
   "dependencies": {
-    "@graindocs/crawler": "workspace:^",
-    "@graindocs/model": "workspace:^",
-    "@graindocs/client": "workspace:^"
+    "@graindoc/crawler": "workspace:^",
+    "@graindoc/model": "workspace:^",
+    "@graindoc/client": "workspace:^"
   },
   "peerDependencies": {
     "react": "^18.0.0 || ^19.0.0"

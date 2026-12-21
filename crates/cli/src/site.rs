@@ -4,10 +4,10 @@ use grain_site::{BuildOptions, Settings};
 use std::path::PathBuf;
 
 fn options(args: &SiteArgs, preview: bool) -> Result<BuildOptions> {
-    let config = args.config.clone().or_else(|| {
-        (args.directory.is_none() && PathBuf::from("grain.json").is_file())
-            .then(|| PathBuf::from("grain.json"))
-    });
+    let config = match (&args.config, &args.directory) {
+        (None, None) => config::project_file(std::path::Path::new("."))?,
+        _ => args.config.clone(),
+    };
     let mut settings = if let Some(path) = &config {
         config::site_settings(path)?
     } else {

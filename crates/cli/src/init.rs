@@ -59,7 +59,7 @@ fn detect() -> Result<Language> {
     match choices.as_slice() {
         [language] => Ok(*language),
         [] => bail!(
-            "no project detected. Use --source <PYTHON_PATH>, --model <FILE> or --language. See grain init --help"
+            "no project detected. Use --source <PYTHON_PATH>, --model <FILE> or --language. See graindoc init --help"
         ),
         _ => bail!(
             "multiple project types detected. Choose one with --language or use --source <PYTHON_PATH>"
@@ -105,15 +105,19 @@ fn python(source: Option<PathBuf>) -> Result<Value> {
 }
 
 pub fn run(args: InitArgs) -> Result<()> {
-    let path = Path::new("grain.json");
-    ensure!(
-        args.print || !path.try_exists()?,
-        "grain.json already exists. Use grain init --print to preview a new configuration"
-    );
+    let path = Path::new("graindoc.json");
+    if !args.print
+        && let Some(existing) = crate::config::project_file(Path::new("."))?
+    {
+        bail!(
+            "{} already exists. Use graindoc init --print to preview a new configuration",
+            existing.display()
+        );
+    }
     let mut config = json!({"outputs":{"fragments":{"path":"dist/api", "minimum":"public"}}});
     for schema in [
         "./grain.schema.json",
-        "./node_modules/@graindocs/cli/grain.schema.json",
+        "./node_modules/@graindoc/cli/grain.schema.json",
     ] {
         if Path::new(schema).is_file() {
             config["$schema"] = json!(schema);
@@ -153,10 +157,10 @@ pub fn run(args: InitArgs) -> Result<()> {
     serde_json::to_writer_pretty(&mut temp, &config)?;
     writeln!(temp)?;
     temp.persist_noclobber(path)
-        .context("create grain.json without overwriting an existing file")?;
+        .context("create graindoc.json without overwriting an existing file")?;
     let output = config["outputs"]["fragments"]["path"].as_str().unwrap();
     eprintln!(
-        "Created grain.json. Review the input, then run grain to generate {output}/manifest.json."
+        "Created graindoc.json. Review the input, then run graindoc to generate {output}/manifest.json."
     );
     Ok(())
 }

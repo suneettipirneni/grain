@@ -1,9 +1,9 @@
 import { after } from "next/server";
 import { DocsLink } from "../../../components/docs-link";
-import type { PackageId } from "@graindocs/model";
+import type { PackageId } from "@graindoc/model";
 import type { Query, Selection } from "../../../lib/types.ts";
-import { ApiBoundary } from "@graindocs/react/stream";
-import "@graindocs/react/stream.css";
+import { ApiBoundary } from "@graindoc/react/stream";
+import "@graindoc/react/stream.css";
 import { bundledReleases } from "../../../lib/bundled.ts";
 import { cacheLife } from "next/cache";
 import { notFound, redirect } from "next/navigation";

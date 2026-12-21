@@ -9,11 +9,11 @@
     "test:incremental-browser": "node browser-incremental.mjs"
   },
   "dependencies": {
-    "@graindocs/client": "workspace:*",
-    "@graindocs/crawler": "workspace:*",
-    "@graindocs/model": "workspace:*",
-    "@graindocs/react": "workspace:*",
-    "@graindocs/server": "workspace:*"
+    "@graindoc/client": "workspace:*",
+    "@graindoc/crawler": "workspace:*",
+    "@graindoc/model": "workspace:*",
+    "@graindoc/react": "workspace:*",
+    "@graindoc/server": "workspace:*"
   },
   "devDependencies": {
     "@types/react": "^19.3.4",

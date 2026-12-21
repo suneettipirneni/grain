@@ -44,10 +44,10 @@ importers:
       '@grain/ui':
         specifier: workspace:*
         version: link:../../packages/ui
-      '@graindocs/client':
+      '@graindoc/client':
         specifier: workspace:*
         version: link:../../packages/client
-      '@graindocs/fumadocs':
+      '@graindoc/fumadocs':
         specifier: workspace:*
         version: link:../../packages/fumadocs
       '@types/mdx':
@@ -75,7 +75,7 @@ importers:
         specifier: ^19.2.0
         version: 19.3.1(react@19.3.1)
     devDependencies:
-      '@graindocs/react':
+      '@graindoc/react':
         specifier: workspace:*
         version: link:../../packages/react
       '@tailwindcss/postcss':
@@ -114,16 +114,16 @@ importers:
       '@grain/ui':
         specifier: workspace:*
         version: link:../../packages/ui
-      '@graindocs/crawler':
+      '@graindoc/crawler':
         specifier: workspace:*
         version: link:../../packages/crawler
-      '@graindocs/model':
+      '@graindoc/model':
         specifier: workspace:*
         version: link:../../packages/model
-      '@graindocs/react':
+      '@graindoc/react':
         specifier: workspace:*
         version: link:../../packages/react
-      '@graindocs/server':
+      '@graindoc/server':
         specifier: workspace:^
         version: link:../../packages/server
       '@shikijs/langs':
@@ -178,7 +178,7 @@ importers:
 
   examples/fumadocs:
     dependencies:
-      '@graindocs/fumadocs':
+      '@graindoc/fumadocs':
         specifier: workspace:*
         version: link:../../packages/fumadocs
       '@types/mdx':
@@ -218,34 +218,34 @@ importers:
 
   packages/cli:
     dependencies:
-      '@graindocs/model':
+      '@graindoc/model':
         specifier: workspace:^
         version: link:../model
 
   packages/client:
     dependencies:
-      '@graindocs/crawler':
+      '@graindoc/crawler':
         specifier: workspace:^
         version: link:../crawler
-      '@graindocs/model':
+      '@graindoc/model':
         specifier: workspace:^
         version: link:../model
 
   packages/conformance:
     dependencies:
-      '@graindocs/client':
+      '@graindoc/client':
         specifier: workspace:*
         version: link:../client
-      '@graindocs/crawler':
+      '@graindoc/crawler':
         specifier: workspace:*
         version: link:../crawler
-      '@graindocs/model':
+      '@graindoc/model':
         specifier: workspace:*
         version: link:../model
-      '@graindocs/react':
+      '@graindoc/react':
         specifier: workspace:*
         version: link:../react
-      '@graindocs/server':
+      '@graindoc/server':
         specifier: workspace:*
         version: link:../server
     devDependencies:
@@ -270,7 +270,7 @@ importers:
 
   packages/crawler:
     dependencies:
-      '@graindocs/model':
+      '@graindoc/model':
         specifier: workspace:^
         version: link:../model
 
@@ -279,10 +279,10 @@ importers:
       '@base-ui/react':
         specifier: ^1.10.0
         version: 1.10.0(@date-fns/tz@1.5.0)(@types/react@19.3.4)(date-fns@4.4.0)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
-      '@graindocs/crawler':
+      '@graindoc/crawler':
         specifier: workspace:^
         version: link:../crawler
-      '@graindocs/model':
+      '@graindoc/model':
         specifier: workspace:^
         version: link:../model
       react-markdown:
@@ -312,13 +312,13 @@ importers:
 
   packages/react:
     dependencies:
-      '@graindocs/client':
+      '@graindoc/client':
         specifier: workspace:^
         version: link:../client
-      '@graindocs/crawler':
+      '@graindoc/crawler':
         specifier: workspace:^
         version: link:../crawler
-      '@graindocs/model':
+      '@graindoc/model':
         specifier: workspace:^
         version: link:../model
       react:
@@ -331,11 +331,11 @@ importers:
 
   packages/server:
     dependencies:
-      '@graindocs/model':
+      '@graindoc/model':
         specifier: workspace:^
         version: link:../model
     devDependencies:
-      '@graindocs/client':
+      '@graindoc/client':
         specifier: workspace:*
         version: link:../client
       hono:

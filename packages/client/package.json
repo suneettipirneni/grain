@@ -1,5 +1,5 @@
 {
-  "name": "@graindocs/client",
+  "name": "@graindoc/client",
   "version": "0.2.0",
   "license": "MIT",
   "repository": {
@@ -37,7 +37,7 @@
     "test": "node --test"
   },
   "dependencies": {
-    "@graindocs/crawler": "workspace:^",
-    "@graindocs/model": "workspace:^"
+    "@graindoc/crawler": "workspace:^",
+    "@graindoc/model": "workspace:^"
   }
 }

@@ -1,14 +1,20 @@
 [package]
 name = "grain-cli"
+default-run = "graindoc"
 version = "0.5.1"
 license.workspace = true
 repository.workspace = true
 edition.workspace = true
-description = "Extract, link, and review portable API documentation with Grain"
+description = "Extract, link, and review portable API documentation with Graindoc"
+
+[[bin]]
+name = "graindoc"
+path = "src/main.rs"
 
 [[bin]]
 name = "grain"
-path = "src/main.rs"
+path = "src/legacy.rs"
+test = false
 
 [dependencies]
 rayon = "1"

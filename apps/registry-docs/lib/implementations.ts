@@ -1,4 +1,4 @@
-import type { Symbol } from "@graindocs/model";
+import type { Symbol } from "@graindoc/model";
 import type { ReferenceProps } from "./types.ts";
 
 const groups = new Map([

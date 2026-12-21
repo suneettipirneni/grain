@@ -6,7 +6,7 @@ icon: FileCode2
 
 A **model** is a JSON file containing your package’s names, signatures and comments. Make one when you’re ready to replace the sample in [Host API docs](/hosting) or [Render in React](/react).
 
-[Install the CLI](/installation) and open a terminal at the root of your library. Pick one function you know by name. We’ll use it to check that Grain read the right files.
+[Install the CLI](/installation) and open a terminal at the root of your library. Pick one function you know by name. We’ll use it to check that Graindoc read the right files.
 
 If you want to practice first, [download the reader](/quickstart#download-the-reader). The examples below use its source files. You can skip installing the React app.
 
@@ -19,14 +19,14 @@ Look inside `package.json` for `types` or `typings`. This field tells TypeScript
 
 Save this file beside `package.json`.
 
-```json title="grain.json"
+```json title="graindoc.json"
 {
   "input": { "language": "typescript", "manifest": "package.json" },
   "outputs": { "model": { "path": "catalog.json" } }
 }
 ```
 
-**Practicing with the sample?** Use `examples/vite-hono/input/typescript/package.json` as the manifest path in a separate config named `practice.json` at the tutorial root. Run `grain --config practice.json` to keep your root project list intact.
+**Practicing with the sample?** Use `examples/vite-hono/input/typescript/package.json` as the manifest path in a separate config named `practice.json` at the tutorial root. Run `graindoc --config practice.json` to keep your root project list intact.
 
 If your library uses only an exports map, add `"entry": "dist/index.d.ts"` to the input. For another import such as `library/http`, see [additional entry points](/configuration#add-a-subpath).
 
@@ -35,7 +35,7 @@ If your library uses only an exports map, add `"entry": "dist/index.d.ts"` to th
 
 Install the [matching nightly](/installation#add-the-tool-for-your-input). Save this file beside your crate’s `Cargo.toml` and lockfile.
 
-```json title="grain.json"
+```json title="graindoc.json"
 {
   "input": { "language": "rust", "manifest": "Cargo.toml" },
   "outputs": { "model": { "path": "catalog.json" } }
@@ -49,19 +49,19 @@ Use a trusted project because build scripts and proc macros can execute. For a w
 
 For Python 3.9 or newer, save this beside `catalog.py`. Substitute your own path, distribution name and version.
 
-```json title="grain.json"
+```json title="graindoc.json"
 {
   "input": { "language": "python", "source": "catalog.py", "name": "catalog-tools", "version": "1.0.0" },
   "outputs": { "model": { "path": "catalog.json" } }
 }
 ```
 
-Grain reads annotations, prefers stubs, and retains matching implementation docstrings. It does not import the package. Use `GRAIN_PYTHON` to select an interpreter that supports your syntax. Dynamic exports or native modules without stubs may be absent.
+Graindoc reads annotations, prefers stubs, and retains matching implementation docstrings. It does not import the package. Use `GRAIN_PYTHON` to select an interpreter that supports your syntax. Dynamic exports or native modules without stubs may be absent.
 
 </Tab>
 </Tabs>
 
-Run `grain` beside your `grain.json`. If you already ran the sample’s `practice.json`, continue with its output.
+Run `graindoc` beside your `graindoc.json`. If you already ran the sample’s `practice.json`, continue with its output.
 
 ## Check the result
 

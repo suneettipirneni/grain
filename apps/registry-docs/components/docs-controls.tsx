@@ -7,7 +7,7 @@ import Form from "next/form";
 import { useLinkStatus } from "next/link";
 import { useRouter } from "next/navigation";
 import { DocsLink } from "./docs-link";
-import type { EntryPoint } from "@graindocs/model";
+import type { EntryPoint } from "@graindoc/model";
 import type { PackageKey, NavigationRow } from "../lib/types.ts";
 
 import {

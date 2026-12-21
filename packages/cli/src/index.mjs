@@ -6,7 +6,7 @@ import resolveBinary from "./binary.cjs";
 /** Use the native project runner so discovery, linking and release filters stay in sync. */
 export async function extract(options = {}) {
   if (!options || typeof options !== "object" || Array.isArray(options)) {
-    throw new TypeError("Expected Grain extraction options");
+    throw new TypeError("Expected Graindoc extraction options");
   }
   const args = ["run", "--print-model"];
   for (const [key, value] of Object.entries(options)) {
@@ -22,6 +22,6 @@ export async function extract(options = {}) {
   const [[code, signal], stdout, stderr] = await Promise.all([
     once(child, "close"), text(child.stdout), text(child.stderr),
   ]);
-  if (code !== 0) throw new Error(stderr.trim() || `Grain extraction failed (${signal ?? code})`);
+  if (code !== 0) throw new Error(stderr.trim() || `Graindoc extraction failed (${signal ?? code})`);
   return JSON.parse(stdout);
 }

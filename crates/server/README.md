@@ -1,6 +1,6 @@
 # grain-server
 
-Mount generated Grain artifacts inside an Axum application. Point the router at the directory containing the output of `grain fragment`, or at a directory containing a single `model.json`.
+Mount generated Graindoc artifacts inside an Axum application. Point the router at the directory containing the output of `graindoc fragment`, or at a directory containing a single `model.json`.
 
 ```rust
 use axum::Router;

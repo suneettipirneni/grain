@@ -13,7 +13,7 @@ Save [catalog.api.json](/catalog.api.json) next to the component you’re about 
 Install the React package in your app.
 
 ```bash
-npm install @graindocs/react
+npm install @graindoc/react
 ```
 
 If your registry doesn’t have the package, use the [source install](/sdk#install-from-source). The `/model` import below comes with the React package.
@@ -25,7 +25,7 @@ Create this file beside the JSON. Then import `BookLookup` in an existing page a
 ```tsx title="BookLookup.tsx"
 "use client";
 
-import { useGrain } from "@graindocs/react/model";
+import { useGrain } from "@graindoc/react/model";
 import model from "./catalog.api.json";
 
 export function BookLookup() {
@@ -45,7 +45,7 @@ You should see this line.
 export declare function findBook(id: number): Book;
 ```
 
-Read the component from the top. `useGrain` turns the file into something you can ask questions about. `catalog.id` chooses the package. The array `["findBook"]` tells Grain which name to look up inside it. The result is a list because a single name can describe several ways to call the function.
+Read the component from the top. `useGrain` turns the file into something you can ask questions about. `catalog.id` chooses the package. The array `["findBook"]` tells Graindoc which name to look up inside it. The result is a list because a single name can describe several ways to call the function.
 
 ## Change one line
 
@@ -76,13 +76,13 @@ Click **ISBN** below. Notice how the description changes along with the code. Th
   <BookLookup />
 </div>
 
-To build the example above, replace the contents of `BookLookup.tsx`. React remembers the selected overload. Grain looks up the matching declaration each time the selection changes.
+To build the example above, replace the contents of `BookLookup.tsx`. React remembers the selected overload. Graindoc looks up the matching declaration each time the selection changes.
 
 ```tsx title="BookLookup.tsx"
 "use client";
 
 import { useState } from "react";
-import { useGrain } from "@graindocs/react/model";
+import { useGrain } from "@graindoc/react/model";
 import model from "./catalog.api.json";
 
 export function BookLookup() {
@@ -111,7 +111,7 @@ export function BookLookup() {
 }
 ```
 
-Click **ISBN**, then **Catalog number**. You should see the string parameter and then the numeric one. This time the buttons use Grain’s overload numbers. They start at **1**.
+Click **ISBN**, then **Catalog number**. You should see the string parameter and then the numeric one. This time the buttons use Graindoc’s overload numbers. They start at **1**.
 
 ## When to load data separately
 

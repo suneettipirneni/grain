@@ -9,7 +9,7 @@
     "---Multiple packages---", "polyglot", "linking", "releases",
     "---Publish and verify---", "review", "testing", "github-actions", "migration",
     "---Advanced hosting---", "shared-storage", "scale-nextjs", "scale-tanstack", "performance",
-    "---Extend Grain---", "parsers", "extensions",
+    "---Extend Graindoc---", "parsers", "extensions",
     "---Reference---", "cli", "sdk", "options", "troubleshooting", "faq", "api"
   ]
 }

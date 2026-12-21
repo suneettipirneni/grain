@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import test from "node:test";
-import { parseExcerpt, resolveExcerptReferences } from "@graindocs/model";
+import { parseExcerpt, resolveExcerptReferences } from "@graindoc/model";
 import { createCrawler } from "../src/index.mjs";
 const fixture = (path) =>
   JSON.parse(readFileSync(new URL(path, import.meta.url)));

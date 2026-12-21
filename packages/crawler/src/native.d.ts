@@ -1,4 +1,4 @@
-import type { FragmentCrawler } from "@graindocs/crawler";
+import type { FragmentCrawler } from "@graindoc/crawler";
 import type { Buffer } from "node:buffer";
 
 /** For private registry caches and a trusted, locally built Node-API addon. */

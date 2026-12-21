@@ -1,7 +1,7 @@
 {
-  "name": "@graindocs/cli",
+  "name": "@graindoc/cli",
   "version": "0.5.1",
-  "description": "Extract, link, and review portable API documentation with Grain",
+  "description": "Extract, link, and review portable API documentation with Graindoc",
   "license": "MIT",
   "repository": {
     "type": "git",
@@ -9,9 +9,9 @@
     "directory": "packages/cli"
   },
   "publishConfig": { "access": "public" },
-  "bin": { "grain": "bin/grain.cjs" },
+  "bin": { "graindoc": "bin/grain.cjs", "grain": "bin/grain.cjs" },
   "main": "./src/index.mjs",
   "types": "./src/index.d.mts",
-  "dependencies": { "@graindocs/model": "workspace:^" },
+  "dependencies": { "@graindoc/model": "workspace:^" },
   "files": ["bin", "src", "grain.schema.json"]
 }

@@ -52,7 +52,7 @@ pub(super) struct Inputs {
 pub(super) fn input(path: &Path) -> Result<Inputs> {
     ensure!(
         Path::new("package.json").is_file(),
-        "run grain init from the package containing package.json"
+        "run graindoc init from the package containing package.json"
     );
     let source = path
         .canonicalize()
@@ -63,7 +63,7 @@ pub(super) fn input(path: &Path) -> Result<Inputs> {
         .find(|dir| dir.join("package.json").is_file());
     ensure!(
         package == Some(fs::canonicalize(".")?.as_path()),
-        "run grain init from the package containing {} so <projectFolder> resolves correctly",
+        "run graindoc init from the package containing {} so <projectFolder> resolves correctly",
         path.display()
     );
     let mut current = path.to_owned();

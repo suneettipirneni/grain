@@ -119,7 +119,7 @@ fn main() -> Result<()> {
                 let mut input: ApiModel = reader.read(&path)?;
                 anyhow::ensure!(
                     input.format_version == linked.format_version,
-                    "unsupported Grain format {} in {}",
+                    "unsupported Graindoc format {} in {}",
                     input.format_version,
                     path.display()
                 );
@@ -273,7 +273,7 @@ fn check_diagnostics(model: &ApiModel, deny_warnings: bool) -> Result<()> {
         eprintln!("{} additional diagnostics omitted", count - 20);
     }
     if count > 0 {
-        bail!("Grain diagnostics above the allowed severity: {count}");
+        bail!("Graindoc diagnostics above the allowed severity: {count}");
     }
     Ok(())
 }

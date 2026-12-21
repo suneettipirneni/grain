@@ -3,17 +3,17 @@ import { pathToFileURL } from "node:url";
 import { Writable } from "node:stream";
 import { createElement, Suspense } from "react";
 import { renderToPipeableStream, renderToStaticMarkup } from "react-dom/server";
-import { createGrainServerClient } from "@graindocs/client/server";
-import { bindCatalog, createApiHooks, createGrainClient, useApiNavigation, useApiOverview, useApiPackages, useApiReference, useApiRoute, useApiSymbol } from "@graindocs/react";
-import { useApiLookup, useApiDeclaration, useApiPackage, useApiReferenceSummaries, GrainProvider, useGrainClient, defineApiView, useApiView, usePreloadedApiQuery } from "@graindocs/react";
-import { ApiStream, createApiRenderer } from "@graindocs/react/stream";
-import { loadApiQuery } from "@graindocs/react/preload";
+import { createGrainServerClient } from "@graindoc/client/server";
+import { bindCatalog, createApiHooks, createGrainClient, useApiNavigation, useApiOverview, useApiPackages, useApiReference, useApiRoute, useApiSymbol } from "@graindoc/react";
+import { useApiLookup, useApiDeclaration, useApiPackage, useApiReferenceSummaries, GrainProvider, useGrainClient, defineApiView, useApiView, usePreloadedApiQuery } from "@graindoc/react";
+import { ApiStream, createApiRenderer } from "@graindoc/react/stream";
+import { loadApiQuery } from "@graindoc/react/preload";
 import {
   createApiHooks as createModelHooks, useApiDeclaration as useModelDeclaration, useApiLookup as useModelLookup, useApiDocumentation, useApiNavigation as useModelNavigation, useApiSignature,
   useApiSymbol as useModelSymbol, useApiType, useGrain,
-} from "@graindocs/react/model";
-import { createDirectorySource } from "@graindocs/server/node";
-import { createNextHandlers } from "@graindocs/server/next";
+} from "@graindoc/react/model";
+import { createDirectorySource } from "@graindoc/server/node";
+import { createNextHandlers } from "@graindoc/server/next";
 import { extractedSurface } from "./api-surface.mjs";
 
 export const checks = {

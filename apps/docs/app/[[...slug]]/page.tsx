@@ -6,7 +6,7 @@ import {
   DocsPage,
   DocsTitle,
 } from "fumadocs-ui/layouts/docs/page";
-import { GrainReferencePreviews } from "@graindocs/fumadocs/previews";
+import { GrainReferencePreviews } from "@graindoc/fumadocs/previews";
 import { guideNavigation } from "../../lib/navigation";
 import { Hero } from "../../components/home";
 import { guideComponents, renderOptions } from "../../lib/mdx";
@@ -22,7 +22,7 @@ export async function generateMetadata({ params }: Props) {
   return {
     title: page.slugs.length
       ? page.data.title
-      : { absolute: "Grain documentation" },
+      : { absolute: "Graindoc documentation" },
     description: page.data.description,
   };
 }

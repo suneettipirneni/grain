@@ -1,5 +1,5 @@
-import { createCrawler } from "@graindocs/crawler";
-import { packageCoordinate } from "@graindocs/model";
+import { createCrawler } from "@graindoc/crawler";
+import { packageCoordinate } from "@graindoc/model";
 
 function summary(item) {
   if (!item) return undefined;

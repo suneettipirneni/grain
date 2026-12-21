@@ -17,8 +17,8 @@ Start with one click in the demo. From `display`, follow `normalize_title`. Noti
 Start at the [quickstart project root](/quickstart#run-the-example). You’ll need pnpm 11.25.0, Python 3.9+, rustup and a stable Rust toolchain with 2024 edition support. Install the nightly below for rustdoc. Use the same PATH setting as the quickstart. The bookshop uses a separate pnpm workspace for its two TypeScript packages.
 
 ```bash
-grain --help
-curl -fsSLo bookshop.tar.gz https://grain-handbook.vercel.app/bookshop.tar.gz
+graindoc --help
+curl -fsSLo bookshop.tar.gz https://handbook.graindoc.dev/bookshop.tar.gz
 tar -xzf bookshop.tar.gz -C examples
 rustup toolchain install nightly-2026-08-21 --profile minimal
 pnpm --dir examples/polyglot install --frozen-lockfile
@@ -26,38 +26,38 @@ pnpm --dir examples/polyglot install --frozen-lockfile
 
 ## Run both projects
 
-Replace `grain-tutorial/grain.json` with the following. The reader owns its catalog. The bookshop owns a separate reference with four linked packages.
+Replace `grain-tutorial/graindoc.json` with the following. The reader owns its catalog. The bookshop owns a separate reference with four linked packages.
 
-```json title="grain.json"
+```json title="graindoc.json"
 { "projects": ["examples/vite-hono", "examples/polyglot"] }
 ```
 
 ```bash
-grain --list
-grain --filter polyglot
+graindoc --list
+graindoc --filter polyglot
 node examples/polyglot/check.mts
 ```
 
-The list should show the two `grain.json` paths in the order above. The filter rebuilds just the bookshop. The checker follows the links across all four packages. Open `examples/polyglot/.grain/reference/index.md` to inspect the result.
+The list should show the two `graindoc.json` paths in the order above. The filter rebuilds just the bookshop. The checker follows the links across all four packages. Open `examples/polyglot/.grain/reference/index.md` to inspect the result.
 
-<Checkpoint question="If you run grain inside examples/polyglot/core, will the reader rebuild?">
-No. Grain finds the bookshop config first. From the tutorial root, run `grain` to build both or `grain --filter vite-hono` to refresh the reader alone.
+<Checkpoint question="If you run graindoc inside examples/polyglot/core, will the reader rebuild?">
+No. Graindoc finds the bookshop config first. From the tutorial root, run `graindoc` to build both or `graindoc --filter vite-hono` to refresh the reader alone.
 </Checkpoint>
 
-| Project | What Grain reads | Public symbol |
+| Project | What Graindoc reads | Public symbol |
 | --- | --- | --- |
 | `packages/catalog` | TypeScript declarations | `Book` |
 | `packages/web` | Workspace import of the catalog | `display` |
 | `tools/titles.py` | Annotations and a docstring | `normalize_title` |
 | `core` | Cargo manifest and rustdoc output | `title_length` |
 
-The example checks in declaration files. In a real monorepo, build TypeScript packages in dependency order before running Grain. Keep the Node and Cargo lockfiles in the checkout.
+The example checks in declaration files. In a real monorepo, build TypeScript packages in dependency order before running Graindoc. Keep the Node and Cargo lockfiles in the checkout.
 
 ## Connect three languages
 
-The root `projects` list separates the two builds. Inside the bookshop, one `inputs` array lets Grain link the languages together. Check this file in the archive.
+The root `projects` list separates the two builds. Inside the bookshop, one `inputs` array lets Graindoc link the languages together. Check this file in the archive.
 
-```json title="examples/polyglot/grain.json"
+```json title="examples/polyglot/graindoc.json"
 {
   "inputs": [
     { "language": "typescript-workspace", "root": ".", "manager": "pnpm", "offline": true },

@@ -1,10 +1,10 @@
 ---
 title: Choose an SDK
-description: Find the Grain package that fits your application and follow a call into the generated reference.
+description: Find the Graindoc package that fits your application and follow a call into the generated reference.
 icon: Package
 ---
 
-A site made with [the CLI](/hosting) needs no extra packages. In a React app, start with just `@graindocs/react` and [a JSON file](/react).
+A site made with [the CLI](/hosting) needs no extra packages. In a React app, start with just `@graindoc/react` and [a JSON file](/react).
 
 ## Pick an entry point
 
@@ -12,23 +12,23 @@ If you are writing your own tool, find the task in the right column. Install the
 
 | Package | Start here | Use it for |
 | --- | --- | --- |
-| `@graindocs/cli` (upcoming) | <ApiLink package="@graindocs/cli" symbol="extract" /> | [Read a Grain project in Node](#read-a-grain-project-in-node) |
-| `@graindocs/model` | <ApiLink package="@graindocs/model" symbol="parseApiModel" /> | Validate a complete JSON file |
-| `@graindocs/crawler` | <ApiLink package="@graindocs/crawler" symbol="createCrawler" /> | Look up exports and follow references locally |
-| `@graindocs/fumadocs` | <ApiLink package="@graindocs/fumadocs" symbol="createGrainSource" /> | Generate static pages and MDX helpers |
-| `@graindocs/server` | <ApiLink package="@graindocs/server" symbol="createGrainHandler" /> | Serve files from a directory or object store |
-| `@graindocs/client` | <ApiLink package="@graindocs/client" symbol="createGrainClient" /> | Read a remote API model on demand |
-| `@graindocs/react` | <ApiLink package="@graindocs/react" symbol="useApiNavigation" overload={1} entryPoint="." /> | Suspend while loading a navigation view |
+| `@graindoc/cli` | <ApiLink package="@graindoc/cli" symbol="extract" /> | [Read a Graindoc project in Node](#read-a-graindoc-project-in-node) |
+| `@graindoc/model` | <ApiLink package="@graindoc/model" symbol="parseApiModel" /> | Validate a complete JSON file |
+| `@graindoc/crawler` | <ApiLink package="@graindoc/crawler" symbol="createCrawler" /> | Look up exports and follow references locally |
+| `@graindoc/fumadocs` | <ApiLink package="@graindoc/fumadocs" symbol="createGrainSource" /> | Generate static pages and MDX helpers |
+| `@graindoc/server` | <ApiLink package="@graindoc/server" symbol="createGrainHandler" /> | Serve files from a directory or object store |
+| `@graindoc/client` | <ApiLink package="@graindoc/client" symbol="createGrainClient" /> | Read a remote API model on demand |
+| `@graindoc/react` | <ApiLink package="@graindoc/react" symbol="useApiNavigation" overload={1} entryPoint="." /> | Suspend while loading a navigation view |
 
 For TypeScript, [download a typed catalog](/autocomplete) and use it with the client or React hooks to check package names, paths and overloads.
 
-## Read a Grain project in Node
+## Read a Graindoc project in Node
 
-The upcoming `@graindocs/cli` API reads the same `grain.json` as the command line. The published 0.5.1 launcher predates `extract()` and `--print-model`. With 0.5.1, run `grain` and read your configured model file instead.
+The `@graindoc/cli` API reads the same `graindoc.json` as the command line. Install version 0.6.0 or later for `extract()` and `--print-model`.
 
-Run `grain init` to create a project, or save this file beside a package that builds declarations into `dist`.
+Run `graindoc init` to create a project, or save this file beside a package that builds declarations into `dist`.
 
-```json title="grain.json"
+```json title="graindoc.json"
 {
   "input": {
     "language": "typescript",
@@ -44,7 +44,7 @@ Run `grain init` to create a project, or save this file beside a package that bu
 Build the declarations first. Run `node extract.mts` from the package directory.
 
 ```ts title="extract.mts"
-import { extract } from "@graindocs/cli";
+import { extract } from "@graindoc/cli";
 
 const model = await extract();
 for (const pkg of model.packages) {
@@ -52,17 +52,17 @@ for (const pkg of model.packages) {
 }
 ```
 
-The promise returns one linked model. A project can combine [several languages](/polyglot) in that model. Grain applies the release filter from `outputs.model`. Without a model filter, the result includes internal declarations even if your fragments are public. Configure the model filter before sharing the result.
+The promise returns one linked model. A project can combine [several languages](/polyglot) in that model. Graindoc applies the release filter from `outputs.model`. Without a model filter, the result includes internal declarations even if your fragments are public. Configure the model filter before sharing the result.
 
 | Goal | Node | Shell |
 | --- | --- | --- |
-| Discover the nearest project | `await extract()` | `grain --print-model` |
-| Use a specific config | `await extract({ config: "docs/grain.json" })` | `grain --config docs/grain.json --print-model` |
-| Select one workspace project | `await extract({ filter: "sdk" })` | `grain --filter sdk --print-model` |
+| Discover the nearest project | `await extract()` | `graindoc --print-model` |
+| Use a specific config | `await extract({ config: "docs/graindoc.json" })` | `graindoc --config docs/graindoc.json --print-model` |
+| Select one workspace project | `await extract({ filter: "sdk" })` | `graindoc --filter sdk --print-model` |
 
 Pass `cwd` to start discovery in another directory. Relative config paths start there too. Keep input paths, bundling, and link rules in the project file. If the selection includes several projects or extraction fails, the promise rejects.
 
-Both the Node call and `--print-model` skip writing the configured files. Run `grain` to publish local artifacts and check report baselines.
+Both the Node call and `--print-model` skip writing the configured files. Run `graindoc` to publish local artifacts and check report baselines.
 
 ## Decide where the model lives
 
@@ -72,13 +72,13 @@ A frontend that renders already generated HTML can skip all of these runtime pac
 
 ## Install from npm
 
-In an existing project, install only the libraries you import. If the registry returns 404 for a Grain package, [install from source](#install-from-source). Use the CLI during development and in CI to generate the files your app will read.
+In an existing project, install only the libraries you import. If the registry returns 404 for a Graindoc package, [install from source](#install-from-source). Use the CLI during development and in CI to generate the files your app will read.
 
 <Tabs items={["React reader", "Node server", "Local model"]}>
 <Tab>
 
 ```bash
-npm install @graindocs/react @graindocs/client
+npm install @graindoc/react @graindoc/client
 ```
 
 Add React and React DOM if your app does not already include them. The [React guide](/react) uses React 19.
@@ -86,7 +86,7 @@ Add React and React DOM if your app does not already include them. The [React gu
 <Tab>
 
 ```bash
-npm install @graindocs/server @graindocs/client
+npm install @graindoc/server @graindoc/client
 ```
 
 Use the `/node` entry point for a filesystem source and the [`/next`](/nextjs), [`/tanstack-start`](/tanstack-start) or `/hono` entry point for framework handlers.
@@ -94,7 +94,7 @@ Use the `/node` entry point for a filesystem source and the [`/next`](/nextjs), 
 <Tab>
 
 ```bash
-npm install @graindocs/model @graindocs/crawler
+npm install @graindoc/model @graindoc/crawler
 ```
 
 Follow [Model and crawler](/model) to inspect declarations without running an HTTP server.
@@ -102,8 +102,8 @@ Follow [Model and crawler](/model) to inspect declarations without running an HT
 </Tabs>
 
 ```bash
-npm install --save-dev @graindocs/cli
-npx grain --help
+npm install --save-dev @graindoc/cli
+npx graindoc --help
 ```
 
 Commit your npm lockfile and use `npm ci` on the build runner. Keep optional dependencies enabled for the CLI. A server reading previously generated files only needs the runtime packages.
@@ -113,9 +113,9 @@ Commit your npm lockfile and use `npm ci` on the build runner. Keep optional dep
 Use `.mts` for a standalone TypeScript ES module. Node 24 can run the examples directly. Include the extension on relative imports and use `import type` for types. For a separate type check, install `typescript` and `@types/node@24` as development dependencies.
 
 ```ts title="inspect-client.mts"
-import { createGrainClient } from "@graindocs/client";
+import { createGrainClient } from "@graindoc/client";
 
-const client = createGrainClient("https://grain-handbook.vercel.app/sample");
+const client = createGrainClient("https://handbook.graindoc.dev/sample");
 for (const pkg of await client.packages()) {
   console.log(pkg.name, pkg.version);
 }
@@ -129,17 +129,17 @@ npx tsc --noEmit --strict --module nodenext --target es2023 --types node inspect
 
 ## Install from source
 
-Follow **From source** under [Install Grain](/quickstart#install-grain). To use the resulting packages in another React app, run the command below from that app. Replace the path with the absolute location of the tutorial directory.
+Follow **From source** under [Install Graindoc](/quickstart#install-graindoc). To use the resulting packages in another React app, run the command below from that app. Replace the path with the absolute location of the tutorial directory.
 
 ```bash
 npm install /path/to/grain-tutorial/packs/*.tgz
 ```
 
-The archives include the model, crawler, client, server and React packages. Import them by the same `@graindocs/*` names used in these guides. Keep the archives available for later installs. Use the source build’s `grain` executable directly in place of `npx grain`. Once you switch to registry packages, update the dependencies and regenerate the lockfile together.
+The archives include the model, crawler, client, server and React packages. Import them by the same `@graindoc/*` names used in these guides. Keep the archives available for later installs. Use the source build’s `graindoc` executable directly in place of `npx graindoc`. Once you switch to registry packages, update the dependencies and regenerate the lockfile together.
 
 ## Install workspace packages
 
-If you are developing Grain itself, use `workspace:*` for internal dependencies in the monorepo. The downloadable app uses public npm package names.
+If you are developing Graindoc itself, use `workspace:*` for internal dependencies in the monorepo. The downloadable app uses public npm package names.
 
 ## Trace a request
 

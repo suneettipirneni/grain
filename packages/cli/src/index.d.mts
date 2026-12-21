@@ -1,13 +1,13 @@
-import type { ApiModel } from "@graindocs/model";
+import type { ApiModel } from "@graindoc/model";
 
 export interface ExtractOptions {
-  /** Start grain.json discovery here. Defaults to process.cwd(). */
+  /** Start graindoc.json discovery here. Defaults to process.cwd(). */
   cwd?: string;
-  /** Use this Grain project file instead of discovery. Relative to cwd. */
+  /** Use this Graindoc project file instead of discovery. Relative to cwd. */
   config?: string;
-  /** Select one project from a Grain workspace. */
+  /** Select one project from a Graindoc workspace. */
   filter?: string;
 }
 
-/** Read one linked Grain model without publishing the project's configured outputs. */
+/** Read one linked Graindoc model without publishing the project's configured outputs. */
 export function extract(options?: ExtractOptions): Promise<ApiModel>;

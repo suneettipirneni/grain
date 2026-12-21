@@ -1,5 +1,5 @@
 import { Fragment, type ReactNode } from "react";
-import type { ResolvedType, ResolvedTypeReference } from "@graindocs/crawler";
+import type { ResolvedType, ResolvedTypeReference } from "@graindoc/crawler";
 import { nodeText, type HrefFor, type LinkComponent } from "./content.js";
 import { DefinitionLink } from "./preview.js";
 import type { GrainRenderOptions } from "./index.js";

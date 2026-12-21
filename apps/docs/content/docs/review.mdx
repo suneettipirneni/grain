@@ -23,7 +23,7 @@ export declare function preview(query: string): Book[];
 Choose the same explicit minimum for the report, published model, and renderer. Reports default to `internal`.
 
 <Checkpoint question="What will a public report show for these two functions?">
-Only `findBook`. The `@beta` tag on `preview` tells Grain to omit it from a public report. A report with `--minimum beta` includes both.
+Only `findBook`. The `@beta` tag on `preview` tells Graindoc to omit it from a public report. A report with `--minimum beta` includes both.
 </Checkpoint>
 
 ## Establish a baseline
@@ -32,7 +32,7 @@ A **baseline** is a saved copy of the API you agreed to support. Start with [the
 
 ```json title="review.json"
 {
-  "extends": "./examples/vite-hono/grain.json",
+  "extends": "./examples/vite-hono/graindoc.json",
   "outputs": {
     "reports": [{
       "path": ".grain/current.api.md",
@@ -43,20 +43,20 @@ A **baseline** is a saved copy of the API you agreed to support. Start with [the
 }
 ```
 
-First run `grain --config review.json`. Expect a missing baseline error. Read `.grain/current.api.md` and check the two overloads. When you approve the public surface, create the baseline and run the comparison again.
+First run `graindoc --config review.json`. Expect a missing baseline error. Read `.grain/current.api.md` and check the two overloads. When you approve the public surface, create the baseline and run the comparison again.
 
 ```bash
-grain --config review.json --update
-grain --config review.json
+graindoc --config review.json --update
+graindoc --config review.json
 ```
 
-Commit `etc/catalog.api.md` with the config. On pull requests run only the comparison. In a [multi-project setup](/configuration#build-separate-projects), give each member its own paths and use `grain --filter ui --update` to approve only UI.
+Commit `etc/catalog.api.md` with the config. On pull requests run only the comparison. In a [multi-project setup](/configuration#build-separate-projects), give each member its own paths and use `graindoc --filter ui --update` to approve only UI.
 
 A difference fails the check and leaves a candidate to inspect. Review removed exports, type changes, new overloads, and diagnostics. A textual difference alone does not classify backward compatibility. If the change is intentional, update the baseline in the same review as the API change.
 
 ## Handle a forgotten export
 
-An exported function can use a type that consumers cannot import. Set `"include_forgotten": true` on the report to inspect these cases. Export the type when it belongs to the public contract. When readers only need its definition, review the result of `grain trim --minimum public --include-referenced`.
+An exported function can use a type that consumers cannot import. Set `"include_forgotten": true` on the report to inspect these cases. Export the type when it belongs to the public contract. When readers only need its definition, review the result of `graindoc trim --minimum public --include-referenced`.
 
 Keep `--update` out of the [CI comparison job](/github-actions). Otherwise every build would approve its own output.
 

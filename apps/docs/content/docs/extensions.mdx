@@ -4,13 +4,13 @@ description: Return a package from an external process and verify that the stand
 icon: Plug
 ---
 
-Use an extension when your source comes from a tool or language Grain doesn’t read yet. For a normal TypeScript, Rust or Python project, use [the built-in extractors](/extraction).
+Use an extension when your source comes from a tool or language Graindoc doesn’t read yet. For a normal TypeScript, Rust or Python project, use [the built-in extractors](/extraction).
 
-Imagine you’ve already written a tool that knows about one class, `Book`. Grain asks that tool for a package by sending JSON to its standard input. Your tool sends one JSON answer back. Try this exchange before worrying about how to discover classes in real code.
+Imagine you’ve already written a tool that knows about one class, `Book`. Graindoc asks that tool for a package by sending JSON to its standard input. Your tool sends one JSON answer back. Try this exchange before worrying about how to discover classes in real code.
 
 ## Create a minimal adapter
 
-Use a fresh directory with Node 24 and [the CLI](/installation). The adapter runs as TypeScript and describes a Python class. Grain uses the package’s `language` field to identify the source language.
+Use a fresh directory with Node 24 and [the CLI](/installation). The adapter runs as TypeScript and describes a Python class. Graindoc uses the package’s `language` field to identify the source language.
 
 ```ts title="extract.mts"
 import { readFileSync } from "node:fs";
@@ -23,7 +23,7 @@ type ExtractionRequest = {
 
 const request: ExtractionRequest = JSON.parse(readFileSync(0, "utf8"));
 if (request.protocol_version !== 1 || request.model_format_version !== 1) {
-  throw new Error("Unsupported Grain protocol or model");
+  throw new Error("Unsupported Graindoc protocol or model");
 }
 
 const { version } = request.options;
@@ -47,7 +47,7 @@ process.stdout.write(JSON.stringify({
 
 ### Send a request by hand
 
-Run this beside `extract.mts`. The pipe passes the short request to the program in the same way Grain will.
+Run this beside `extract.mts`. The pipe passes the short request to the program in the same way Graindoc will.
 
 ```bash
 echo '{"protocol_version":1,"model_format_version":1,"options":{"version":"1.0.0"}}' | node extract.mts
@@ -55,11 +55,11 @@ echo '{"protocol_version":1,"model_format_version":1,"options":{"version":"1.0.0
 
 Find `pypi:shelf@1.0.0#Book:class` in the result. It appears twice. The class defines that ID and the export points to it.
 
-### Let Grain start the program
+### Let Graindoc start the program
 
-The next file saves the command you just ran. Grain will supply the version fields. You supply the package version under `options`.
+The next file saves the command you just ran. Graindoc will supply the version fields. You supply the package version under `options`.
 
-```json title="grain.json"
+```json title="graindoc.json"
 {
   "input": {
     "language": "extension",
@@ -76,7 +76,7 @@ The next file saves the command you just ran. Grain will supply the version fiel
 ```
 
 ```bash
-grain
+graindoc
 cat reference/index.md
 ```
 
@@ -91,7 +91,7 @@ Follow the package link. Look for `class Book` and the summary. Change the versi
 | Standard error | Diagnostics for the person running the build |
 | Exit code | Nonzero when no valid result can be produced |
 
-A bare command resolves on the build machine’s path. Grain passes arguments literally and starts the process in its configured root. Keep logging off standard output. To debug a failure, print the selected root and entry filename to standard error.
+A bare command resolves on the build machine’s path. Graindoc passes arguments literally and starts the process in its configured root. Keep logging off standard output. To debug a failure, print the selected root and entry filename to standard error.
 
 ## Replace the fixed response
 

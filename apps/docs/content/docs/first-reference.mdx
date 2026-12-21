@@ -4,7 +4,7 @@ description: Turn a single Python function into a linked Markdown reference, the
 icon: FileCode2
 ---
 
-You need [the Grain CLI and Python 3.9 or newer](/installation). Use an empty working directory with `grain` on your path. Prefer to start with TypeScript or Rust? Try [TypeScript](/typescript) or [Rust](/rust).
+You need [the Graindoc CLI and Python 3.9 or newer](/installation). Use an empty working directory with `graindoc` on your path. Prefer to start with TypeScript or Rust? Try [TypeScript](/typescript) or [Rust](/rust).
 
 ## Write one public function
 
@@ -23,9 +23,9 @@ Consider the input `"  The  Moon  "`. The result should be `"The  Moon"` with bo
 
 ## Extract the package
 
-Save this project file beside `catalog.py`. Grain will refresh the model and Markdown together each time you run it.
+Save this project file beside `catalog.py`. Graindoc will refresh the model and Markdown together each time you run it.
 
-```json title="grain.json"
+```json title="graindoc.json"
 {
   "input": {
     "language": "python",
@@ -41,13 +41,13 @@ Save this project file beside `catalog.py`. Grain will refresh the model and Mar
 ```
 
 ```bash
-grain --list
-grain
+graindoc --list
+graindoc
 ```
 
-Check that the list shows `grain.json` and the run creates both `catalog.json` and `reference/index.md`.
+Check that the list shows `graindoc.json` and the run creates both `catalog.json` and `reference/index.md`.
 
-The package name and version are yours to choose for a local file. Grain reads the syntax without calling the function. Open `catalog.json` and search for `normalize_title`. You’ll see two different uses of the name.
+The package name and version are yours to choose for a local file. Graindoc reads the syntax without calling the function. Open `catalog.json` and search for `normalize_title`. You’ll see two different uses of the name.
 
 - Under `exports`, the path lets a reader find the function by its public name.
 - Under `symbols`, the declaration holds the signature, both paragraphs and the source location. The first paragraph is also available as `documentation.summary`.
@@ -97,10 +97,10 @@ Remove surrounding whitespace from a book title.
 
 ## Render a page
 
-Open `reference/index.md` in a Markdown preview and follow `pypi:catalog-tools@1.0.0`. The package page includes the function name, signature, source location and **both** paragraphs. Follow the link from the index each time. Grain generates the filename for you.
+Open `reference/index.md` in a Markdown preview and follow `pypi:catalog-tools@1.0.0`. The package page includes the function name, signature, source location and **both** paragraphs. Follow the link from the index each time. Graindoc generates the filename for you.
 
-<Checkpoint question="If you run grain from the reference directory, where will it put the new pages?">
-Grain finds the project one level up. Its paths are relative to that file, so the updated pages land in the same directory.
+<Checkpoint question="If you run graindoc from the reference directory, where will it put the new pages?">
+Graindoc finds the project one level up. Its paths are relative to that file, so the updated pages land in the same directory.
 </Checkpoint>
 
 ## See what changes

@@ -68,7 +68,7 @@ export function plan(modules, notes) {
 
   // The npm launcher and native CLI always ship the same binary.
   const cli = modules.get("grain-cli");
-  const launcher = modules.get("@graindocs/cli");
+  const launcher = modules.get("@graindoc/cli");
   if (cli && launcher) {
     if (cli.version !== launcher.version) throw new Error("CLI versions must match");
     const changes = [requested.get(cli.name), requested.get(launcher.name)].filter(Boolean);

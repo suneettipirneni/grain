@@ -5,7 +5,7 @@ import { TooltipProvider } from "@grain/ui/components/tooltip";
 import "./global.css";
 
 export const metadata = {
-  title: { default: "Grain · Package API explorer", template: "%s · Grain" },
+  title: { default: "Graindoc · Package API explorer", template: "%s · Graindoc" },
   description: "Search npm, crates.io and PyPI and explore API documentation, types, and dependencies.",
 };
 

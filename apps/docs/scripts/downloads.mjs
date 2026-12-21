@@ -12,7 +12,7 @@ execFileSync(
     "-C",
     "../../examples",
     "polyglot/README.md",
-    "polyglot/grain.json",
+    "polyglot/graindoc.json",
     "polyglot/check.mts",
     "polyglot/release.mts",
     "polyglot/package.json",
@@ -38,7 +38,7 @@ const reader = resolve(root, "vite-hono");
 mkdirSync(resolve(reader, "input/typescript"), { recursive: true });
 const inputs = [
   "catalog.api.json",
-  "grain.json",
+  "graindoc.json",
   "preview.json",
   "input/catalog.py",
   "input/typescript/package.json",

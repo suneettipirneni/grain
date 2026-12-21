@@ -46,9 +46,9 @@ pub fn clean_title(title: &str) -> &str {
 
 ### Start with the default build
 
-Save this beside `Cargo.toml`. Grain asks Cargo for the default features and writes both the model and a public report.
+Save this beside `Cargo.toml`. Graindoc asks Cargo for the default features and writes both the model and a public report.
 
-```json title="grain.json"
+```json title="graindoc.json"
 {
   "input": { "language": "rust", "manifest": "Cargo.toml" },
   "outputs": {
@@ -60,13 +60,13 @@ Save this beside `Cargo.toml`. Grain asks Cargo for the default features and wri
 
 ```bash
 cargo generate-lockfile
-grain
+graindoc
 ```
 
 Open `default.md` and look for `title_length`. If this is the installation your users have, you can [publish this version](/hosting) using `default.json` as your model.
 
 <Checkpoint question="Will changing the comment above clean_title make it appear in default.md?">
-No. Cargo leaves that function out when `preview` is off. Grain reads what rustdoc sees in the compiled crate. Editing the prose can’t add a function to that build.
+No. Cargo leaves that function out when `preview` is off. Graindoc reads what rustdoc sees in the compiled crate. Editing the prose can’t add a function to that build.
 </Checkpoint>
 
 ### Turn on one feature
@@ -75,7 +75,7 @@ Inherit the original manifest and enable one feature. Give the second build its 
 
 ```json title="preview.config.json"
 {
-  "extends": "./grain.json",
+  "extends": "./graindoc.json",
   "input": { "features": ["preview"] },
   "outputs": {
     "model": { "path": "preview.json" },
@@ -87,7 +87,7 @@ Inherit the original manifest and enable one feature. Give the second build its 
 Refresh both views in one command.
 
 ```bash
-grain -c grain.json -c preview.config.json
+graindoc -c graindoc.json -c preview.config.json
 ```
 
 Open `preview.md`. Now compare it with the first report. Lines starting with `+` are additions.
@@ -104,7 +104,7 @@ Expect `diff` to report a difference and exit with status 1. Look for `clean_tit
 - **One supported combination.** Set `no_default_features` to true with the selected `features` when the crate supports that combination. Use `target` for platform-specific APIs.
 - **Several variants of the same release.** Build separate datasets and include the variant in the route. The example above has the same package coordinate in both models. Merging those models would collide.
 
-A Cargo feature named `preview` is independent of Grain’s [release tiers](/review). A tier can only filter declarations that were compiled into the input.
+A Cargo feature named `preview` is independent of Graindoc’s [release tiers](/review). A tier can only filter declarations that were compiled into the input.
 
 ## Diagnose a different result in CI
 

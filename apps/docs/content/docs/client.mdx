@@ -8,22 +8,22 @@ icon: Braces
 
 A client starts with a URL. It asks for the list of packages, then loads the declaration you choose. Try the selector before looking at the code.
 
-This example calls <ApiLink package="@graindocs/client" symbol="createGrainClient" /> against [the sample dataset](/sample/manifest.json) on this site. Select the ISBN overload or switch to the Python function. Watch the manifest, package index, and declaration responses in your browser’s Network panel.
+This example calls <ApiLink package="@graindoc/client" symbol="createGrainClient" /> against [the sample dataset](/sample/manifest.json) on this site. Select the ISBN overload or switch to the Python function. Watch the manifest, package index, and declaration responses in your browser’s Network panel.
 
 <Example />
 
 ## Find a declaration
 
-<ApiSignature package="@graindocs/client" symbol="createGrainClient" />
+<ApiSignature package="@graindoc/client" symbol="createGrainClient" />
 
 ```ts
-import { createGrainClient } from "@graindocs/client";
+import { createGrainClient } from "@graindoc/client";
 
-const client = createGrainClient("https://grain-handbook.vercel.app/sample");
+const client = createGrainClient("https://handbook.graindoc.dev/sample");
 console.log(await client.packages());
 ```
 
-Save the block as `lookup.mts` in a Node 24 project with `@graindocs/client` installed. Run `node lookup.mts` and look for `@example/catalog`. The package name and version tell us what to ask for next.
+Save the block as `lookup.mts` in a Node 24 project with `@graindoc/client` installed. Run `node lookup.mts` and look for `@example/catalog`. The package name and version tell us what to ask for next.
 
 Append this block and run the file again. The name gets you both ways to call the function. The number picks the one for a printed ISBN.
 
@@ -39,10 +39,10 @@ Use a relative base URL in the browser and an absolute URL on the server. For a 
 
 ## Complete package names and paths
 
-Follow the [autocomplete walkthrough](/autocomplete) to try the generated types, or create them yourself. Run `grain typegen catalog.api.json -o grain.gen.ts` beside `lookup.mts`. The workspace client can use that module to check names and paths as you type. Save this separate example in `typed.ts` in a TypeScript app.
+Follow the [autocomplete walkthrough](/autocomplete) to try the generated types, or create them yourself. Run `graindoc typegen catalog.api.json -o grain.gen.ts` beside `lookup.mts`. The workspace client can use that module to check names and paths as you type. Save this separate example in `typed.ts` in a TypeScript app.
 
 ```ts title="typed.ts"
-import { bindCatalog, createGrainClient } from "@graindocs/client";
+import { bindCatalog, createGrainClient } from "@graindoc/client";
 import { catalog } from "./grain.gen";
 
 const api = bindCatalog(createGrainClient("/sample"), catalog);
@@ -98,9 +98,9 @@ A route or overview returns `{ package, scoped }` when the package exists. A sco
 Create one server client per request. The server can call the handler in process, avoiding a network round trip.
 
 ```ts
-import { createGrainServerClient } from "@graindocs/client/server";
-import { createGrainHandler } from "@graindocs/server";
-import { createDirectorySource } from "@graindocs/server/node";
+import { createGrainServerClient } from "@graindoc/client/server";
+import { createGrainHandler } from "@graindoc/server";
+import { createDirectorySource } from "@graindoc/server/node";
 
 const handle = createGrainHandler({
   basePath: "/sample",

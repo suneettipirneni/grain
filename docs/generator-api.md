@@ -1,6 +1,6 @@
 # Guides and API references
 
-Grain publishes Markdown guides, TypeScript declarations, and Rust APIs in one static site. Package overviews and declaration pages share navigation, local search, base paths, and the Markdown theme. Signatures retain compiler-provided symbol links and exact source text, including Unicode. Overloads receive distinct routes; re-export aliases lead to the original declaration.
+Graindoc publishes Markdown guides, TypeScript declarations, and Rust APIs in one static site. Package overviews and declaration pages share navigation, local search, base paths, and the Markdown theme. Signatures retain compiler-provided symbol links and exact source text, including Unicode. Overloads receive distinct routes; re-export aliases lead to the original declaration.
 
 ## Try the mixed-language example
 
@@ -11,7 +11,7 @@ target/release/grain build --config fixtures/generator-api/imported.json
 # Preview guides and API pages together.
 target/release/grain dev --config fixtures/generator-api/imported.json --port 4173
 # Extract current TypeScript and Rust sources, then publish.
-target/release/grain build --config fixtures/generator-api/grain.json
+target/release/grain build --config fixtures/generator-api/graindoc.json
 ```
 
 Open `http://127.0.0.1:4173/manual/` for preview. The example has two guides and 109 API pages, including Rust compiler-generated implementation declarations. Its source links use illustrative `example.com` URLs; replace these with your repository URL templates.
@@ -43,7 +43,7 @@ The existing [API configuration](configuration.md) applies to site commands. Add
 
 Input paths resolve relative to their declaring configuration, including inherited configurations. Source builds use the existing adapters and require their toolchains and dependencies. A missing toolchain fails with an extraction error and explains the imported-model alternative.
 
-For compiler-free publication, replace `inputs` with `"models": ["sdk.api.json"]` and optionally `"graphs": ["dependencies.json"]`. Models are linked again before rendering. Preserve dependency graphs and configured cross-ecosystem `scopes` when references rely on dependency selection. Models must use the supported Grain format and have unique package and symbol identities. A content directory is required but may be empty for an API-only site.
+For compiler-free publication, replace `inputs` with `"models": ["sdk.api.json"]` and optionally `"graphs": ["dependencies.json"]`. Models are linked again before rendering. Preserve dependency graphs and configured cross-ecosystem `scopes` when references rely on dependency selection. Models must use the supported Graindoc format and have unique package and symbol identities. A content directory is required but may be empty for an API-only site.
 
 `site.api.minimum` accepts `internal`, `alpha`, `beta`, or `public` (default). Hidden declarations and private remarks are excluded. Supporting types required by published declarations are retained by the existing trimmer. `source_urls` maps exact package coordinates to HTTP(S) templates containing `{path}` and optionally `{line}`. Without a template, pages show source file and line as text.
 
@@ -82,7 +82,7 @@ export interface Request { path: string }
 pub struct Request;
 ```
 
-Grain validates the target and rewrites it with `site.base`. API documentation paths resolve from the content root. Broken authored API references report the original guide or included file and line. Broken API-to-guide links report the declaration's source file and line; this is not yet an exact comment-token location. Existing API linker diagnostics are preserved, and diagnostics configured as errors stop publication.
+Graindoc validates the target and rewrites it with `site.base`. API documentation paths resolve from the content root. Broken authored API references report the original guide or included file and line. Broken API-to-guide links report the declaration's source file and line; this is not yet an exact comment-token location. Existing API linker diagnostics are preserved, and diagnostics configured as errors stop publication.
 
 ## Published behavior and current limits
 

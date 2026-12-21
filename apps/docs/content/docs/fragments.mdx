@@ -12,14 +12,14 @@ A full model is convenient for a build script. A visitor opening one method in a
 
 Open [the sample manifest](/sample/manifest.json). Find the package whose `id.name` is `@example/catalog`. Its `meta` path is relative to the directory that contains the manifest. A second package, `catalog-tools`, has its own files.
 
-Install `@graindocs/model` with [the SDK instructions](/sdk) and save the following script as `trace.mts`. Run `node trace.mts` with Node 24. The three parsers validate each response before you use its fields.
+Install `@graindoc/model` with [the SDK instructions](/sdk) and save the following script as `trace.mts`. Run `node trace.mts` with Node 24. The three parsers validate each response before you use its fields.
 
 ```ts title="trace.mts"
 import {
   parseFragmentManifest, parsePackageMeta, parseSymbolChunk,
-} from "@graindocs/model";
+} from "@graindoc/model";
 
-const base = new URL("https://grain-handbook.vercel.app/sample/");
+const base = new URL("https://handbook.graindoc.dev/sample/");
 async function read(path: string): Promise<unknown> {
   const response = await fetch(new URL(path, base));
   if (!response.ok) throw new Error(path + " returned " + response.status);
@@ -60,7 +60,7 @@ Expect `findBook(isbn: string)`, the ISBN summary and the target ending in `#Boo
 
 ## Compare the index
 
-Inspect `catalog.index` in the manifest. The compact index uses shared strings and encoded rows. Clients can use it for navigation without downloading the verbose metadata. Large packages can also advertise specialized data for an overview or a route. Keep the file reader above as a debugging tool. Use <ApiLink package="@graindocs/client" symbol="createGrainClient" /> for production lookups so optional indexes and fallback behavior stay inside the SDK.
+Inspect `catalog.index` in the manifest. The compact index uses shared strings and encoded rows. Clients can use it for navigation without downloading the verbose metadata. Large packages can also advertise specialized data for an overview or a route. Keep the file reader above as a debugging tool. Use <ApiLink package="@graindoc/client" symbol="createGrainClient" /> for production lookups so optional indexes and fallback behavior stay inside the SDK.
 
 ## Try a second package
 

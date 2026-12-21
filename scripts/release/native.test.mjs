@@ -17,8 +17,10 @@ test("each CLI tarball contains only the selected platform executable at the lau
   const { packWrapper, prepareCli, targets } = await import("./native.mjs");
   const launcher = packWrapper();
   const manifest = JSON.parse(output("tar", "-xOf", launcher.archive, "package/package.json"));
+  assert.equal(manifest.bin.graindoc, "bin/grain.cjs");
+  assert.equal(manifest.bin.grain, manifest.bin.graindoc);
   assert.equal(Object.keys(manifest.optionalDependencies).length, 6);
-  assert.match(manifest.dependencies["@graindocs/model"], /^\^\d+\./);
+  assert.match(manifest.dependencies["@graindoc/model"], /^\^\d+\./);
   for (const file of [manifest.main, manifest.types, "./src/binary.cjs"]) {
     assert.ok(output("tar", "-xOf", launcher.archive, "package/" + file.slice(2)));
   }

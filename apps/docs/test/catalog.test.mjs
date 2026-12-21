@@ -8,9 +8,9 @@ import ts from "typescript";
 test("generated catalog completes package-specific public paths and rejects invalid calls", () => {
   const reader = resolve(import.meta.dirname, "..", "catalog-reader.ts");
   const source = `
-    import { bindCatalog, createApiHooks, createGrainClient, loadApiQuery } from "@graindocs/react";
-    import { createGrainServerClient } from "@graindocs/client/server";
-    import { createApiHooks as createLocalHooks, useGrain } from "@graindocs/react/model";
+    import { bindCatalog, createApiHooks, createGrainClient, loadApiQuery } from "@graindoc/react";
+    import { createGrainServerClient } from "@graindoc/client/server";
+    import { createApiHooks as createLocalHooks, useGrain } from "@graindoc/react/model";
     import { catalog } from "./lib/grain.gen";
     const { useApiDeclaration, useApiLookup, useApiNavigation } = createApiHooks(catalog);
     const api = bindCatalog(createGrainClient("/sample"), catalog);

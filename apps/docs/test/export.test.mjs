@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { existsSync, readFileSync, readdirSync } from "node:fs";
 import { join } from "node:path";
 import test from "node:test";
-import { createGrainClient } from "@graindocs/client";
+import { createGrainClient } from "@graindoc/client";
 
 const root = "out";
 const html = readdirSync(root, { recursive: true }).filter(
@@ -124,7 +124,7 @@ test("pre-release package and symbol URLs redirect to published API pages", () =
     destinations.add(destination);
   }
   for (const path of routes.keys()) {
-    if (path.startsWith("/api/npm-graindocs-"))
+    if (path.startsWith("/api/npm-graindoc-"))
       assert.ok(destinations.has(path), path);
   }
 });

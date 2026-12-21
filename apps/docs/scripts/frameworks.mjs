@@ -8,7 +8,7 @@ import { dirname, join, resolve } from "node:path";
 const starters = {
   nextjs: {
     files: ["lib/grain.ts", "app/books/[overload]/page.tsx", "app/api/grain/[...artifact]/route.ts", "next.config.ts"],
-    scripts: { dev: "grain && next dev", build: "grain && next build --webpack", start: "next start" },
+    scripts: { dev: "graindoc && next dev", build: "graindoc && next build --webpack", start: "next start" },
     dependencies: { next: "16.5.3" },
     scaffold: {
       "app/layout.tsx": `import type { ReactNode } from "react";
@@ -19,7 +19,7 @@ export default function Layout({ children }: { children: ReactNode }) {
   },
   "tanstack-start": {
     files: ["src/lib/grain.server.ts", "src/lib/get-book.ts", "src/routes/books/$overload.tsx", "src/routes/api/grain/$.ts"],
-    scripts: { dev: "grain && vite", build: "grain && vite build", preview: "vite preview" },
+    scripts: { dev: "graindoc && vite", build: "graindoc && vite build", preview: "vite preview" },
     dependencies: { "@tanstack/react-router": "1.171.0", "@tanstack/react-start": "1.170.1" },
     devDependencies: { "@vitejs/plugin-react": "6.3.1", vite: "8.4.5" },
     scaffold: {
@@ -58,11 +58,11 @@ for (const [name, starter] of Object.entries(starters)) {
       "package.json": JSON.stringify({
         name: "grain-" + name, private: true, type: "module", scripts: starter.scripts,
         dependencies: {
-          "@graindocs/client": "^0.2.0", "@graindocs/server": "^0.2.0",
+          "@graindoc/client": "^0.2.0", "@graindoc/server": "^0.2.0",
           react: "^19.3.1", "react-dom": "^19.3.1", ...starter.dependencies,
         },
         devDependencies: {
-          "@graindocs/cli": "^0.5.1", "@types/node": "^24", "@types/react": "^19",
+          "@graindoc/cli": "^0.6.0", "@types/node": "^24", "@types/react": "^19",
           "@types/react-dom": "^19", typescript: "^7.1.2", ...starter.devDependencies,
         },
       }, null, 2),
@@ -71,7 +71,7 @@ for (const [name, starter] of Object.entries(starters)) {
         strict: true, noEmit: true, skipLibCheck: true, types: ["node"],
       } }, null, 2),
     };
-    for (const path of ["grain.json", ...starter.files]) {
+    for (const path of ["graindoc.json", ...starter.files]) {
       const parts = source.split(' title="' + path + '"\n');
       if (parts.length !== 2 || !parts[1].includes("\n```")) throw new Error("Expected one snippet for " + path);
       files[path] = parts[1].split("\n```")[0];

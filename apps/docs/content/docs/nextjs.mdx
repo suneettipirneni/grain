@@ -23,27 +23,27 @@ Open `/books/1`, follow the ISBN link, then refresh. Look for `isbn: string` in 
 
 ## 1. Turn one model into addressable files
 
-Save [catalog.api.json](/catalog.api.json) beside `package.json`. This is already a linked Grain model. You can complete the entire guide without a TypeScript compiler step for the catalog.
+Save [catalog.api.json](/catalog.api.json) beside `package.json`. This is already a linked Graindoc model. You can complete the entire guide without a TypeScript compiler step for the catalog.
 
 ```bash
-npm install @graindocs/server@^0.2.0 @graindocs/client@^0.2.0
-npm install -D @graindocs/cli
+npm install @graindoc/server@^0.2.0 @graindoc/client@^0.2.0
+npm install -D @graindoc/cli
 ```
 
-```json title="grain.json"
+```json title="graindoc.json"
 {
   "models": ["catalog.api.json"],
   "outputs": { "fragments": { "path": "artifacts" } }
 }
 ```
 
-Run `npx grain` from the app root. Inspect `artifacts/manifest.json` for `@example/catalog` at `1.0.0`. Follow the first package’s `meta` path to a second file. That extra level matters when you create the route.
+Run `npx graindoc` from the app root. Inspect `artifacts/manifest.json` for `@example/catalog` at `1.0.0`. Follow the first package’s `meta` path to a second file. That extra level matters when you create the route.
 
 | File | Who reads it | When |
 | --- | --- | --- |
-| `catalog.api.json` | Grain CLI | Before development or build |
-| `artifacts/manifest.json` | Grain client | When opening a dataset |
-| Package metadata and chunks | Grain client | When resolving a declaration |
+| `catalog.api.json` | Graindoc CLI | Before development or build |
+| `artifacts/manifest.json` | Graindoc client | When opening a dataset |
+| Package metadata and chunks | Graindoc client | When resolving a declaration |
 | Rendered HTML | Browser or crawler | On a direct visit |
 
 For a single embedded reference with no JSON endpoint, [import a model in React](/react). For the pages alone you can skip step 4. Keep the in-process handler from step 2.
@@ -53,9 +53,9 @@ For a single embedded reference with no JSON endpoint, [import a model in React]
 Create one directory source. Create a client for each render so its loaded files belong to that render. Calling the handler directly lets `next build` render pages before an HTTP server exists.
 
 ```ts title="lib/grain.ts"
-import { createGrainServerClient } from "@graindocs/client/server";
-import { createNextHandlers } from "@graindocs/server/next";
-import { createDirectorySource } from "@graindocs/server/node";
+import { createGrainServerClient } from "@graindoc/client/server";
+import { createNextHandlers } from "@graindoc/server/next";
+import { createDirectorySource } from "@graindoc/server/node";
 
 const basePath = "/api/grain";
 export const handlers = createNextHandlers({
@@ -118,7 +118,7 @@ The Server Component calls the handler through a local function. The route only 
 
 ## 4. Expose the same files to a browser
 
-<ApiLink package="@graindocs/server" symbol="createNextHandlers" /> provides GET and HEAD. The [catch-all route](https://nextjs.org/docs/app/getting-started/route-handlers) accepts both the manifest and nested package paths.
+<ApiLink package="@graindoc/server" symbol="createNextHandlers" /> provides GET and HEAD. The [catch-all route](https://nextjs.org/docs/app/getting-started/route-handlers) accepts both the manifest and nested package paths.
 
 ```ts title="app/api/grain/[...artifact]/route.ts"
 import { handlers } from "../../../../lib/grain";
@@ -145,7 +145,7 @@ export default {
 } satisfies NextConfig;
 ```
 
-Generate the files before `next build`. In an existing app, prepend `grain &&` to your build script or add a separate CI step. Commit the input or download a pinned model before that step. Keep development dependencies available until generation finishes.
+Generate the files before `next build`. In an existing app, prepend `graindoc &&` to your build script or add a separate CI step. Commit the input or download a pinned model before that step. Keep development dependencies available until generation finishes.
 
 ```bash
 npm run build

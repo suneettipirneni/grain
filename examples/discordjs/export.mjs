@@ -17,7 +17,7 @@ const packages = [];
 for (const filename of inputs) {
   const model = JSON.parse(await readFile(filename, "utf8"));
   if (model.format_version !== 1 || !Array.isArray(model.packages)) {
-    throw new TypeError(`Expected a Grain v1 model in ${filename}`);
+    throw new TypeError(`Expected a Graindoc v1 model in ${filename}`);
   }
   packages.push(...model.packages);
 }

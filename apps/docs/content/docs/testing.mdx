@@ -10,11 +10,11 @@ For a reader that fetches JSON, you can automate the same journey. We’ll check
 
 ## Prepare a known dataset
 
-Use Node 24. Install `@graindocs/client` in your test project. Start [the reader](/quickstart) on port 4101 or use [the hosted sample](/sample/manifest.json). Point the test at the directory containing `manifest.json`.
+Use Node 24. Install `@graindoc/client` in your test project. Start [the reader](/quickstart) on port 4101 or use [the hosted sample](/sample/manifest.json). Point the test at the directory containing `manifest.json`.
 
 ```ts title="verify.mts"
 import assert from "node:assert/strict";
-import { createGrainClient } from "@graindocs/client";
+import { createGrainClient } from "@graindoc/client";
 
 const base = process.argv[2];
 assert.ok(base, "Pass the absolute dataset URL");
@@ -45,7 +45,7 @@ console.log(fn.signature.text, "→", book.id);
 ```
 
 ```bash
-node verify.mts https://grain-handbook.vercel.app/sample
+node verify.mts https://handbook.graindoc.dev/sample
 ```
 
 Look for the ISBN signature and the `Book` ID. If you’re running the local reader too, try `node verify.mts http://127.0.0.1:4101/api/grain/catalog`. Both commands should print the same result. The script deliberately pins one release. For your SDK, change the coordinate, path and expected parameters together. Keep a separate test for the previous version if you support it.

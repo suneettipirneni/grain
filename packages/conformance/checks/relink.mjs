@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { parseApiModel } from "@graindocs/model";
+import { parseApiModel } from "@graindoc/model";
 import { symbol, target } from "./environment.mjs";
 
 const id = (name, version = "1.0.0") => ({ ecosystem: "npm", name, version });

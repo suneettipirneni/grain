@@ -4,7 +4,7 @@ description: Build a server-rendered reference with typed loaders, bookmarkable 
 icon: Plug
 ---
 
-Open `/books/1` to see `findBook(id: number)` in the initial HTML. Follow the ISBN link and Start loads the second declaration without a full page reload. The browser receives three strings for the declaration. The filesystem and the Grain client stay on the server.
+Open `/books/1` to see `findBook(id: number)` in the initial HTML. Follow the ISBN link and Start loads the second declaration without a full page reload. The browser receives three strings for the declaration. The filesystem and the Graindoc client stay on the server.
 
 [Download the TanStack Start starter](/tanstack-start.tar.gz) · [Get the model only](/catalog.api.json)
 
@@ -29,34 +29,34 @@ Open `/books/1` on the printed origin. Try a hard refresh and then use the links
 | Follow the other overload link | Loader calling a server function | The selected signature, name and summary |
 | Open a JSON URL | Server route | One manifest, index or chunk |
 
-The first two rows work without the third. If your app only needs rendered pages, stop after step 3. Include step 4 for [interactive Grain readers](/react) or external clients.
+The first two rows work without the third. If your app only needs rendered pages, stop after step 3. Include step 4 for [interactive Graindoc readers](/react) or external clients.
 
 ## 1. Generate the dataset
 
 In an existing React Start app, save [catalog.api.json](/catalog.api.json) in the app root beside `vite.config.ts`. Install the server and client packages there.
 
 ```bash
-npm install @graindocs/server@^0.2.0 @graindocs/client@^0.2.0
-npm install -D @graindocs/cli
+npm install @graindoc/server@^0.2.0 @graindoc/client@^0.2.0
+npm install -D @graindoc/cli
 ```
 
-```json title="grain.json"
+```json title="graindoc.json"
 {
   "models": ["catalog.api.json"],
   "outputs": { "fragments": { "path": "artifacts" } }
 }
 ```
 
-Run `npx grain`. Open `artifacts/manifest.json` and look for `@example/catalog` and version `1.0.0`. Keep this directory outside Vite’s build output so a clean build leaves it intact. Regenerate when the model changes.
+Run `npx graindoc`. Open `artifacts/manifest.json` and look for `@example/catalog` and version `1.0.0`. Keep this directory outside Vite’s build output so a clean build leaves it intact. Regenerate when the model changes.
 
 ## 2. Keep the directory on the server
 
-Use a `.server.ts` module for the Node directory source. <ApiLink package="@graindocs/server" symbol="createTanStackStartHandlers" /> accepts Start’s request context. The Grain client accepts a Fetch request. The small arrow function below connects them in memory.
+Use a `.server.ts` module for the Node directory source. <ApiLink package="@graindoc/server" symbol="createTanStackStartHandlers" /> accepts Start’s request context. The Graindoc client accepts a Fetch request. The small arrow function below connects them in memory.
 
 ```ts title="src/lib/grain.server.ts"
-import { createGrainServerClient } from "@graindocs/client/server";
-import { createDirectorySource } from "@graindocs/server/node";
-import { createTanStackStartHandlers } from "@graindocs/server/tanstack-start";
+import { createGrainServerClient } from "@graindoc/client/server";
+import { createDirectorySource } from "@graindoc/server/node";
+import { createTanStackStartHandlers } from "@graindoc/server/tanstack-start";
 
 const basePath = "/api/grain";
 export const handlers = createTanStackStartHandlers({
@@ -144,7 +144,7 @@ function BookPage() {
 Restart the dev server if the route tree has yet to pick up the new file. Visit `/books/2` directly. Disable JavaScript and reload to check that the signature appears in the HTML. Re-enable it and switch overloads while watching the Network panel.
 
 <Checkpoint question="Why is there no request to /api/grain when I click the link?">
-The browser called the server function. Its handler opened the files inside the server process. A browser-side Grain client would fetch JSON through the public route below.
+The browser called the server function. Its handler opened the files inside the server process. A browser-side Graindoc client would fetch JSON through the public route below.
 </Checkpoint>
 
 ## 4. Add an optional public JSON route
@@ -168,7 +168,7 @@ The route exposes the full public dataset even though the page shows only three 
 
 ## 5. Exercise a production build
 
-The starter runs `grain` before `vite build`. Stop the dev server and run the following commands. Preview checks the local build. For deployment, use your host’s Start runtime and include `artifacts` in its working directory.
+The starter runs `graindoc` before `vite build`. Stop the dev server and run the following commands. Preview checks the local build. For deployment, use your host’s Start runtime and include `artifacts` in its working directory.
 
 ```bash
 npm run build

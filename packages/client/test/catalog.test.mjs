@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { bindCatalog, createGrainClient } from "@graindocs/client";
+import { bindCatalog, createGrainClient } from "@graindoc/client";
 
 const id = { ecosystem: "npm", name: "@example/test", version: "1" };
 const coordinate = "npm:@example/test@1";

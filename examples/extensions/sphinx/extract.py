@@ -51,7 +51,7 @@ def references(value):
 
 def extract(request):
     if request["protocol_version"] != 1 or request["model_format_version"] != 1:
-        raise ValueError("Expected Grain protocol 1 and model format 1")
+        raise ValueError("Expected Graindoc protocol 1 and model format 1")
     root = Path(request["root"])
     options = request["options"]
     package = {"ecosystem": "pypi", "name": options["name"], "version": options["version"]}

@@ -159,7 +159,7 @@ export function SiteHeader() {
       <div className="header-inner">
         <DocsLink href="/" className="wordmark">
           <GrainMark />
-          Grain
+          Graindoc
         </DocsLink>
         {inDocs && <PackageSearch registry={inDocs} recent={recent} />}
         <SiteNavigation pathname={pathname} />
@@ -173,13 +173,13 @@ export function SiteHeader() {
               <Dialog.Backdrop className="drawer-backdrop" />
               <Dialog.Popup className="guide">
                 <div className="drawer-heading">
-                  <Dialog.Title>Using Grain</Dialog.Title>
+                  <Dialog.Title>Using Graindoc</Dialog.Title>
                   <Dialog.Close className="icon-button" aria-label="Close guide">
                     <X aria-hidden="true" />
                   </Dialog.Close>
                 </div>
                 <Dialog.Description>
-                  Grain builds API documentation from TypeScript declarations, Rust documentation, and Python
+                  Graindoc builds API documentation from TypeScript declarations, Rust documentation, and Python
                   source.
                 </Dialog.Description>
                 <h3>Search npm, Cargo or pip</h3>
@@ -191,7 +191,7 @@ export function SiteHeader() {
                 <h3>Follow a type</h3>
                 <p>
                   Press <kbd>/</kbd> to find a symbol. Hover or focus a dotted type link to preview its
-                  declaration, then follow the link to read the full reference. Grain generates docs on
+                  declaration, then follow the link to read the full reference. Graindoc generates docs on
                   demand, so a new release can take a moment. Packages without a supported API artifact may
                   only have registry details.
                 </p>

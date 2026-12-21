@@ -1,20 +1,20 @@
-# @graindocs/model
+# @graindoc/model
 
-Read Grain API models in Node or a browser. The parser accepts a JSON string or an already-decoded value. It validates the wire format and rejects duplicate package and symbol identities.
+Read Graindoc API models in Node or a browser. The parser accepts a JSON string or an already-decoded value. It validates the wire format and rejects duplicate package and symbol identities.
 
 ```js
-import { parseApiModel, packageCoordinate } from "@graindocs/model";
+import { parseApiModel, packageCoordinate } from "@graindoc/model";
 
 const model = parseApiModel(await fetch("/package.api.json").then(response => response.json()));
 const packageNames = model.packages.map(pkg => packageCoordinate(pkg.id));
 ```
 
-The package includes TypeScript definitions and exports the language-neutral JSON Schema as `@graindocs/model/schema-v1.json`.
+The package includes TypeScript definitions and exports the language-neutral JSON Schema as `@graindoc/model/schema-v1.json`.
 
 ## Reading code examples
 
 ```ts
-import { documentationExamples, type Symbol as ApiSymbol } from "@graindocs/model";
+import { documentationExamples, type Symbol as ApiSymbol } from "@graindoc/model";
 
 function examplesFor(symbol: ApiSymbol) {
   return documentationExamples(symbol.documentation);
@@ -25,11 +25,11 @@ The result contains `{ code, language? }` entries in display order, including st
 
 ## TypeScript signature views
 
-Use `@graindocs/model/typescript` to derive a linked display signature on demand. Pass a TypeScript JavaScript compiler API instance and callbacks for resolving symbols and reading interface members. This example uses a single parsed TypeScript package.
+Use `@graindoc/model/typescript` to derive a linked display signature on demand. Pass a TypeScript JavaScript compiler API instance and callbacks for resolving symbols and reading interface members. This example uses a single parsed TypeScript package.
 
 ```js
 import ts from "typescript";
-import { typescriptSignature } from "@graindocs/model/typescript";
+import { typescriptSignature } from "@graindoc/model/typescript";
 
 const byId = new Map(pkg.symbols.map(symbol => [symbol.id, symbol]));
 const display = await typescriptSignature(

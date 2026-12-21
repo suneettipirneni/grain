@@ -12,7 +12,7 @@ A reference tells readers what `findBook` accepts. A guide should tell them whic
 
 Start with the reader's task. A librarian has a printed ISBN, including dashes. Keep it as a string. Converting it to a number loses the original representation and selects the wrong overload.
 
-Let Grain supply the exact declaration, its summary and type links. Write the reason for choosing it and the worked example in React. Keep the prose independent of the package’s source layout.
+Let Graindoc supply the exact declaration, its summary and type links. Write the reason for choosing it and the worked example in React. Keep the prose independent of the package’s source layout.
 
 ## Load the intended declaration
 
@@ -20,7 +20,7 @@ Add this component beside `main.tsx` in `examples/vite-hono`. It selects the sec
 
 ```tsx title="IsbnGuide.tsx"
 import { Link } from "react-router";
-import { useApiNavigation, useApiSymbol, type GrainClient } from "@graindocs/react";
+import { useApiNavigation, useApiSymbol, type GrainClient } from "@graindoc/react";
 
 type Props = {
   client: GrainClient;
@@ -73,7 +73,7 @@ With Hono running, start `npm --prefix examples/vite-hono run dev` from the proj
 
 ## Render the source comment
 
-A plain summary may contain an inline link directive. The reader uses `view.documentation.content` for the full comment. Each node can have text, children and a resolved link. The starter imports `ApiDocNode` as a type from `@graindocs/react`. This subset handles the bookshop's paragraphs and internal links.
+A plain summary may contain an inline link directive. The reader uses `view.documentation.content` for the full comment. Each node can have text, children and a resolved link. The starter imports `ApiDocNode` as a type from `@graindoc/react`. This subset handles the bookshop's paragraphs and internal links.
 
 ```tsx
 function Prose({ nodes }: { nodes: ApiDocNode[] }): React.ReactNode {

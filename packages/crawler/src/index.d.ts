@@ -1,7 +1,7 @@
 import type {
   EntryPoint, ExcerptOptions, Event, Export, FragmentManifest, InheritedMember, Package, PackageId, PackageMeta, Reference, Release,
   Signature, Symbol, SymbolId, SymbolSummary, TypeExpression, TypeReference,
-} from "@graindocs/model";
+} from "@graindoc/model";
 
 export interface ExportEntry {
   package: Package;

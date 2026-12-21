@@ -4,7 +4,7 @@ description: Document a root import and an HTTP subpath, then check what happens
 icon: FileCode2
 ---
 
-Start with the files that a TypeScript consumer actually resolves. A repository can contain tests, internal helpers and several builds of the same source. Pointing Grain at the declarations for the shipped entry points gives readers the names they can import.
+Start with the files that a TypeScript consumer actually resolves. A repository can contain tests, internal helpers and several builds of the same source. Pointing Graindoc at the declarations for the shipped entry points gives readers the names they can import.
 
 Already using API Extractor? [Import the existing declaration entry, tsconfig and bundled packages](/migration#start-from-api-extractor) and compare outputs before changing CI.
 
@@ -61,7 +61,7 @@ One. The second file imports the original interface. You’ll verify that the tw
 
 ## Compare root and subpath extraction
 
-Save a config for just the root import and run `grain --config root.json`.
+Save a config for just the root import and run `graindoc --config root.json`.
 
 ```json title="root.json"
 {
@@ -72,7 +72,7 @@ Save a config for just the root import and run `grain --config root.json`.
 
 Find both `findBook` declarations in `root.api.json`. The root file never imports `http.d.mts`. Give the compiler both files in one run so the response type can share the original `Book` identity.
 
-```json title="grain.json"
+```json title="graindoc.json"
 {
   "extends": "./root.json",
   "input": {
@@ -104,7 +104,7 @@ for (const entry of rows) {
 ```
 
 ```bash
-grain
+graindoc
 node inspect-exports.mts
 ```
 

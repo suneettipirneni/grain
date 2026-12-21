@@ -1,6 +1,6 @@
 import { Fragment, type ComponentType, type ReactNode } from "react";
 import Markdown, { defaultUrlTransform } from "react-markdown";
-import type { DocNode, Documentation, Reference } from "@graindocs/model";
+import type { DocNode, Documentation, Reference } from "@graindoc/model";
 
 export type LinkComponent = ComponentType<{
   href: string;

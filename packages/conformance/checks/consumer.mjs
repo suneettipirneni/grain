@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
-import { createCrawler } from "@graindocs/crawler";
-import { parseApiModel } from "@graindocs/model";
+import { createCrawler } from "@graindoc/crawler";
+import { parseApiModel } from "@graindoc/model";
 
 export const checks = {
   "consumer-parse": env => {

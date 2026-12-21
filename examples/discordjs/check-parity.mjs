@@ -29,7 +29,7 @@ const api = createDiscordDocsClient("https://grain.invalid/", {
 const actual = await api.read(pkg, `${version}.sitemap.api.json`);
 const route = item => item.href.split("/").map(segment => decodeURIComponent(segment)).join("/");
 const want = new Set(expected.map(route));
-if (!want.size || !actual) throw new Error("Expected the upstream and Grain package sitemaps");
+if (!want.size || !actual) throw new Error("Expected the upstream and Graindoc package sitemaps");
 const entries = new Map(actual.map(item => [route(item), item]));
 const missing = [...want].filter(href => !entries.has(href));
 const extra = [...entries.keys()].filter(href => !want.has(href));

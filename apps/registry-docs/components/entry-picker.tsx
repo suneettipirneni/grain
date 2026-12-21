@@ -2,7 +2,7 @@
 
 import { useMemo, useState } from "react";
 import { ChevronDown, GitBranch } from "lucide-react";
-import type { EntryPoint } from "@graindocs/model";
+import type { EntryPoint } from "@graindoc/model";
 import type { PackageKey } from "../lib/types.ts";
 import { packageHref } from "../lib/address.ts";
 import { unpackEntries, type EntryTable } from "../lib/exports.ts";

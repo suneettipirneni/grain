@@ -9,11 +9,11 @@ const root = import.meta.dirname;
 const builds = join(root, ".grain/releases");
 mkdirSync(builds, { recursive: true });
 const stage = mkdtempSync(join(builds, "shop-"));
-const config = join(stage, "grain.json");
+const config = join(stage, "graindoc.json");
 writeFileSync(
   config,
   JSON.stringify({
-    extends: relative(stage, join(root, "grain.json")),
+    extends: relative(stage, join(root, "graindoc.json")),
     outputs: {
       model: { path: "./shop.json" },
       markdown: { path: "./reference" },
@@ -21,7 +21,7 @@ writeFileSync(
     },
   }),
 );
-execFileSync(process.env.GRAIN_BIN || "grain", ["--config", config], {
+execFileSync(process.env.GRAIN_BIN || "graindoc", ["--config", config], {
   stdio: ["ignore", 2, 2],
 });
 verify(stage);

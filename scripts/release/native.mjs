@@ -62,7 +62,7 @@ function collect(target) {
   wrapper(dir);
   native(join(dir, "node_modules", `${name}-${platform}`), platform, binary);
   const actual = output(process.execPath, join(dir, "bin/grain.cjs"), "--version");
-  if (actual !== `grain ${version}`) throw new Error(`Unexpected CLI version: ${actual}`);
+  if (actual !== `graindoc ${version}`) throw new Error(`Unexpected CLI version: ${actual}`);
   mkdirSync(join(root, target), { recursive: true });
   // A retry may also build a newer main with the same unreleased CLI version.
   // Keep the artifact from the original version commit in that case.

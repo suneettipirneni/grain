@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { createFragmentCrawler } from "@graindocs/crawler";
-import { createNativeFragmentCrawler } from "@graindocs/crawler/native";
+import { createFragmentCrawler } from "@graindoc/crawler";
+import { createNativeFragmentCrawler } from "@graindoc/crawler/native";
 
 const addon = process.env.GRAIN_CRAWLER_NATIVE;
 const native = addon ? test : test.skip;

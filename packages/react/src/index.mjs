@@ -1,12 +1,12 @@
 "use client";
 
 import { use, useMemo } from "react";
-import { catalogPackage, catalogPath } from "@graindocs/client/catalog";
+import { catalogPackage, catalogPath } from "@graindoc/client/catalog";
 import { navigationView, rootPath, symbolView } from "./hosted.mjs";
 import { lookupDeclaration } from "./lookup.mjs";
 import { useReader } from "./provider.mjs";
 
-export { bindCatalog, createGrainClient } from "@graindocs/client";
+export { bindCatalog, createGrainClient } from "@graindoc/client";
 export { GrainProvider, useGrainClient } from "./provider.mjs";
 export { defineApiView, useApiView, usePreloadedApiQuery } from "./query.mjs";
 export { createApiRenderer, loadApiQuery } from "./preload.mjs";

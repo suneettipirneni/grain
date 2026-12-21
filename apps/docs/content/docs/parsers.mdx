@@ -12,12 +12,12 @@ Use a parser when declarations already exist and you need a project convention f
 
 ## Validate an existing model
 
-Start beside `catalog.json` from [Your first reference](/first-reference). Use Node 24 and install `@graindocs/model` as a development dependency for its types. The module receives the whole model and returns it after checking the functions. Set a short maximum for summaries that must fit your search results.
+Start beside `catalog.json` from [Your first reference](/first-reference). Use Node 24 and install `@graindoc/model` as a development dependency for its types. The module receives the whole model and returns it after checking the functions. Set a short maximum for summaries that must fit your search results.
 
 Open the file and find `documentation.summary` on `normalize_title`. That sentence is the value the code will measure. Start with a limit of 90 characters. We’ll lower it once to make sure the warning works.
 
 ```ts title="summaries.mts"
-import type { ApiModel } from "@graindocs/model";
+import type { ApiModel } from "@graindoc/model";
 
 type Input = { model: ApiModel; options: { limit: number } };
 
@@ -40,7 +40,7 @@ export default function checkSummaries({ model, options }: Input): ApiModel {
 }
 ```
 
-The function above checks the text. It still needs something to call it. Save this configuration beside the script. The `module` path tells Grain what to load and `options` supplies the limit.
+The function above checks the text. It still needs something to call it. Save this configuration beside the script. The `module` path tells Graindoc what to load and `options` supplies the limit.
 
 ```json title="check-docs.json"
 {
@@ -53,7 +53,7 @@ The function above checks the text. It still needs something to call it. Save th
 ```
 
 ```bash
-grain --config check-docs.json
+graindoc --config check-docs.json
 ```
 
 Check that `checked.json` still contains `normalize_title`. Lower the limit to `10` and run again. The error should identify the function. The last successful file can still exist. Check the process exit status before using it. Restore `90`.

@@ -1,4 +1,4 @@
-import { createGrainSource, type GrainPageData } from "@graindocs/fumadocs";
+import { createGrainSource, type GrainPageData } from "@graindoc/fumadocs";
 import { loader, type MetaData, type StaticSource } from "fumadocs-core/source";
 import { defineDocs } from "fumadocs-mdx/macro";
 import { createElement } from "react";

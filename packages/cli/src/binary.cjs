@@ -1,6 +1,6 @@
 const { version } = require("../package.json");
 
-const name = `@graindocs/cli-${process.platform}-${process.arch}`;
+const name = `@graindoc/cli-${process.platform}-${process.arch}`;
 const executable = process.platform === "win32" ? "grain.exe" : "grain";
 module.exports = function resolveBinary() {
   try {
@@ -9,5 +9,5 @@ module.exports = function resolveBinary() {
   } catch {
     // Missing or inaccessible optional dependency.
   }
-  throw new Error(`Grain needs ${name}@${version}. Reinstall @graindocs/cli with optional dependencies enabled on a supported platform.`);
+  throw new Error(`Graindoc needs ${name}@${version}. Reinstall @graindoc/cli with optional dependencies enabled on a supported platform.`);
 };

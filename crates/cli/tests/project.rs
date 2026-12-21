@@ -93,7 +93,7 @@ fn discovery_stops_at_a_git_worktree_boundary() {
     fs::create_dir(&child).unwrap();
     fs::write(child.join(".git"), "gitdir: ../.git/worktrees/example").unwrap();
     let error = grain(&child, &[], false);
-    assert!(error.contains("no grain.json") && error.contains("--config"));
+    assert!(error.contains("no graindoc.json") && error.contains("--config"));
     assert!(!root.join("dist").exists());
 }
 
@@ -300,15 +300,15 @@ fn init_detects_inputs_and_never_overwrites() {
     );
     fs::write(dir.join("Cargo.toml"), "").unwrap();
     assert!(grain(dir, &print, false).contains("--language"));
-    assert!(!dir.join("grain.json").exists());
+    assert!(!dir.join("graindoc.json").exists());
     grain(dir, &["init", "--language", "rust"], true);
-    let config = fs::read(dir.join("grain.json")).unwrap();
+    let config = fs::read(dir.join("graindoc.json")).unwrap();
     assert_eq!(
         serde_json::from_slice::<serde_json::Value>(&config).unwrap()["input"]["manifest"],
         "Cargo.toml"
     );
     grain(dir, &["init", "--language", "typescript"], false);
-    assert_eq!(fs::read(dir.join("grain.json")).unwrap(), config);
+    assert_eq!(fs::read(dir.join("graindoc.json")).unwrap(), config);
 }
 
 #[test]
@@ -521,7 +521,7 @@ fn inspect_respects_release_and_package_boundaries() {
     .unwrap();
     assert!(
         grain(root, &["inspect", ".", "-s", "findBook"], false)
-            .contains("invalid Grain packages fragment path")
+            .contains("invalid Graindoc packages fragment path")
     );
     assert_eq!(
         json_output(root, &["metadata"])["languages"],
@@ -615,4 +615,31 @@ fn typegen_disambiguates_packages_and_excludes_hidden_paths() {
     assert!(types.contains(r#"["npm:@example/catalog@2.0.0"]"#));
     assert!(!types.contains("Book.title"));
     assert!(types.contains(r#""alias": Declaration<"function", never, { path: "./conditional"; conditions?: ["import","browser"] }>"#));
+}
+
+#[test]
+fn graindoc_prefers_new_config_and_protects_existing_projects() {
+    let temp = tempfile::tempdir().unwrap();
+    let root = temp.path();
+    write_config(root, json!({"models":["old.json"]}));
+    assert!(grain(root, &["init", "--language", "rust"], false).contains("already exists"));
+    assert!(!root.join("graindoc.json").exists());
+    fs::write(root.join("graindoc.json"), r#"{"models":["new.json"]}"#).unwrap();
+    let shown = json_output(root, &["--show-config"]);
+    assert!(
+        shown[0]["path"]
+            .as_str()
+            .unwrap()
+            .ends_with("graindoc.json")
+    );
+    let primary = Command::new(env!("CARGO_BIN_EXE_graindoc"))
+        .current_dir(root)
+        .arg("--show-config")
+        .output()
+        .unwrap();
+    assert!(primary.status.success());
+    assert_eq!(
+        serde_json::from_slice::<serde_json::Value>(&primary.stdout).unwrap(),
+        shown
+    );
 }

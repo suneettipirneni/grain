@@ -1,5 +1,5 @@
-import { createFragmentCrawler, type FragmentCrawler } from "@graindocs/crawler";
-import { createNativeFragmentCrawler } from "@graindocs/crawler/native";
+import { createFragmentCrawler, type FragmentCrawler } from "@graindoc/crawler";
+import { createNativeFragmentCrawler } from "@graindoc/crawler/native";
 import { existsSync } from "node:fs";
 import { readFile } from "node:fs/promises";
 import { join, resolve } from "node:path";

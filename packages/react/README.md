@@ -1,4 +1,4 @@
-# @graindocs/react
+# @graindoc/react
 
 If you have a JSON file in your app, start with [the local model hooks](#models-already-in-memory). For data loaded from a URL, start with one shared client.
 
@@ -7,7 +7,7 @@ If you have a JSON file in your app, start with [the local model hooks](#models-
 ```tsx
 "use client";
 
-import { GrainProvider, useApiDeclaration } from "@graindocs/react";
+import { GrainProvider, useApiDeclaration } from "@graindoc/react";
 
 function Signature({ overload }: { overload: number }) {
   const view = useApiDeclaration("npm:@example/catalog@1.0.0", ["findBook"], { overload });
@@ -47,12 +47,12 @@ These hooks read the nearest provider. Each also accepts an explicit client as i
 
 ## Typed hooks
 
-Run `grain typegen dist/api -o src/grain.gen.ts` after generating the fragments. Put this component in `src` and render it under your existing provider.
+Run `graindoc typegen dist/api -o src/grain.gen.ts` after generating the fragments. Put this component in `src` and render it under your existing provider.
 
 ```tsx
 "use client";
 
-import { createApiHooks } from "@graindocs/react";
+import { createApiHooks } from "@graindoc/react";
 import { catalog } from "./grain.gen";
 
 const { useApiDeclaration, useApiLookup } = createApiHooks(catalog);
@@ -63,14 +63,14 @@ export function Signature() {
 }
 ```
 
-The generated catalog checks package names, export paths, overloads, kinds and entry points. Use `"Book.title"` or `["Book", "title"]` for members. For multiple versions of a package, use an exact coordinate. Use `createApiHooks(catalog, client)` to bind a specific client. The local variant from `@graindocs/react/model` takes a crawler as the first argument to its hooks.
+The generated catalog checks package names, export paths, overloads, kinds and entry points. Use `"Book.title"` or `["Book", "title"]` for members. For multiple versions of a package, use an exact coordinate. Use `createApiHooks(catalog, client)` to bind a specific client. The local variant from `@graindoc/react/model` takes a crawler as the first argument to its hooks.
 
 Typed preloads work with the [same catalog](../client/README.md#typed-catalogs).
 
 ```ts
-import { bindCatalog } from "@graindocs/client";
-import { createGrainServerClient } from "@graindocs/client/server";
-import { loadApiQuery } from "@graindocs/react/stream";
+import { bindCatalog } from "@graindoc/client";
+import { createGrainServerClient } from "@graindoc/client/server";
+import { loadApiQuery } from "@graindoc/react/stream";
 import { catalog } from "./grain.gen";
 
 const api = bindCatalog(createGrainServerClient("https://example.org/api"), catalog);
@@ -81,16 +81,16 @@ const query = loadApiQuery(api, {
 
 The client still fetches the actual declarations. Use the original hooks for paths supplied dynamically by users. Regenerate the catalog when the dataset changes.
 
-## Connect to a Grain server
+## Connect to a Graindoc server
 
-With React 19, import from `@graindocs/react` and pass the URL where the server serves its artifacts. The hooks discover fragments and suspend while fetching the data required by the current view.
+With React 19, import from `@graindoc/react` and pass the URL where the server serves its artifacts. The hooks discover fragments and suspend while fetching the data required by the current view.
 
 ```tsx
 "use client";
 
 import { Suspense } from "react";
-import { createGrainClient, useApiNavigation, useApiSymbol } from "@graindocs/react";
-import type { PackageId } from "@graindocs/model";
+import { createGrainClient, useApiNavigation, useApiSymbol } from "@graindoc/react";
+import type { PackageId } from "@graindoc/model";
 
 const client = createGrainClient("https://docs.example.com/grain");
 
@@ -136,10 +136,10 @@ Start loading before the component renders. Pass the opaque symbol reference to 
 ```tsx
 "use client";
 
-import { defineApiView, useApiView, usePreloadedApiQuery } from "@graindocs/react";
-import type { ApiSymbolReference, PreloadedApiQuery } from "@graindocs/react";
-import { loadApiQuery } from "@graindocs/react/preload";
-import type { GrainClient } from "@graindocs/client";
+import { defineApiView, useApiView, usePreloadedApiQuery } from "@graindoc/react";
+import type { ApiSymbolReference, PreloadedApiQuery } from "@graindoc/react";
+import { loadApiQuery } from "@graindoc/react/preload";
+import type { GrainClient } from "@graindoc/client";
 
 export function prepareRoute(client: GrainClient, packageId: string, symbolId: string) {
   return loadApiQuery(client, { package: packageId, symbol: symbolId });
@@ -164,9 +164,9 @@ Call `prepareRoute` from a route loader or navigation event and render `ApiPage`
 In React 19, start the query in a route loader or a Server Component. `ApiStream` renders your navigation and declaration in separate Suspense boundaries. The renderer starts alongside the artifact requests, so the sidebar can appear while syntax highlighting initializes.
 
 ```tsx
-import { createGrainServerClient } from "@graindocs/client/server";
-import { ApiStream, createApiRenderer, loadApiQuery } from "@graindocs/react/stream";
-import "@graindocs/react/stream.css";
+import { createGrainServerClient } from "@graindoc/client/server";
+import { ApiStream, createApiRenderer, loadApiQuery } from "@graindoc/react/stream";
+import "@graindoc/react/stream.css";
 
 // Share only request-independent setup, such as your site's highlighter.
 const renderer = createApiRenderer(async () => {
@@ -205,15 +205,15 @@ For a custom data loader, wrap its suspending content in `<ApiBoundary transitio
 
 ## Server rendering
 
-In the server component, use `createGrainServerClient` from `@graindocs/client/server`. Await `grain.symbol(id, target)` to preload the declaration and its navigation data, then pass `grain.dehydrate()` as the `initialState` prop. The browser can render the same view from that data and load more declarations as the reader navigates. [Server client setup](../client/README.md#server-rendering)
+In the server component, use `createGrainServerClient` from `@graindoc/client/server`. Await `grain.symbol(id, target)` to preload the declaration and its navigation data, then pass `grain.dehydrate()` as the `initialState` prop. The browser can render the same view from that data and load more declarations as the reader navigates. [Server client setup](../client/README.md#server-rendering)
 
 ```tsx
 "use client";
 
 import { Suspense, useMemo } from "react";
-import { createGrainClient, useApiSymbol, type GrainClient } from "@graindocs/react";
-import type { GrainClientState } from "@graindocs/client";
-import type { PackageId } from "@graindocs/model";
+import { createGrainClient, useApiSymbol, type GrainClient } from "@graindoc/react";
+import type { GrainClientState } from "@graindoc/client";
+import type { PackageId } from "@graindoc/model";
 
 interface ReferenceProps {
   baseUrl: string;
@@ -239,14 +239,14 @@ function Signature({ client, id, target }: Pick<ReferenceProps, "id" | "target">
 
 ## Models already in memory
 
-Import from `@graindocs/react/model` when you already have a Grain model in memory. These hooks support React 18 and 19 and work with models from any Grain extractor. For a detailed result, call `useApiLookup(crawler, packageId, path)`. It returns the same statuses as the hosted hook. Each ambiguous match is a local export with a full symbol.
+Import from `@graindoc/react/model` when you already have a Graindoc model in memory. These hooks support React 18 and 19 and work with models from any Graindoc extractor. For a detailed result, call `useApiLookup(crawler, packageId, path)`. It returns the same statuses as the hosted hook. Each ambiguous match is a local export with a full symbol.
 
 ```tsx
 "use client";
 
-import { useApiDeclaration, useGrain } from "@graindocs/react/model";
-import type { HrefFor } from "@graindocs/react/model";
-import type { ApiModel } from "@graindocs/model";
+import { useApiDeclaration, useGrain } from "@graindoc/react/model";
+import type { HrefFor } from "@graindoc/react/model";
+import type { ApiModel } from "@graindoc/model";
 
 const hrefFor: HrefFor = (_, symbol) => symbol && `/api/${encodeURIComponent(symbol.id)}`;
 
@@ -271,4 +271,4 @@ export function SignaturePage({ model, packageId }: { model: ApiModel; packageId
 - `useApiSymbol` includes the declaration, aliases, signature, documentation tree, inherited members, typed events, and relations. The `useApiSignature`, `useApiType`, and `useApiDocumentation` hooks can be used independently.
 - For documentation, render the `content` tree with your own node components. Use `documentation.markdown` if a producer only supplies Markdown. Treat raw HTML nodes as text unless your renderer sanitizes them.
 - For a reference with a URL, the hooks use that URL when your route callback supplies no usable destination. Unresolved and ambiguous references remain in the result, so a renderer can show plain text or offer a choice of targets.
-- Use `@graindocs/crawler` directly for route generation and model traversal outside React, including in React Server Components.
+- Use `@graindoc/crawler` directly for route generation and model traversal outside React, including in React Server Components.

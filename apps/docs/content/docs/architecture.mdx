@@ -1,12 +1,12 @@
 ---
 title: Architecture
-description: Follow a single type link through Grain’s Rust engine, portable API model, and JavaScript readers.
+description: Follow a single type link through Graindoc’s Rust engine, portable API model, and JavaScript readers.
 icon: Network
 ---
 
 Look at the last word of `findBook(isbn: string): Book`. A person sees a type name. A browser needs an address to open when you click it. Where does that address come from?
 
-Follow just the word **Book** through the diagram. Grain first identifies the declaration the word refers to. Your website then chooses an address for that declaration. Those two decisions happen separately.
+Follow just the word **Book** through the diagram. Graindoc first identifies the declaration the word refers to. Your website then chooses an address for that declaration. Those two decisions happen separately.
 
 <Diagram kind="architecture" />
 
@@ -14,7 +14,7 @@ Follow just the word **Book** through the diagram. Grain first identifies the de
 
 ### 1. Read the public surface
 
-The command line tool reads your library. Each language has its own way to describe a function, so Grain uses a different reader for [TypeScript](/typescript), [Rust](/rust) and [Python](/python). These readers are called **extractors**. They all produce the same kind of JSON.
+The command line tool reads your library. Each language has its own way to describe a function, so Graindoc uses a different reader for [TypeScript](/typescript), [Rust](/rust) and [Python](/python). These readers are called **extractors**. They all produce the same kind of JSON.
 
 Consider this excerpt from the catalog.
 
@@ -66,20 +66,20 @@ A team can keep a complete model for [API review](/review), then publish only th
 | Markdown or DocFX YAML | Rendered files and navigation | An existing publishing pipeline |
 | Static HTML | Guides, reference pages and search assets | A browser on a static host |
 
-`grain` writes configured API artifacts. `grain build` builds the [native Markdown site](/markdown-site). A Next.js or Vite application has its own build command.
+`graindoc` writes configured API artifacts. `graindoc build` builds the [native Markdown site](/markdown-site). A Next.js or Vite application has its own build command.
 
 ## What happens when a reader arrives
 
 <Tabs items={["Static pages", "Hosted fragments", "Server rendering"]}>
 <Tab>
 
-This handbook generates its [API reference](/api) at build time. Its [project list](/configuration#build-separate-projects) separates the linked SDK model, the sample catalog and two bookshop snapshots. In `apps/docs`, run `grain --filter sdk` to refresh the SDK model alone. <ApiLink package="@graindocs/fumadocs" symbol="createGrainSource" /> turns the linked model into virtual pages. The Fumadocs loader combines those pages with authored MDX, and the static export writes the routes and search index.
+This handbook generates its [API reference](/api) at build time. Its [project list](/configuration#build-separate-projects) separates the linked SDK model, the sample catalog and two bookshop snapshots. In `apps/docs`, run `graindoc --filter sdk` to refresh the SDK model alone. <ApiLink package="@graindoc/fumadocs" symbol="createGrainSource" /> turns the linked model into virtual pages. The Fumadocs loader combines those pages with authored MDX, and the static export writes the routes and search index.
 
 A reader can load a declaration without contacting an extractor. Editing the declaration requires another site build. [Set up the adapter](/fumadocs).
 </Tab>
 <Tab>
 
-The picker below takes a different route. <ApiLink package="@graindocs/client" symbol="createGrainClient" /> opens [the sample manifest](/sample/manifest.json). A package file identifies the chunk holding the overload. A chunk may supply several declarations at once.
+The picker below takes a different route. <ApiLink package="@graindoc/client" symbol="createGrainClient" /> opens [the sample manifest](/sample/manifest.json). A package file identifies the chunk holding the overload. A chunk may supply several declarations at once.
 
 <Example />
 
@@ -99,14 +99,14 @@ Suppose only `@shop/catalog` changes version. Its consumer’s source may be ide
 
 <Diagram kind="release" />
 
-The [registry explorer](https://grain-docs-nine.vercel.app) is a separate application. It can generate a reference for a requested package on demand. The handbook’s example picker reads checked-in sample data, so it cannot measure the cost of a new registry extraction.
+The [registry explorer](https://graindoc.dev) is a separate application. It can generate a reference for a requested package on demand. The handbook’s example picker reads checked-in sample data, so it cannot measure the cost of a new registry extraction.
 
 ## Where to investigate
 
 | Symptom | First boundary to inspect | Implementation |
 | --- | --- | --- |
 | A function is missing from the JSON | Input declaration and export path | [Language extractors](https://github.com/suneettipirneni/grain/tree/007f8a7/crates) |
-| A type points to the wrong release | Dependency edge, scope and linked target | [Grain core](https://github.com/suneettipirneni/grain/tree/007f8a7/crates/core/src) |
+| A type points to the wrong release | Dependency edge, scope and linked target | [Graindoc core](https://github.com/suneettipirneni/grain/tree/007f8a7/crates/core/src) |
 | A direct file read works but HTTP fails | Base path, manifest and nested requests | [Artifact handlers](https://github.com/suneettipirneni/grain/tree/007f8a7/packages/server/src) |
 | The browser keeps an older result | Selected revision and client lifetime | [Snapshot implementation](https://github.com/suneettipirneni/grain/blob/007f8a7/packages/client/src/client.mjs) |
 | The right symbol opens the wrong page | URL builder, alias and overload | [Example reader](/vite-hono#give-every-declaration-a-url) |

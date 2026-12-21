@@ -1,4 +1,4 @@
-import type { EntryPoint, PackageId } from "@graindocs/model";
+import type { EntryPoint, PackageId } from "@graindoc/model";
 import type { Release, Details } from "./types.ts";
 import { artifactStore } from "./artifact-store.ts";
 import { bundledReleases } from "./bundled.ts";
@@ -274,7 +274,7 @@ function releaseSource(id: PackageId, npmInfo: NpmInfo, subpath?: string) {
         }
       }
     });
-    if (!payload) throw new RegistryError("Grain did not produce a usable package index.");
+    if (!payload) throw new RegistryError("Graindoc did not produce a usable package index.");
     return payload;
   }
   return { local, restore, build };
@@ -379,16 +379,16 @@ async function generate(
       );
       if (failure.code === "ENOENT")
         throw new RegistryError(
-          "The Grain executable is missing. Build it or set GRAIN_BIN.",
+          "The Graindoc executable is missing. Build it or set GRAIN_BIN.",
         );
       if (failure.killed)
         throw new RegistryError("Generation timed out. Try again shortly.");
       throw new RegistryError(
         id.ecosystem === "cargo"
-          ? "Grain could not read compatible rustdoc data from docs.rs for this release."
+          ? "Graindoc could not read compatible rustdoc data from docs.rs for this release."
           : id.ecosystem === "pypi"
-            ? "Grain could not extract a Python API from this release’s published wheels."
-            : "Grain could not generate docs for this release. The package may lack supported TypeScript declarations.",
+            ? "Graindoc could not extract a Python API from this release’s published wheels."
+            : "Graindoc could not generate docs for this release. The package may lack supported TypeScript declarations.",
       );
     }
     try {

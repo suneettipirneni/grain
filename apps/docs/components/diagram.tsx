@@ -29,7 +29,7 @@ const flows = {
         [Boxes, "Rust", "rustdoc JSON", "/rust"],
         [CodeXml, "Python", ".py · .pyi", "/python"],
       ],
-      [[Network, "Extract & link", "Grain core", "/linking"]],
+      [[Network, "Extract & link", "Graindoc core", "/linking"]],
       [[Braces, "API model", "packages · exports · symbols", "/model"]],
       [
         [BookOpen, "Static site", "HTML", "/markdown-site"],

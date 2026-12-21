@@ -75,7 +75,7 @@ def extract(path, package):
 def main():
     request = json.load(sys.stdin)
     if request["protocol_version"] != 1 or request["model_format_version"] != 1:
-        raise ValueError("this extension supports Grain protocol 1 and model format 1")
+        raise ValueError("this extension supports Graindoc protocol 1 and model format 1")
     options = request["options"]
     root = Path(request["root"])
     path = (root / options["entry"]).resolve().relative_to(root)

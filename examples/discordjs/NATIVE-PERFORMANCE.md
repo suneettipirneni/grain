@@ -1,28 +1,28 @@
 # Native fragment request efficiency
 
-Grain now publishes compact declaration-page indexes and a compact root-navigation overview. The Discord.js server adapter opens the overview for its sidebar and sitemap and the page index for the requested declaration. Existing declaration chunks remain shared, and their reads overlap with index loading. Complete package navigation, diagnostics and arbitrary reference resolution still use the canonical index.
+Graindoc now publishes compact declaration-page indexes and a compact root-navigation overview. The Discord.js server adapter opens the overview for its sidebar and sitemap and the page index for the requested declaration. Existing declaration chunks remain shared, and their reads overlap with index loading. Complete package navigation, diagnostics and arbitrary reference resolution still use the canonical index.
 
 ## Same-build SSR measurement
 
-Measured with Discord.js 14.16.3, one Next.js 16.4.6 production build, and one local workerd/R2 origin. The renderer, source input and declaration bodies were identical. The previous Grain variant retained prefetch hints but ignored the new page indexes and overview. The updated variant used both. SSR fetches used `no-store`, and `GRAIN_CACHE_MS=0` disabled the shared snapshot cache. These are same-machine measurements, not a production deployment or browser LCP measurement.
+Measured with Discord.js 14.16.3, one Next.js 16.4.6 production build, and one local workerd/R2 origin. The renderer, source input and declaration bodies were identical. The previous Graindoc variant retained prefetch hints but ignored the new page indexes and overview. The updated variant used both. SSR fetches used `no-store`, and `GRAIN_CACHE_MS=0` disabled the shared snapshot cache. These are same-machine measurements, not a production deployment or browser LCP measurement.
 
 Median HTTP TTFB uses 21 measured requests per page and variant after five discarded warmup rounds, rotating variant order. [Raw SSR samples](benchmarks/native-views-ssr.jsonl)
 
-| Page | Upstream | Grain with prefetch | Grain with page and overview indexes | Grain reduction |
+| Page | Upstream | Graindoc with prefetch | Graindoc with page and overview indexes | Graindoc reduction |
 | --- | ---: | ---: | ---: | ---: |
 | Client | 44.3 ms | 72.1 ms | 43.5 ms | 40% |
 | Message | 37.8 ms | 59.0 ms | 29.5 ms | 50% |
 | Guild | 50.7 ms | 67.4 ms | 34.8 ms | 48% |
 
-The updated path is effectively tied with upstream on Client and faster on Message and Guild in this run. The two Grain variants rendered identical link and anchor multisets on all three pages. Compressed HTML sizes can differ because Suspense completion changes streaming boundaries.
+The updated path is effectively tied with upstream on Client and faster on Message and Guild in this run. The two Graindoc variants rendered identical link and anchor multisets on all three pages. Compressed HTML sizes can differ because Suspense completion changes streaming boundaries.
 
 An open-loop run scheduled 20 requests per second per variant, rotating pages and variant order over three 60-request windows per variant. Times start at the intended request schedule, so queueing is included. Scheduler delay was at most 1.4 ms at p95. This tests one offered load, not maximum capacity. [Raw load samples](benchmarks/native-views-load.jsonl)
 
 | Variant | Median TTFB | p95 TTFB | p95 complete response |
 | --- | ---: | ---: | ---: |
 | Upstream | 43.9 ms | 105.8 ms | 155.5 ms |
-| Grain with prefetch | 223.3 ms | 312.0 ms | 349.7 ms |
-| Grain with page and overview indexes | 36.9 ms | 61.5 ms | 71.7 ms |
+| Graindoc with prefetch | 223.3 ms | 312.0 ms | 349.7 ms |
+| Graindoc with page and overview indexes | 36.9 ms | 61.5 ms | 71.7 ms |
 
 ## How the bottleneck was isolated
 

@@ -1,4 +1,4 @@
-import { resolveExcerptReferences } from "@graindocs/model";
+import { resolveExcerptReferences } from "@graindoc/model";
 
 export function excerptMethods(lookup, resolve, language) {
   function resolveExcerpt(excerpt, options = {}) {

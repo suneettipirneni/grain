@@ -21,9 +21,9 @@ Open [/docs/catalog/@example~catalog/findBook/2](http://127.0.0.1:4101/docs/cata
 | `/docs/catalog/@example~catalog/findBook/2` | Hono | HTML shell with the Vite entry script |
 | `/assets/…js` | Vite build | JavaScript for the React app |
 | `/api/releases` | App server | Installed snapshot names |
-| `/api/grain/catalog/manifest.json` | Grain handler | Catalog package inventory |
-| `/api/grain/catalog/packages/…` | Grain handler | Metadata and indexes for navigation |
-| `/api/grain/catalog/chunks/…` | Grain handler | Bodies for the requested declarations |
+| `/api/grain/catalog/manifest.json` | Graindoc handler | Catalog package inventory |
+| `/api/grain/catalog/packages/…` | Graindoc handler | Metadata and indexes for navigation |
+| `/api/grain/catalog/chunks/…` | Graindoc handler | Bodies for the requested declarations |
 
 Click **Book**. The browser should stay in the same document. A chunk can contain both declarations, so a second network read is not guaranteed. Reload the Book URL directly to test the server fallback separately.
 
@@ -33,14 +33,14 @@ The HTML starts the app. The signature lives in a separate JSON file. In the Net
 
 ## Mount the backend
 
-The [Hono Node adapter](https://hono.dev/docs/getting-started/nodejs) runs the same HTTP routes in development and production. Start with a single public dataset. The exact mount path must match the client base. <ApiLink package="@graindocs/server" symbol="createHonoHandler" entryPoint="./hono" /> forwards the Fetch request to Grain.
+The [Hono Node adapter](https://hono.dev/docs/getting-started/nodejs) runs the same HTTP routes in development and production. Start with a single public dataset. The exact mount path must match the client base. <ApiLink package="@graindoc/server" symbol="createHonoHandler" entryPoint="./hono" /> forwards the Fetch request to Graindoc.
 
 ```ts title="server.ts — one snapshot"
 import { Hono } from "hono";
 import { serve } from "@hono/node-server";
 import { serveStatic } from "@hono/node-server/serve-static";
-import { createHonoHandler } from "@graindocs/server/hono";
-import { createDirectorySource } from "@graindocs/server/node";
+import { createHonoHandler } from "@graindoc/server/hono";
+import { createDirectorySource } from "@graindoc/server/node";
 
 const app = new Hono();
 const basePath = "/api/grain/catalog";
@@ -100,7 +100,7 @@ The app uses [React Router data routes](https://reactrouter.com/7/start/data/rou
 ```tsx title="main.tsx — router and loader"
 import { Suspense } from "react";
 import { createBrowserRouter, redirect, type LoaderFunctionArgs } from "react-router";
-import { createGrainClient, type GrainClient } from "@graindocs/react";
+import { createGrainClient, type GrainClient } from "@graindoc/react";
 
 const clients = new Map<string, GrainClient>();
 
@@ -138,7 +138,7 @@ Start with the smallest useful declaration component. Read `name` and `overload`
 
 ```tsx title="Declaration.tsx"
 import { useParams } from "react-router";
-import { useApiNavigation, useApiSymbol, type GrainClient } from "@graindocs/react";
+import { useApiNavigation, useApiSymbol, type GrainClient } from "@graindoc/react";
 
 type Props = {
   client: GrainClient;
@@ -171,7 +171,7 @@ React calls the hooks in the same order for missing and existing pages. An absen
 
 The complete component passes a fourth argument to `useApiSymbol`. This `hrefFor` callback maps a resolved reference to an application URL. A reference can point outside the current package, so use its package identity even if the local summary is missing. Keep the same revision when navigating.
 
-Import `HrefFor` as a type from `@graindocs/react`. In the starter’s `Declaration`, the parent supplies `packages` and `release`. Give the inline callback a name and pass it to `useApiSymbol`.
+Import `HrefFor` as a type from `@graindoc/react`. In the starter’s `Declaration`, the parent supplies `packages` and `release`. Give the inline callback a name and pass it to `useApiSymbol`.
 
 ```ts
 const hrefFor: HrefFor = (ref, symbol) => {
@@ -191,7 +191,7 @@ const view = useApiSymbol(client, pkg, entry?.symbol?.id, hrefFor);
 Pass the resulting view to a rendering function. Preserve the exact text of parts with no unique destination. The reader also lists references separately so that links without spans remain usable.
 
 ```tsx
-import type { ApiSymbolView } from "@graindocs/react";
+import type { ApiSymbolView } from "@graindoc/react";
 import { Link } from "react-router";
 
 function Signature({ view }: { view: ApiSymbolView }) {
@@ -212,7 +212,7 @@ For a larger SDK, resolve cross-package overloads through `client.resolveSummari
 <Step>
 ### Pick one public export
 
-[Generate a public model](/configuration#one-input-several-outputs). Choose a unique root-level export, for example `connect` in `@acme/sdk`. Save the model as `site.api.json` beside the reader’s `grain.json`. Give this dataset its own config so the original catalog stays available.
+[Generate a public model](/configuration#one-input-several-outputs). Choose a unique root-level export, for example `connect` in `@acme/sdk`. Save the model as `site.api.json` beside the reader’s `graindoc.json`. Give this dataset its own config so the original catalog stays available.
 
 ```json title="sdk.json"
 {
@@ -221,7 +221,7 @@ For a larger SDK, resolve cross-package overloads through `client.resolveSummari
 }
 ```
 
-From the reader directory run `grain --config sdk.json`. Add `"sdk-1"` to the array in `server.ts` and restart Hono.
+From the reader directory run `graindoc --config sdk.json`. Add `"sdk-1"` to the array in `server.ts` and restart Hono.
 </Step>
 <Step>
 ### Set an entry route

@@ -1,6 +1,7 @@
 mod doc_parsers;
 mod input;
 mod load;
+pub(crate) use load::project_file;
 mod projects;
 mod site;
 pub(super) use projects::run;

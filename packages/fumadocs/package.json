@@ -1,6 +1,6 @@
 {
-  "name": "@graindocs/fumadocs",
-  "description": "Use Grain API documentation as a Fumadocs content source",
+  "name": "@graindoc/fumadocs",
+  "description": "Use Graindoc API documentation as a Fumadocs content source",
   "version": "0.1.3",
   "license": "MIT",
   "repository": {
@@ -31,8 +31,8 @@
     "prepack": "pnpm run build"
   },
   "dependencies": {
-    "@graindocs/crawler": "workspace:^",
-    "@graindocs/model": "workspace:^",
+    "@graindoc/crawler": "workspace:^",
+    "@graindoc/model": "workspace:^",
     "react-markdown": "^10.1.0",
     "@base-ui/react": "^1.10.0"
   },

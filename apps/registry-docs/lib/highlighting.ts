@@ -1,6 +1,6 @@
-import type { FragmentTypeView } from "@graindocs/crawler";
-import type { DocNode } from "@graindocs/model";
-import { createApiRenderer } from "@graindocs/react/preload";
+import type { FragmentTypeView } from "@graindoc/crawler";
+import type { DocNode } from "@graindoc/model";
+import { createApiRenderer } from "@graindoc/react/preload";
 import type { Token } from "./types.ts";
 
 const languages = new Map([

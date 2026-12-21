@@ -13,7 +13,7 @@ Try this without a timer first. Open the [catalog](/#try-the-catalog), select **
 Install [the client](/sdk) and save this script in a Node 24 project. The wrapper records requests without changing how the client parses responses.
 
 ```ts title="measure.mts"
-import { createGrainClient } from "@graindocs/client";
+import { createGrainClient } from "@graindoc/client";
 const [base, id, name] = process.argv.slice(2);
 const client = createGrainClient(base, {
   async fetch(url, init) {
@@ -44,7 +44,7 @@ await measure("after refresh");
 ```
 
 ```bash
-node measure.mts https://grain-handbook.vercel.app/sample 'npm:@example/catalog@1.0.0' Book
+node measure.mts https://handbook.graindoc.dev/sample 'npm:@example/catalog@1.0.0' Book
 ```
 
 Each run should print `export interface Book`. The boolean reports whether the reader received a scoped view. Small datasets may fall back to a full package. The second read can reuse the first client’s work. Refresh creates a new client snapshot while the origin and intermediary caches may remain warm. Content length may be absent or reflect compression. Use browser transfer sizes when you need wire bytes.

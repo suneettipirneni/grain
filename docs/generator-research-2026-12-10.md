@@ -1,4 +1,4 @@
-# Grain: documentation generator research
+# Graindoc: documentation generator research
 
 Research date: December 10, 2026. This is a product recommendation based on current primary documentation and selected maintainer discussions. No comparative builds or user interviews were performed. Historical incidents are evidence of failure modes, not measurements of today's releases. Proposed performance budgets below are hypotheses to test.
 
@@ -12,7 +12,7 @@ Speed, a Rust implementation, multiple languages, a good theme, or an MCP endpoi
 
 ## What already exists
 
-| Tool or family | Capability to respect | Implication for Grain |
+| Tool or family | Capability to respect | Implication for Graindoc |
 | --- | --- | --- |
 | Docusaurus | Mature docs versioning; native build-tool investment, persistent caching, and SSG workers. | Benchmark its optimized configuration, not an old webpack baseline. Its own versioning guide warns about maintenance and build cost. |
 | VitePress | Markdown authoring, Vue customization, static output, and fast client navigation. | A pleasant preview and polished docs shell are baseline expectations. Framework-free authoring must remain useful when users customize. |
@@ -33,7 +33,7 @@ Evidence: [Docusaurus build configuration](https://current.docusaurus.io/docs/ap
 
 Existing references often require explicitly configured external inventories or package-to-URL mappings. Sphinx and TypeDoc already solve important parts of linking. The remaining hypothesis is that maintainers will value automatic resolution against the actual dependency graph, plus actionable diagnostics when it changes.
 
-Example: a guide for SDK A v2 links to a symbol from dependency B v3. Grain should retain that version context, detect that the symbol was removed in a dependency upgrade, and identify the affected guide and code example. Falling back to an unrelated current version must be visible and configurable.
+Example: a guide for SDK A v2 links to a symbol from dependency B v3. Graindoc should retain that version context, detect that the symbol was removed in a dependency upgrade, and identify the affected guide and code example. Falling back to an unrelated current version must be visible and configurable.
 
 Use separate identities for a logical symbol and its versioned occurrence. Include ecosystem, package, public export path, and relevant build variant. Do not guess that two similarly named APIs in different programming languages are equivalent; record those relationships explicitly or derive them from authoritative schemas.
 
@@ -47,7 +47,7 @@ Priority: highest potential differentiation; technically difficult. Evidence sup
 
 A 2025 Docusaurus discussion records memory and file-limit problems while evaluating tens of thousands of documents. Maintainers described improvements and recommended partitioning large sites. This demonstrates a real scale problem, not a universal current performance limit. Docusaurus has since documented substantial optimization options, so a fair comparison must enable them.
 
-Grain should track dependencies among source files, extracted symbols, examples, includes, routes, navigation, and search shards. An ordinary text edit should avoid rerunning API extraction. A symbol change should invalidate its consumers. Changes to templates, shared navigation, or global configuration may legitimately touch most pages.
+Graindoc should track dependencies among source files, extracted symbols, examples, includes, routes, navigation, and search shards. An ordinary text edit should avoid rerunning API extraction. A symbol change should invalidate its consumers. Changes to templates, shared navigation, or global configuration may legitimately touch most pages.
 
 Expose why each artifact rebuilt. Include adapter versions, compiler settings, relevant dependency locks, and declared external inputs in cache keys. Extensions that do not declare dependencies require conservative invalidation. Cache correctness is part of the product: Zensical's build troubleshooting currently acknowledges cases requiring a clean cache.
 
@@ -68,13 +68,13 @@ Support these progression points without requiring an authoring rewrite:
 
 Core authoring should use standard Markdown with a small, documented extension syntax. Theme tokens and template slots should cover ordinary branding. Framework integrations and interactive components can be optional capabilities with explicit runtime costs.
 
-This is mainly an execution opportunity. Starlight already offers relevant plugins; Antora handles distributed component versions; Zensical is pursuing progressive configuration. Grain would need to demonstrate fewer integration failures and less maintenance for representative projects.
+This is mainly an execution opportunity. Starlight already offers relevant plugins; Antora handles distributed component versions; Zensical is pursuing progressive configuration. Graindoc would need to demonstrate fewer integration failures and less maintenance for representative projects.
 
 ### 4. Documentation checks that understand code changes
 
 Combine unresolved-reference checks, public API documentation coverage, snippet extraction, opt-in example compilation/execution, and API change reports. The useful output is an actionable relationship: “this signature changed; these two guides and three examples depend on it.”
 
-Doctests are established functionality in [Sphinx](https://www.sphinx-doc.org/en/master/usage/extensions/doctest.html) and [rustdoc](https://doc.rust-lang.org/rustdoc/write-documentation/documentation-tests.html). [Mintlify](https://www.mintlify.com/library/mintlify-ci-cd-preview-deployments) also documents local validation and CI linting. Grain's opportunity is orchestration across languages and release contexts, with consistent diagnostics.
+Doctests are established functionality in [Sphinx](https://www.sphinx-doc.org/en/master/usage/extensions/doctest.html) and [rustdoc](https://doc.rust-lang.org/rustdoc/write-documentation/documentation-tests.html). [Mintlify](https://www.mintlify.com/library/mintlify-ci-cd-preview-deployments) also documents local validation and CI linting. Graindoc's opportunity is orchestration across languages and release contexts, with consistent diagnostics.
 
 Do not promise automatic detection of every stale explanation or universal semantic-versioning correctness. Checks can prove specific properties: a symbol exists, an example compiles, a declared assertion passes, a reference resolves in a pinned version. They cannot prove arbitrary prose remains true.
 
@@ -88,7 +88,7 @@ Keep source extraction separate from publication: extract once with the appropri
 
 A local CLI query such as “show this symbol at the dependency version used by this project” is more valuable than another undifferentiated chat widget. MCP can expose the same data later. Mintlify already has version-filtered docs MCP, so protocol support alone is not a differentiator.
 
-Self-hosting is also not categorically absent from commercial tools: [Mintlify documents Enterprise self-hosting and static export](https://www.mintlify.com/library/mintlify-self-hosting). Grain's proposed advantage is making portable builds and independent deployment the ordinary developer workflow.
+Self-hosting is also not categorically absent from commercial tools: [Mintlify documents Enterprise self-hosting and static export](https://www.mintlify.com/library/mintlify-self-hosting). Graindoc's proposed advantage is making portable builds and independent deployment the ordinary developer workflow.
 
 Priority: high for adoption and integration, but publish a small stable contract before attempting a universal documentation interchange standard.
 
@@ -100,7 +100,7 @@ Use a small shared model for identities, documentation blocks, reference edges, 
 
 Prefer compiler or established documentation-tool output when accurate semantics require it. Allow adapters written in different languages to communicate through a versioned process protocol. Track capabilities and diagnostics rather than silently erasing unsupported constructs.
 
-Static extraction and dynamic introspection are different modes. [Sphinx autodoc](https://www.sphinx-doc.org/en/master/usage/extensions/autodoc.html) imports documented modules; [mkdocstrings' Python handler](https://mkdocstrings.github.io/python/) uses Griffe's AST analysis and can also introspect. Grain should make execution requirements clear and isolate opt-in executable examples. Static extraction alone does not guarantee complete dynamic-language API fidelity.
+Static extraction and dynamic introspection are different modes. [Sphinx autodoc](https://www.sphinx-doc.org/en/master/usage/extensions/autodoc.html) imports documented modules; [mkdocstrings' Python handler](https://mkdocstrings.github.io/python/) uses Griffe's AST analysis and can also introspect. Graindoc should make execution requirements clear and isolate opt-in executable examples. Static extraction alone does not guarantee complete dynamic-language API fidelity.
 
 Separate authored-document content from API-specific structures within one reference graph. Guides must not be forced to look like declarations. Keep a standalone HTML renderer so ordinary users do not need to assemble a React application.
 
@@ -117,7 +117,7 @@ Measure:
 
 Use small authored docs, 1,000 and 10,000-page corpora, a large generated API corpus, and a multi-package/version/locale corpus. Publish hardware, OS, pinned versions, build flags, content sizes, code-block distribution, and raw results. Compare equivalent features, including highlighting, search, link validation, and minification. Report compiler extraction separately and include it in full clean-build totals.
 
-Initial engineering targets, subject to measurement: under 2 seconds for a 1,000-page Markdown build and under 15 seconds for 10,000 pages on a declared reference machine; p95 under 200 ms for an isolated prose preview edit and under 1 second for its search update; under 1 GB peak memory for the 10,000-page publishing stage; under 30 KB compressed initial JavaScript for the default prose page, with search loaded separately. These are proposed budgets, not Grain results. Source compilers need separate budgets.
+Initial engineering targets, subject to measurement: under 2 seconds for a 1,000-page Markdown build and under 15 seconds for 10,000 pages on a declared reference machine; p95 under 200 ms for an isolated prose preview edit and under 1 second for its search update; under 1 GB peak memory for the 10,000-page publishing stage; under 30 KB compressed initial JavaScript for the default prose page, with search loaded separately. These are proposed budgets, not Graindoc results. Source compilers need separate budgets.
 
 Use optimized Docusaurus, Starlight, VitePress, Zensical, and Hugo/Zola for relevant publishing comparisons, and native language tools for extraction fidelity and cost. Prefer distributions and repeated runs over a single best time.
 

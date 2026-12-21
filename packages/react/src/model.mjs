@@ -1,8 +1,8 @@
 "use client";
 
-import { catalogPackage, catalogPath } from "@graindocs/client/catalog";
+import { catalogPackage, catalogPath } from "@graindoc/client/catalog";
 import { useMemo } from "react";
-import { createCrawler } from "@graindocs/crawler";
+import { createCrawler } from "@graindoc/crawler";
 import { resolveDocumentation } from "./documentation.mjs";
 import { resolveSignature, resolveType, resolveSymbol } from "./symbol.mjs";
 

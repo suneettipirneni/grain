@@ -55,7 +55,7 @@ test("the downloaded starter runs the TypeScript JSON examples without workspace
   const app = join(cwd, "examples/vite-hono");
   const pkg = JSON.parse(readFileSync(join(app, "package.json"), "utf8"));
   assert.equal(pkg.type, "module");
-  for (const dependency of ["@graindocs/server", "@graindocs/react"]) {
+  for (const dependency of ["@graindoc/server", "@graindoc/react"]) {
     assert.match(pkg.dependencies[dependency], /^\^?\d+\./);
   }
   for (const file of [
@@ -169,7 +169,7 @@ test("TypeScript lessons compile against the public hooks and downloadable model
   writeFileSync(join(cwd, "typed.ts"), script("client", "typed.ts"));
   const client = [...guide("client.mdx").matchAll(/^```ts\n([\s\S]*?)^```/gm)]
     .map(([, code]) => code)
-    .filter(code => !code.includes('from "@graindocs/client/server"'));
+    .filter(code => !code.includes('from "@graindoc/client/server"'));
   writeFileSync(join(cwd, "lookup.mts"), client.join("\n"));
   for (const [name, code] of Object.entries({
     single,
@@ -205,7 +205,7 @@ for (const framework of ["nextjs", "tanstack-start"]) {
     execFileSync("tar", ["-xzf", archive, "-C", cwd]);
     const read = (file) => readFileSync(join(cwd, framework, file), "utf8");
     const manifest = JSON.parse(read("package.json"));
-    assert.match(manifest.scripts.build, /^grain && /);
+    assert.match(manifest.scripts.build, /^graindoc && /);
     assert.equal(read("catalog.api.json").trim(), readFileSync("out/catalog.api.json", "utf8").trim());
     const blocks = [...guide(framework + ".mdx").matchAll(/^```\w+ title="([^"]+)"\n([\s\S]*?)^```/gm)];
     assert.ok(blocks.length >= 5);

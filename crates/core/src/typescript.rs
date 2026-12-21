@@ -37,7 +37,7 @@ process.stdout.write(JSON.stringify(output));
 /// Render a signature without changing its stored text or reference offsets.
 /// Pass a trusted TypeScript compiler API installation (e.g. TypeScript 5.9).
 /// Only linked TypeScript targets in the model are followed. The Node bridge
-/// shares the transform used by @graindocs/model/typescript.
+/// shares the transform used by @graindoc/model/typescript.
 pub fn typescript_signature(
     model: &ApiModel,
     id: &SymbolId,

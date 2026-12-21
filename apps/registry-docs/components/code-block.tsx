@@ -1,4 +1,4 @@
-import type { FragmentTypeView } from "@graindocs/crawler";
+import type { FragmentTypeView } from "@graindoc/crawler";
 import type { HrefFor } from "../lib/types.ts";
 import { TypeLink } from "./type-link";
 import { Fragment } from "react";

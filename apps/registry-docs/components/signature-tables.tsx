@@ -1,6 +1,6 @@
 import { DocSection } from "./doc-section";
-import type { FragmentTypeView } from "@graindocs/crawler";
-import type { Signature, Parameter, TypeExpression } from "@graindocs/model";
+import type { FragmentTypeView } from "@graindoc/crawler";
+import type { Signature, Parameter, TypeExpression } from "@graindoc/model";
 import type { ReferenceProps, HrefFor } from "../lib/types.ts";
 import type { signatureDocs } from "../lib/signature-docs.ts";
 import { returnType } from "../lib/return-type.ts";
