@@ -68,4 +68,15 @@ export async function checkRouteIndexes(env) {
   const [edited] = env.json("route-indexes-edited/manifest.json").packages;
   assert.notEqual(edited.index ?? edited.meta, entry.index ?? entry.meta);
   assert.equal(edited.routes['["large"]'], entry.routes['["large"]']);
+
+  // All aliases with the same normalized path must participate in the
+  // decision, even when one cannot supply prefetch hints of its own.
+  exports.push({ path: ["aLIAS"], target: { path: ["Missing"] } });
+  exports.push({ path: ['Ä"Z', "A\nB"], target: { target: "Large" } });
+  env.write("route-collision.json", model);
+  env.run(["fragment", env.path("route-collision.json"), "-o", env.path("route-collision")]);
+  const [collision] = env.json("route-collision/manifest.json").packages;
+  assert.ok(collision.prefetch.routes['["alias"]']);
+  assert.equal(collision.routes['["alias"]'], undefined);
+  assert.ok(collision.routes[JSON.stringify(['Ä"z', "a\nb"])]);
 }

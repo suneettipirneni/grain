@@ -133,5 +133,17 @@ export const checks = {
     const result = env.run(["run", "--config", env.path("doc-parser-failed.json")], 1);
     assert.match(result.stderr, /documentation parser .*must preserve the input package identities/);
     assert.equal(env.read("doc-parser-failed.api.json"), "existing artifact");
+    for (const [count, message] of [[1, /unknown documentation edit target/], [2, /duplicate documentation edit/]]) {
+      const edit = { id: "unknown", documentation: { markdown: "", summary: "" } };
+      const response = { protocol_version: 1, edits: Array(count).fill(edit) };
+      env.write("doc-parser-failed.json", {
+        models: ["typescript.json"],
+        doc_parsers: [{ command: "node", args: ["-e", `console.log(JSON.stringify(${JSON.stringify(response)}))`], documentation_only: true }],
+        outputs: { model: { path: "doc-parser-failed.api.json" } },
+      });
+      const failed = env.run(["run", "--config", env.path("doc-parser-failed.json")], 1);
+      assert.match(failed.stderr, message);
+      assert.equal(env.read("doc-parser-failed.api.json"), "existing artifact");
+    }
   },
 };

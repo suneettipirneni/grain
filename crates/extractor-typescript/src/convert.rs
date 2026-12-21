@@ -1,4 +1,7 @@
 mod identity;
+#[cfg(feature = "tsrs")]
+pub(super) mod tsrs;
+use rayon::prelude::*;
 
 use std::collections::BTreeMap;
 
@@ -106,13 +109,13 @@ struct CompilerHeritage {
     r#type: CompilerType,
 }
 
-#[derive(Deserialize)]
+#[derive(Clone, Default, Deserialize)]
 struct CompilerType {
     text: String,
     references: Vec<CompilerTypeReference>,
 }
 
-#[derive(Deserialize)]
+#[derive(Clone, Deserialize)]
 struct CompilerTypeReference {
     spelling: String,
     span: Option<[usize; 2]>,
@@ -130,7 +133,7 @@ pub(super) struct CompilerExport {
     pub(super) namespace: Option<Vec<crate::rollup::NamespaceMember>>,
 }
 
-#[derive(Deserialize)]
+#[derive(Clone, PartialEq, Deserialize)]
 #[serde(untagged)]
 pub(super) enum CompilerReference {
     Local { local: usize },
@@ -192,13 +195,15 @@ fn expand_exports(
 pub(super) fn convert(package: PackageId, mut output: CompilerOutput) -> Package {
     let _timing = grain_core::profile::phase("ts.convert");
     let roots = std::mem::take(&mut output.exports);
+    let parallel = output.nodes.len() >= 2048;
     let parse = || {
         let _timing = grain_core::profile::phase("ts.docs_and_releases");
-        let parsed: Vec<_> = output
-            .nodes
-            .iter()
-            .map(|node| parse_docs_for_language(&node.markdown, "typescript", &[]))
-            .collect();
+        let parse = |node: &Node| parse_docs_for_language(&node.markdown, "typescript", &[]);
+        let parsed: Vec<_> = if parallel {
+            output.nodes.par_iter().map(parse).collect()
+        } else {
+            output.nodes.iter().map(parse).collect()
+        };
         let plan = ReleasePlan::with_releases(
             &output,
             parsed
@@ -223,28 +228,33 @@ pub(super) fn convert(package: PackageId, mut output: CompilerOutput) -> Package
     let index = || {
         let _timing = grain_core::profile::phase("ts.identities_and_exports");
         let identities = identities(&package, &output.nodes);
-        let exports = expand_exports(roots, &output.entry_points, &output.nodes, |value| {
-            resolve(&identities, value)
-        });
+        let expand = |batch| {
+            expand_exports(batch, &output.entry_points, &output.nodes, |value| {
+                resolve(&identities, value)
+            })
+        };
+        // Each root owns a depth-first walk. Collect ordered batches so
+        // aliases and cycles have exactly the serial expansion order.
+        let exports = if parallel && roots.len() >= 1024 {
+            let batch = roots.len().div_ceil(rayon::current_num_threads().min(16));
+            let parts: Vec<_> = roots.into_par_iter().chunks(batch).map(expand).collect();
+            let mut rows = Vec::with_capacity(parts.iter().map(|(rows, _)| rows.len()).sum());
+            let mut flags = vec![false; output.nodes.len()];
+            for (mut part, mask) in parts {
+                rows.append(&mut part);
+                for (flag, value) in flags.iter_mut().zip(mask) {
+                    *flag |= value;
+                }
+            }
+            (rows, flags)
+        } else {
+            expand(roots)
+        };
         (identities, exports)
     };
 
-    // Both passes only read declarations. Keep small packages and constrained
-    // hosts serial and fall back if the OS cannot start another thread.
-    let ((identities, (mut exports, exported)), (parsed, plan)) = if output.nodes.len() >= 4096
-        && std::thread::available_parallelism().is_ok_and(|n| n.get() > 1)
-    {
-        std::thread::scope(|scope| {
-            let Ok(worker) = std::thread::Builder::new().spawn_scoped(scope, parse) else {
-                return (index(), parse());
-            };
-            (
-                index(),
-                worker
-                    .join()
-                    .unwrap_or_else(|error| std::panic::resume_unwind(error)),
-            )
-        })
+    let ((identities, (mut exports, exported)), (parsed, plan)) = if parallel {
+        rayon::join(index, parse)
     } else {
         (index(), parse())
     };
@@ -262,8 +272,9 @@ pub(super) fn convert(package: PackageId, mut output: CompilerOutput) -> Package
             .collect(),
     };
     let mut diagnostics = output.diagnostics;
-    let mut symbols = Vec::with_capacity(output.nodes.len() + 1);
-    for (index, (node, docs)) in output.nodes.iter().zip(parsed).enumerate() {
+    let convert_node = |(index, docs): (usize, grain_core::ParsedDocs)| {
+        let mut diagnostics = Vec::new();
+        let node = &output.nodes[index];
         let identity = &identities[index];
         plan.check(
             index,
@@ -325,9 +336,9 @@ pub(super) fn convert(package: PackageId, mut output: CompilerOutput) -> Package
                 },
             })
             .collect();
-        symbols.push(Symbol {
+        let symbol = Symbol {
             inherited_members,
-            events: events.clone(),
+
             id: identity.id.clone(),
             name: node.name.clone(),
             kind: node.kind.clone(),
@@ -352,16 +363,25 @@ pub(super) fn convert(package: PackageId, mut output: CompilerOutput) -> Package
                     kind: kind.to_owned(),
                     target: reference(&CompilerReference::Local { local }),
                 })
-                .chain(events.into_iter().filter_map(|event| {
+                .chain(events.iter().filter_map(|event| {
                     Some(Relation {
                         kind: "emits".to_owned(),
-                        target: event.target?,
+                        target: event.target.clone()?,
                     })
                 }))
                 .collect(),
+            events,
             extensions: BTreeMap::new(),
-        });
-    }
+        };
+        (symbol, diagnostics)
+    };
+    // Indexed collection preserves declaration and diagnostic order across workers.
+    let (mut symbols, issues): (Vec<_>, Vec<_>) = if parallel {
+        parsed.into_par_iter().enumerate().map(convert_node).unzip()
+    } else {
+        parsed.into_iter().enumerate().map(convert_node).unzip()
+    };
+    diagnostics.extend(issues.into_iter().flatten());
     let entry = package.symbol_id(&[], "module", None);
     let package_docs = parse_docs_for_language(&output.package_documentation, "typescript", &[]);
     plan.check_package(&package_docs, &entry, &mut diagnostics);
@@ -429,6 +449,9 @@ pub(super) fn convert(package: PackageId, mut output: CompilerOutput) -> Package
         },
     };
     accessors::collapse(&mut result, &output.nodes, &identities);
+    if parallel {
+        output.nodes.into_par_iter().for_each(drop);
+    }
     result
 }
 

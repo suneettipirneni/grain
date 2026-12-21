@@ -17,6 +17,7 @@ use grain_core::{
 };
 use grain_extractor_typescript::{TypeScriptOptions, declaration_rollup};
 use grain_model::{DependencyGraph, PackageId, Release, Severity};
+use rayon::prelude::*;
 use serde::Deserialize;
 
 use input::{Batch, Input};
@@ -162,12 +163,13 @@ fn untrimmed() -> Release {
 
 fn run_project(path: &Path, config: Config, update: bool) -> Result<()> {
     let inputs = config.input.into_iter().chain(config.inputs).collect();
+    let mut parsers = config.doc_parsers;
     let Batch {
         mut model,
         mut graph,
         typescript,
         ..
-    } = Batch::extract(inputs, path)?;
+    } = doc_parsers::extract(&mut parsers, inputs, path)?;
     let rollups = config
         .outputs
         .rollups
@@ -187,7 +189,7 @@ fn run_project(path: &Path, config: Config, update: bool) -> Result<()> {
     for path in config.models {
         model.packages.append(&mut read_model(&path)?.packages);
     }
-    let mut model = doc_parsers::apply(config.doc_parsers, model, &mut graph)?;
+    let mut model = doc_parsers::apply(parsers, model, &mut graph)?;
     graph.dependencies.sort();
     graph.dependencies.dedup();
     let mut options = LinkOptions {
@@ -206,6 +208,7 @@ fn run_project(path: &Path, config: Config, update: bool) -> Result<()> {
     link(&mut model, &graph, &options)?;
     config.messages.apply(&mut model);
 
+    let diagnostic_result = crate::check_diagnostics(&model, config.deny_warnings);
     if let Some(output) = config.outputs.model {
         if let Some(minimum) = output.minimum {
             let published = grain_core::trim(&model, minimum, output.include_referenced);
@@ -215,10 +218,21 @@ fn run_project(path: &Path, config: Config, update: bool) -> Result<()> {
         }
     }
     if let Some(output) = config.outputs.fragments {
-        let published = output
-            .minimum
-            .map(|minimum| grain_core::trim(&model, minimum, output.include_referenced));
-        grain_core::write_fragments(published.as_ref().unwrap_or(&model), &output.path)?;
+        // Keep the untrimmed model only when another consumer still needs it.
+        let needs_full = config.outputs.types.is_some()
+            || config.outputs.markdown.is_some()
+            || config.outputs.yaml.is_some()
+            || !config.outputs.reports.is_empty();
+        let mut copy = None;
+        if let Some(minimum) = output.minimum {
+            let _phase = grain_core::profile::phase("trim");
+            if needs_full {
+                copy = Some(grain_core::trim(&model, minimum, output.include_referenced));
+            } else {
+                model = grain_core::trim_owned(model, minimum, output.include_referenced);
+            }
+        }
+        grain_core::write_fragments(copy.as_ref().unwrap_or(&model), &output.path)?;
     }
     if let Some(path) = config.outputs.types {
         crate::inspect::typegen::publish(&model, &path)?;
@@ -252,6 +266,19 @@ fn run_project(path: &Path, config: Config, update: bool) -> Result<()> {
             report_changes.push(error.to_string());
         }
     }
+    // Large nested signatures own many small allocations. Release independent
+    // rows in parallel once all consumers of the model have finished.
+    {
+        let _phase = grain_core::profile::phase("model.drop");
+        for package in model.packages {
+            if package.symbols.len() >= 4096 {
+                rayon::join(
+                    || package.symbols.into_par_iter().for_each(drop),
+                    || package.exports.into_par_iter().for_each(drop),
+                );
+            }
+        }
+    }
     for (output, options) in rollups {
         let declaration =
             declaration_rollup(options, output.minimum, output.omit_trimming_comments)?;
@@ -266,7 +293,7 @@ fn run_project(path: &Path, config: Config, update: bool) -> Result<()> {
     if !report_changes.is_empty() {
         bail!("{}", report_changes.join("\n"));
     }
-    crate::check_diagnostics(&model, config.deny_warnings)
+    diagnostic_result
 }
 
 fn rollup_input<'a>(

@@ -8,16 +8,12 @@ runtime="$PWD/.grain-runtime"
 if [[ -e "$runtime" ]]; then
   mv "$runtime" "$(mktemp -d)/previous-runtime"
 fi
-mkdir -p "$runtime"/{bin,lib,node_modules/@typescript,python/bin,python/lib}
+mkdir -p "$runtime"/{bin,lib,python/bin,python/lib}
 export PATH="$HOME/.cargo/bin:$PATH"
-if ! command -v cargo >/dev/null; then
-  curl -fsSL --proto '=https' https://sh.rustup.rs | sh -s -- -y --profile minimal --no-modify-path
+if ! command -v rustup >/dev/null; then
+  curl -fsSL --proto '=https' https://sh.rustup.rs | sh -s -- -y --profile minimal --no-modify-path --default-toolchain 1.100.0
 fi
-# Keep the compiler isolated from the package being documented.
-ts=$(realpath node_modules/grain-typescript)
-platform=typescript-linux-$(node -p 'process.arch')
-cp -LR "$ts" "$runtime/typescript"
-cp -LR "$(dirname "$ts")/@typescript/$platform" "$runtime/node_modules/@typescript/"
+rustup toolchain install 1.100.0 --profile minimal --no-self-update
 npm_root=$(dirname "$(dirname "$(realpath "$(command -v npm)")")")
 if [[ ! -f "$npm_root/bin/npm-cli.js" ]]; then
   npm_root="$(npm root -g)/npm"
@@ -51,8 +47,7 @@ tar -C "$prefix/lib" --exclude='*/site-packages' --exclude='*/__pycache__' --exc
   tar -C "$runtime/python/lib" -xf -
 "$runtime/python/bin/python3.13" -I -S -c 'import ast, hashlib, zipfile, resource'
 "$runtime/bin/npm" --version
-node "$runtime/typescript/bin/tsc" --version
-cargo build -p grain-cli -p grain-crawler-node --locked --release
+cargo +1.100.0 build --features grain-cli/tsrs -p grain-cli -p grain-crawler-node --locked --release
 install -m 755 ../../target/release/libgrain_crawler_node.so "$runtime/bin/grain-crawler.node"
 strip "$runtime/bin/grain-crawler.node"
 install -m 755 ../../target/release/grain "$runtime/bin/grain"

@@ -1,8 +1,52 @@
 # TypeScript extraction and linker profiling
 
-Measured locally on Apple Silicon on 2026-12-11. The optimizations apply to the headless extraction and model-loading paths; no site generator is involved.
+These Apple Silicon measurements cover headless extraction and model loading. They exclude site generation.
 
-This records the initial optimization pass. The subsequent [linker memory follow-up](linker-memory.md) reduces the combined-link peak from 322 MiB to 247 MiB while retaining the speed improvement.
+The historical results below cover the initial optimization pass on 2026-12-11. The subsequent [linker memory follow-up](linker-memory.md) reduces the combined-link peak from 322 MiB to 247 MiB while retaining the speed improvement.
+
+## Experimental in-process TypeScript extraction
+
+Build the CLI with Rust 1.100 and the optional `tsrs` feature. Select it for a one-shot declaration build with the environment variable below.
+
+```sh
+cargo +1.100.0 build --release --locked -p grain-cli --features tsrs
+GRAIN_TYPESCRIPT_BACKEND=tsrs GRAIN_PROFILE=1 target/release/grain run --config grain.json
+```
+
+The compiler, checker and declaration traversal run in the Grain process. The compiler uses its own bundled libraries and ignores the JavaScript compiler path. This avoids starting a compiler worker and transferring declarations over IPC. Package installation and configured documentation extensions can still run external programs. For discord.js, the [built-in JSDoc parser](doc-parsers.md#in-process-jsdoc-for-declaration-builds) can parse source files while the compiler checks declarations. The native benchmark runs with an empty executable search path.
+
+The default backend remains available by omitting the environment variable. Use it for incremental sessions, declaration rollups and projects that depend on declaration maps or complex package resolution. The hosted registry uses native NodeNext resolution for npm packages and runs tsrs without a JavaScript compiler. Automatic resolution tries import before require. It does not attempt a silent retry with a different compiler.
+
+For a local installation tuned to the build machine, use the throughput profile. This binary can require CPU instructions unavailable on other machines.
+
+```sh
+RUSTFLAGS="-C target-cpu=native" cargo +1.100.0 build -p grain-cli --profile throughput --features tsrs --locked
+GRAIN_TYPESCRIPT_BACKEND=tsrs target/throughput/grain run --config grain.json
+```
+
+### Work shared within one generation
+
+- After binding, one checker traverses the declarations while the compiler pool collects semantic diagnostics. Traversal owns its checker and allocation region. The two paths join before Grain releases the compiler program. Single-threaded programs use the pool sequentially.
+- The native reader reuses semantic type rendering within a declaration. It derives annotation links from the signature excerpt and rebases their byte offsets. Conversion parses each documentation block once for release checks and publication.
+- The linker checks independent declaration batches in parallel and merges their diagnostics in source order. It skips building inheritance tables when no documentation needs inheritance. Trimming consumes the model when the full version has no remaining readers.
+- Fresh large publications encode declaration families in bounded batches and publish their chunks with one directory rename. Existing publications keep collision checks. The manifest is written last.
+- Chunk packing and the HTTP indexes share the canonical symbol positions. Grain encodes exports and diagnostics while packing declaration chunks, then copies those byte ranges into compact views wherever the wire format needs a full row. The metadata digest continues from the already hashed prefix. Prefetch planning records every matching export row, including unresolved aliases, so route generation can reuse the normalized paths. Scoped views renumber their own rows. Route workers share references discovered for each declaration and track visited rows independently.
+
+### Discord and date-fns generation
+
+The [benchmark](../benchmarks/README.md#discord-full-generation) alternates five new CLI processes per build on macOS arm64 with installed dependencies, warm OS file caches, fresh output directories and no model cache. Elapsed time includes startup, semantic diagnostics, documentation, linking, trimming, full HTTP indexes, writes and teardown. It excludes dependency downloads and verification. The baseline uses main at `a0fd831` with TypeScript 7.1.2. Previous is the saved pre-integration throughput binary. All three native builds use tsrs 7.1.0.
+
+The first four timing columns show median milliseconds. The last two columns cover the tuned build including ten additional standalone runs per package. The [samples and hashes](../benchmarks/results/discord-tsrs.json) include stage timings and peak resident memory.
+
+| Package | Main | Previous | Release | Tuned | Worst tuned | Under 300 ms |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| discord-api-types@0.38.62 | 2250.0 | 281.4 | 288.9 | 272.9 | 283.3 | 15/15 |
+| discord.js@14.16.3 | 2675.6 | 271.8 | 276.4 | 277.8 | 338.7 | 13/15 |
+| date-fns@4.4.0 | 1141.5 | 165.2 | 164.7 | 162.7 | 195.7 | 15/15 |
+
+Each workload includes referenced declarations. Discord API Types covers 31 public entry points. The discord.js checkout includes seven bundled dependencies and source JSDoc at beta visibility. date-fns covers the public ESM root and all 739 named import routes. All three match the baseline declaration, metadata and route hashes. The compiler can vary in its diagnostics across runs, so the benchmark records both diagnostic and complete publication hashes separately.
+
+Chunk writers pull from a shared bounded queue. A slow write leaves the other writers free to take the next chunk. The encoder assigns ordinals before dispatch, so disk completion order cannot change the index. The manifest still waits for all writers. The 300 ms target is a performance goal, not a latency guarantee.
 
 ## Findings and changes
 

@@ -93,6 +93,10 @@ impl TypeScriptSession {
     }
 
     fn request_inner(&mut self, fresh: bool) -> Result<SessionExtraction> {
+        ensure!(
+            !crate::native_requested(),
+            "tsrs supports one-shot extraction only"
+        );
         let (coordinate, arguments) =
             prepare(&self.options, None, &self.options.entry_points, false)?;
         for _ in 0..2 {

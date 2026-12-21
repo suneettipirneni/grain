@@ -7,6 +7,8 @@ edition.workspace = true
 description = "Parse, link, and review Grain API models"
 
 [dependencies]
+rayon = "1"
+crossbeam-channel = "0.5"
 anyhow.workspace = true
 grain-model.workspace = true
 pulldown-cmark.workspace = true

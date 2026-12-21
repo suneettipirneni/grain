@@ -414,3 +414,18 @@ node benchmarks/registry-scope.mjs 3
 All 5,516 v10 export routes matched and both modes advertised 31 entry points. Seven internal IDs have different disambiguation suffixes across scopes. The website resolves the requested export within its entry point when following a saved link.
 
 The same results file includes a separate comparison of the native crawler on a complete snapshot. Looking up members of 256 parents took 6.81 ms before indexing and 1.56 ms afterwards, with both indexes warm and identical ordered member IDs. The browser samples measure response sizes. The two-server test used a loopback store and measured complete HTTP responses. Neither measures time to a visible signature in production.
+
+## Discord full generation
+
+Use an installed `discord-api-types` package and a discord.js checkout with built workspace dependencies. Add `--date-fns` to cover the ESM root and every named import declaration of date-fns 4.4.0. Pass a saved baseline CLI to compare the Node compiler and external JSDoc extension against the Rust implementation.
+
+```sh
+cargo +1.100.0 build -p grain-cli --release --features tsrs --locked
+RUSTFLAGS="-C target-cpu=native" cargo +1.100.0 build -p grain-cli --profile throughput --features tsrs --locked
+python3 benchmarks/discord-generation.py /path/to/node_modules/discord-api-types /path/to/discord.js \
+  --date-fns /path/to/node_modules/date-fns --baseline /path/to/baseline/grain --native target/release/grain --native target/throughput/grain --runs 5
+```
+
+The CPU-specific binary is intended for the build machine. Each sample launches a new CLI process, creates fresh HTTP fragments and includes all file writes. Dependency downloads and output verification are outside the timer. Native runs use an empty executable search path. The script alternates build order and checks hashes of the declaration chunks, metadata excluding diagnostics, prefetch hints, overview and routes. It reports diagnostic counts and hashes of distinct diagnostics separately. The publication hash includes every JSON file, including diagnostics and the manifest. Each result group follows the command-line order with the optional baseline first.
+
+To compare two native revisions, save the earlier binary before rebuilding and pass it as the first `--native` argument. The [recorded comparison](results/discord-tsrs.json) uses the original Node baseline, previous throughput build, updated release build and updated throughput build in that order. For the standalone series, pass only `--native target/throughput/grain --runs 10` with the same package paths. Stage timers overlap during semantic checking, declaration traversal, comment parsing and fragment publication.

@@ -4,6 +4,26 @@ use grain_model::{ApiModel, Export, PackageId};
 use super::{index::Index, wildcard};
 
 pub(super) fn resolve(model: &mut ApiModel, index: &mut Index<'_>) -> Result<()> {
+    // Named entry points are only queried by references that specify one.
+    // Still mark every target as exported for release and visibility checks.
+    let named = model
+        .packages
+        .iter()
+        .any(|p| p.exports.iter().any(|e| e.entry_point.is_some()))
+        && model.packages.iter().any(|package| {
+            package.exports.iter().any(|e| {
+                e.glob
+                    || e.target.entry_point.is_some()
+                    || e.documentation.as_ref().is_some_and(named_docs)
+            }) || package.symbols.iter().any(|s| {
+                s.signature
+                    .all_references()
+                    .chain(s.associated_references())
+                    .chain(s.relations.iter().map(|r| &r.target))
+                    .any(|r| r.entry_point.is_some())
+                    || named_docs(&s.documentation)
+            })
+        });
     let mut pending = 0;
     let mut wildcards = false;
     for package in &mut model.packages {
@@ -21,16 +41,18 @@ pub(super) fn resolve(model: &mut ApiModel, index: &mut Index<'_>) -> Result<()>
             if export.generated {
                 continue;
             }
-            if !export.glob {
-                index.refresh(&package.id, &mut export.target);
-                continue;
-            }
-            let previous = export.target.target.clone();
+            let previous = if export.glob {
+                export.target.target.clone()
+            } else {
+                None
+            };
             index.refresh(&package.id, &mut export.target);
-            rebuild |= previous != export.target.target
-                || previous
-                    .as_ref()
-                    .is_some_and(|id| index.entries.contains_key(id));
+            if export.glob {
+                rebuild |= previous != export.target.target
+                    || previous
+                        .as_ref()
+                        .is_some_and(|id| index.entries.contains_key(id));
+            }
         }
         if rebuild {
             package.exports.retain(|export| !export.generated);
@@ -39,12 +61,18 @@ pub(super) fn resolve(model: &mut ApiModel, index: &mut Index<'_>) -> Result<()>
             if !export.glob
                 && let Some(target) = &export.target.target
             {
-                ensure!(
-                    export.target.package.is_some() || index.entries.contains_key(target),
-                    "export target {} does not exist",
-                    target.0
-                );
-                register(index, &package.id, export);
+                if let Some(entry) = index.entries.get_mut(target) {
+                    entry.exported = true;
+                } else {
+                    ensure!(
+                        export.target.package.is_some(),
+                        "export target {} does not exist",
+                        target.0
+                    );
+                }
+                if named || export.entry_point.is_none() {
+                    register(index, &package.id, export);
+                }
             }
             pending += usize::from(export.glob || export.target.target.is_none());
             wildcards |= export.glob;
@@ -87,4 +115,18 @@ pub(super) fn register(index: &mut Index<'_>, origin: &PackageId, export: &Expor
             .exports
             .push((export.entry_point.clone(), target.clone()));
     }
+}
+fn named_docs(docs: &grain_model::Documentation) -> bool {
+    fn named_block(n: &grain_model::DocNode) -> bool {
+        n.reference
+            .as_ref()
+            .is_some_and(|r| r.entry_point.is_some())
+            || n.children.iter().any(named_block)
+    }
+    docs.inherit
+        .iter()
+        .chain(docs.links.iter().map(|l| &l.reference))
+        .any(|r| r.entry_point.is_some())
+        || docs.authored.as_deref().is_some_and(named_docs)
+        || docs.content.iter().any(named_block)
 }

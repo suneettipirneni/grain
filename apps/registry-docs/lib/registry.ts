@@ -61,6 +61,7 @@ async function reclaimSpace(root: string) {
 export function hostedEnv(dir: string, stage: string, id: PackageId): NodeJS.ProcessEnv {
   return {
     NODE_ENV: "production",
+    ...(id.ecosystem === "npm" && { GRAIN_TYPESCRIPT_BACKEND: "tsrs" }),
     PATH: [
       join(dir, "bin"),
       dirname(process.execPath),
@@ -194,8 +195,10 @@ function releaseSource(id: PackageId, npmInfo: NpmInfo, subpath?: string) {
       (runtime ? temporaryCache : "../../.grain/registry-docs-v1"),
   );
   // Invalidate each registry independently when its extracted model changes.
+  const native = runtime || process.env.GRAIN_TYPESCRIPT_BACKEND === "tsrs";
+  const npmRevision = native ? "tsrs-7.1.0-v1" : 7;
   const coordinate = [
-    id.ecosystem === "npm" ? 6 : id.ecosystem === "cargo" ? 7 : 9,
+    id.ecosystem === "npm" ? npmRevision : id.ecosystem === "cargo" ? 7 : 9,
     id.ecosystem,
     id.name,
     id.version,
@@ -291,14 +294,14 @@ async function generate(
   );
   const compiler = resolve(
     /*turbopackIgnore: true*/ process.env.GRAIN_TYPESCRIPT ??
-      (runtime ? join(runtime, "typescript") : "node_modules/grain-typescript"),
+      "node_modules/grain-typescript",
   );
   const args = [
     "registry",
     id.ecosystem === "pypi" ? "pip" : id.ecosystem,
     id.name + "@" + id.version,
     ...(id.ecosystem === "npm"
-      ? ["--registry", "https://registry.npmjs.org/", "--typescript", compiler]
+      ? ["--registry", "https://registry.npmjs.org/", ...(runtime ? [] : ["--typescript", compiler])]
       : []),
     "--format",
     "registry-cache",

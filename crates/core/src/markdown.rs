@@ -27,11 +27,13 @@ pub fn render_markdown(model: &ApiModel, minimum: Release) -> BTreeMap<String, S
         }
     }
 
-    for symbol in surface
+    let mut bindings: Vec<_> = surface
         .symbols
         .values()
         .filter(|symbol| crate::is_generic_binding(&symbol.kind))
-    {
+        .collect();
+    bindings.sort_unstable_by_key(|s| &s.id);
+    for symbol in bindings {
         if let Some(parent) = symbol.parent.as_ref().and_then(|parent| routes.get(parent))
             && let Some((file, _)) = parent.split_once('#')
         {

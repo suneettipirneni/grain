@@ -1,12 +1,13 @@
 use std::{
-    collections::{BTreeMap, HashMap, hash_map::Entry},
+    collections::{BTreeMap, HashMap},
+    fs,
+    io::Write,
     path::Path,
-    sync::mpsc::sync_channel,
-    thread,
 };
 
 use anyhow::{Result, ensure};
 use grain_model::{Symbol, SymbolId};
+use rayon::prelude::*;
 
 use super::{digest, write_fragment_bytes};
 
@@ -18,128 +19,231 @@ const POOL_COUNT: u64 = 64;
 #[derive(Default)]
 pub(super) struct Chunks<'a> {
     pub(super) files: Vec<String>,
-    pub(super) assignments: HashMap<&'a SymbolId, usize>,
+    pub(super) numbers: HashMap<&'a SymbolId, usize>,
+    pub(super) assignments: Vec<usize>,
 }
 
-pub(super) fn write_chunks<'a>(symbols: &[&'a Symbol], directory: &Path) -> Result<Chunks<'a>> {
-    let _phase = crate::profile::phase("fragments.chunks");
-    let workers = if symbols.len() >= 4096 {
-        thread::available_parallelism().map_or(0, |cores| (cores.get() - 1).min(3))
+// A fresh publication can commit all chunks with one directory rename.
+// Only this package writes into the staging directory. The manifest is still
+// published last, after all package indexes have succeeded.
+pub(super) fn publish<'a>(symbols: &[&'a Symbol], directory: &Path) -> Result<Chunks<'a>> {
+    let target = directory.join("chunks");
+    if symbols.len() >= 1024 && !target.try_exists()? {
+        let stage = tempfile::Builder::new()
+            .prefix(".chunks-")
+            .tempdir_in(directory)?;
+        let chunks = write_chunks(symbols, directory, Some(stage.path()))?;
+        match fs::rename(stage.path(), &target) {
+            Ok(()) => {
+                let _ = stage.keep();
+                return Ok(chunks);
+            }
+            Err(error) if !target.is_dir() => return Err(error.into()),
+            // Another publisher created the directory. Reuse its files only
+            // through the normal collision-checked immutable writer.
+            Err(_) => {}
+        }
+    }
+    fs::create_dir_all(&target)?;
+    write_chunks(symbols, directory, None)
+}
+
+fn write_staged(stage: &Path, bytes: &[u8]) -> Result<String> {
+    let file = format!("{:016x}-{}.json", digest(bytes), bytes.len());
+    let mut options = fs::OpenOptions::new();
+    options.write(true).create_new(true);
+    #[cfg(unix)]
+    {
+        use std::os::unix::fs::OpenOptionsExt;
+        options.mode(0o600);
+    }
+    // Different chunks always have different first declaration IDs. An
+    // existing filename here therefore signals a digest collision.
+    options.open(stage.join(&file))?.write_all(bytes)?;
+    Ok(format!("chunks/{file}"))
+}
+
+fn write_chunks<'a>(
+    symbols: &[&'a Symbol],
+    directory: &Path,
+    stage: Option<&Path>,
+) -> Result<Chunks<'a>> {
+    let workers = if symbols.len() >= 1024 {
+        std::thread::available_parallelism().map_or(0, |n| (n.get() - 1).min(6))
     } else {
         0
     };
-    write_with_workers(symbols, directory, workers)
+    write_with_workers(symbols, directory, stage, workers)
 }
+
+type Queue = crossbeam_channel::Sender<(usize, Vec<u8>)>;
 
 fn write_with_workers<'a>(
     symbols: &[&'a Symbol],
     directory: &Path,
+    stage: Option<&Path>,
     workers: usize,
 ) -> Result<Chunks<'a>> {
-    thread::scope(|scope| {
-        let mut senders = Vec::new();
+    if workers == 0 {
+        return encode_chunks(symbols, directory, None, stage);
+    }
+    // A single bounded queue lets the next free writer take the next body.
+    // Do not stall the producer behind one slow filesystem operation.
+    std::thread::scope(|scope| {
+        let (send, receive) = crossbeam_channel::bounded::<(usize, Vec<u8>)>(workers * 12);
         let mut writers = Vec::new();
         for _ in 0..workers {
-            // Bound memory even when serialization outruns the filesystem.
-            let (sender, receiver) = sync_channel::<(usize, Vec<u8>)>(2);
-            let Ok(writer) = thread::Builder::new().spawn_scoped(scope, move || {
-                receiver
-                    .into_iter()
-                    .map(|(ordinal, body)| {
-                        Ok((ordinal, write_fragment_bytes(directory, "chunks", &body)?))
+            let jobs = receive.clone();
+            let Ok(writer) = std::thread::Builder::new().spawn_scoped(scope, move || {
+                jobs.into_iter()
+                    .map(|(ordinal, bytes)| {
+                        let file = match stage {
+                            Some(path) => write_staged(path, &bytes),
+                            None => write_fragment_bytes(directory, "chunks", &bytes),
+                        }?;
+                        Ok((ordinal, file))
                     })
                     .collect::<Result<Vec<_>>>()
             }) else {
                 break;
             };
             writers.push(writer);
-            senders.push(sender);
         }
-        let mut output = Chunks::default();
-        // Assign ordinals in encoding order, independent of I/O completion.
-        let encoded = encode_chunks(symbols, |mut chunk| {
-            if chunk.symbols.is_empty() {
-                return Ok(());
-            }
-            chunk.body.push(b']');
-            let ordinal = output.files.len();
-            output
-                .assignments
-                .extend(chunk.symbols.into_iter().map(|id| (id, ordinal)));
-            if senders.is_empty() {
-                output
-                    .files
-                    .push(write_fragment_bytes(directory, "chunks", &chunk.body)?);
-            } else {
-                senders[ordinal % senders.len()]
-                    .send((ordinal, chunk.body))
-                    .map_err(|_| anyhow::anyhow!("chunk writer stopped"))?;
-                output.files.push(String::new());
-            }
-            Ok(())
-        });
-        drop(senders);
-        // Propagate the underlying I/O error before any disconnected sender error.
+        // Disconnect the producer if all writers fail, even with a full queue.
+        drop(receive);
+        let mut result = encode_chunks(
+            symbols,
+            directory,
+            (!writers.is_empty()).then_some(&send),
+            stage,
+        );
+        drop(send);
+        let _drain = crate::profile::phase("chunks.drain");
         for writer in writers {
-            for (ordinal, file) in writer
+            let files = writer
                 .join()
-                .map_err(|_| anyhow::anyhow!("chunk writer panicked"))??
-            {
-                output.files[ordinal] = file;
+                .map_err(|_| anyhow::anyhow!("chunk writer panicked"))??;
+            if let Ok(chunks) = &mut result {
+                for (ordinal, path) in files {
+                    chunks.files[ordinal] = path;
+                }
             }
         }
-        encoded?;
-        Ok(output)
+        result
     })
 }
 
 fn encode_chunks<'a>(
     symbols: &[&'a Symbol],
-    mut write: impl FnMut(Chunk<'a>) -> Result<()>,
-) -> Result<()> {
-    let by_id: HashMap<_, _> = symbols.iter().map(|&symbol| (&symbol.id, symbol)).collect();
+    directory: &Path,
+    queue: Option<&Queue>,
+    stage: Option<&Path>,
+) -> Result<Chunks<'a>> {
+    let numbers: HashMap<_, _> = symbols
+        .iter()
+        .enumerate()
+        .map(|(i, s)| (&s.id, i))
+        .collect();
     ensure!(
-        by_id.len() == symbols.len(),
+        numbers.len() == symbols.len(),
         "duplicate symbol in package fragments"
     );
-    let mut roots = HashMap::with_capacity(symbols.len());
+    // Input is sorted by ID. Dense family buckets therefore preserve the
+    // canonical root order without another tree of IDs and parent lookups.
+    let mut roots = vec![Root::Unknown; symbols.len()];
+    let mut families = vec![Vec::new(); symbols.len()];
     let mut trail = Vec::new();
-    let mut families = BTreeMap::<_, Vec<_>>::new();
-    for &symbol in symbols {
-        let root = family_root(&symbol.id, &by_id, &mut roots, &mut trail);
-        families.entry(root).or_default().push(symbol);
+    for row in 0..symbols.len() {
+        let mut current = row;
+        let root = loop {
+            match roots[current] {
+                Root::Known(root) => break root,
+                // First repeated row wins a cycle, as in sorted ID traversal.
+                Root::Visiting => break current,
+                Root::Unknown => {}
+            }
+            roots[current] = Root::Visiting;
+            trail.push(current);
+            match symbols[current]
+                .parent
+                .as_ref()
+                .and_then(|id| numbers.get(id))
+            {
+                Some(&parent) => current = parent,
+                None => break current,
+            }
+        };
+        for i in trail.drain(..) {
+            roots[i] = Root::Known(root);
+        }
+        families[root].push(row);
     }
-
+    let mut output = Chunks {
+        numbers,
+        assignments: vec![0; symbols.len()],
+        files: Vec::new(),
+    };
     let mut pools = BTreeMap::<_, Chunk>::new();
     let mut pooled_bytes = 0;
-    let mut encoded = Vec::new();
-    for (root, family) in families {
-        let mut chunk = Chunk::default();
-        let mut dedicated = false;
-        // Most pages open the declaration before resolving its members.
-        let ordered = std::iter::once(by_id[root])
-            .chain(family.into_iter().filter(|member| &member.id != root));
-        for symbol in ordered {
-            encoded.clear();
-            serde_json::to_writer(&mut encoded, symbol)?;
-            dedicated |= !chunk.fits(encoded.len(), POOLED_FAMILY_LIMIT);
-            if dedicated && !chunk.fits(encoded.len(), FAMILY_CHUNK_LIMIT) {
-                write(std::mem::take(&mut chunk))?;
+    // Encode in bounded batches and pack in root order. Even a family
+    // spanning two batches keeps its position and chunk boundaries.
+    let ordered: Vec<_> = families
+        .into_iter()
+        .enumerate()
+        .filter(|(_, family)| !family.is_empty())
+        .flat_map(|(root, family)| {
+            std::iter::once(root)
+                .chain(family.into_iter().filter(move |&m| m != root))
+                .map(move |symbol| (root, symbol))
+        })
+        .collect();
+    let mut chunk = Chunk::default();
+    let mut dedicated = false;
+    let batch = if queue.is_none() { 1 } else { 512 };
+    let mut encoded = vec![Vec::new(); batch];
+    for (batch_index, rows) in ordered.chunks(batch).enumerate() {
+        let encode = |(bytes, (_, symbol)): (&mut Vec<u8>, &(usize, usize))| {
+            if bytes.capacity() > FAMILY_CHUNK_LIMIT {
+                *bytes = Vec::new();
+            } else {
+                bytes.clear();
             }
-            chunk.push(&symbol.id, &encoded);
-        }
-        if dedicated {
-            write(chunk)?;
+            serde_json::to_writer(bytes, symbols[*symbol])
+        };
+        if batch == 1 {
+            encode((&mut encoded[0], &rows[0]))?;
         } else {
-            pooled_bytes += chunk.body.len();
-            // Stable buckets keep edits to small families from shifting unrelated chunks.
-            let pool = pools
-                .entry(digest(root.0.as_bytes()) % POOL_COUNT)
-                .or_default();
-            if !pool.fits(chunk.body.len() - 1, POOLED_CHUNK_LIMIT) {
-                write(std::mem::take(pool))?;
+            encoded
+                .par_iter_mut()
+                .zip(rows.par_iter())
+                .try_for_each(encode)?;
+        }
+        for (i, (&(root, symbol), bytes)) in rows.iter().zip(&encoded).enumerate() {
+            dedicated |= !chunk.fits(bytes.len(), POOLED_FAMILY_LIMIT);
+            if dedicated && !chunk.fits(bytes.len(), FAMILY_CHUNK_LIMIT) {
+                output.flush(&mut chunk, directory, queue, stage)?;
             }
-            pool.append(chunk);
+            chunk.push(symbol, bytes);
+            if ordered
+                .get(batch_index * batch + i + 1)
+                .is_some_and(|next| next.0 == root)
+            {
+                continue;
+            }
+            if dedicated {
+                output.flush(&mut chunk, directory, queue, stage)?;
+            } else {
+                pooled_bytes += chunk.body.len();
+                // Stable buckets keep edits to small families from shifting unrelated chunks.
+                let pool = pools
+                    .entry(digest(symbols[root].id.0.as_bytes()) % POOL_COUNT)
+                    .or_default();
+                if !pool.fits(chunk.body.len() - 1, POOLED_CHUNK_LIMIT) {
+                    output.flush(pool, directory, queue, stage)?;
+                }
+                pool.append(std::mem::take(&mut chunk));
+            }
+            dedicated = false;
         }
     }
     // Small packages can fit every pooled family in a single chunk.
@@ -148,52 +252,29 @@ fn encode_chunks<'a>(
         for pool in pools.into_values() {
             combined.append(pool);
         }
-        write(combined)?;
+        output.flush(&mut combined, directory, queue, stage)?;
     } else {
-        for pool in pools.into_values() {
-            write(pool)?;
+        for mut pool in pools.into_values() {
+            output.flush(&mut pool, directory, queue, stage)?;
         }
     }
-    Ok(())
+    Ok(output)
 }
 
-fn family_root<'a>(
-    mut id: &'a SymbolId,
-    by_id: &HashMap<&'a SymbolId, &'a Symbol>,
-    roots: &mut HashMap<&'a SymbolId, Option<&'a SymbolId>>,
-    trail: &mut Vec<&'a SymbolId>,
-) -> &'a SymbolId {
-    let root = loop {
-        match roots.entry(id) {
-            // Visiting the same ID twice denotes a cycle. Sorted traversal picks its root consistently.
-            Entry::Occupied(entry) => break entry.get().unwrap_or(id),
-            Entry::Vacant(entry) => {
-                entry.insert(None);
-                trail.push(id);
-            }
-        }
-        match by_id[id]
-            .parent
-            .as_ref()
-            .and_then(|parent| by_id.get(parent))
-        {
-            Some(parent) => id = &parent.id,
-            None => break id,
-        }
-    };
-    for id in trail.drain(..) {
-        roots.insert(id, Some(root));
-    }
-    root
+#[derive(Clone, Copy)]
+enum Root {
+    Unknown,
+    Visiting,
+    Known(usize),
 }
 
 #[derive(Default)]
-struct Chunk<'a> {
+struct Chunk {
     body: Vec<u8>,
-    symbols: Vec<&'a SymbolId>,
+    symbols: Vec<usize>,
 }
 
-impl<'a> Chunk<'a> {
+impl Chunk {
     fn fits(&self, additional: usize, limit: usize) -> bool {
         self.body.len() + additional + 2 <= limit
     }
@@ -204,22 +285,88 @@ impl<'a> Chunk<'a> {
         self.body.extend_from_slice(bytes);
     }
 
-    fn push(&mut self, id: &'a SymbolId, bytes: &[u8]) {
+    fn push(&mut self, id: usize, bytes: &[u8]) {
         self.append_bytes(bytes);
         self.symbols.push(id);
     }
 
-    fn append(&mut self, chunk: Chunk<'a>) {
+    fn append(&mut self, chunk: Chunk) {
         self.append_bytes(&chunk.body[1..]);
         self.symbols.extend(chunk.symbols);
+    }
+}
+
+impl<'a> Chunks<'a> {
+    fn flush(
+        &mut self,
+        chunk: &mut Chunk,
+        directory: &Path,
+        queue: Option<&Queue>,
+        stage: Option<&Path>,
+    ) -> Result<()> {
+        if chunk.symbols.is_empty() {
+            return Ok(());
+        }
+        chunk.body.push(b']');
+        let ordinal = self.files.len();
+        if let Some(queue) = queue {
+            queue
+                .send((ordinal, std::mem::take(&mut chunk.body)))
+                .map_err(|_| anyhow::anyhow!("chunk writer stopped"))?;
+            self.files.push(String::new());
+        } else if let Some(stage) = stage {
+            self.files.push(write_staged(stage, &chunk.body)?);
+        } else {
+            self.files
+                .push(write_fragment_bytes(directory, "chunks", &chunk.body)?);
+        }
+        for row in chunk.symbols.drain(..) {
+            self.assignments[row] = ordinal;
+        }
+        chunk.body.clear();
+        Ok(())
     }
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
-    use std::fs;
 
+    #[test]
+    fn large_package_preserves_serial_order_and_reports_write_errors() {
+        let model: grain_model::ApiModel = serde_json::from_str(include_str!(
+            "../../../../fixtures/generator-api/model.json"
+        ))
+        .unwrap();
+        let template = &model.packages[0].symbols[0];
+        let mut symbols = Vec::new();
+        for i in 0..1100 {
+            let mut symbol = template.clone();
+            symbol.id = SymbolId(format!("item-{i:04}"));
+            symbol.parent = None;
+            symbol.documentation.markdown = "x".repeat(1024);
+            symbols.push(symbol);
+        }
+        let symbols: Vec<_> = symbols.iter().collect();
+        let dir = tempfile::tempdir().unwrap();
+        let failed = write_chunks(&symbols, dir.path(), None).err().unwrap();
+        assert!(failed.downcast_ref::<std::io::Error>().is_some());
+        std::fs::create_dir(dir.path().join("chunks")).unwrap();
+        let serial = encode_chunks(&symbols, dir.path(), None, None).unwrap();
+        let parallel = write_chunks(&symbols, dir.path(), None).unwrap();
+        assert!(serial.files.len() > 3);
+        let fresh = tempfile::tempdir().unwrap();
+        let staged = publish(&symbols, fresh.path()).unwrap();
+        assert_eq!(serial.files, staged.files);
+        for file in &staged.files {
+            assert_eq!(
+                fs::read(fresh.path().join(file)).unwrap(),
+                fs::read(dir.path().join(file)).unwrap()
+            );
+        }
+        assert_eq!(serial.files, parallel.files);
+        assert_eq!(serial.assignments, parallel.assignments);
+    }
     #[test]
     fn parallel_writes_preserve_ordinals_bytes_and_collision_checks() -> Result<()> {
         let symbols: Vec<Symbol> = (0..48)
@@ -245,8 +392,8 @@ mod tests {
         for dir in [&serial, &parallel] {
             fs::create_dir(dir.path().join("chunks"))?;
         }
-        let expected = write_with_workers(&symbols, serial.path(), 0)?;
-        let actual = write_with_workers(&symbols, parallel.path(), 3)?;
+        let expected = write_with_workers(&symbols, serial.path(), None, 0)?;
+        let actual = write_with_workers(&symbols, parallel.path(), None, 3)?;
         assert!(expected.files.len() > 20);
         assert_eq!(actual.files, expected.files);
         assert_eq!(actual.assignments, expected.assignments);
@@ -259,7 +406,7 @@ mod tests {
 
         let collision = parallel.path().join(&expected.files[0]);
         fs::write(&collision, "existing")?;
-        let error = write_with_workers(&symbols, parallel.path(), 3)
+        let error = write_with_workers(&symbols, parallel.path(), None, 3)
             .err()
             .unwrap();
         assert!(error.to_string().contains("fragment collision"), "{error}");

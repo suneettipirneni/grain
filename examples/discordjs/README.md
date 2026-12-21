@@ -32,6 +32,7 @@ node --input-type=module -e '
   console.log(JSON.stringify({
     models: ["discord.api.json"],
     doc_parsers: [{
+      documentation_only: true,
       command: "node", args: [root + "/examples/extensions/jsdoc/enrich.cjs"], root,
       options: {
         package: "npm:discord.js@14.18.0",
@@ -122,3 +123,5 @@ curl --fail --silent --show-error \
   -o upstream-sitemap.json
 node examples/discordjs/check-parity.mjs ./fragments discord.js 14.18.0 upstream-sitemap.json
 ```
+
+For full generation with the [in-process compiler](../../docs/typescript-engine-performance.md#experimental-in-process-typescript-extraction), build Grain with the `tsrs` feature and set `GRAIN_TYPESCRIPT_BACKEND=tsrs` when running `benchmark-generation.mjs`. The script selects the built-in JSDoc parser for this mode. The [Discord benchmark](../../benchmarks/README.md#discord-full-generation) compares both compiler paths and verifies the generated declaration and route data.

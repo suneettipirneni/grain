@@ -1,9 +1,10 @@
-//! TypeScript adapter. The official TypeScript compiler runs out of process to
-//! provide declarations and symbol bindings. Rust assigns identities and emits Grain models.
+//! TypeScript adapter with a Node compiler worker and optional in-process tsrs backend.
 
 mod accessors;
 mod convert;
 mod docs;
+#[cfg(feature = "tsrs")]
+pub mod jsdoc;
 mod manifest;
 mod release;
 mod rollup;
@@ -75,7 +76,7 @@ impl std::error::Error for MissingHostedDeclarations {}
 
 pub fn extract_hosted(options: &TypeScriptOptions, entry: &HostedEntry<'_>) -> Result<Extraction> {
     ensure!(
-        options.typescript.is_some(),
+        options.typescript.is_some() || native_requested(),
         "hosted extraction requires a separately chosen TypeScript compiler"
     );
     let (coordinate, declarations) = compile(options, Some(entry), &options.entry_points, false)?;
@@ -117,6 +118,10 @@ pub fn declaration_rollup(
     rollup::render(output, minimum, omit_trimming_comments)
 }
 
+pub fn native_requested() -> bool {
+    std::env::var_os("GRAIN_TYPESCRIPT_BACKEND").is_some_and(|v| v == "tsrs")
+}
+
 fn compile(
     options: &TypeScriptOptions,
     hosted: Option<&HostedEntry<'_>>,
@@ -124,6 +129,15 @@ fn compile(
     for_rollup: bool,
 ) -> Result<(PackageId, convert::CompilerOutput)> {
     let _total = grain_core::profile::phase("ts.compile_total");
+    if native_requested() {
+        #[cfg(feature = "tsrs")]
+        {
+            ensure!(!for_rollup, "tsrs does not yet support declaration rollups");
+            return convert::tsrs::compile(options, hosted, additional);
+        }
+        #[cfg(not(feature = "tsrs"))]
+        anyhow::bail!("build Grain with --features tsrs to enable the native compiler");
+    }
     let setup = grain_core::profile::phase("ts.setup");
     let (coordinate, arguments) = prepare(options, hosted, additional, for_rollup)?;
     let dir = compiler_directory()?;
@@ -215,36 +229,7 @@ fn prepare(
     let coordinate = manifest
         .coordinate()
         .with_context(|| format!("read identity of {}", manifest_path.display()))?;
-    let mut additional = additional.to_vec();
-    for entry in &mut additional {
-        ensure!(
-            !entry.route.path.is_empty()
-                && (entry.route.path != "." || !entry.route.conditions.is_empty()),
-            "an additional TypeScript entry needs a path or root conditions"
-        );
-        entry.file = entry.file.canonicalize().with_context(|| {
-            format!(
-                "locate entry point {} at {}",
-                entry.route.label(),
-                entry.file.display()
-            )
-        })?;
-        ensure!(
-            manifest::is_declaration(&entry.file),
-            "entry point {} must be a declaration file",
-            entry.route.label()
-        );
-        entry.route.conditions.sort();
-        entry.route.conditions.dedup();
-    }
-    additional.sort_by(|a, b| a.route.cmp(&b.route));
-    for pair in additional.windows(2) {
-        ensure!(
-            pair[0].route != pair[1].route,
-            "duplicate TypeScript entry point {}",
-            pair[0].route.label()
-        );
-    }
+    let mut additional = validated_entries(additional)?;
     let mut primary_route = hosted
         .filter(|entry| entry.subpath != ".")
         .map(|entry| EntryPoint {
@@ -364,4 +349,38 @@ fn streamed_compiler_records_require_complete_frames() {
     ] {
         assert!(read_records(invalid.as_bytes()).is_err());
     }
+}
+
+fn validated_entries(additional: &[TypeScriptEntry]) -> Result<Vec<TypeScriptEntry>> {
+    let mut additional = additional.to_vec();
+    for entry in &mut additional {
+        ensure!(
+            !entry.route.path.is_empty()
+                && (entry.route.path != "." || !entry.route.conditions.is_empty()),
+            "an additional TypeScript entry needs a path or root conditions"
+        );
+        entry.file = entry.file.canonicalize().with_context(|| {
+            format!(
+                "locate entry point {} at {}",
+                entry.route.label(),
+                entry.file.display()
+            )
+        })?;
+        ensure!(
+            manifest::is_declaration(&entry.file),
+            "entry point {} must be a declaration file",
+            entry.route.label()
+        );
+        entry.route.conditions.sort();
+        entry.route.conditions.dedup();
+    }
+    additional.sort_by(|a, b| a.route.cmp(&b.route));
+    for pair in additional.windows(2) {
+        ensure!(
+            pair[0].route != pair[1].route,
+            "duplicate TypeScript entry point {}",
+            pair[0].route.label()
+        );
+    }
+    Ok(additional)
 }

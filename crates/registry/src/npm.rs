@@ -17,7 +17,7 @@ use grain_resolver::Manager;
 use serde::Deserialize;
 use serde_json::json;
 
-const COMPILER_VERSION: &str = "7.1.1-rc";
+const COMPILER_VERSION: &str = "7.1.2";
 const PUBLIC_REGISTRY: &str = "https://registry.npmjs.org/";
 
 #[derive(Debug, Clone)]
@@ -76,11 +76,15 @@ pub(super) fn extract(options: &NpmOptions) -> Result<Extraction> {
 
     // A published package or its dependencies may themselves ship a package
     // named typescript. Load the compiler from the caller or an isolated install.
-    let typescript = if let Some(path) = &options.typescript {
-        path.canonicalize()
-            .context("locate the requested TypeScript compiler")?
+    let typescript = if grain_extractor_typescript::native_requested() {
+        None
+    } else if let Some(path) = &options.typescript {
+        Some(
+            path.canonicalize()
+                .context("locate the requested TypeScript compiler")?,
+        )
     } else if let Some(path) = local_compiler() {
-        path
+        Some(path)
     } else {
         let compiler = dir.path().join("compiler");
         init_project(&compiler)?;
@@ -96,7 +100,7 @@ pub(super) fn extract(options: &NpmOptions) -> Result<Extraction> {
         .context(
             "install Grain's TypeScript compiler or supply --typescript with a local compiler",
         )?;
-        compiler.join("node_modules/typescript")
+        Some(compiler.join("node_modules/typescript"))
     };
     let manifest = installed_manifest(&workspace, package_name);
     let installed = read_identity(&manifest)?;
@@ -108,7 +112,7 @@ pub(super) fn extract(options: &NpmOptions) -> Result<Extraction> {
         manifest,
         entry: None,
         tsconfig: None,
-        typescript: Some(typescript),
+        typescript,
         bundle: Vec::new(),
         entry_points: Vec::new(),
     };

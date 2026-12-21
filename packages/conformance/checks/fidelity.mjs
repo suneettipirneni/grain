@@ -66,6 +66,14 @@ export const checks = {
     });
     env.run(["run", "--config", env.path("event-extension.json")]);
     const model = env.json("events-enriched.api.json");
+    const { command, args, options } = env.json("event-extension.json").input;
+    env.write("event-edits.json", {
+      models: ["events.api.json"],
+      doc_parsers: [{ command, args, documentation_only: true, options: { ...options, model: undefined } }],
+      outputs: { model: { path: "event-edits.api.json" } },
+    });
+    env.run(["run", "--config", env.path("event-edits.json")]);
+    assert.deepEqual(env.json("event-edits.api.json"), model);
     const crawler = createCrawler(model);
     const [pkg] = model.packages;
     const relation = symbol(pkg, "Client").relations.find(relation => relation.kind === "emits");

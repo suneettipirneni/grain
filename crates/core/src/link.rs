@@ -12,6 +12,7 @@ use grain_model::{
     ApiModel, DependencyGraph, Diagnostic, FORMAT_VERSION, PackageId, Reference, Severity, Source,
     SymbolId,
 };
+use rayon::prelude::*;
 
 pub use publication::ReferenceResolver;
 pub use symbol_links::SymbolLink;
@@ -67,80 +68,98 @@ pub fn link(
         package
             .diagnostics
             .retain(|item| !item.code.starts_with("grain-link-"));
-        for symbol in &mut package.symbols {
-            let subject = Subject {
-                id: &symbol.id,
-                source: symbol.source.as_ref(),
-                options,
-            };
-            let exported = index.entries[&symbol.id].exported && !symbol.hidden;
-            for reference in &mut symbol.signature.references {
-                index.refresh(&package.id, reference);
-                let _ = index.resolve(&package.id, &symbol.path, reference, false);
-                index.apply_symbol_link(&package.id, &package.language, reference);
-                if !exported {
-                    continue;
-                }
-                if let Some(target) = reference
-                    .target
-                    .as_ref()
-                    .and_then(|id| index.entries.get(id))
-                {
-                    if target.package == package.id
-                        && !crate::is_generic_binding(&target.kind)
-                        && (!target.exported || target.hidden)
+        let resolve_batch = |symbols: &mut [grain_model::Symbol]| {
+            let mut diagnostics = Vec::new();
+            for symbol in symbols {
+                let subject = Subject {
+                    id: &symbol.id,
+                    source: symbol.source.as_ref(),
+                    options,
+                };
+                let exported = index.entries[&symbol.id].exported && !symbol.hidden;
+                for reference in &mut symbol.signature.references {
+                    index.refresh(&package.id, reference);
+                    let _ = index.resolve(&package.id, &symbol.path, reference, false);
+                    index.apply_symbol_link(&package.id, &package.language, reference);
+                    if !exported {
+                        continue;
+                    }
+                    if let Some(target) = reference
+                        .target
+                        .as_ref()
+                        .and_then(|id| index.entries.get(id))
                     {
-                        subject.emit(
-                            &mut package.diagnostics,
-                            "forgotten-export",
-                            format!(
-                                "{} references unexported {}",
-                                symbol.name,
-                                reference_name(reference)
-                            ),
-                        );
-                    } else if symbol.release > target.release {
-                        subject.emit(
-                            &mut package.diagnostics,
-                            "incompatible-release",
-                            format!(
-                                "{} ({:?}) references {} ({:?})",
-                                symbol.name,
-                                symbol.release,
-                                reference_name(reference),
-                                target.release
-                            ),
-                        );
+                        if target.package == package.id
+                            && !crate::is_generic_binding(&target.kind)
+                            && (!target.exported || target.hidden)
+                        {
+                            subject.emit(
+                                &mut diagnostics,
+                                "forgotten-export",
+                                format!(
+                                    "{} references unexported {}",
+                                    symbol.name,
+                                    reference_name(reference)
+                                ),
+                            );
+                        } else if symbol.release > target.release {
+                            subject.emit(
+                                &mut diagnostics,
+                                "incompatible-release",
+                                format!(
+                                    "{} ({:?}) references {} ({:?})",
+                                    symbol.name,
+                                    symbol.release,
+                                    reference_name(reference),
+                                    target.release
+                                ),
+                            );
+                        }
+                    }
+                }
+                for reference in symbol.signature.contextual_references_mut() {
+                    index.refresh(&package.id, reference);
+                    let _ = index.resolve(&package.id, &symbol.path, reference, false);
+                    index.apply_symbol_link(&package.id, &package.language, reference);
+                }
+                for relation in &mut symbol.relations {
+                    index.refresh(&package.id, &mut relation.target);
+                    let _ = index.resolve(&package.id, &symbol.path, &mut relation.target, false);
+                    index.apply_symbol_link(&package.id, &package.language, &mut relation.target);
+                }
+                resolve_doc(
+                    &index,
+                    &package.id,
+                    &package.language,
+                    &symbol.path,
+                    &mut symbol.documentation,
+                    exported.then_some(&subject),
+                    &mut diagnostics,
+                );
+                if !symbol.inherited_members.is_empty() || !symbol.events.is_empty() {
+                    let scope = symbol.path.clone();
+                    for reference in symbol.associated_references_mut() {
+                        index.refresh(&package.id, reference);
+                        let _ = index.resolve(&package.id, &scope, reference, false);
+                        index.apply_symbol_link(&package.id, &package.language, reference);
                     }
                 }
             }
-            for reference in symbol.signature.contextual_references_mut() {
-                index.refresh(&package.id, reference);
-                let _ = index.resolve(&package.id, &symbol.path, reference, false);
-                index.apply_symbol_link(&package.id, &package.language, reference);
-            }
-            for relation in &mut symbol.relations {
-                index.refresh(&package.id, &mut relation.target);
-                let _ = index.resolve(&package.id, &symbol.path, &mut relation.target, false);
-                index.apply_symbol_link(&package.id, &package.language, &mut relation.target);
-            }
-            resolve_doc(
-                &index,
-                &package.id,
-                &package.language,
-                &symbol.path,
-                &mut symbol.documentation,
-                exported.then_some(&subject),
-                &mut package.diagnostics,
-            );
-            if !symbol.inherited_members.is_empty() || !symbol.events.is_empty() {
-                let scope = symbol.path.clone();
-                for reference in symbol.associated_references_mut() {
-                    index.refresh(&package.id, reference);
-                    let _ = index.resolve(&package.id, &scope, reference, false);
-                    index.apply_symbol_link(&package.id, &package.language, reference);
-                }
-            }
+
+            diagnostics
+        };
+        // Ordered batches preserve the order of diagnostics with equal sort keys.
+        if package.symbols.len() >= 4096 {
+            let batches: Vec<_> = package
+                .symbols
+                .par_chunks_mut(128)
+                .map(resolve_batch)
+                .collect();
+            package.diagnostics.extend(batches.into_iter().flatten());
+        } else {
+            package
+                .diagnostics
+                .extend(resolve_batch(&mut package.symbols));
         }
         for export in &mut package.exports {
             index.apply_symbol_link(&package.id, &package.language, &mut export.target);
@@ -164,19 +183,32 @@ pub fn link(
     drop(inheritance);
     let _sort = crate::profile::phase("link.sort");
     for package in &mut model.packages {
-        package.diagnostics.sort_by(|a, b| {
-            (&a.code, &a.symbol, &a.message).cmp(&(&b.code, &b.symbol, &b.message))
-        });
-        sort_records(&mut package.symbols, |a, b| a.id.cmp(&b.id));
-        sort_records(&mut package.exports, |a, b| {
-            (&a.entry_point, &a.path, &a.target, a.glob, a.generated).cmp(&(
-                &b.entry_point,
-                &b.path,
-                &b.target,
-                b.glob,
-                b.generated,
-            ))
-        });
+        let parallel = package.symbols.len() >= 4096;
+        let mut diagnostics = || {
+            package.diagnostics.sort_by(|a, b| {
+                (&a.code, &a.symbol, &a.message).cmp(&(&b.code, &b.symbol, &b.message))
+            });
+        };
+        let mut symbols = || sort_records(&mut package.symbols, |a, b| a.id.cmp(&b.id));
+        let mut exports = || {
+            sort_records(&mut package.exports, |a, b| {
+                (&a.entry_point, &a.path, &a.target, a.glob, a.generated).cmp(&(
+                    &b.entry_point,
+                    &b.path,
+                    &b.target,
+                    b.glob,
+                    b.generated,
+                ))
+            })
+        };
+
+        if parallel {
+            rayon::join(exports, || rayon::join(symbols, diagnostics));
+        } else {
+            diagnostics();
+            symbols();
+            exports();
+        }
         package.exports.dedup_by(|a, b| {
             a.entry_point == b.entry_point
                 && a.path == b.path
@@ -186,40 +218,6 @@ pub fn link(
     }
     model.packages.sort_by(|a, b| a.id.cmp(&b.id));
     Ok(())
-}
-
-// Symbols and exports are large. Sort offsets stably, then move each record
-// into place once per permutation cycle. Equal exports must keep their input
-// order because deduplication below the sort retains the first one's metadata.
-fn sort_records<T>(records: &mut [T], compare: impl Fn(&T, &T) -> std::cmp::Ordering) {
-    if records.is_sorted_by(|a, b| !compare(a, b).is_gt()) {
-        return;
-    }
-    let mut order: Vec<_> = (0..records.len()).collect();
-    order.sort_by(|&a, &b| compare(&records[a], &records[b]));
-    for start in 0..order.len() {
-        let mut current = start;
-        while order[current] != start {
-            let next = order[current];
-            records.swap(current, next);
-            order[current] = current;
-            current = next;
-        }
-        order[current] = current;
-    }
-}
-
-#[test]
-fn record_order_matches_stable_sort() {
-    for len in [0, 1, 2, 7, 128, 1025] {
-        let mut records: Vec<_> = (0..len).map(|i| ((i * 23 + 4) % 13, i)).collect();
-        let mut expected = records.clone();
-        expected.sort_by_key(|record| record.0);
-        sort_records(&mut records, |a, b| a.0.cmp(&b.0));
-        assert_eq!(records, expected);
-        sort_records(&mut records, |a, b| a.0.cmp(&b.0));
-        assert_eq!(records, expected);
-    }
 }
 
 fn reference_name(reference: &Reference) -> String {
@@ -275,5 +273,43 @@ mod scope_pairs {
                 .into_iter()
                 .collect(),
         )
+    }
+}
+
+// Sort small indices, then apply each permutation cycle once. Symbol records
+// include large inline signatures and are expensive to move on each comparison.
+fn sort_records<T: Sync>(items: &mut [T], compare: impl Fn(&T, &T) -> std::cmp::Ordering + Sync) {
+    if items.len() < 256 {
+        items.sort_by(compare);
+        return;
+    }
+    let mut order: Vec<_> = (0..items.len()).collect();
+    if order.len() >= 8192 {
+        order.par_sort_by(|&a, &b| compare(&items[a], &items[b]));
+    } else {
+        order.sort_by(|&a, &b| compare(&items[a], &items[b]));
+    }
+    for start in 0..order.len() {
+        let mut current = start;
+        while order[current] != start {
+            let next = order[current];
+            items.swap(current, next);
+            order[current] = current;
+            current = next;
+        }
+        order[current] = current;
+    }
+}
+
+#[test]
+fn record_order_matches_stable_sort() {
+    for len in [0, 1, 2, 7, 128, 1025] {
+        let mut records: Vec<_> = (0..len).map(|i| ((i * 23 + 4) % 13, i)).collect();
+        let mut expected = records.clone();
+        expected.sort_by_key(|record| record.0);
+        sort_records(&mut records, |a, b| a.0.cmp(&b.0));
+        assert_eq!(records, expected);
+        sort_records(&mut records, |a, b| a.0.cmp(&b.0));
+        assert_eq!(records, expected);
     }
 }

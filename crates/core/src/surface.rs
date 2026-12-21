@@ -1,6 +1,7 @@
 use std::collections::{BTreeSet, HashMap, HashSet};
 
 use grain_model::{ApiModel, Documentation, Export, Reference, Release, Symbol, SymbolId};
+use rayon::prelude::*;
 
 pub(crate) struct Surface<'a> {
     pub(crate) symbols: HashMap<&'a SymbolId, &'a Symbol>,
@@ -8,13 +9,12 @@ pub(crate) struct Surface<'a> {
 
 impl<'a> Surface<'a> {
     pub(crate) fn new(model: &'a ApiModel) -> Self {
-        Self {
-            symbols: model
-                .packages
-                .iter()
-                .flat_map(|package| package.symbols.iter().map(|symbol| (&symbol.id, symbol)))
-                .collect(),
+        let count = model.packages.iter().map(|p| p.symbols.len()).sum();
+        let mut symbols = HashMap::with_capacity(count);
+        for package in &model.packages {
+            symbols.extend(package.symbols.iter().map(|symbol| (&symbol.id, symbol)));
         }
+        Self { symbols }
     }
 
     pub(crate) fn preapproved(&self, mut current: Option<&'a Symbol>) -> bool {
@@ -55,13 +55,12 @@ impl<'a> Surface<'a> {
             .and_then(|id| self.symbols.get(id).copied());
         let mut release = exported.release.unwrap_or_default();
         let mut current = symbol;
-        // Most routes have at most one parent. Only allocate cycle tracking
-        // for deeper chains, where a repeated ancestor still terminates the walk.
-        let mut seen = BTreeSet::new();
+        // Most paths have one or two components. A repeated parent is a cycle.
         let mut depth = 0;
+        let mut seen = BTreeSet::new();
         while let Some(item) = current {
             depth += 1;
-            if item.hidden || (depth > 2 && !seen.insert(&item.id)) {
+            if item.hidden || (depth > 4 && !seen.insert(&item.id)) {
                 return None;
             }
             release = release.min(item.release);
@@ -114,51 +113,79 @@ pub fn trim(model: &ApiModel, minimum: Release, include_referenced: bool) -> Api
 pub fn trim_owned(mut model: ApiModel, minimum: Release, include_referenced: bool) -> ApiModel {
     let surface = Surface::new(&model);
     let mut retained = HashSet::with_capacity(surface.symbols.len());
+    let mut live = Vec::with_capacity(surface.symbols.len());
     let mut export_masks = Vec::with_capacity(model.packages.len());
     for package in &model.packages {
+        let exposed: Vec<_> = if package.exports.len() >= 4096 {
+            package
+                .exports
+                .par_iter()
+                .map(|export| surface.exposed(export))
+                .collect()
+        } else {
+            package
+                .exports
+                .iter()
+                .map(|export| surface.exposed(export))
+                .collect()
+        };
         let mask = package
             .exports
             .iter()
-            .map(|export| {
-                let keep = surface
-                    .exposed(export)
-                    .is_some_and(|(release, _)| release >= minimum);
-                if keep {
-                    retained.extend(export.target.target.iter());
+            .zip(exposed)
+            .map(|(export, exposure)| {
+                let Some((release, symbol)) = exposure else {
+                    return false;
+                };
+                let keep = release >= minimum;
+                if keep
+                    && let Some(id) = &export.target.target
+                    && !retained.contains(id)
+                    && retained.insert(id.clone())
+                    && let Some(symbol) = symbol
+                {
+                    live.push(symbol);
                 }
                 keep
             })
             .collect::<Vec<_>>();
         export_masks.push(mask);
-        if let Some(entry) = package.symbols.iter().find(|symbol| symbol.path.is_empty()) {
-            retained.insert(&entry.id);
+        if let Some(entry) = package.symbols.iter().find(|symbol| symbol.path.is_empty())
+            && retained.insert(entry.id.clone())
+        {
+            live.push(entry);
         }
     }
 
+    // Newly retained symbols double as the work queue. This avoids rebuilding
+    // two queues in hash-table order and looking every symbol up again.
+    let total = surface.symbols.len();
     if include_referenced {
-        let mut remaining: Vec<_> = retained.iter().copied().collect();
-        while let Some(id) = remaining.pop() {
-            if let Some(symbol) = surface.symbols.get(id) {
-                let references = symbol
-                    .signature
-                    .all_references()
-                    .chain(symbol.associated_references())
-                    .chain(symbol.relations.iter().map(|relation| &relation.target));
-                for target in references.filter_map(|reference| reference.target.as_ref()) {
-                    if surface
-                        .symbols
-                        .get(target)
-                        .is_some_and(|symbol| !symbol.hidden && symbol.release >= minimum)
-                        && retained.insert(target)
-                    {
-                        remaining.push(target);
-                    }
+        let mut cursor = 0;
+        while cursor < live.len() && live.len() < total {
+            let symbol = live[cursor];
+            cursor += 1;
+            let references = symbol
+                .signature
+                .all_references()
+                .chain(symbol.associated_references())
+                .chain(symbol.relations.iter().map(|relation| &relation.target));
+            for target in references.filter_map(|reference| reference.target.as_ref()) {
+                if !retained.contains(target)
+                    && let Some(next) = surface.symbols.get(target)
+                    && !next.hidden
+                    && next.release >= minimum
+                    && retained.insert(target.clone())
+                {
+                    live.push(next);
                 }
             }
         }
     }
 
-    retain_bindings(&surface, &mut retained);
+    if live.len() < total {
+        retain_bindings(&surface, &mut retained, live);
+    }
     let removed = RemovedSymbols(
         surface
             .symbols
@@ -167,8 +194,6 @@ pub fn trim_owned(mut model: ApiModel, minimum: Release, include_referenced: boo
             .cloned()
             .collect(),
     );
-    // Only copy each retained ID once, when the model must become mutable.
-    let retained: HashSet<_> = retained.into_iter().cloned().collect();
     for (package, mask) in model.packages.iter_mut().zip(export_masks) {
         let mut mask = mask.into_iter();
         package
@@ -177,8 +202,12 @@ pub fn trim_owned(mut model: ApiModel, minimum: Release, include_referenced: boo
         package
             .symbols
             .retain(|symbol| retained.contains(&symbol.id));
-        for symbol in &mut package.symbols {
+        let scrub = |symbol: &mut Symbol| {
             clear_if_removed(&mut symbol.parent, &retained);
+            if removed.0.is_empty() {
+                removed.scrub_docs(&mut symbol.documentation, minimum);
+                return;
+            }
             for reference in &mut symbol.signature.references {
                 removed.scrub_reference(reference);
             }
@@ -192,6 +221,11 @@ pub fn trim_owned(mut model: ApiModel, minimum: Release, include_referenced: boo
                 removed.scrub_reference(reference);
             }
             removed.scrub_docs(&mut symbol.documentation, minimum);
+        };
+        if package.symbols.len() >= 4096 {
+            package.symbols.par_iter_mut().for_each(scrub);
+        } else {
+            package.symbols.iter_mut().for_each(scrub);
         }
         for exported in &mut package.exports {
             exported.generated = false;
@@ -209,12 +243,12 @@ pub fn trim_owned(mut model: ApiModel, minimum: Release, include_referenced: boo
     model
 }
 
-fn retain_bindings<'a>(surface: &Surface<'a>, retained: &mut HashSet<&'a SymbolId>) {
-    let mut pending: Vec<_> = retained.iter().copied().collect();
-    while let Some(id) = pending.pop() {
-        let Some(symbol) = surface.symbols.get(id) else {
-            continue;
-        };
+fn retain_bindings<'a>(
+    surface: &Surface<'a>,
+    retained: &mut HashSet<SymbolId>,
+    mut pending: Vec<&'a Symbol>,
+) {
+    while let Some(symbol) = pending.pop() {
         let expressions = symbol
             .signature
             .types()
@@ -226,13 +260,12 @@ fn retain_bindings<'a>(surface: &Surface<'a>, retained: &mut HashSet<&'a SymbolI
             .iter()
             .filter_map(|parameter| parameter.binding.as_ref());
         for target in expressions.chain(bindings) {
-            if surface
-                .symbols
-                .get(target)
-                .is_some_and(|symbol| crate::is_generic_binding(&symbol.kind))
-                && retained.insert(target)
+            if !retained.contains(target)
+                && let Some(next) = surface.symbols.get(target)
+                && crate::is_generic_binding(&next.kind)
+                && retained.insert(target.clone())
             {
-                pending.push(target);
+                pending.push(next);
             }
         }
     }

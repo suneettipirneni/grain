@@ -28,3 +28,9 @@ grain-registry = { version = "1.1.0", path = "crates/registry" }
 grain-content = { version = "0.1.0", path = "crates/content" }
 grain-build = { version = "0.1.0", path = "crates/build" }
 grain-site = { version = "0.1.1", path = "crates/site" }
+
+# For latency-sensitive CLI installations. Keep normal release builds fast.
+[profile.throughput]
+inherits = "release"
+lto = "thin"
+codegen-units = 1
