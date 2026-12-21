@@ -103,8 +103,11 @@ test("a reader can build, change and publish the TypeScript example", (t) => {
   assert.match(main, /import .*LookupChoices.*from "\.\/LookupChoices.tsx"/);
   assert.match(main, /<LookupChoices[\s\S]*?<h2>Signature/);
   const choices = readFileSync(join(app, "LookupChoices.tsx"), "utf8");
-  assert.match(choices, /useApiNavigation\(client, pkg/);
-  assert.match(choices, /useApiDeclaration\(client, pkg/);
+  assert.match(main, /<GrainProvider client=\{client\}[\s\S]*?<Reader \/>\s*<\/GrainProvider>/);
+  assert.equal(main.match(/client=\{client\}/g)?.length, 1);
+  assert.doesNotMatch(choices, /\bclient\b/);
+  assert.match(choices, /useApiNavigation\(pkg/);
+  assert.match(choices, /useApiDeclaration\(pkg/);
   const dataset = "examples/vite-hono/.grain/catalog";
   assert.match(
     run(cli, "inspect", dataset, "--symbol", "findBook", "--overload", "2"),

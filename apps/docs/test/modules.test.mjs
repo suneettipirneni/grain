@@ -161,7 +161,9 @@ test("TypeScript lessons compile against the public hooks and downloadable model
     [...guide(page + ".mdx").matchAll(/^```tsx[^\n]*\n([\s\S]*?)^```/gm)].map(
       ([, code]) => code,
     );
-  const [, choice, choicesComponent] = blocks("react-reader");
+  const [, , choice, choicesComponent] = blocks("react-reader");
+  const [isbnGuide] = blocks("writing-guides");
+  writeFileSync(join(cwd, "IsbnGuide.tsx"), isbnGuide);
   writeFileSync(join(cwd, "LookupChoices.tsx"), choice + choicesComponent);
   const [single, summary, picker] = blocks("react");
   const [root, menu, signature, choices, title, catalog] = blocks("react-client");

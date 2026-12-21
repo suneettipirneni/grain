@@ -10,17 +10,34 @@ You’ll add **Catalog number** and **ISBN** links above the signature. Each lin
 
 <SharedCatalog />
 
-The preview uses a shared client from a React provider. In your app, the route loader already created the client. You’ll pass it directly to the hooks. If you downloaded the [finished example](/catalog-site.tar.gz), the edits below are already in place. Open the files alongside the lesson.
+## Share the client once
+
+Open `examples/vite-hono/main.tsx`. The starter and the [finished example](/catalog-site.tar.gz) both include this route component. The finished example also includes the picker you’ll build below.
+
+```tsx title="main.tsx — already in the starter"
+function ReaderRoute() {
+  const { client } = useLoaderData<typeof load>();
+  return (
+    <GrainProvider client={client} fallback={<p role="status">Loading packages…</p>}>
+      <Reader />
+    </GrainProvider>
+  );
+}
+```
+
+The route loader keeps one client per release. `GrainProvider` from `@graindoc/react` shares that client through React context. The sidebar, signature and picker all reuse the same cache. Changing the URL from `/1` to `/2` keeps the client. Opening another release switches the entire reader to that release’s client.
+
+Find `useApiPackages()` inside `Reader`. It can read the client because it renders **inside** the provider. A hook in `ReaderRoute` itself would only see providers above that component. If you see a missing provider error, check where the component calling the hook sits in the tree.
 
 ## Start with the package index
 
 Open `examples/vite-hono/main.tsx` and find `Declaration`. The reader already uses this hook.
 
 ```tsx
-const { matches } = useApiNavigation(client, pkg, { path: [name] });
+const { matches } = useApiNavigation(pkg, { path: [name] });
 ```
 
-Here `client` reads the catalog from Hono, `pkg` identifies the package and `name` comes from the URL. The path is an array because a member such as `Book.title` needs two segments, `["Book", "title"]`.
+Here `pkg` identifies the package and `name` comes from the URL. The path is an array because a member such as `Book.title` needs two segments, `["Book", "title"]`.
 
 Temporarily add `<p>{matches.length} matches</p>` immediately below the closing `</h1>` in `Declaration`. Save and compare **findBook** with **Book**. Both function URLs show two matches. The interface shows one. Remove that temporary line.
 
@@ -33,17 +50,16 @@ Create `examples/vite-hono/LookupChoices.tsx` with the following code. The start
 ```tsx title="LookupChoices.tsx"
 import { NavLink } from "react-router";
 import {
-  type GrainClient,
   type PackageId,
   useApiDeclaration,
   useApiNavigation,
 } from "@graindoc/react";
 
-type CatalogProps = { client: GrainClient; pkg: PackageId };
+type CatalogProps = { pkg: PackageId };
 type ChoiceProps = CatalogProps & { overload: number; to: string };
 
-function Choice({ client, pkg, overload, to }: ChoiceProps) {
-  const view = useApiDeclaration(client, pkg, ["findBook"], { overload });
+function Choice({ pkg, overload, to }: ChoiceProps) {
+  const view = useApiDeclaration(pkg, ["findBook"], { overload });
   if (!view) return <li>Lookup unavailable</li>;
 
   const argument = view.signature.parameters[0]?.parameter.name;
@@ -70,8 +86,8 @@ Append this component to the same file. It gets the available overload numbers f
 ```tsx title="LookupChoices component"
 type Props = CatalogProps & { hrefFor: (overload: number) => string };
 
-export function LookupChoices({ client, pkg, hrefFor }: Props) {
-  const { matches } = useApiNavigation(client, pkg, { path: ["findBook"] });
+export function LookupChoices({ pkg, hrefFor }: Props) {
+  const { matches } = useApiNavigation(pkg, { path: ["findBook"] });
   return (
     <section aria-label="Ways to find a book">
       <h2>What do you have?</h2>
@@ -81,7 +97,6 @@ export function LookupChoices({ client, pkg, hrefFor }: Props) {
           return (
             <Choice
               key={symbol.id}
-              client={client}
               pkg={pkg}
               overload={symbol.overload}
               to={hrefFor(symbol.overload)}
@@ -112,7 +127,6 @@ Inside `Declaration` insert this block directly above `<h2>Signature</h2>`. The 
 {name === "findBook" && pkg.name === "@example/catalog" && (
   <Suspense fallback={<p role="status">Loading lookup choices…</p>}>
     <LookupChoices
-      client={client}
       pkg={pkg}
       hrefFor={(number) => pathFor(release, pkg, name, number)}
     />

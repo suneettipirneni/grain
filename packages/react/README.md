@@ -89,18 +89,16 @@ With React 19, import from `@graindoc/react` and pass the URL where the server s
 "use client";
 
 import { Suspense } from "react";
-import { createGrainClient, useApiNavigation, useApiSymbol } from "@graindoc/react";
-import type { PackageId } from "@graindoc/model";
-
-const client = createGrainClient("https://docs.example.com/grain");
+import { GrainProvider, useApiNavigation, useApiSymbol } from "@graindoc/react";
+import type { PackageId } from "@graindoc/react";
 
 function Declaration({ id, target }: { id: PackageId; target: string }) {
-  const view = useApiSymbol(client, id, target);
+  const view = useApiSymbol(id, target);
   return view && <pre>{view.signature.text}</pre>;
 }
 
 function PackageView({ id }: { id: PackageId }) {
-  const navigation = useApiNavigation(client, id);
+  const navigation = useApiNavigation(id);
   const first = navigation.children.find(entry => entry.symbol)?.symbol;
   return (
     <section>
@@ -114,18 +112,21 @@ function PackageView({ id }: { id: PackageId }) {
 
 export function ApiDocs({ id }: { id: PackageId }) {
   return (
-    <Suspense fallback={<div className="package-skeleton" role="status" aria-label="Loading package" />}>
+    <GrainProvider
+      baseUrl="https://docs.example.com/grain"
+      fallback={<p role="status">Loading package…</p>}
+    >
       <PackageView id={id} />
-    </Suspense>
+    </GrainProvider>
   );
 }
 ```
 
-Style the example skeletons to match your layout. Use `useApiPackages` for the package list and `useApiReference` to open a referenced declaration. See the [hosting guide](../../docs/hosting.md) for a compatible backend. Use an absolute base URL when server rendering, and keep the client instance stable across renders.
+If a route loader creates the client, pass it once with `<GrainProvider client={client}>`. Descendants can call `useGrainClient()` for imperative operations like refreshing the cache. See the [Vite and Hono tutorial](https://handbook.graindoc.dev/react-reader#share-the-client-once). Use `useApiPackages` for the package list and `useApiReference` to open a referenced declaration. See the [hosting guide](../../docs/hosting.md) for a compatible backend. Use an absolute base URL when server rendering, and keep the client instance stable across renders.
 
 ## Open a page index
 
-`useApiRoute(client, packageId, ["Client"])` suspends on the client's page index and returns `{ package, scoped }`. Use this for a known public declaration path. The package view exposes `lookup`, `members`, `symbol`, and type/signature resolution. A scoped view contains the declaration family and its reference targets. Use `useApiOverview(client, packageId)` for a compact root sidebar, and `useApiNavigation` for the complete nested table of contents.
+`useApiRoute(packageId, ["Client"])` suspends on the client's page index and returns `{ package, scoped }`. Use this for a known public declaration path. The package view exposes `lookup`, `members`, `symbol`, and type/signature resolution. A scoped view contains the declaration family and its reference targets. Use `useApiOverview(packageId)` for a compact root sidebar, and `useApiNavigation` for the complete nested table of contents.
 
 Preload it on the server with `await client.openRoute(packageId, path)`, then hydrate the browser client with `client.dehydrate()`. Both sides share the standard fragment protocol and fallback behavior. See [page indexes](../../docs/fragments.md#page-indexes).
 
@@ -210,10 +211,9 @@ In the server component, use `createGrainServerClient` from `@graindoc/client/se
 ```tsx
 "use client";
 
-import { Suspense, useMemo } from "react";
-import { createGrainClient, useApiSymbol, type GrainClient } from "@graindoc/react";
+import { GrainProvider, useApiSymbol } from "@graindoc/react";
 import type { GrainClientState } from "@graindoc/client";
-import type { PackageId } from "@graindoc/model";
+import type { PackageId } from "@graindoc/react";
 
 interface ReferenceProps {
   baseUrl: string;
@@ -223,16 +223,19 @@ interface ReferenceProps {
 }
 
 export function Reference({ baseUrl, initialState, id, target }: ReferenceProps) {
-  const client = useMemo(() => createGrainClient(baseUrl, { initialState }), [baseUrl, initialState]);
   return (
-    <Suspense fallback={<div className="declaration-skeleton" role="status" aria-label="Loading declaration" />}>
-      <Signature client={client} id={id} target={target} />
-    </Suspense>
+    <GrainProvider
+      baseUrl={baseUrl}
+      initialState={initialState}
+      fallback={<p role="status">Loading declaration…</p>}
+    >
+      <Signature id={id} target={target} />
+    </GrainProvider>
   );
 }
 
-function Signature({ client, id, target }: Pick<ReferenceProps, "id" | "target"> & { client: GrainClient }) {
-  const view = useApiSymbol(client, id, target);
+function Signature({ id, target }: Pick<ReferenceProps, "id" | "target">) {
+  const view = useApiSymbol(id, target);
   return view && <pre>{view.signature.text}</pre>;
 }
 ```

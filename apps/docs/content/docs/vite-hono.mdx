@@ -98,9 +98,8 @@ The browser always calls its own origin. Dedupe keeps the linked React hooks on 
 The app uses [React Router data routes](https://reactrouter.com/7/start/data/routing). The following route accepts an optional overload number. The loader rejects unknown releases before creating a client. Keep the client outside the suspending component so retries reuse its promises.
 
 ```tsx title="main.tsx — router and loader"
-import { Suspense } from "react";
-import { createBrowserRouter, redirect, type LoaderFunctionArgs } from "react-router";
-import { createGrainClient, type GrainClient } from "@graindoc/react";
+import { createBrowserRouter, redirect, useLoaderData, type LoaderFunctionArgs } from "react-router";
+import { createGrainClient, GrainProvider, type GrainClient } from "@graindoc/react";
 
 const clients = new Map<string, GrainClient>();
 
@@ -120,38 +119,46 @@ async function load({ params, request }: LoaderFunctionArgs) {
   return { client, releases };
 }
 
+function ReaderRoute() {
+  const { client } = useLoaderData<typeof load>();
+  return (
+    <GrainProvider client={client} fallback={<p role="status">Loading packages…</p>}>
+      <Reader />
+    </GrainProvider>
+  );
+}
+
 const router = createBrowserRouter(
   ["/", "/docs/:release/:packageName/:name/:overload?"].map(path => ({
     path, loader: load, errorElement: <Failure />,
-    element: <Suspense fallback={<p role="status">Loading…</p>}><Reader /></Suspense>,
+    element: <ReaderRoute />,
   })),
 );
 ```
 
-In the download, `home` picks an initial declaration. `Reader` reads the result with `useLoaderData<typeof load>()`, calls `useApiPackages(client)` and matches the package slug. Each sidebar group calls `useApiNavigation` and maps its children to `NavLink` elements. A separate Suspense boundary surrounds the selected declaration, so slow reads can leave navigation available.
+In the download, `home` picks an initial declaration. `ReaderRoute` shares the loader’s client with every descendant through [React context](/react-client). `Reader` calls `useApiPackages()` and matches the package slug. Each sidebar group calls `useApiNavigation` and maps its children to `NavLink` elements. A separate Suspense boundary surrounds the selected declaration, so slow reads can leave navigation available.
 
 The sample replaces the slash in `@example/catalog` with a tilde. This is deliberately limited to the supplied names and one version per package. For a registry, use a reversible route key for the full [coordinate](/concepts#packages-and-coordinates), entry point, conditions and path segments. Include a disambiguator for overloads. Reject ambiguous matches instead of selecting an arbitrary version.
 
 ## Render with React primitives
 
-Start with the smallest useful declaration component. Read `name` and `overload` from `useParams()`. Pass the selected package object and the loader's client to this component.
+Start with the smallest useful declaration component. Read `name` and `overload` from `useParams()`. Pass only the selected package. Both hooks read the client from the nearest `GrainProvider`.
 
 ```tsx title="Declaration.tsx"
 import { useParams } from "react-router";
-import { useApiNavigation, useApiSymbol, type GrainClient } from "@graindoc/react";
+import { useApiNavigation, useApiSymbol, type PackageId } from "@graindoc/react";
 
 type Props = {
-  client: GrainClient;
-  pkg: Awaited<ReturnType<GrainClient["packages"]>>[number];
+  pkg: PackageId;
 };
 
-export function Declaration({ client, pkg }: Props) {
+export function Declaration({ pkg }: Props) {
   const { name = "", overload } = useParams();
-  const { matches } = useApiNavigation(client, pkg, { path: [name] });
+  const { matches } = useApiNavigation(pkg, { path: [name] });
   const entry = matches.find(({ symbol }) =>
     symbol && String(symbol.overload ?? "") === (overload ?? "")
   );
-  const view = useApiSymbol(client, pkg, entry?.symbol?.id);
+  const view = useApiSymbol(pkg, entry?.symbol?.id);
   if (!view) return <p>Declaration unavailable in this snapshot.</p>;
   return (
     <article>
@@ -185,7 +192,7 @@ const hrefFor: HrefFor = (ref, symbol) => {
     return pathFor(release, target, ref.path[0], symbol?.overload);
   }
 };
-const view = useApiSymbol(client, pkg, entry?.symbol?.id, hrefFor);
+const view = useApiSymbol(pkg, entry?.symbol?.id, hrefFor);
 ```
 
 Pass the resulting view to a rendering function. Preserve the exact text of parts with no unique destination. The reader also lists references separately so that links without spans remain usable.
@@ -204,7 +211,7 @@ function Signature({ view }: { view: ApiSymbolView }) {
 }
 ```
 
-For a larger SDK, resolve cross-package overloads through `client.resolveSummaries` before choosing a URL. Render structured prose with the [authoring guide](/writing-guides). For navigation over hundreds of packages, expand one package at a time and use [overview and scoped reads](/client#choose-the-right-read). The small demo opens every package to keep its sidebar visible.
+For a larger SDK, get the shared client with `const client = useGrainClient()` at the top of your component. In an event handler, resolve cross-package overloads through `client.resolveSummaries` before choosing a URL. Render structured prose with the [authoring guide](/writing-guides). For navigation over hundreds of packages, expand one package at a time and use [overview and scoped reads](/client#choose-the-right-read). The small demo opens every package to keep its sidebar visible.
 
 ## Add your own SDK
 
