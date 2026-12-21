@@ -1,6 +1,6 @@
 # TypeScript extraction sessions
 
-`grain-extractor-typescript` now exposes a caller-owned `TypeScriptSession`. It is independent of the linker, renderer, site generator, and watch service. Existing `TypeScriptExtractor.extract()` and CLI extraction remain fresh-process operations.
+`grain-extractor-typescript` now exposes a caller-owned `TypeScriptSession`. It is independent of the linker, renderer, site generator, and watch service. One-shot extraction still constructs a fresh program.
 
 ```rust,ignore
 use grain_extractor_typescript::{TypeScriptOptions, TypeScriptSession};
@@ -21,9 +21,17 @@ assert!(next.reused);
 session.close();
 ```
 
-The compiler path must be explicit. Paths are anchored when the session is created; options are fixed for its lifetime. Create another session to use different options. `refresh()` bypasses result reuse while retaining the compiler when possible. `close()` releases the session's result and compiler; the next call starts again. Dropping a session also shuts down and reaps its worker. Results may outlive the session through `Arc`; callers own the memory cost of retaining old results.
+## Native sessions
 
-## Reuse and invalidation
+Build with the `tsrs` feature and set `typescript: None` in the example above to run entirely in process. Set `GRAIN_TYPESCRIPT_BACKEND=tsrs` to select the native compiler explicitly even if an existing configuration includes a compiler path.
+
+A native session retains one immutable result plus the observed filesystem values, including SHA-256 digests of file contents. It rechecks the reads, directory listings, file kinds, symlink resolutions, and unsuccessful probes before returning the same allocation. The compiler's bundled libraries are part of the executable. Changing a declaration, configuration, dependency, map or resolution input triggers a fresh extraction. `refresh()` forces this rebuild and `close()` discards the observations and result. Compiler handles never outlive an extraction, so `compiler_reused` stays false even when `reused` is true. Native sessions do not perform per-symbol updates or experimental prose patching.
+
+## Bridge sessions
+
+The bridge requires an explicit compiler path. Paths are anchored when the session is created; options are fixed for its lifetime. Create another session to use different options. `refresh()` bypasses result reuse while retaining the compiler when possible. `close()` releases the session's result and compiler; the next call starts again. Dropping a session also shuts down and reaps its worker. Results may outlive the session through `Arc`; callers own the memory cost of retaining old results.
+
+### Reuse and invalidation
 
 A worker observes Node filesystem operations and native compiler filesystem callbacks, including unsuccessful file/directory probes, directory listings, realpaths, source maps, configuration, and dependency reads. Before reuse it verifies content hashes, existence, and resolution observations. Source-file content does not rely on timestamps. Compiler package contents, the native executable, relevant platform-package candidates, and ancestor manifests/lockfiles are also checked. There is no filesystem watcher requirement and no persistent cache to corrupt or migrate.
 
@@ -31,7 +39,7 @@ Node's `require.resolve` caches are opaque. Inherited TSDoc configuration gets s
 
 Each session retains one result and one worker. Calls require `&mut self`; independent sessions can be owned by separate callers. There is no global package cache or daemon. Errors discard retained state; a subsequent call starts a new worker. Workers recycle after 32 actual extractions; unchanged hits do not count toward this limit. This bounds worker lifetime by work count, **not by a hard byte limit**. It does not cap memory retained by callers or by one unusually large extraction.
 
-## Compiler sessions are the first step
+### Worker lifetime
 
 The native TypeScript API and its Go process stay alive between requests. Each extraction disposes its snapshot after materializing the plain output. After an edit, filesystem caches are invalidated and a new complete program/checker is created. The JavaScript compiler fallback retains its loaded compiler module and creates a fresh program. Binding, symbol/type, scanner, and profiling state is scoped or reset per request. This implementation does **not** claim affected-file or affected-symbol extraction, targeted snapshot updates, or incremental linking.
 

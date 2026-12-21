@@ -7,14 +7,14 @@ use super::{CompilerOutput, Names, Template, trimming_comment};
 
 #[derive(Debug, Clone, PartialEq, Eq, PartialOrd, Ord, Deserialize)]
 pub(crate) struct External {
-    pub(super) specifier: String,
-    pub(super) member: String,
+    pub(crate) specifier: String,
+    pub(crate) member: String,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Deserialize)]
-pub(super) struct Span {
-    start: usize,
-    end: usize,
+pub(crate) struct Span {
+    pub(crate) start: usize,
+    pub(crate) end: usize,
 }
 
 impl Span {
@@ -24,13 +24,13 @@ impl Span {
 }
 
 #[derive(Deserialize)]
-pub(super) struct Edit {
+pub(crate) struct Edit {
     #[serde(flatten)]
-    pub(super) span: Span,
-    pub(super) local: Option<usize>,
-    pub(super) external: Option<External>,
+    pub(crate) span: Span,
+    pub(crate) local: Option<usize>,
+    pub(crate) external: Option<External>,
     #[serde(default)]
-    leading_space: bool,
+    pub(crate) leading_space: bool,
 }
 
 pub(super) fn render_declaration(

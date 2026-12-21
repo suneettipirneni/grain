@@ -115,7 +115,7 @@ pub fn declaration_rollup(
     omit_trimming_comments: bool,
 ) -> Result<String> {
     let (_, output) = compile(options, None, &[], true)?;
-    rollup::render(output, minimum, omit_trimming_comments)
+    rollup::render(&output, minimum, omit_trimming_comments)
 }
 
 pub fn native_requested() -> bool {
@@ -132,12 +132,20 @@ fn compile(
     if native_requested() {
         #[cfg(feature = "tsrs")]
         {
-            ensure!(!for_rollup, "tsrs does not yet support declaration rollups");
-            return convert::tsrs::compile(options, hosted, additional);
+            return convert::tsrs::compile(options, hosted, additional, for_rollup);
         }
         #[cfg(not(feature = "tsrs"))]
         anyhow::bail!("build Grain with --features tsrs to enable the native compiler");
     }
+    compile_bridge(options, hosted, additional, for_rollup)
+}
+
+fn compile_bridge(
+    options: &TypeScriptOptions,
+    hosted: Option<&HostedEntry<'_>>,
+    additional: &[TypeScriptEntry],
+    for_rollup: bool,
+) -> Result<(PackageId, convert::CompilerOutput)> {
     let setup = grain_core::profile::phase("ts.setup");
     let (coordinate, arguments) = prepare(options, hosted, additional, for_rollup)?;
     let dir = compiler_directory()?;
@@ -352,6 +360,13 @@ fn streamed_compiler_records_require_complete_frames() {
 }
 
 fn validated_entries(additional: &[TypeScriptEntry]) -> Result<Vec<TypeScriptEntry>> {
+    validated_entries_with(additional, Path::canonicalize)
+}
+
+fn validated_entries_with(
+    additional: &[TypeScriptEntry],
+    canonicalize: impl Fn(&Path) -> std::io::Result<PathBuf>,
+) -> Result<Vec<TypeScriptEntry>> {
     let mut additional = additional.to_vec();
     for entry in &mut additional {
         ensure!(
@@ -359,7 +374,7 @@ fn validated_entries(additional: &[TypeScriptEntry]) -> Result<Vec<TypeScriptEnt
                 && (entry.route.path != "." || !entry.route.conditions.is_empty()),
             "an additional TypeScript entry needs a path or root conditions"
         );
-        entry.file = entry.file.canonicalize().with_context(|| {
+        entry.file = canonicalize(&entry.file).with_context(|| {
             format!(
                 "locate entry point {} at {}",
                 entry.route.label(),

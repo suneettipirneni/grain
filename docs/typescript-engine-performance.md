@@ -6,7 +6,7 @@ The historical results below cover the initial optimization pass on 2026-12-11. 
 
 ## Experimental in-process TypeScript extraction
 
-Build the CLI with Rust 1.100 and the optional `tsrs` feature. Select it for a one-shot declaration build with the environment variable below.
+Build the CLI with Rust 1.100 and the optional `tsrs` feature. Select it for a declaration build with the environment variable below.
 
 ```sh
 cargo +1.100.0 build --release --locked -p grain-cli --features tsrs
@@ -15,7 +15,11 @@ GRAIN_TYPESCRIPT_BACKEND=tsrs GRAIN_PROFILE=1 target/release/grain run --config 
 
 The compiler, checker and declaration traversal run in the Grain process. The compiler uses its own bundled libraries and ignores the JavaScript compiler path. This avoids starting a compiler worker and transferring declarations over IPC. Package installation and configured documentation extensions can still run external programs. For discord.js, the [built-in JSDoc parser](doc-parsers.md#in-process-jsdoc-for-declaration-builds) can parse source files while the compiler checks declarations. The native benchmark runs with an empty executable search path.
 
-The default backend remains available by omitting the environment variable. Use it for incremental sessions, declaration rollups and projects that depend on declaration maps or complex package resolution. The hosted registry uses native NodeNext resolution for npm packages and runs tsrs without a JavaScript compiler. Automatic resolution tries import before require. It does not attempt a silent retry with a different compiler.
+The in-process backend supports [extraction sessions](typescript-incremental.md#native-sessions) and the same declaration rollup renderer as the bridge. With `GRAIN_TYPESCRIPT_BACKEND=tsrs`, run `grain rollup --manifest package.json --minimum public -o public.d.ts` to emit a public declaration bundle.
+
+For package-owned declarations, including files reached through re-exports, the adapter checks an explicit `sourceMappingURL` or an adjacent `.map` file. It reads version 3 maps with local sources, including inline base64 and percent-encoded maps. Source links and diagnostics retain the declaration coordinates when the original source is absent, outside the package, or the range cannot be mapped to a single file. Bundled dependencies keep their dependency-relative declaration locations.
+
+The hosted registry uses native NodeNext resolution for npm packages and runs tsrs without a JavaScript compiler. Automatic resolution tries import before require. It does not attempt a silent retry with a different compiler.
 
 For a local installation tuned to the build machine, use the throughput profile. This binary can require CPU instructions unavailable on other machines.
 

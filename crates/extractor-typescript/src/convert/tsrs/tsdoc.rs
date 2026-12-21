@@ -4,10 +4,11 @@ use serde_json::{Value, json};
 use std::{collections::HashSet, path::PathBuf};
 
 pub(super) fn load(
+    inputs: &Inputs,
     path: &Path,
     active: &mut HashSet<PathBuf>,
 ) -> Result<BTreeMap<String, docs::TagRule>> {
-    let path = path.canonicalize()?;
+    let path = inputs.canonicalize(path)?;
     ensure!(
         active.insert(path.clone()),
         "cyclic TSDoc configuration at {}",
@@ -18,7 +19,9 @@ pub(super) fn load(
     let (value, errors) = tsrs_tsoptions::parse_config_file_text_to_json(
         &name,
         Default::default(),
-        &std::fs::read_to_string(&path)?,
+        &inputs
+            .read_file(&name)
+            .with_context(|| format!("read {name}"))?,
     );
     ensure!(errors.is_empty(), "invalid TSDoc configuration at {name}");
     let config: Value = serde_json::from_str(&tsrs_tsoptions::stringify_json(&value))?;
@@ -30,10 +33,10 @@ pub(super) fn load(
         } else {
             dir.ancestors()
                 .map(|d| d.join("node_modules").join(spec))
-                .find(|file| file.is_file())
+                .find(|file| inputs.file_exists(&file.to_string_lossy()))
                 .with_context(|| format!("cannot resolve TSDoc configuration {spec}"))?
         };
-        tags.extend(load(&file, active)?);
+        tags.extend(load(inputs, &file, active)?);
     }
     for tag in config["tagDefinitions"].as_array().into_iter().flatten() {
         let key = tag["tagName"]
