@@ -6,11 +6,11 @@ icon: Plug
 
 Start with the [working Start page](/tanstack-start). Pick a function and keep its URL handy. We’ll use that same URL to check whether two app servers agree about which version a visitor should see.
 
-## Stage 1 · Serve files on one node
+## Stage 1 · Publish static pages
 
-One server can keep the public files in its own `artifacts` folder. Ship that folder with the app. The browser can request files from the route you already built.
+Deploy the starter’s `dist/client/` directory. Reload `/books/2/` with JavaScript disabled to check that the ISBN overload is in the HTML. Rebuild when the source changes.
 
-When adding a second replica, compare the manifest served by both nodes during a rolling deployment. If requests can see different releases, an index from one server may point to a chunk the other lacks. Keep both generations available or move to shared storage.
+If docs need to update independently of the site, you can add a runtime reader. When adding a second replica, compare the manifest served by both nodes during a rolling deployment. Keep both generations of the files available or move to shared storage.
 
 <Checkpoint question="If you have one app server and every reader sees the same public docs, what else do you need?">
 You can stop at the local directory. Open a declaration, reload it, then follow a link to another declaration. Shared storage becomes useful when different app servers can return different versions of the same files.

@@ -198,7 +198,7 @@ test("TypeScript lessons compile against the public hooks and downloadable model
 });
 
 for (const framework of ["nextjs", "tanstack-start"]) {
-  test(framework + " starter ships the handbook snippets and the public catalog", (t) => {
+  test(framework + " starter builds static pages from the handbook declarations", (t) => {
     const cwd = mkdtempSync(join(tmpdir(), "grain-starter-"));
     t.after(() => rmSync(cwd, { recursive: true, force: true }));
     const archive = "out/" + framework + ".tar.gz";
@@ -206,7 +206,10 @@ for (const framework of ["nextjs", "tanstack-start"]) {
     const read = (file) => readFileSync(join(cwd, framework, file), "utf8");
     const manifest = JSON.parse(read("package.json"));
     assert.match(manifest.scripts.build, /^graindoc && /);
-    assert.equal(read("catalog.api.json").trim(), readFileSync("out/catalog.api.json", "utf8").trim());
+    assert.match(read("catalog/index.d.ts"), /findBook\(isbn: string\)/);
+    assert.match(read("reference.mts"), /pages.json/);
+    assert.match(read(framework === "nextjs" ? "next.config.ts" : "vite.config.ts"),
+      framework === "nextjs" ? /output: "export"/ : /prerender:/);
     const blocks = [...guide(framework + ".mdx").matchAll(/^```\w+ title="([^"]+)"\n([\s\S]*?)^```/gm)];
     assert.ok(blocks.length >= 5);
     for (const [, file, source] of blocks) assert.equal(read(file), source, file);

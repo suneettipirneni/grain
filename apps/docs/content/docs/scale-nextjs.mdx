@@ -8,7 +8,7 @@ A package manager links to your docs on release day. Thousands of readers might 
 
 ## Stage 1 · Publish static pages
 
-Start with the [App Router page](/nextjs) and the local catalog files. For a build-time read, inspect the route summary after `npm run build` and verify that `/books` was prerendered. Ship the HTML and API data together. A prerendered declaration needs no compiler work at request time.
+Start with the [App Router page](/nextjs) and the local catalog files. For a build-time read, inspect the route summary after `npm run build` and verify that `/books/2/` was prerendered. Publish the entire `out/` directory. A prerendered declaration needs no compiler work at request time.
 
 Keep a stable guide such as `/docs/authentication` and link to the exact SDK release it describes. For archived releases use a versioned prefix and include the version in search results. Keep old deep links alive for supported majors.
 
@@ -20,7 +20,7 @@ Only if waiting for that build is a problem. A static page is a good fit when it
 
 ## Stage 2 · Split the reader from the build
 
-Keep the guides static. For a large or frequently released API, move the model to [shared storage](/shared-storage) and run Next.js with a server runtime. Remove `output: "export"` from this app or place the dynamic reader in its own project. The base [App Router guide](/nextjs) shows an in-process handler for a smaller deployment.
+Keep the guides static. For a large or frequently released API, move the model to [shared storage](/shared-storage) and run Next.js with a server runtime. Remove `output: "export"` from this app or place the dynamic reader in its own project.
 
 Copy the [catalog module](/shared-storage#resolve-a-release-once-per-request) to `lib/catalog.ts`. With the test origin running and `GRAIN_ORIGIN` set, add this page.
 
