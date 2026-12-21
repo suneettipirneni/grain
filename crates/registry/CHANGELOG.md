@@ -1,5 +1,10 @@
 # grain-registry
 
+## 1.2.0
+
+- Reuse the pnpm workspace when adding companion declarations such as `@types/react`. Pinned public releases can also use pnpm with `--offline` or `--types-package`.
+- Set `GRAIN_NPM_INSTALLER=pnpm` to install pinned public npm releases with pnpm and read their dependency graphs from the pnpm lockfile. This reduces temporary storage use for large packages such as Prisma.
+
 ## 1.1.1
 
 - Speed up linking, trimming and fragment publication for large packages. Add optional in-process TypeScript extraction with the tsrs Cargo feature and a built-in JSDoc parser. Update the registry compiler to TypeScript 7.1.2 and refresh the Fumadocs UI dependency.
