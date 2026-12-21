@@ -18,16 +18,28 @@ const oldVersions = {
   model: "0.2.0", react: "0.4.0", server: "0.2.0",
 };
 const snapshot = JSON.parse(json);
+const titles = new Map();
+
 for (const pkg of snapshot.packages) {
   const version = oldVersions[pkg.id.name.split("/")[1]];
-  if (version) pkg.id.version = version;
+  if (!version) continue;
+  const currentId = pkg.id.name + "@" + pkg.id.version;
+  const oldId = pkg.id.name + "@" + version;
+  titles.set(oldId, currentId);
+  pkg.id.version = version;
+}
+// Symbol IDs and links also encode the package version.
+let legacy = JSON.stringify(snapshot);
+for (const [oldId, currentId] of titles) {
+  legacy = legacy.replaceAll(currentId + "#", oldId + "#");
 }
 for (const scope of ["@grain/", "@graindocs/"]) {
-  const previous = pages(JSON.stringify(snapshot).replaceAll("@graindoc/", scope));
+  const previous = pages(legacy.replaceAll("@graindoc/", scope));
   assert.equal(current.length, previous.length);
   for (const [i, page] of previous.entries()) {
     const target = current[i];
-    assert.equal(page.data.title.replaceAll(scope, "@graindoc/"), target.data.title);
+    const title = page.data.title.replaceAll(scope, "@graindoc/");
+    assert.equal(titles.get(title) ?? title, target.data.title);
     config.redirects.push({
       source: "/" + page.slugs.join("/"),
       destination: "/" + target.slugs.join("/"),
