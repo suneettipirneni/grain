@@ -14,16 +14,9 @@ if ! command -v rustup >/dev/null; then
   curl -fsSL --proto '=https' https://sh.rustup.rs | sh -s -- -y --profile minimal --no-modify-path --default-toolchain 1.100.0
 fi
 rustup toolchain install 1.100.0 --profile minimal --no-self-update
-npm_root=$(dirname "$(dirname "$(realpath "$(command -v npm)")")")
-if [[ ! -f "$npm_root/bin/npm-cli.js" ]]; then
-  npm_root="$(npm root -g)/npm"
-fi
-test -f "$npm_root/bin/npm-cli.js" || { echo "Unable to locate npm CLI in $npm_root"; exit 1; }
-cp -LR "$npm_root" "$runtime/npm"
-printf '%s\n' '#!/usr/bin/env node' 'import("../npm/bin/npm-cli.js")' > "$runtime/bin/npm"
 cp -LR node_modules/pnpm "$runtime/pnpm"
 printf '%s\n' '#!/usr/bin/env node' 'import("../pnpm/bin/pnpm.mjs")' > "$runtime/bin/pnpm"
-chmod 755 "$runtime/bin/npm" "$runtime/bin/pnpm"
+chmod 755 "$runtime/bin/pnpm"
 
 # The functions have a smaller system image than the build container.
 install -m 755 "$(command -v curl)" "$runtime/bin/curl"
@@ -48,7 +41,6 @@ tar -C "$prefix/lib" --exclude='*/site-packages' --exclude='*/__pycache__' --exc
   --exclude='*/tests' --exclude='*/idlelib' --exclude='*/tkinter' -cf - python3.13 |
   tar -C "$runtime/python/lib" -xf -
 "$runtime/python/bin/python3.13" -I -S -c 'import ast, hashlib, zipfile, resource'
-"$runtime/bin/npm" --version
 "$runtime/bin/pnpm" --version
 cargo +1.100.0 build --features grain-cli/tsrs -p grain-cli -p grain-crawler-node --locked --release
 install -m 755 ../../target/release/libgrain_crawler_node.so "$runtime/bin/grain-crawler.node"
@@ -65,6 +57,7 @@ for trace in '.next/server/app/[registry]/[...segments]/page.js.nft.json' .next/
   for package in next react discord.js date-fns discord-api-types prisma; do
     grep -Fq ".grain-runtime/references/$package@" "$trace" || { echo "Missing $package reference in $trace"; exit 1; }
   done
+  grep -Fq '.grain-runtime/bin/pnpm' "$trace" && grep -Fq '.grain-runtime/pnpm/bin/pnpm.mjs' "$trace" || { echo "Missing pnpm in $trace"; exit 1; }
   grep -Fq '.grain-runtime/bin/grain-crawler.node' "$trace" || { echo "Missing native crawler in $trace"; exit 1; }
   grep -q '.grain-runtime/bin/grain' "$trace" || { echo "Missing Grain runtime in $trace"; exit 1; }
 done

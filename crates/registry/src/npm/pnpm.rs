@@ -2,11 +2,7 @@
 use super::*;
 
 pub(super) fn pinned<'a>(options: &'a NpmOptions, package: &str) -> Option<&'a str> {
-    if options.offline
-        || options.npmrc.is_some()
-        || options.types_package.is_some()
-        || options.registry.as_deref() != Some(PUBLIC_REGISTRY)
-    {
+    if options.npmrc.is_some() || options.registry.as_deref() != Some(PUBLIC_REGISTRY) {
         return None;
     }
     let version = options.spec.strip_prefix(package)?.strip_prefix('@')?;
@@ -14,14 +10,13 @@ pub(super) fn pinned<'a>(options: &'a NpmOptions, package: &str) -> Option<&'a s
     Some(version)
 }
 
-pub(super) fn install(root: &Path, package: &str, version: &str) -> Result<()> {
+pub(super) fn install(root: &Path, specs: &[&str], offline: bool) -> Result<()> {
     // An extraction can be nested inside the host's own pnpm workspace.
     // Keep both installation and the recursive lockfile reader inside ours.
     fs::write(root.join("pnpm-workspace.yaml"), "packages: []\n")?;
     let manifest = root.join("package.json");
     let mut input: serde_json::Value = serde_json::from_slice(&fs::read(&manifest)?)?;
-    input["dependencies"] = json!({ (package): version });
-    fs::write(manifest, serde_json::to_vec(&input)?)?;
+
     let mut command = Command::new("pnpm");
     command.current_dir(root).args([
         "install",
@@ -35,20 +30,51 @@ pub(super) fn install(root: &Path, package: &str, version: &str) -> Result<()> {
     if std::env::var_os("npm_config_omit").is_some_and(|v| v == "optional") {
         command.arg("--no-optional");
     }
-    let output = command.output().context("run pnpm install")?;
-    ensure!(
-        output.status.success(),
-        "pnpm install failed ({}): {}{}",
-        output.status,
-        String::from_utf8_lossy(&output.stdout),
-        String::from_utf8_lossy(&output.stderr)
-    );
-    Ok(())
+    if offline {
+        command.arg("--offline");
+    }
+    for (index, &spec) in specs.iter().enumerate() {
+        let package = name(spec)?;
+        let version = spec[package.len()..].strip_prefix('@').unwrap_or("latest");
+        // Keep the original package pinned when adding or retrying @types.
+        input["dependencies"][package] = json!(version);
+        fs::write(&manifest, serde_json::to_vec(&input)?)?;
+        let output = command.output().context("run pnpm install")?;
+        if output.status.success() {
+            return Ok(());
+        }
+        let message = format!(
+            "{}{}",
+            String::from_utf8_lossy(&output.stdout),
+            String::from_utf8_lossy(&output.stderr)
+        );
+        ensure!(
+            index + 1 < specs.len() && missing_release(&message, spec),
+            "pnpm install {spec} failed ({}): {message}",
+            output.status
+        );
+    }
+    anyhow::bail!("no pnpm install candidates")
+}
+
+fn missing_release(message: &str, spec: &str) -> bool {
+    message.contains(&format!(
+        "[ERR_PNPM_NO_MATCHING_VERSION] No matching version found for {spec} while fetching"
+    ))
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn relax_only_the_missing_direct_types_selector() {
+        let message = "[ERR_PNPM_NO_MATCHING_VERSION] No matching version found for @types/react@~19.3.0 while fetching it from https://registry.npmjs.org/";
+        assert!(missing_release(message, "@types/react@~19.3.0"));
+        assert!(!missing_release(message, "@types/react@~19.3"));
+        assert!(!missing_release(message, "@types/node@22"));
+        assert!(!missing_release("network error", "@types/react@~19.3.0"));
+    }
 
     #[test]
     fn only_pinned_public_requests_can_switch_installers() {
@@ -66,13 +92,13 @@ mod tests {
         let eligible = |o: &NpmOptions| pinned(o, "@scope/tool").is_some();
         assert!(eligible(&options));
         options.offline = true;
-        assert!(!eligible(&options));
+        assert!(eligible(&options));
         options.offline = false;
         options.npmrc = Some("private.npmrc".into());
         assert!(!eligible(&options));
         options.npmrc = None;
         options.types_package = Some("@types/tool".into());
-        assert!(!eligible(&options));
+        assert!(eligible(&options));
         options.types_package = None;
         options.registry = None;
         assert!(!eligible(&options));

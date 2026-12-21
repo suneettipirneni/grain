@@ -2,7 +2,7 @@
 
 The explorer is a React and TypeScript app using Next.js. Choose npm, Cargo, or pip to search packages and open API docs. Try `react@19.3.1`, `serde@1.0.230`, or `httpx==0.29.0`. Grain resolves the release, redirects to a versioned URL, and generates documentation on demand. When a package has no usable API artifact, its registry metadata can still be displayed.
 
-Use Node 24, pnpm, Cargo and the Grain CLI. The server needs npm for JavaScript packages, curl for eligible public npm archives and Rust and Python downloads, and Python 3.9+ to parse Python declarations. Use Python 3.13 or newer for modern generic syntax and type parameter defaults. Run these commands from the workspace root.
+Use Node 24, pnpm, Cargo and the Grain CLI. The server needs pnpm 11 for JavaScript packages, curl for eligible public npm archives and Rust and Python downloads, and Python 3.9+ to parse Python declarations. Use Python 3.13 or newer for modern generic syntax and type parameter defaults. Run these commands from the workspace root.
 
 ```sh
 cargo build --locked -p grain-cli
@@ -33,9 +33,9 @@ When there is no full index, Grain can generate just the requested npm subpath i
 
 The registry uses [Grain’s React streaming helpers](../../packages/react/README.md#stream-a-custom-declaration-page) to prepare TypeScript syntax highlighting during cold declaration generation. The loading skeleton fades into the reference once per reveal. Reduced motion disables the fade.
 
-On a cold npm visit the generator waits up to 200 ms for the page’s version metadata. If the package appears to ship its own types and has no runtime dependencies, the server passes that metadata to Grain’s [verified public archive path](../../docs/registries.md#npm). Other packages still use npm installation. Rebuild the CLI alongside the server to support `--public-tarball`.
+On a cold npm visit the generator waits up to 200 ms for the page’s version metadata. If the package appears to ship its own types and has no runtime dependencies, the server passes that metadata to Grain’s [verified public archive path](../../docs/registries.md#npm). For every release that needs installation, the local server, production runtime and warmer use pnpm with hard links and disabled lifecycle scripts. Companion declarations such as `@types/react` share the same project and lockfile. Rebuild the CLI alongside the server to support `--public-tarball`.
 
-Set `GRAIN_BIN`, `GRAIN_TYPESCRIPT`, `GRAIN_PYTHON`, or `GRAIN_CACHE_DIR` to override paths. `GRAIN_REGISTRY_OFFLINE=1` uses npm's local cache for exact-version extraction and skips optional release metadata. Cargo and PyPI require a previously generated model for offline access. Live search and version resolution require network access.
+Set `GRAIN_BIN`, `GRAIN_TYPESCRIPT`, `GRAIN_PYTHON`, or `GRAIN_CACHE_DIR` to override paths. `GRAIN_REGISTRY_OFFLINE=1` uses pnpm's local store and metadata cache for exact-version extraction and skips optional release metadata. Cargo and PyPI require a previously generated model for offline access. Live search and version resolution require network access.
 
 Set `GRAIN_OUTPUT_DIR` to the absolute path of a generated output directory to serve it at `/api/artifacts`. Point `createGrainClient` at that base URL to browse the output from another app. See the [hosting guide](../../docs/hosting.md) for adapters and client examples.
 
@@ -63,11 +63,11 @@ The Vercel Git integration builds previews for branches and deploys `main` to [G
 | Install | `npx --yes pnpm@11.25.0 install --frozen-lockfile` |
 | Build | `bash scripts/vercel-build.sh` |
 
-The Linux build stages the release CLI with the in-process tsrs compiler, npm, pnpm, curl, and Python 3.13 under `.grain-runtime`. Next.js includes those tools in the package and preview functions. The extractor runs with a limited environment and a separate temporary working directory per generation. The build also generates the catalog versions of Next.js, React, discord.js and date-fns plus discord-api-types and Prisma 8.0.0-rc.45. It checks the `NextConfig`, `useState`, `Client`, `format`, v10 `RESTPutAPIApplicationCommandsResult` and `prisma/config`’s `definePrismaConfig` signatures and bundles compressed indexes and declaration chunks with both functions. Those exact releases can open on a cold instance without npm or extraction. Setting `GRAIN_CACHE_DIR` bypasses the bundled references.
+The Linux build stages the release CLI with the in-process tsrs compiler, pnpm, curl, and Python 3.13 under `.grain-runtime`. Next.js includes those tools in the package and preview functions. The extractor runs with a limited environment and a separate temporary working directory per generation. The build also generates the catalog versions of Next.js, React, discord.js and date-fns plus discord-api-types and Prisma 8.0.0-rc.45. It checks the `NextConfig`, `useState`, `Client`, `format`, v10 `RESTPutAPIApplicationCommandsResult` and `prisma/config`’s `definePrismaConfig` signatures and bundles compressed indexes and declaration chunks with both functions. Those exact releases can open on a cold instance without installation or extraction. Setting `GRAIN_CACHE_DIR` bypasses the bundled references.
 
-Prisma's CLI has no root declaration in 8.0.0-rc.45. Open [definePrismaConfig](https://grain-docs-nine.vercel.app/npm/prisma/8.0.0-rc.45?entry=.%2Fconfig&symbol=definePrismaConfig) through the `./config` entry. The hosted service and warmer install pinned Prisma releases with pnpm, hard links and optional binaries omitted. Generating the bundled release at build time keeps this install off the request path.
+Prisma's CLI has no root declaration in 8.0.0-rc.45. Open [definePrismaConfig](https://grain-docs-nine.vercel.app/npm/prisma/8.0.0-rc.45?entry=.%2Fconfig&symbol=definePrismaConfig) through the `./config` entry. Generating the bundled release at build time keeps this install off the request path.
 
-Other releases use instance-local temporary storage and may need regeneration after a cold start. Hosted extraction of `next` omits optional native packages such as SWC and Sharp to keep npm within the temporary storage budget. The CLI and other packages keep their normal installation settings.
+Other releases use instance-local temporary storage and may need regeneration after a cold start. The site omits optional binaries for Next.js and Prisma to stay within the temporary storage budget. Other packages retain optional dependencies because they may provide declarations.
 
 When testing a release, check that a symbol page contains a signature and a hover preview works. A package can return HTTP 200 with only registry metadata if generation failed. Test a package from each ecosystem on the preview and repeat on the production domain after merging.
 

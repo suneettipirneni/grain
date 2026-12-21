@@ -61,26 +61,32 @@ pub(super) fn extract(options: &NpmOptions) -> Result<Extraction> {
         .transpose()
         .context("resolve npm configuration path")?;
     let mut direct = public::stage(options, package_name, dir.path(), &workspace)?;
-    let install_release = || {
-        install(
-            &workspace,
-            &options.spec,
-            options.registry.as_deref(),
-            config.as_deref(),
-            options.offline,
-        )
-        .context("install the published npm package and resolve its dependencies")
+    let manager = if std::env::var_os("GRAIN_NPM_INSTALLER").is_some_and(|v| v == "pnpm")
+        && pnpm::pinned(options, package_name).is_some()
+    {
+        Manager::Pnpm
+    } else {
+        Manager::Npm
     };
-    let mut manager = Manager::Npm;
-    if direct.is_none() {
-        if std::env::var_os("GRAIN_NPM_INSTALLER").is_some_and(|v| v == "pnpm")
-            && let Some(version) = pnpm::pinned(options, package_name)
-        {
-            pnpm::install(&workspace, package_name, version)?;
-            manager = Manager::Pnpm;
+    let install_packages = |specs: &[&str]| {
+        if matches!(manager, Manager::Pnpm) {
+            pnpm::install(&workspace, specs, options.offline)
         } else {
-            install_release()?;
+            install_candidates(
+                &workspace,
+                specs,
+                options.registry.as_deref(),
+                config.as_deref(),
+                options.offline,
+            )
         }
+    };
+    let install_release = || {
+        install_packages(&[&options.spec])
+            .context("install the published npm package and resolve its dependencies")
+    };
+    if direct.is_none() {
+        install_release()?;
     }
 
     // A published package or its dependencies may themselves ship a package
@@ -130,6 +136,10 @@ pub(super) fn extract(options: &NpmOptions) -> Result<Extraction> {
                          types_manifest: Option<&Path>,
                          installed: Option<Manager>|
      -> Result<Extraction> {
+        // pnpm links @types into the project. Compare declaration entries
+        // against their real package root, just like the primary manifest.
+        let types_path = types_manifest.map(Path::canonicalize).transpose()?;
+        let types_manifest = types_path.as_deref();
         let mut compiler_options = compiler_options.clone();
         if options.subpath.is_none() && matches!(options.mode, ResolutionMode::Auto) {
             let declaration_manifest = types_manifest.unwrap_or(&compiler_options.manifest);
@@ -162,7 +172,7 @@ pub(super) fn extract(options: &NpmOptions) -> Result<Extraction> {
                     Manager::Pnpm.resolve(&ResolverProject {
                         root: workspace.clone(),
                         locked: true,
-                        offline: false,
+                        offline: options.offline,
                     })
                 } else {
                     installed_graph(workspace.clone(), options.offline)
@@ -181,20 +191,13 @@ pub(super) fn extract(options: &NpmOptions) -> Result<Extraction> {
     let mut extraction = match &options.types_package {
         Some(companion) => {
             let package = name(companion)?;
-            install(
-                &workspace,
-                companion,
-                options.registry.as_deref(),
-                config.as_deref(),
-                options.offline,
-            )
-            .context("install the requested declaration package")?;
+            install_packages(&[companion]).context("install the requested declaration package")?;
             let types_manifest = installed_manifest(&workspace, package);
             declarations = Some(read_identity(&types_manifest)?);
             run_extractor(
                 &export_name(package, subpath),
                 Some(&types_manifest),
-                Some(Manager::Npm),
+                Some(manager),
             )?
         }
         None => match run_extractor(&specifier, None, direct.is_none().then_some(manager)) {
@@ -203,33 +206,22 @@ pub(super) fn extract(options: &NpmOptions) -> Result<Extraction> {
                 if error.is::<MissingHostedDeclarations>()
                     && !package_name.starts_with("@types/") =>
             {
-                // The companion needs an actual npm project and lockfile.
-                if matches!(manager, Manager::Pnpm) {
-                    // Never mix npm and pnpm in the same dependency tree.
-                    fs::rename(&workspace, dir.path().join("unused"))?;
-                    init_project(&workspace)?;
-                    install_release()?;
-                    manager = Manager::Npm;
-                } else if direct.take().is_some() {
+                // A direct archive has no project lockfile for the companion.
+                if direct.take().is_some() {
                     fs::rename(workspace.join("node_modules"), dir.path().join("unused"))?;
                     install_release()?;
                 }
                 let candidates = compatible_types(&installed)?;
-                install_candidates(
-                    &workspace,
-                    &candidates,
-                    options.registry.as_deref(),
-                    config.as_deref(),
-                    options.offline,
-                )
-                .with_context(|| {
-                    format!(
-                        "{error}; try --types-package to select a different declaration package"
-                    )
-                })?;
+                install_packages(&candidates.each_ref().map(String::as_str)).with_context(
+                    || {
+                        format!(
+                            "{error}; try --types-package to select a different declaration package"
+                        )
+                    },
+                )?;
                 let types_manifest = installed_manifest(&workspace, name(&candidates[0])?);
                 declarations = Some(read_identity(&types_manifest)?);
-                run_extractor(&specifier, Some(&types_manifest), Some(Manager::Npm))?
+                run_extractor(&specifier, Some(&types_manifest), Some(manager))?
             }
             Err(error) => return Err(error),
         },

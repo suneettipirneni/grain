@@ -61,9 +61,10 @@ function installerEnv(id: PackageId): Record<string, string> {
   if (id.ecosystem !== "npm") return {};
   // Keep large runtime binaries out of the declaration-only install.
   // Other packages may expose types through optional dependencies.
-  if (id.name === "next") return { npm_config_omit: "optional" };
-  if (id.name === "prisma") return { GRAIN_NPM_INSTALLER: "pnpm", npm_config_omit: "optional" };
-  return {};
+  return {
+    GRAIN_NPM_INSTALLER: "pnpm",
+    ...((id.name === "next" || id.name === "prisma") && { npm_config_omit: "optional" }),
+  };
 }
 
 // Only pass the extractor the paths it needs. Registry downloads are public.
@@ -81,7 +82,6 @@ export function hostedEnv(dir: string, stage: string, id: PackageId): NodeJS.Pro
     HOME: stage,
     TMPDIR: stage,
     GRAIN_PYTHON: join(dir, "python/bin/python3.13"),
-    npm_config_cache: join(stage, ".npm"),
     npm_config_update_notifier: "false",
     npm_config_ignore_scripts: "true",
     ...installerEnv(id),
@@ -202,9 +202,7 @@ function releaseSource(id: PackageId, npmInfo: NpmInfo, subpath?: string) {
   );
   // Invalidate each registry independently when its extracted model changes.
   const native = runtime || process.env.GRAIN_TYPESCRIPT_BACKEND === "tsrs";
-  const installer = runtime || process.env.GRAIN_REQUIRE_PUBLISH === "1" ? installerEnv(id) : process.env;
-  const pnpm = installer.GRAIN_NPM_INSTALLER === "pnpm";
-  const npmRevision = pnpm ? (native ? "tsrs-pnpm-v1" : "node-pnpm-v1") : native ? "tsrs-7.1.0-v1" : 7;
+  const npmRevision = native ? "tsrs-pnpm-v2" : "node-pnpm-v2";
   const coordinate = [
     id.ecosystem === "npm" ? npmRevision : id.ecosystem === "cargo" ? 7 : 9,
     id.ecosystem,
@@ -223,7 +221,16 @@ function releaseSource(id: PackageId, npmInfo: NpmInfo, subpath?: string) {
     // Never modify caches from older hosts.
     const legacy = subpath && await readRelease(join(/*turbopackIgnore: true*/ root,
       hash(["registry-cache-v2", ...coordinate])), id);
-    return legacy || readRelease(join(/*turbopackIgnore: true*/ root, hash(coordinate)), id);
+    const full = legacy || await readRelease(join(/*turbopackIgnore: true*/ root, hash(coordinate)), id);
+    if (full || id.ecosystem !== "npm") return full;
+    // Offline machines can still have artifacts from before the pnpm migration.
+    for (const revision of native ? ["tsrs-pnpm-v1", "tsrs-7.1.0-v1"] : ["node-pnpm-v1", 7]) {
+      const previous = [revision, ...coordinate.slice(1)];
+      for (const parts of [["registry-subpath-v3", ...previous], ["registry-cache-v2", ...previous], previous]) {
+        const cached = await readRelease(join(/*turbopackIgnore: true*/ root, hash(parts)), id);
+        if (cached) return cached;
+      }
+    }
   }
 
   async function once(work: () => Promise<void>) {
@@ -347,7 +354,7 @@ async function generate(
       const extraction = run(grain, args, {
         env: runtime ? hostedEnv(runtime, work, id) : {
           ...process.env,
-          ...(process.env.GRAIN_REQUIRE_PUBLISH === "1" && installerEnv(id)),
+          ...installerEnv(id),
           GRAIN_ARTIFACT_TOKEN: undefined,
         },
         timeout: 120_000,
