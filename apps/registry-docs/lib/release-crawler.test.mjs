@@ -90,12 +90,16 @@ test("offline hosts open the previous registry cache without invoking a generato
   assert.equal(release.view.summary("widget").name, "Widget");
 });
 
-test("hosted Next.js extraction omits optional binaries that exhausted temporary storage", async () => {
+test("hosted installs limit optional binaries and use pnpm only for Prisma", async () => {
   const { hostedEnv } = await import("./registry.ts");
   const next = { ...id, name: "next", version: "16.5.1" };
   assert.equal(hostedEnv("/runtime", "/stage", id).GRAIN_TYPESCRIPT_BACKEND, "tsrs");
   assert.equal(hostedEnv("/runtime", "/stage", { ...id, ecosystem: "cargo" }).GRAIN_TYPESCRIPT_BACKEND, undefined);
   assert.equal(hostedEnv("/runtime", "/stage", next).npm_config_omit, "optional");
+  const prisma = hostedEnv("/runtime", "/stage", { ...id, name: "prisma" });
+  assert.equal(prisma.GRAIN_NPM_INSTALLER, "pnpm");
+  assert.equal(prisma.npm_config_omit, "optional");
+  assert.equal(hostedEnv("/runtime", "/stage", id).GRAIN_NPM_INSTALLER, undefined);
   assert.equal(hostedEnv("/runtime", "/stage", id).npm_config_omit, undefined);
 });
 
@@ -140,44 +144,49 @@ test("direct npm declarations build once per subpath and conditional requests us
   assert.equal(metadata.mock.callCount(), 2);
 });
 
-test("a cold hosted instance opens NextConfig from the exact Next.js bundle without extraction", async t => {
-  const { gzipSync } = await import("node:zlib");
-  const root = await mkdtemp(join(tmpdir(), "grain-next-"));
-  const previous = process.env;
-  const cwd = process.cwd();
-  t.after(() => {
-    process.chdir(cwd);
-    process.env = previous;
-    return rm(root, { recursive: true, force: true });
+for (const [name, version, path, kind, signature, entryPoint] of [
+  ["next", "16.5.1", "NextConfig", "interface", "export interface NextConfig"],
+  ["prisma", "8.0.0-rc.45", "definePrismaConfig", "variable", "const definePrismaConfig: Config", { path: "./config" }],
+]) {
+  test(`a cold hosted instance opens ${path} from the exact ${name} bundle without extraction`, async t => {
+    const { gzipSync } = await import("node:zlib");
+    const root = await mkdtemp(join(tmpdir(), "grain-bundle-"));
+    const previous = process.env;
+    const cwd = process.cwd();
+    t.after(() => {
+      process.chdir(cwd);
+      process.env = previous;
+      return rm(root, { recursive: true, force: true });
+    });
+    process.chdir(root);
+    process.env = { ...previous, VERCEL: "1", GRAIN_REGISTRY_OFFLINE: "1", GRAIN_BIN: join(root, "missing") };
+    delete process.env.GRAIN_CACHE_DIR;
+    const { openRelease, releaseDetails } = await import(`./registry.ts?bundled-${name}`);
+    const pkg = { ...id, name, version };
+    const dir = join(root, ".grain-runtime", "references", `${name}@${version}`);
+    const config = { ...symbol, id: "config", name: path, path: [path], kind };
+    const data = {
+      ...JSON.parse(index), id: pkg, symbols: [config],
+      exports: [{ path: config.path, entry_point: entryPoint, target: { path: config.path, target: config.id, absolute: true } }],
+    };
+    await mkdir(join(dir, "packages"), { recursive: true });
+    await mkdir(join(dir, "chunks"));
+    await writeFile(join(dir, "manifest.json"), JSON.stringify({
+      fragment_version: 1, format_version: 1, packages: [{ id: pkg, meta }],
+    }));
+    await writeFile(join(dir, "dependencies.json"), "{}");
+    await writeFile(join(dir, "details.json"), JSON.stringify({ description: name }));
+    await writeFile(join(dir, meta + ".gz"), gzipSync(JSON.stringify(data)));
+    await writeFile(join(dir, chunk + ".gz"), gzipSync(JSON.stringify([{
+      ...config, documentation: { markdown: "", summary: "" }, signature: { text: signature },
+    }])));
+    const { view } = await openRelease(pkg, entryPoint);
+    const found = view.lookup([path], { entryPoint })[0].symbol;
+    assert.equal((await view.symbol(found.id)).signature.text, signature);
+    assert.equal((await releaseDetails(pkg)).description, name);
+    assert.deepEqual(await releaseDetails({ ...pkg, version: "0.0.1" }), {});
   });
-  process.chdir(root);
-  process.env = { ...previous, VERCEL: "1", GRAIN_REGISTRY_OFFLINE: "1", GRAIN_BIN: join(root, "missing") };
-  delete process.env.GRAIN_CACHE_DIR;
-  const { openRelease, releaseDetails } = await import("./registry.ts?bundled");
-  const next = { ...id, name: "next", version: "16.5.1" };
-  const dir = join(root, ".grain-runtime", "references", "next@16.5.1");
-  const config = { ...symbol, id: "config", name: "NextConfig", path: ["NextConfig"], kind: "interface" };
-  const data = {
-    ...JSON.parse(index), id: next, symbols: [config],
-    exports: [{ path: config.path, target: { path: config.path, target: config.id, absolute: true } }],
-  };
-  await mkdir(join(dir, "packages"), { recursive: true });
-  await mkdir(join(dir, "chunks"));
-  await writeFile(join(dir, "manifest.json"), JSON.stringify({
-    fragment_version: 1, format_version: 1, packages: [{ id: next, meta }],
-  }));
-  await writeFile(join(dir, "dependencies.json"), "{}");
-  await writeFile(join(dir, "details.json"), JSON.stringify({ description: "The React Framework" }));
-  await writeFile(join(dir, meta + ".gz"), gzipSync(JSON.stringify(data)));
-  await writeFile(join(dir, chunk + ".gz"), gzipSync(JSON.stringify([{
-    ...config, documentation: { markdown: "", summary: "" }, signature: { text: "export interface NextConfig" },
-  }])));
-  const { view } = await openRelease(next);
-  const found = view.lookup(["NextConfig"])[0].symbol;
-  assert.equal((await view.symbol(found.id)).signature.text, "export interface NextConfig");
-  assert.equal((await releaseDetails(next)).description, "The React Framework");
-  assert.deepEqual(await releaseDetails({ ...next, version: "16.5.0" }), {});
-});
+}
 
 test("a recently used package survives switching between releases within the shared byte budget", async t => {
   const first = await fixture(t);

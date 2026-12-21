@@ -17,6 +17,14 @@ const featured = Object.entries(signatures).map(([name, path]) => {
 // The v10 workload is also used by the cold-generation benchmarks.
 export const bundledReleases = [
   ...featured,
+  // The CLI's npm cache alone exceeds a function's temporary storage.
+  // Prisma exposes its declarations on a subpath without a root export.
+  {
+    name: "prisma",
+    version: "8.0.0-rc.45",
+    entryPoint: { path: "./config" },
+    path: ["definePrismaConfig"],
+  },
   {
     name: "discord-api-types",
     version: "0.38.62",

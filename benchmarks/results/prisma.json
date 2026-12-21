@@ -1,0 +1,102 @@
+{
+  "package": "prisma@8.0.0-rc.45",
+  "platform": "macOS arm64",
+  "node": "24.22.3",
+  "install": [
+    {
+      "manager": "pnpm",
+      "version": "11.25.0",
+      "options": [
+        "--no-optional"
+      ],
+      "cold": {
+        "seconds": 6.209,
+        "total_mib": 829.9
+      },
+      "warm": {
+        "seconds": 2.467,
+        "total_mib": 1171.1
+      }
+    },
+    {
+      "manager": "npm",
+      "version": "11.19.1",
+      "options": [
+        "--omit=optional",
+        "--no-audit",
+        "--no-fund"
+      ],
+      "cold": {
+        "seconds": 19.99,
+        "total_mib": 915.8
+      },
+      "warm": {
+        "seconds": 7.097,
+        "total_mib": 1258.7
+      }
+    },
+    {
+      "manager": "pnpm",
+      "version": "11.25.0",
+      "options": [
+        "--no-optional",
+        "--package-import-method=hardlink"
+      ],
+      "cold": {
+        "seconds": 7.079,
+        "total_mib": 489.5
+      },
+      "warm": {
+        "seconds": 4.048,
+        "total_mib": 490.3
+      }
+    }
+  ],
+  "generation_ms": {
+    "npm": {
+      "node": [
+        254.8,
+        189.0,
+        199.1,
+        197.5,
+        216.1,
+        206.1,
+        202.9
+      ],
+      "tsrs": [
+        59.8,
+        52.9,
+        52.6,
+        53.0,
+        58.9,
+        58.6,
+        52.6
+      ]
+    },
+    "pnpm": {
+      "node": [
+        198.2,
+        194.4,
+        192.9,
+        191.8,
+        197.5,
+        194.0,
+        190.5
+      ],
+      "tsrs": [
+        53.4,
+        55.2,
+        52.8,
+        54.0,
+        54.0,
+        52.7,
+        53.5
+      ]
+    }
+  },
+  "symbols": 2,
+  "exports": 3,
+  "diagnostics": 1,
+  "publication": "51e30bd0af42050cc8c7164fadeaab882b79a85d2e3a1140e48730c677b22d6e",
+  "content": "191da6e53eeb43a6b627e6df71e4491febab93b74dce1455477755e78b5fb69e"
+}

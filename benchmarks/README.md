@@ -429,3 +429,21 @@ python3 benchmarks/discord-generation.py /path/to/node_modules/discord-api-types
 The CPU-specific binary is intended for the build machine. Each sample launches a new CLI process, creates fresh HTTP fragments and includes all file writes. Dependency downloads and output verification are outside the timer. Native runs use an empty executable search path. The script alternates build order and checks hashes of the declaration chunks, metadata excluding diagnostics, prefetch hints, overview and routes. It reports diagnostic counts and hashes of distinct diagnostics separately. The publication hash includes every JSON file, including diagnostics and the manifest. Each result group follows the command-line order with the optional baseline first.
 
 To compare two native revisions, save the earlier binary before rebuilding and pass it as the first `--native` argument. The [recorded comparison](results/discord-tsrs.json) uses the original Node baseline, previous throughput build, updated release build and updated throughput build in that order. For the standalone series, pass only `--native target/throughput/grain --runs 10` with the same package paths. Stage timers overlap during semantic checking, declaration traversal, comment parsing and fragment publication.
+
+## Prisma CLI
+
+The production failure on `prisma@8.0.0-rc.45` occurred during installation. Measure dependency acquisition separately from HTTP fragment generation. Use Node 24, npm 11 and pnpm 11.25.0 on macOS or Linux.
+
+```sh
+python3 benchmarks/prisma-install.py
+# Use an isolated project outside the repo so pnpm cannot reuse a workspace install.
+project=$(mktemp -d)
+printf '{"private":true,"dependencies":{"prisma":"8.0.0-rc.45"}}' > "$project/package.json"
+pnpm --dir "$project" install --ignore-scripts --no-optional
+python3 benchmarks/discord-generation.py --prisma "$project/node_modules/prisma" \
+  --baseline target/release/grain --native target/release/grain --runs 7
+```
+
+Use a CLI built with the tsrs feature as above. Add the same `--prisma` option to the Discord and date-fns command to run them together. Each sample must publish the `./config` export and a `definePrismaConfig` signature containing `ServiceConfig`.
+
+[Recorded samples](results/prisma.json) include one cold and one warm install per configuration. The warm run installs into a fresh directory with the same manager cache and no lockfile. Disk totals from `du -sk` include the cache, store and all projects created so far in that trial. They count hard links once and may overstate physical space for filesystem clones. Network times vary. The seven alternating generation runs per backend used installed npm and default pnpm trees. All publication hashes matched.
