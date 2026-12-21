@@ -15,6 +15,7 @@ import {
   type ApiDocNode,
   type GrainClient,
   createGrainClient,
+  GrainProvider,
   useApiNavigation,
   useApiPackages,
   useApiSymbol,
@@ -24,7 +25,7 @@ import "./style.css";
 
 // One top-level export path per URL in these small, single-version datasets.
 type PackageId = ReturnType<typeof useApiPackages>[number];
-type PackageProps = { client: GrainClient; pkg: PackageId; release: string };
+type PackageProps = { pkg: PackageId; release: string };
 
 const languages: Record<string, string> = {
   npm: "TypeScript",
@@ -62,8 +63,8 @@ async function load({ params, request }: LoaderFunctionArgs) {
   return { client, releases };
 }
 
-function Package({ client, pkg, release }: PackageProps) {
-  const { children } = useApiNavigation(client, pkg);
+function Package({ pkg, release }: PackageProps) {
+  const { children } = useApiNavigation(pkg);
   return (
     <section>
       <h2>
@@ -105,18 +106,17 @@ function Prose({ nodes }: { nodes: ApiDocNode[] }): React.ReactNode {
 }
 
 function Declaration({
-  client,
   packages,
   pkg,
   release,
 }: PackageProps & { packages: readonly PackageId[] }) {
   const { name = "", overload } = useParams();
-  const { matches } = useApiNavigation(client, pkg, { path: [name] });
+  const { matches } = useApiNavigation(pkg, { path: [name] });
   const entry = matches.find(
     ({ symbol }) =>
       symbol && String(symbol.overload ?? "") === (overload ?? ""),
   );
-  const view = useApiSymbol(client, pkg, entry?.symbol?.id, (ref, symbol) => {
+  const view = useApiSymbol(pkg, entry?.symbol?.id, (ref, symbol) => {
     const id = ref.package;
     const target = id
       ? packages.find(
@@ -182,10 +182,19 @@ function Declaration({
   );
 }
 
+function ReaderRoute() {
+  const { client } = useLoaderData<typeof load>();
+  return (
+    <GrainProvider client={client} fallback={<p role="status">Loading packages…</p>}>
+      <Reader />
+    </GrainProvider>
+  );
+}
+
 function Reader() {
-  const { client, releases } = useLoaderData<typeof load>();
+  const { releases } = useLoaderData<typeof load>();
   const { release, packageName, name, overload } = useParams();
-  const packages = useApiPackages(client);
+  const packages = useApiPackages();
   if (!release || !name) return <Missing />;
   const pkg = packages.find((p) => slug(p) === packageName);
   return (
@@ -215,7 +224,7 @@ function Reader() {
         <nav aria-label="Packages">
           {packages.map((p) => (
             <Suspense key={p.name} fallback={<p>Loading {p.name}…</p>}>
-              <Package client={client} pkg={p} release={release} />
+              <Package pkg={p} release={release} />
             </Suspense>
           ))}
         </nav>
@@ -224,7 +233,7 @@ function Reader() {
           fallback={<p role="status">Loading signature…</p>}
         >
           {pkg ? (
-            <Declaration {...{ client, packages, pkg, release }} />
+            <Declaration {...{ packages, pkg, release }} />
           ) : (
             <Missing />
           )}
@@ -259,11 +268,7 @@ const router = createRouter(
     loader: load,
     errorElement: <Failure />,
     hydrateFallbackElement: <p>Opening reference…</p>,
-    element: (
-      <Suspense fallback={<p role="status">Loading packages…</p>}>
-        <Reader />
-      </Suspense>
-    ),
+    element: <ReaderRoute />,
   })),
 );
 const root = document.getElementById("root");

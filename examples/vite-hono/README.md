@@ -1,6 +1,8 @@
 # Bookshop reader
 
-This is a standalone TypeScript application powered by Vite with React Router, Graindoc React hooks and a Node Hono server. Use Node 24.2+ and npm. The [standalone download](https://handbook.graindoc.dev/reader.tar.gz) includes the catalog model and source files. From the unpacked `vite-hono` directory, run the following commands.
+This is a standalone TypeScript application powered by Vite with React Router, Graindoc React hooks and a Node Hono server. Use Node 24.2+ and npm. The [standalone download](https://handbook.graindoc.dev/reader.tar.gz) includes the catalog model and source files. The route loader caches one client per release. `ReaderRoute` shares it with the sidebar and declaration through `GrainProvider` from `@graindoc/react`. Call `useApiPackages()` or `useApiNavigation(pkg)` inside the provider. The [React tutorial](https://handbook.graindoc.dev/react-reader) adds a picker that uses the same cache.
+
+From the unpacked `vite-hono` directory, run the following commands.
 
 ```sh
 npm install

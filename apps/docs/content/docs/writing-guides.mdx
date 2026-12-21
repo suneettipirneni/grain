@@ -16,22 +16,21 @@ Let Graindoc supply the exact declaration, its summary and type links. Write the
 
 ## Load the intended declaration
 
-Add this component beside `main.tsx` in `examples/vite-hono`. It selects the second overload by its metadata. It also checks the expected parameter before displaying the recipe. That guard catches the case where an SDK author reorders the overloads.
+Add this component beside `main.tsx` in `examples/vite-hono`. It reads the active release from the reader’s `GrainProvider` and selects the second overload by its metadata. It also checks the expected parameter before displaying the recipe. That guard catches the case where an SDK author reorders the overloads.
 
 ```tsx title="IsbnGuide.tsx"
 import { Link } from "react-router";
-import { useApiNavigation, useApiSymbol, type GrainClient } from "@graindoc/react";
+import { useApiNavigation, useApiSymbol, type PackageId } from "@graindoc/react";
 
 type Props = {
-  client: GrainClient;
-  pkg: Awaited<ReturnType<GrainClient["packages"]>>[number];
+  pkg: PackageId;
   href: string;
 };
 
-export function IsbnGuide({ client, pkg, href }: Props) {
-  const { matches } = useApiNavigation(client, pkg, { path: ["findBook"] });
+export function IsbnGuide({ pkg, href }: Props) {
+  const { matches } = useApiNavigation(pkg, { path: ["findBook"] });
   const isbn = matches.find(item => item.symbol?.overload === 2);
-  const view = useApiSymbol(client, pkg, isbn?.symbol?.id);
+  const view = useApiSymbol(pkg, isbn?.symbol?.id);
   if (!view?.signature.signature.text.includes("isbn: string")) {
     return <p>This guide needs review for {pkg.version}.</p>;
   }
@@ -63,7 +62,7 @@ In `main.tsx`, import `IsbnGuide` from `"./IsbnGuide.tsx"`. In `Declaration`, ad
 {pkg.name === "@example/catalog" && symbol.name === "findBook" &&
   symbol.overload === 1 && (
     <Suspense fallback={<p role="status">Loading ISBN example…</p>}>
-      <IsbnGuide client={client} pkg={pkg}
+      <IsbnGuide pkg={pkg}
         href={pathFor(release, pkg, "findBook", 2)} />
     </Suspense>
   )}
