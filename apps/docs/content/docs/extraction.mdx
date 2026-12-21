@@ -4,6 +4,8 @@ description: Choose the input that matches what your users install and verify th
 icon: FileCode2
 ---
 
+For a library with an npm build script, [start in your package](/your-package). Use this page to generate a standalone file for another app or team.
+
 A **model** is a JSON file containing your package’s names, signatures and comments. Make one when you’re ready to replace the sample in [Host API docs](/hosting) or [Render in React](/react).
 
 [Install the CLI](/installation) and open a terminal at the root of your library. Pick one function you know by name. We’ll use it to check that Graindoc read the right files.
@@ -98,6 +100,6 @@ If a signature is missing, check the emitted declaration first. A source-only co
 
 Change `outputs.model` to `{ "path": "api.json", "minimum": "public" }` and repeat the same project command.
 
-Check `api.json` for the same function. Review the file for private comments, paths and diagnostics. You can now [build a website](/hosting#write-the-home-page) or [import the file into React](/react#show-one-function) using `./api.json`.
+Check `api.json` for the same function. Review the file for private comments, paths and diagnostics. You can now [build a website](/hosting#start-with-a-saved-model) or [import the file into React](/react#show-one-function) using `./api.json`.
 
 Add `"include_referenced": true` to the model output when a retained signature needs a type without a public export. [Release policies and reports](/review) explain how to automate that review.

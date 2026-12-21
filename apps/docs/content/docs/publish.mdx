@@ -1,0 +1,103 @@
+---
+title: Deploy the Hono service
+description: Ship the built Vite app and the generated catalog together, then verify a real declaration through your public URL.
+icon: Globe
+---
+
+Start with the [React picker](/react-reader) working in the Vite build on port 4101. Keep the repository root as your working directory. In production **one Node process** serves both the interface and the data. Vite runs during the build.
+
+## Prepare a clean build
+
+Commit the library source, `graindoc.json`, both npm manifests and lockfiles, TypeScript configs and the files in `examples/vite-hono` needed by the app. Ignore `node_modules`, `dist` and `.grain` in each project. The build regenerates them.
+
+Use Node 24.2 or newer in the 24.x line. Run these commands from a clean checkout. Use `npm install` in each project once if you haven’t generated lockfiles yet.
+
+```bash
+npm ci
+npm --prefix examples/vite-hono ci
+npm run docs
+npm --prefix examples/vite-hono run build
+npm --prefix examples/vite-hono test
+```
+
+The tests send requests directly to Hono. They check the catalog, conditional requests, a deep link, and missing files. See [CI checks](/github-actions) to run them on every change.
+
+| Path inside `examples/vite-hono` | Purpose |
+| --- | --- |
+| `dist/index.html` and `dist/assets/` | Vite’s production app |
+| `.grain/catalog/` | The manifest, package indexes and declaration chunks |
+| `server.ts` | Hono routes for documents, assets and API responses |
+| `package.json` and `package-lock.json` | Install runtime dependencies on the target machine |
+
+Review the public fragments before uploading. If your build system transfers files between jobs, include the hidden `.grain/catalog` directory explicitly. Keep Vite’s output separate from the library’s own `dist` folder.
+
+## Configure a Node web service
+
+Choose a host that runs a persistent Node process. Connect the repository, set its root to the directory containing `graindoc.json` and use the commands above as the build step. Install development dependencies during the build so TypeScript, Graindoc and Vite are available.
+
+Set `HOST` to `0.0.0.0` in the service environment behind your host’s HTTPS proxy. Use the host’s assigned `PORT` or set it to `4101` if you choose the internal port. Set this start command.
+
+```bash
+npm --prefix examples/vite-hono start
+```
+
+Forward the whole origin to that process. Use `/api/grain/catalog/manifest.json` as the health check. Hono serves `/docs/*` from the Vite build and answers `/api/*` separately. A blanket rewrite to `index.html` will break JSON requests.
+
+For a local rehearsal use the same start command with the default loopback address. Leave it running while you check it from another terminal.
+
+## Test a deep link
+
+Save this script as `verify.mts` beside the **root** `package.json`. It’s included in the [finished example](/catalog-site.tar.gz). Verify both halves of the page. Getting HTML alone tells you nothing about the declaration loaded by React.
+
+```ts title="verify.mts"
+import assert from "node:assert/strict";
+
+const origin = new URL(process.argv[2]);
+const page = new URL("/docs/catalog/@example~catalog/findBook/2", origin);
+const shell = await fetch(page);
+assert.equal(shell.status, 200);
+assert.match(await shell.text(), /id="root"/);
+
+const base = new URL("/api/grain/catalog/", origin);
+async function read(path: string) {
+  const url = new URL(path, base);
+  assert(url.href.startsWith(base.href));
+  const response = await fetch(url);
+  assert(response.ok, url + " returned " + response.status);
+  return response.json();
+}
+
+const manifest = await read("manifest.json");
+const pkg = manifest.packages.find(
+  (item: { id: { name: string } }) => item.id.name === "@example/catalog",
+);
+assert(pkg, "Catalog missing");
+const meta = await read(pkg.meta);
+const isbn = meta.symbols.find(
+  (item: { name: string; overload?: number }) =>
+    item.name === "findBook" && item.overload === 2,
+);
+assert(isbn, "ISBN overload missing");
+const chunk = await read(meta.chunks[isbn.chunk]);
+const fn = chunk.find((item: { id: string }) => item.id === isbn.id);
+assert.match(fn.signature.text, /findBook\(isbn: string\): Book/);
+assert.equal((await fetch(new URL("missing.json", base))).status, 404);
+console.log("Verified", page.href);
+```
+
+```bash
+node verify.mts http://127.0.0.1:4101
+```
+
+Expect `Verified` and the ISBN URL. Deploy a preview and repeat with the HTTPS origin supplied by the host. Open the printed URL in a fresh browser tab, switch between **Catalog number** and **ISBN**, refresh and follow **Book**. Promote the verified build, then repeat against the public origin.
+
+## Diagnose deployment failures
+
+| Symptom | Check |
+| --- | --- |
+| Health check returns 404 | Confirm `.grain/catalog/manifest.json` exists relative to the app when Hono starts. Restart after restoring missing data. |
+| JSON starts with `<` | Inspect proxy rewrites. Missing API URLs must reach Hono. |
+| Direct links fail on reload | Forward `/docs/*` and `/assets/*` to the same service. |
+| Page shows old comments | Compare the deployed manifest with the build and check that `npm run docs` ran after the source change. |
+
+If a release fails verification, restore the previous app and fragments together. For a larger deployment, [keep previous snapshots available](/releases). To adapt the app to your library, [connect your own package](/your-package).

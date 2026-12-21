@@ -1,0 +1,149 @@
+---
+title: Document a TypeScript package
+description: Build a tiny catalog, call its exported function and see the same signature in Graindoc.
+icon: Terminal
+---
+
+A bookshop keeps a catalog by number. A colleague wants to use it. Can they pass `42`, and what do they get back? Start with one TypeScript file and answer both questions from the package you ship.
+
+You need **Node 24.2 or later in the 24.x line**, npm and a terminal. Use an empty directory outside an existing workspace. The commands work in a macOS or Linux shell. On Windows, extract the archive with your file manager and run the npm commands from the extracted folder.
+
+## The first five minutes
+
+[Download the basic TypeScript package](/catalog-start.tar.gz). The archive contains four project files, with no generated documentation. To type them yourself, [create the files below](#create-the-package-yourself) and then run the same commands from `catalog-start`.
+
+```bash
+tar -xzf catalog-start.tar.gz
+cd catalog-start
+npm install
+npm run build
+npm start
+```
+
+You should see **The Left Hand of Darkness**. That title came from a real call to `findBook(42)`. Open `demo.ts` to see the code your colleague wrote.
+
+```ts title="demo.ts"
+import { findBook } from "@example/catalog";
+
+console.log(findBook(42).title);
+```
+
+## Add Graindoc
+
+Stay in `catalog-start`. Install the CLI in this project so teammates and CI get the same command.
+
+```bash
+npm install --save-dev --save-exact @graindoc/cli@0.6.0
+```
+
+If your registry returns 404, follow [Install the CLI → From source](/installation#install-the-cli) in a separate directory. Use a revision that includes `graindoc init`. Return here in the same shell with `graindoc` on your path. In the following lessons replace `npx graindoc` with `graindoc`. The npm scripts work either way. The downloadable solution and deployment build assume the published CLI is available.
+
+Initialize the project once and ask for the function you just called.
+
+```bash
+npx graindoc init
+npm run docs
+npx graindoc inspect --symbol findBook
+```
+
+Look for these lines at the end of the output.
+
+```text
+npm:@example/catalog@1.0.0  findBook  function
+  export declare function findBook(id: number): Book;
+  Find a book by its catalog number.
+```
+
+The number is the input. `Book` is the returned type. Try `npx graindoc inspect --symbol Book.title`. It should print `title: string;` and the sentence about the cover. You just followed the same path as the program that printed the title.
+
+**Continue with [adding a second way to find a book](/update-reference).** The rest of this page explains the four files and the generated output.
+
+## What just happened?
+
+| Command | What changed | Where to look |
+| --- | --- | --- |
+| `npm run build` | TypeScript compiled the library | `dist/index.js` runs the code. `dist/index.d.ts` describes what callers can import. |
+| `npx graindoc init` | Graindoc detected a TypeScript package | `graindoc.json` is the project file you keep. Run initialization once. |
+| `npm run docs` | npm ran the build again, then Graindoc read the declarations | `dist/api/manifest.json` lists the package. Smaller JSON files hold its documentation. |
+| `npx graindoc inspect` | Graindoc read the generated files | The terminal shows the package, signature and comment. |
+
+The first build lets you run the package before documenting it. On later edits, `npm run docs` handles both steps. The default output is data. [The reader lesson](/reader) will serve that data through Hono and display it in a Vite app.
+
+<Checkpoint question="Where would you change the sentence in the terminal?">
+Edit the comment above `findBook` in `src/index.ts`. Run `npm run docs` and repeat the inspection. An edit to `dist/index.d.ts` disappears the next time TypeScript builds.
+</Checkpoint>
+
+## Create the package yourself
+
+Skip this section if you downloaded the starter. Create `catalog-start/src` and save the three files below and [the demo above](#the-first-five-minutes) in their indicated locations. The package is private so an accidental `npm publish` cannot publish the tutorial.
+
+```json title="package.json"
+{
+  "name": "@example/catalog",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "types": "./dist/index.d.ts",
+  "exports": "./dist/index.js",
+  "scripts": {
+    "build": "tsc",
+    "start": "node demo.ts",
+    "docs": "npm run build && graindoc"
+  },
+  "devDependencies": {
+    "typescript": "7.1.2"
+  }
+}
+```
+
+`exports` lets the demo import the package by name. `types` leads readers of the API to its declaration file. The compiler creates both files because `declaration` is enabled.
+
+```json title="tsconfig.json"
+{
+  "compilerOptions": {
+    "target": "ES2022",
+    "module": "NodeNext",
+    "strict": true,
+    "declaration": true,
+    "rootDir": "src",
+    "outDir": "dist",
+    "types": []
+  },
+  "include": ["src"]
+}
+```
+
+The catalog has a single record. The two exported names form its public API. The variable holding the record is an implementation detail and stays out of the declaration file.
+
+```ts title="src/index.ts"
+/** A book in the catalog.
+ * @public
+ */
+export interface Book {
+  /** Title printed on the cover.
+   * @public
+   */
+  title: string;
+}
+
+const book: Book = { title: "The Left Hand of Darkness" };
+
+/** Find a book by its catalog number.
+ * @public
+ */
+export function findBook(id: number): Book {
+  if (id !== 42) throw new Error("Book not found");
+  return book;
+}
+```
+
+Save `demo.ts` in the same folder as `package.json`. Go back to [the first five minutes](#the-first-five-minutes) and start at `npm install`. Then [add Graindoc](#add-graindoc).
+
+## If a command fails
+
+- **npm cannot find the CLI.** Check `npm view @graindoc/cli version` and the [installation options](/installation). Keep optional dependencies enabled so npm installs the executable for your machine.
+- **The demo cannot find the catalog.** Run `npm run build` and check for `dist/index.js`. The demo uses the local package’s own name.
+- **A config already exists.** Run `npx graindoc --show-config`. Check the manifest path before continuing. Avoid initializing over another library.
+- **The signature is missing.** Check `dist/index.d.ts` for `export declare function findBook`. If it exists, run `npx graindoc inspect dist/api` to confirm which package you generated.
+
+Already have a working package? [Use your own declarations](/your-package) and keep your existing build command.

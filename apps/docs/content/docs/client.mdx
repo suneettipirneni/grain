@@ -4,6 +4,8 @@ description: Discover packages, open a declaration, and reuse a server-rendered 
 icon: Braces
 ---
 
+If docs are part of the same release as your app, [import the model at build time](/react). Use a hosted client when the data changes independently.
+
 ## Try the reader
 
 A client starts with a URL. It asks for the list of packages, then loads the declaration you choose. Try the selector before looking at the code.
@@ -23,7 +25,7 @@ const client = createGrainClient("https://handbook.graindoc.dev/sample");
 console.log(await client.packages());
 ```
 
-Save the block as `lookup.mts` in a Node 24 project with `@graindoc/client` installed. Run `node lookup.mts` and look for `@example/catalog`. The package name and version tell us what to ask for next.
+Save the block as `lookup.mts` in a Node 24 project with `@graindoc/client@0.2.1` installed. Run `node lookup.mts` and look for `@example/catalog`. The package name and version tell us what to ask for next.
 
 Append this block and run the file again. The name gets you both ways to call the function. The number picks the one for a printed ISBN.
 

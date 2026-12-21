@@ -4,6 +4,8 @@ description: Install the CLI, check your language tools, and decide which parts 
 icon: Terminal
 ---
 
+For your first project, [start with the TypeScript package](/start). You’ll run the library before adding the CLI. Follow this page to set up an existing project or build from source.
+
 The CLI is the `graindoc` command you run in a terminal. It reads your code and writes documentation files. If you’re trying the [React example](/react) with the sample JSON, you can skip the CLI entirely.
 
 Existing projects can keep using the `grain` command and `grain.json`. Starting with 0.6.0, the primary command is `graindoc` and new projects use `graindoc.json`. Discovery checks each directory for `graindoc.json` first, then `grain.json`, before moving to the parent. Update explicit paths in scripts and `extends` when renaming a file. For npm, replace `@graindocs/` with `@graindoc/` in dependencies and imports, then refresh your lockfile. Use the same scope for every package.
@@ -12,7 +14,8 @@ Existing projects can keep using the `grain` command and `grain.json`. Starting 
 
 | I want to | What I need |
 | --- | --- |
-| [Host API docs](/hosting) from the sample | Just the CLI |
+| [Build the recommended Vite and Hono reader](/reader) | Node 24.2+ in the 24.x line, npm and the TypeScript starter |
+| [Build from a saved model](/hosting#start-with-a-saved-model) | Just the CLI |
 | [Try a package in the browser](/#try-the-catalog) | A browser |
 | [Write Markdown from one Python file](/first-reference) | Graindoc and Python 3.9+ |
 | [Publish guides and API pages](/markdown-site) from a saved model | The Graindoc executable and the model |
@@ -78,7 +81,7 @@ Look for `--list` and `--filter` in the first command’s output. The project tu
 
 If the command is missing, try `command -v graindoc` and compare its path with the selected installation. The npm launcher uses an optional native package for macOS, Linux or Windows on ARM64 or x64. Install dependencies on the target machine with optional packages enabled. Copying `node_modules` between CPU architectures can leave the launcher without a matching binary.
 
-If you see the help text, you can [build the sample website](/hosting). Come back for the next step when you want to read your own code.
+If you see the help text, you can [build from a saved model](/hosting#start-with-a-saved-model). Come back for the next step when you want to read your own code.
 
 ## Add the tool for your input
 

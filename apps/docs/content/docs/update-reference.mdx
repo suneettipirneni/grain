@@ -1,0 +1,82 @@
+---
+title: Document a change
+description: Add an ISBN lookup to the catalog, rebuild the package and verify both ways to call findBook.
+icon: FileCode2
+---
+
+Continue in `catalog-start` from [the first lesson](/start). You should have a working `npm start` and a `graindoc.json`. Keep the same terminal and project.
+
+A bookseller has a printed ISBN, `0-441-47812-3`. Converting it to a number loses the leading zero and the dashes. Let the caller pass the code as a string and keep numeric lookups working.
+
+## Make the new call fail first
+
+Replace the demo with this version. It exercises both ways of looking up the same book.
+
+```ts title="demo.ts"
+import { findBook } from "@example/catalog";
+
+console.log(findBook(42).title);
+console.log(findBook("0-441-47812-3").title);
+```
+
+Run `npm start`. The first call prints the title. The second should fail with `Book not found`. Node runs the existing JavaScript build. The TypeScript compiler only checks `src` in this starter, so the demo is a runtime check.
+
+## Add the ISBN signature
+
+In `src/index.ts`, keep the `Book` interface and the `book` constant. Replace everything from the comment above `findBook` to the end of the file with this code.
+
+```ts title="findBook replacement"
+/** Find a book by its catalog number.
+ * @throws An error if the catalog number is unknown.
+ * @public
+ */
+export function findBook(id: number): Book;
+
+/** Find a book by its printed ISBN. Keep the leading zero and dashes.
+ * @throws An error if the ISBN is unknown.
+ * @public
+ */
+export function findBook(isbn: string): Book;
+
+export function findBook(key: number | string): Book {
+  if (key === 42 || key === "0-441-47812-3") return book;
+  throw new Error("Book not found");
+}
+```
+
+The first two lines beginning with `export function` describe **overloads**, the forms callers can use. The last one implements both. Put the explanation on each public signature so the right advice travels with the call.
+
+## Rebuild and compare
+
+```bash
+npm run docs
+npm start
+npx graindoc inspect --symbol findBook
+```
+
+The demo now prints the same title twice. Inspect should list two signatures in order.
+
+| Selector | Signature | Caller |
+| --- | --- | --- |
+| `--overload 1` | `findBook(id: number): Book` | Someone with the shop’s catalog number |
+| `--overload 2` | `findBook(isbn: string): Book` | Someone reading the ISBN off the cover |
+
+Open `dist/index.d.ts`. The implementation with the union parameter has disappeared. That explains why there are two reference entries even though the source has three function declarations.
+
+## Check the exact overload
+
+```bash
+npx graindoc inspect --symbol findBook --overload 2 --json
+```
+
+Look for `"overload": 2` and the summary about keeping the leading zero. The path is `["findBook"]` for both overloads. A reader can use the path plus the overload to open a particular signature, as the [React lesson](/react) does.
+
+<Checkpoint question="The new function works but the reference still shows only one signature. Where do you look first?">
+Read `dist/index.d.ts`. One signature there means the build or export is wrong. Two there and one in `inspect` means the next check is the selected manifest and output directory. Use `npx graindoc --show-config`, then repeat `npm run docs`.
+</Checkpoint>
+
+In a real library, adding a signature above an existing one can change its number. Check what a saved link resolves to before releasing.
+
+## What should the reader see?
+
+Take the string signature from the terminal into a browser. [Run the Vite and Hono reader](/reader) to give the bookseller a direct link to this overload.

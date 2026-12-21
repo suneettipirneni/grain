@@ -1,0 +1,78 @@
+---
+title: Use your own package
+description: Add a docs command to a TypeScript library without changing how you build or publish it.
+icon: Package
+---
+
+Pick one import from your README. For `import { Client } from "@example/sdk"`, the first goal is to find `Client` with the same signature and comment a caller sees in their editor. Start in the library’s directory, even in a monorepo.
+
+Using API Extractor? [Preview the one-time import](/migration#start-from-api-extractor) **before** running `init` below. For another language, start with [a Rust crate](/rust) or [a Python module](/python).
+
+## Find what you ship
+
+Run the package’s usual build, then read the public paths.
+
+```bash
+npm run build
+npm pkg get name version types exports
+npm pack --dry-run --ignore-scripts
+```
+
+Find the declaration named by `types` or the relevant `exports` condition in the file list. Open it and follow any re-export until you find your chosen symbol. If your release normally generates declarations during packaging, run that step before the dry run.
+
+| What you found | How to proceed |
+| --- | --- |
+| A root declaration such as `dist/index.d.ts` | Use package detection below. |
+| Different declarations for `./http` and the root | [Check both entry points](/typescript#compare-root-and-subpath-extraction). |
+| A docs-only build | Set `input.entry` and `input.tsconfig` [explicitly](/migration#try-a-package-before-changing-ci). |
+| JavaScript only | Enable declaration output in your build. [Compare the starter compiler settings](/start#create-the-package-yourself). |
+| No checkout, only a published version | [Read the release from npm](/registries). |
+
+## Preview the configuration
+
+```bash
+npm install --save-dev @graindoc/cli@0.6.0
+npx graindoc init --print
+```
+
+Check the manifest and output path. The default fragments for a single TypeScript package go under `dist/api/`. If you publish all of `dist/`, keep documentation outside it to avoid adding files to your npm package. Save this version as `graindoc.json`, or run `npx graindoc init` to accept the preview unchanged. For an existing project merge the settings you need.
+
+```json title="graindoc.json"
+{
+  "input": { "language": "typescript", "manifest": "package.json" },
+  "outputs": {
+    "fragments": { "minimum": "public", "path": ".graindoc/api" }
+  }
+}
+```
+
+## Check one public import
+
+Replace `Client` with your export name. To inspect a method, try a dotted path such as `Client.connect`.
+
+```bash
+npx graindoc --show-config
+npx graindoc
+npx graindoc inspect --symbol Client
+```
+
+Compare the package version, parameter names, return type and summary with the README example. If the summary is blank, check the emitted declaration for comments. If a name is missing, check the entry point and [release tier](/review#select-a-release-tier) before widening visibility.
+
+## Make the command repeatable
+
+If `build` produces declarations, add this entry to your existing `scripts` object. Keep your other scripts. Use a different script name if `docs` is taken.
+
+```json
+{
+  "docs": "npm run build && graindoc"
+}
+```
+
+Run `npm run docs` after changing a comment in source. Repeat the inspection and `npm pack --dry-run --ignore-scripts`. Confirm the new text appears and no unintended documentation files entered the package. Commit the project config, manifest and lockfile. Ignore generated files in Git.
+
+## Pick a destination
+
+- **Vite and Hono (recommended).** [Add the reader](/reader#add-the-reader), then change just `outputs.fragments.path` to `examples/vite-hono/.grain/catalog`. Keep `catalog` as the dataset name. In `examples/vite-hono/main.tsx` change the `home` function’s catalog URL to your first export. For `@example/sdk` and a class named `Client`, use `/docs/catalog/@example~sdk/Client`. Adjust the deep link in `test.ts` and the [deployment check](/publish#test-a-deep-link) to match your package, symbol and signature. Run [the build and tests](/reader#build-and-run), substituting your export in the inspection command and omitting `--overload` for a class.
+- **Static HTML.** Add the [site settings](/hosting#connect-the-package-and-guide) alongside your existing outputs. Use the package ID from your inspection, link your own export and run `npx graindoc check`.
+- **An existing site.** Generate [a single model](/configuration#save-one-command) as part of the build. Use it in [Next.js](/nextjs), [TanStack Start](/tanstack-start), [Fumadocs](/fumadocs) or [React](/react).
+- **A workspace.** Decide whether readers need [separate projects or a linked reference](/configuration) before wiring up CI.

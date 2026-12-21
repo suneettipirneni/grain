@@ -4,16 +4,20 @@ description: Show one function from a JSON file, then let readers choose how to 
 icon: Atom
 ---
 
+Following the TypeScript tutorial? [Build the picker with hooks](/react-reader) using the data Hono already serves. This standalone lesson uses a JSON import.
+
 Start in a React 18 or 19 app that can import JSON, such as a Vite or Next.js project. You’ll add one component. The sample data ships with your app, so you can work without an API server.
 
 ## Get the sample data
 
-Save [catalog.api.json](/catalog.api.json) next to the component you’re about to write. This file contains two packages. The first is a TypeScript library called `@example/catalog`. It has a function named `findBook`.
+Coming from the [TypeScript site](/hosting)? Copy `.graindoc/catalog.api.json` beside the component after running `npm run docs`. The example only needs the catalog package and the two `findBook` signatures. Refresh this copy each time you build the library.
+
+Alternatively, save [catalog.api.json](/catalog.api.json) next to the component you’re about to write. This file contains two packages. The first is a TypeScript library called `@example/catalog`. It has a function named `findBook`.
 
 Install the React package in your app.
 
 ```bash
-npm install @graindoc/react
+npm install @graindoc/react@0.4.1
 ```
 
 If your registry doesn’t have the package, use the [source install](/sdk#install-from-source). The `/model` import below comes with the React package.
@@ -70,7 +74,7 @@ If you only need a snippet in a page, you can stop here. To use your own library
 
 ## Let the reader choose
 
-Click **ISBN** below. Notice how the description changes along with the code. This component reads the same local file you downloaded.
+Click **ISBN** below. Notice how the description changes along with the code. This preview uses the extended sample. Your local summary comes from the comment in your own model.
 
 <div className="lookup-demo example not-prose">
   <BookLookup />

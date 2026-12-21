@@ -1,81 +1,106 @@
 ---
-title: Host API docs
-description: Build a searchable reference, preview it on your computer, then publish one folder.
+title: Build a searchable site
+description: Write one guide for the bookshop. Generate the reference and search index from the TypeScript package.
 icon: Globe
 ---
 
-Imagine a reader opening your docs and searching for `findBook`. They should be able to read its description and click the return type to see what a book contains. We’ll build that site with Graindoc’s static site generator, currently in developer preview.
+Use this alternative when your host serves HTML files only. For a new project we recommend [Vite and Hono](/reader).
 
-Start in a fresh directory and [install the Graindoc CLI](/installation#install-the-cli). Run `graindoc --version` there first. Once it prints a version, you have everything you need for the sample.
-
-## Start with one file
-
-[Download the sample catalog](/catalog.api.json) and put it in your directory. Rename `catalog.api.json` to `api.json` so it matches the configuration below.
-
-Open the file in your editor and search for `findBook`. You should see the function name and its comment. This **model** is the data for your site. Graindoc will turn it into pages.
+Start in a copy of the package from [the ISBN lesson](/update-reference). Use a separate copy to keep the reader’s configuration intact. If you already have JSON, [start with a saved model](#start-with-a-saved-model).
 
 ## Write the home page
 
-Create a folder called `docs`. Inside it, save this Markdown file.
+The two signatures tell a reader what the function accepts. A short guide can explain why an ISBN needs quotes. Create `docs/index.md` beside the `src` folder.
 
-```markdown title="docs/index.md"
-# Library guide
+````markdown title="docs/index.md"
+---
+title: Look up a book
+package: npm:@example/catalog@1.0.0
+---
+# Look up a book
 
-Choose a package in the sidebar or search for a function by name.
+Use a catalog number when you have one. For a printed ISBN,
+pass the whole code as a string so the first zero survives.
+
+```ts
+import { findBook } from "@example/catalog";
+
+console.log(findBook("0-441-47812-3").title);
 ```
 
-That’s the only page you need to write. Graindoc will generate the list of packages, the individual API pages and search.
+Read the {@link Book} reference to see what comes back.
+````
 
-## Tell Graindoc where the files are
+The `package` line uses the identifier printed by `graindoc inspect`. It tells Graindoc which package owns `Book`. The link will take the reader to the generated interface page. When you bump the library version, update this line too.
 
-Save this file beside `api.json`. The two inputs are the model you downloaded and the `docs` folder you just made. The output, `dist`, is a new directory for the website.
+## Connect the package and guide
 
-```json title="site.json"
+Replace the `graindoc.json` created by `init`. Keep this file beside `package.json`.
+
+```json title="graindoc.json"
 {
-  "models": ["api.json"],
+  "input": { "language": "typescript", "manifest": "package.json" },
+  "outputs": {
+    "fragments": { "minimum": "public", "path": "dist/api" },
+    "model": { "minimum": "public", "path": ".graindoc/catalog.api.json" }
+  },
   "site": {
-    "title": "My library",
+    "title": "Bookshop",
     "content": "docs",
-    "output": "dist",
+    "output": "site",
     "api": { "minimum": "public" }
   }
 }
 ```
 
-`minimum` selects which declarations appear. Here we’re showing the public API. Keep private files out of `docs` because it contains the pages you intend to share.
+| Directory | What belongs there | Who uses it |
+| --- | --- | --- |
+| `src/` and `docs/` | TypeScript and Markdown you edit | Package maintainers |
+| `dist/` | JavaScript, declarations and the small JSON files in `api/` | The demo and `inspect` |
+| `.graindoc/` | A **model**, the API in a single JSON file | Optional [React component](/react) |
+| `site/` | Generated HTML, styles and search data | Readers on a static host |
 
-## See it in your browser
+Only put material meant for readers in `docs/`. The public filter applies to declarations. Review guide text and examples separately.
 
-Run this command in the directory containing `site.json`.
+## Check the site
 
 ```bash
-graindoc dev --config site.json --port 4173
+npm run docs
+npx graindoc check
+npx graindoc build
+npx graindoc dev --port 4173
 ```
 
-Open [the local site](http://127.0.0.1:4173/). First look for **Library guide**. That’s your Markdown. Now open **API reference** in the sidebar and choose **@example/catalog**. Those pages came from the JSON.
+The first command compiles the package and refreshes both JSON outputs. The next two validate the guide and write the static site. The last starts a separate local preview. The site generator is in developer preview.
 
-Search for `findBook` and open a result. If you see `id: number`, try the other result. Once you see `isbn: string`, follow `Book`. If you see its `title` property, your pages link to one another. Try changing the heading in `docs/index.md` and saving. Which pages changed?
+1. Open [the bookshop](http://127.0.0.1:4173/). Follow **Book** in the final sentence. Look for the `title` property.
+2. Search for `findBook`. Open overload 2. You should see `isbn: string` and the note about the leading zero.
+3. Stop the preview with Ctrl+C. Look in `site/index.html` for the guide and `site/_grain/search.json` for both overloads. These files work without a running Graindoc process.
 
-<Checkpoint question="If you want to rename the home page, do you need to regenerate the model?">
-Edit `docs/index.md`. Graindoc uses that file for the home page and reads `api.json` for the library reference. You can change the introduction without touching any code.
-</Checkpoint>
+## Catch a broken link
+
+In the final sentence of `docs/index.md`, change `{@link Book}` to `{@link Books}`. Run `npx graindoc check` again. Expect an error containing `grain-site-link`. You can catch a renamed export this way before a reader clicks the link.
+
+Restore `Book`, run `npx graindoc check` and rebuild. After a TypeScript change, run `npm run docs` first so the declarations match the implementation.
 
 ## Publish the site
 
-Stop the preview with **Ctrl+C**. The preview lets you edit locally. This command writes the files you can upload.
+Upload the public contents of `site/` to a static host with directory indexes. Include `_grain/` for search and styles. Exclude `.grain-build.json` because it can contain local paths. If your site lives under `/manual/`, run `npx graindoc build --base /manual/` before uploading. Reload a search result directly to check that the base path works. If you already have a website, generate the reference inside [Next.js](/nextjs) or [TanStack Start](/tanstack-start) when the app builds.
 
-```bash
-graindoc build --config site.json
+## Start with a saved model
+
+For an independent site, [install the CLI](/installation#install-the-cli) in a fresh folder. Save [the sample catalog](/catalog.api.json) or [your own model](/extraction) as `api.json`. Save the configuration below as `graindoc.json`. Create `docs/index.md` containing just `# Library guide`. This avoids binding the guide to a particular package version.
+
+```json
+{
+  "models": ["api.json"],
+  "site": {
+    "title": "My library",
+    "content": "docs",
+    "output": "site",
+    "api": { "minimum": "public" }
+  }
+}
 ```
 
-Look for `dist/index.html` and `dist/api/index.html`. Upload **the contents of `dist`** to the root of a static host that serves `index.html` for directories. Include `_grain`, which contains the styles and search files. Leave `site.json` and `api.json` on your computer.
-
-Using Vercel? Run `npx vercel ./dist` from the project directory. Choose the **Other** preset and skip the build command. Open the preview URL. Once you’ve checked it, `npx vercel ./dist --prod` publishes the same folder.
-
-Visit `/api/` on the published site and reload a function page. If only the home page works, check that the upload included the nested folders. If search fails, check that `_grain` was uploaded.
-
-## Replace the sample with your library
-
-[Generate a model](/extraction) and save the reviewed public file as `api.json`. Keep your Markdown and configuration. Repeat the preview and search for a function from your own library before publishing again.
-
-That’s enough for a standalone reference. To write a tutorial that links directly to your functions, try [adding a Markdown guide](/markdown-site). If you built the downloadable React app, follow [Deploy the bookshop reader](/host-reader) instead.
+Run `npx graindoc check`, then `npx graindoc dev --port 4173`. Open **API reference** and pick a package. Run `npx graindoc build` to write `site/`. To update this site you must replace `api.json` with a fresh export before rebuilding.

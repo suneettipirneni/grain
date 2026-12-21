@@ -6,11 +6,11 @@ icon: BookOpen
 
 Use the native site generator when you want plain Markdown and a static output folder. This is a developer preview. Choose [Fumadocs](/fumadocs) if you need MDX components, or [a custom reader](/vite-hono) if readers switch datasets at runtime.
 
-Already tried [Host API docs](/hosting)? You built a home page and a reference. Now we’ll put a link inside a sentence so the reader can jump from an instruction to the function it describes. This lesson uses the Python-only catalog and publishes under `/manual/` so you can also practice hosting below a subpath.
+The [TypeScript site](/hosting) reads a package during the site build. Here you’ll build from a saved model, so the computer publishing the guide can work without a Python installation. This lesson uses the Python-only catalog and publishes under `/manual/` so you can also practice hosting below a subpath.
 
 ## Add a guide to the first reference
 
-Start beside `catalog.json` from [Your first reference](/first-reference). Make a `docs` directory. Keep the raw model outside it. The authoring directory is for files you intend to publish.
+Start beside `catalog.json` from [the Python reference](/first-reference). Make a `docs` directory. Keep the raw model outside it. The authoring directory is for files you intend to publish.
 
 ```markdown title="docs/index.md"
 ---

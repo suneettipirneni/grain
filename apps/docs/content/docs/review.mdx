@@ -4,6 +4,8 @@ description: Detect public API changes before the release job updates documentat
 icon: GitPullRequest
 ---
 
+Imagine a pull request removes the numeric call from [the catalog](/update-reference). The ISBN demo may still pass, but callers using `findBook(42)` would break. An API report records the declarations you expect to keep. Compare the candidate against the last accepted report before replacing it.
+
 ## Select a release tier
 
 The tier sets the least stable API to include. `public` is the narrowest selection. `beta` adds beta declarations, `alpha` also includes alpha, and `internal` includes every tier. Export visibility and hidden ancestors can further restrict what a reader sees.
@@ -28,7 +30,33 @@ Only `findBook`. The `@beta` tag on `preview` tells Graindoc to omit it from a p
 
 ## Establish a baseline
 
-A **baseline** is a saved copy of the API you agreed to support. Start with [the reader archive](/quickstart#download-the-reader) so the catalog file below exists. Use the [source setup](/quickstart#generate-the-model-yourself) with TypeScript and Python. Save this file at the tutorial root. It inherits the reader’s inputs and adds a report alongside its existing outputs.
+A **baseline** is a saved copy of the API you agreed to support. In the [finished TypeScript package](/examples#practice-on-the-finished-package), add this file beside `graindoc.json`. It inherits the same entry point so you can compare the public surface without duplicating your library settings.
+
+```json title="catalog-review.json"
+{
+  "extends": "./graindoc.json",
+  "outputs": {
+    "reports": [{
+      "path": ".graindoc/current.api.md",
+      "baseline": "etc/catalog.api.md",
+      "minimum": "public"
+    }]
+  }
+}
+```
+
+Run `npm run build` and `npx graindoc --config catalog-review.json`. The first comparison should fail because there’s no approved version yet. Look for the two `findBook` signatures in `.graindoc/current.api.md`. After reviewing them, save the baseline and confirm a repeat run passes.
+
+```bash
+npx graindoc --config catalog-review.json --update
+npx graindoc --config catalog-review.json
+```
+
+Commit `etc/catalog.api.md` and `catalog-review.json`. In CI, run the build and the comparison without `--update`. [Try a breaking change](#rehearse-an-incompatible-change) to make sure the job catches it.
+
+## Review the multi-language reader
+
+Skip this section for the TypeScript package. For the separate bookshop application, start with [the reader archive](/quickstart#download-the-reader) so the catalog file below exists. Use the [source setup](/quickstart#generate-the-model-yourself) with TypeScript and Python. Save this file at the tutorial root. It inherits the reader’s inputs and adds a report alongside its existing outputs.
 
 ```json title="review.json"
 {
@@ -62,7 +90,13 @@ Keep `--update` out of the [CI comparison job](/github-actions). Otherwise every
 
 ## Rehearse an incompatible change
 
-Use a disposable copy of the starter after establishing the baseline. Change only the string overload's return type from `Book` to `Book | undefined`. Regenerate and run the comparison. Keep the candidate and compare it with the baseline.
+Use a disposable copy of the starter after establishing the baseline. In `src/index.ts` change the string overload’s return type from `Book` to `Book | undefined`. Widen the implementation’s return annotation in the same way so TypeScript accepts the overload. Leave the public numeric signature unchanged. Run `npm run build` and `npx graindoc --config catalog-review.json`. Expect the comparison to fail.
+
+```bash
+diff -u etc/catalog.api.md .graindoc/current.api.md
+```
+
+For the separate reader, edit the string signature directly in `examples/vite-hono/input/typescript/index.d.ts` and rerun `graindoc --config review.json`. That configuration writes the candidate to a different folder.
 
 ```bash
 diff -u etc/catalog.api.md .grain/current.api.md

@@ -4,6 +4,8 @@ description: Catch a missing chunk, a reordered overload and a broken link befor
 icon: GitPullRequest
 ---
 
+For the recommended Vite and Hono setup, [verify the app and its JSON together](/publish#test-a-deep-link). The `verify-data.mts` below goes further by following a type link through the Graindoc client.
+
 Start with a bookmark. Open it in a new tab, reload, then follow a type link. If you built [a static site](/hosting), repeat this with its search results and [check the page](#verify-the-page-separately).
 
 For a reader that fetches JSON, you can automate the same journey. We’ll check that the catalog exists, the ISBN call accepts a string and its return type opens the right interface.
@@ -12,7 +14,7 @@ For a reader that fetches JSON, you can automate the same journey. We’ll check
 
 Use Node 24. Install `@graindoc/client` in your test project. Start [the reader](/quickstart) on port 4101 or use [the hosted sample](/sample/manifest.json). Point the test at the directory containing `manifest.json`.
 
-```ts title="verify.mts"
+```ts title="verify-data.mts"
 import assert from "node:assert/strict";
 import { createGrainClient } from "@graindoc/client";
 
@@ -45,10 +47,10 @@ console.log(fn.signature.text, "→", book.id);
 ```
 
 ```bash
-node verify.mts https://handbook.graindoc.dev/sample
+node verify-data.mts https://handbook.graindoc.dev/sample
 ```
 
-Look for the ISBN signature and the `Book` ID. If you’re running the local reader too, try `node verify.mts http://127.0.0.1:4101/api/grain/catalog`. Both commands should print the same result. The script deliberately pins one release. For your SDK, change the coordinate, path and expected parameters together. Keep a separate test for the previous version if you support it.
+Look for the ISBN signature and the `Book` ID. If you’re running the local reader too, try `node verify-data.mts http://127.0.0.1:4101/api/grain/catalog`. Both commands should print the same result. The script deliberately pins one release. For your SDK, change the coordinate, path and expected parameters together. Keep a separate test for the previous version if you support it.
 
 ## Prove the test can fail
 

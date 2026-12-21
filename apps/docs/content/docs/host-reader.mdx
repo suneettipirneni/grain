@@ -4,14 +4,26 @@ description: Deploy a React reader and its API data together or serve the same a
 icon: Globe
 ---
 
-Start here if you already have the [bookshop reader](/quickstart) running on port 4101. Open the second overload and reload. The server sends HTML first, then answers requests for JSON. You’ll teach a static host to serve those two kinds of files. For a generated HTML reference, follow [Host API docs](/hosting).
+For the [TypeScript tutorial](/reader), follow [Deploy the Hono service](/publish). This page covers the extended [bookshop reader](/quickstart). We recommend serving the Vite build and its public data from one Hono process.
 
-| If you need | Start here |
-| --- | --- |
-| Public docs with no server logic | [Vite static build](#build-and-preview) |
-| One service that handles API requests and serves React | [Hono on Node](#serve-from-your-own-server) |
-| Server-rendered declarations | [Next.js](/nextjs) or [TanStack Start](/tanstack-start) |
-| Frequent releases across multiple replicas | [Shared artifact storage](/shared-storage) |
+## Serve from your own server
+
+Start from the project root and build in the same environment that will run the Node process.
+
+```bash
+npm --prefix examples/vite-hono ci
+npm --prefix examples/vite-hono run build
+npm --prefix examples/vite-hono test
+HOST=0.0.0.0 PORT=8080 npm --prefix examples/vite-hono start
+```
+
+This assumes the public `.grain/catalog` directory was generated in the app as in the quickstart. The final command listens on all interfaces. Run it in the intended network behind your HTTPS proxy. Forward both document and API paths to the same service. A health check should read a manifest and a real nested file.
+
+Deploy the reader with its npm lockfile, server entry point, runtime dependencies, and public fragments. Copying only `dist` to a Node service would omit both the server and its data. For multiple instances, keep revisions available across deployments and test old tabs during a rolling upgrade.
+
+## Static hosting alternative
+
+If your host only serves files, use the copy and rewrite steps below. For a generated HTML reference, see [the static site guide](/hosting).
 
 ## Prepare the site
 
@@ -64,21 +76,6 @@ vercel deploy --prod --skip-domain
 Open the staged deployment while signed in. Test the direct declaration URL and the JSON paths from the previous step. Compare the package version in the UI with the manifest. Run `vercel promote DEPLOYMENT_URL` with the verified URL and repeat on the public domain in a fresh session.
 
 A new Vite build clears `dist`, including any project link there. Repeat the copy, routing and linking steps on the next release. In automation use the existing project and team IDs. [Reconcile the complete inventory](/releases#build-the-static-site) when a package changes.
-
-## Serve from your own server
-
-For the Hono variant, skip the static copy and rewrites. Start from the project root and build in the same environment that will run the Node process.
-
-```bash
-npm --prefix examples/vite-hono ci
-npm --prefix examples/vite-hono run build
-npm --prefix examples/vite-hono test
-HOST=0.0.0.0 PORT=8080 npm --prefix examples/vite-hono start
-```
-
-This assumes the public `.grain/catalog` directory was generated in the app as in the quickstart. The final command listens on all interfaces. Run it in the intended network behind your HTTPS proxy. Forward both document and API paths to the same service. A health check should read a manifest and a real nested file.
-
-Deploy the reader with its npm lockfile, server entry point, runtime dependencies, and public fragments. Copying only `dist` to a Node service would omit both the server and its data. For multiple instances, keep revisions available across deployments and test old tabs during a rolling upgrade.
 
 ## Export search with the site
 

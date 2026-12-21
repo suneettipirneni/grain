@@ -4,6 +4,8 @@ description: Give a custom reader one base URL for package navigation, signature
 icon: Server
 ---
 
+The [static site](/hosting) already includes its HTML and search. Use this guide when building a reader that requests JSON independently. If you ran the TypeScript tutorial, look for `dist/api/manifest.json` before connecting the reader or `examples/vite-hono/.grain/catalog/manifest.json` afterward and can skip generation. Your version has one package. The example below adds Python.
+
 ## Create a dataset
 
 A React reader needs the data behind a page. To try this, save [catalog.api.json](/catalog.api.json) beside your project’s `package.json`. Use the [CLI](/installation) to split the file into smaller pieces.

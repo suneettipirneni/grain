@@ -34,16 +34,16 @@ export function navigation(): Root {
 // Frameworks and language adapters are alternatives. Don't send someone
 // implementing a Next.js site straight into setting up a Start project.
 const followUp: Partial<Record<string, string>> = {
-  "/hosting": "/extraction",
-  "/react": "/extraction",
-  "/extraction": "/comments",
-  "/installation": "/hosting",
+  "/your-package": "/configuration",
+  "/migration": "/review",
+  "/installation": "/your-package",
   "/first-reference": "/markdown-site",
-  "/architecture": "/hosting",
-  "/artifacts": "/testing",
+  "/fragments": "/testing",
+  "/architecture": "/reader",
+  "/hosting": "/testing",
+  "/react-client": "/testing",
   "/client": "/react-client",
-  "/model": "/react",
-  "/typescript": "/hosting",
+  "/typescript": "/comments",
   "/rust": "/hosting",
   "/python": "/hosting",
   "/registries": "/hosting",
@@ -52,10 +52,7 @@ const followUp: Partial<Record<string, string>> = {
   "/fumadocs": "/testing",
   "/nextjs": "/testing",
   "/tanstack-start": "/testing",
-  "/quickstart": "/writing-guides",
-  "/vite-hono": "/host-reader",
   "/host-reader": "/testing",
-  "/polyglot": "/linking",
   "/github-actions": "/releases",
   "/shared-storage": "/performance",
   "/scale-nextjs": "/performance",
@@ -77,6 +74,10 @@ export function guideNavigation(url: string) {
     if (target && !next) throw new Error("Missing next guide " + target);
     return {
       name: folder.name,
+      progress:
+        pages[0]?.url === "/"
+          ? "Step " + index + " of " + (pages.length - 1)
+          : undefined,
       pages,
       items: {
         previous: previous && !followUp[previous.url] ? previous : map,

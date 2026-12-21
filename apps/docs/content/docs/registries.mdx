@@ -4,7 +4,7 @@ description: Generate a reference for a published package without checking out i
 icon: Package
 ---
 
-[Explore packages online](https://graindoc.dev) or use the [CLI](/quickstart) to keep a model in your own build. Pin versions in repeatable jobs. A dist-tag or an omitted version can change between runs.
+[Explore packages online](https://graindoc.dev) or use the [CLI](/installation#install-the-cli) to keep a model in your own build. Pin versions in repeatable jobs. A dist-tag or an omitted version can change between runs.
 
 Pick the registry your package comes from. Each example downloads a particular version so you can repeat it later. You only need to run one.
 
@@ -16,7 +16,7 @@ A TypeScript package can offer several import paths. This example documents the 
 graindoc registry npm 'discord-api-types@0.38.62' --subpath ./v10 --mode import -o discord.api.json
 ```
 
-Open `discord.api.json` and search for `RESTPutAPIApplicationCommandsResult`. If you see it, you have the data for a [static reference](/hosting#write-the-home-page). Use `discord.api.json` in place of `api.json`. Omit `--subpath` to include the published root and available declaration entry points.
+Open `discord.api.json` and search for `RESTPutAPIApplicationCommandsResult`. If you see it, you have the data for a [static reference](/hosting#start-with-a-saved-model). Use `discord.api.json` in place of `api.json`. Omit `--subpath` to include the published root and available declaration entry points.
 
 Graindoc installs the release and dependencies in a temporary directory with lifecycle scripts disabled. For JavaScript-only packages, Graindoc can find companion declarations automatically. Verify `extensions.registry.declarations` or pin the provider yourself.
 

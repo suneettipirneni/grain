@@ -4,15 +4,20 @@ description: Check documentation on pull requests and reconcile it after a packa
 icon: GitPullRequest
 ---
 
-First, make sure you can run the command locally that you want GitHub to repeat. For [a static website](/hosting), try `npx graindoc build --config site.json`. A simple pull request job after Node setup can start with those same steps.
+## Check the Vite and Hono reader
+
+After checkout and Node 24 setup, run these steps in the [TypeScript tutorial project](/reader). Commit the npm lockfiles for both the package and reader. The catalog’s `npm start` runs the demo and exits. The reader tests send requests to Hono without starting a persistent server.
 
 ```yaml
 - run: npm ci
-- run: npx graindoc build --config site.json
-- run: test -s dist/api/index.html
+- run: npm --prefix examples/vite-hono ci
+- run: npm run docs
+- run: npm start
+- run: npm --prefix examples/vite-hono run build
+- run: npm --prefix examples/vite-hono test
 ```
 
-The first step installs the dependencies in your lockfile. The second builds the site. The third fails if the index is empty or missing. Commit the public sample inputs and configuration so the runner can read them.
+For a preview, use [the service verification script](/publish#test-a-deep-link) against the preview origin. The following workflow is for the larger multi-language workspace.
 
 ## Check the full bookshop app
 
@@ -67,11 +72,11 @@ The route tests verify HEAD, conditional reads, HTML deep links and missing arti
 
 ## Check the deployed candidate
 
-Save the [declaration test](/testing) as `verify.mts` in your repository. For a preview serving the **catalog** starter, run this step after the host reports that the candidate is ready. Supply `CANDIDATE_BASE` from the deployment output for that run.
+Save the [declaration test](/testing) as `verify-data.mts` in your repository. For a preview serving the **catalog** starter, run this step after the host reports that the candidate is ready. Supply `CANDIDATE_BASE` from the deployment output for that run.
 
 ```yaml
 - name: Verify the catalog in the candidate
-  run: node verify.mts "$CANDIDATE_BASE/api/grain/catalog"
+  run: node verify-data.mts "$CANDIDATE_BASE/api/grain/catalog"
 ```
 
 The four-package bookshop uses a different surface. For that dataset run the [Rust-to-catalog link check](/linking#prove-a-link-survives-an-upgrade) against the staged model and open the same target on the deployed host. A successful check against a previous production URL cannot establish that the candidate is ready.

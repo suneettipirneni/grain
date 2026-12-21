@@ -90,7 +90,7 @@ test("the downloaded starter runs the TypeScript JSON examples without workspace
 
 test("the handbook verification and measurement scripts work on exported files", () => {
   for (const [page, filename, args, expected] of [
-    ["testing", "verify.mts", [], /findBook\(isbn: string\).*#Book:interface/],
+    ["testing", "verify-data.mts", [], /findBook\(isbn: string\).*#Book:interface/],
     [
       "performance",
       "measure.mts",
@@ -149,7 +149,7 @@ test("TypeScript lessons compile against the public hooks and downloadable model
     ["comments", "inspect-comment.mts"],
     ["extraction", "inspect.mts"],
     ["quickstart", "count-symbols.mts"],
-    ["testing", "verify.mts"],
+    ["testing", "verify-data.mts"],
     ["performance", "measure.mts"],
     ["linking", "check-link.mts"],
     ["sdk", "inspect-client.mts"],
@@ -161,6 +161,8 @@ test("TypeScript lessons compile against the public hooks and downloadable model
     [...guide(page + ".mdx").matchAll(/^```tsx[^\n]*\n([\s\S]*?)^```/gm)].map(
       ([, code]) => code,
     );
+  const [, choice, choicesComponent] = blocks("react-reader");
+  writeFileSync(join(cwd, "LookupChoices.tsx"), choice + choicesComponent);
   const [single, summary, picker] = blocks("react");
   const [root, menu, signature, choices, title, catalog] = blocks("react-client");
   copyFileSync("out/grain.gen.ts", join(cwd, "grain.gen.ts"));

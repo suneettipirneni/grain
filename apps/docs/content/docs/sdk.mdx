@@ -4,21 +4,21 @@ description: Find the Graindoc package that fits your application and follow a c
 icon: Package
 ---
 
-A site made with [the CLI](/hosting) needs no extra packages. In a React app, start with just `@graindoc/react` and [a JSON file](/react).
+For our [recommended reader](/reader), the starter already declares the React and Hono dependencies. A site made with [the CLI](/hosting) needs no extra packages. In a React app, start with just `@graindoc/react` and [a JSON file](/react).
 
 ## Pick an entry point
 
-If you are writing your own tool, find the task in the right column. Install the package on that row. The rows are independent choices.
+If you are writing your own tool, find the task in the right column. Install the package on that row. These versions correspond to the examples in this handbook. The rows are independent choices.
 
 | Package | Start here | Use it for |
 | --- | --- | --- |
-| `@graindoc/cli` | <ApiLink package="@graindoc/cli" symbol="extract" /> | [Read a Graindoc project in Node](#read-a-graindoc-project-in-node) |
-| `@graindoc/model` | <ApiLink package="@graindoc/model" symbol="parseApiModel" /> | Validate a complete JSON file |
-| `@graindoc/crawler` | <ApiLink package="@graindoc/crawler" symbol="createCrawler" /> | Look up exports and follow references locally |
-| `@graindoc/fumadocs` | <ApiLink package="@graindoc/fumadocs" symbol="createGrainSource" /> | Generate static pages and MDX helpers |
-| `@graindoc/server` | <ApiLink package="@graindoc/server" symbol="createGrainHandler" /> | Serve files from a directory or object store |
-| `@graindoc/client` | <ApiLink package="@graindoc/client" symbol="createGrainClient" /> | Read a remote API model on demand |
-| `@graindoc/react` | <ApiLink package="@graindoc/react" symbol="useApiNavigation" overload={1} entryPoint="." /> | Suspend while loading a navigation view |
+| `@graindoc/cli@0.6.0` | <ApiLink package="@graindoc/cli" symbol="extract" /> | [Read a Graindoc project in Node](#read-a-graindoc-project-in-node) |
+| `@graindoc/model@0.2.1` | <ApiLink package="@graindoc/model" symbol="parseApiModel" /> | Validate a complete JSON file |
+| `@graindoc/crawler@0.3.1` | <ApiLink package="@graindoc/crawler" symbol="createCrawler" /> | Look up exports and follow references locally |
+| `@graindoc/fumadocs@0.1.4` | <ApiLink package="@graindoc/fumadocs" symbol="createGrainSource" /> | Generate static pages and MDX helpers |
+| `@graindoc/server@0.2.1` | <ApiLink package="@graindoc/server" symbol="createGrainHandler" /> | Serve files from a directory or object store |
+| `@graindoc/client@0.2.1` | <ApiLink package="@graindoc/client" symbol="createGrainClient" /> | Read a remote API model on demand |
+| `@graindoc/react@0.4.1` | <ApiLink package="@graindoc/react" symbol="useApiNavigation" overload={1} entryPoint="." /> | Suspend while loading a navigation view |
 
 For TypeScript, [download a typed catalog](/autocomplete) and use it with the client or React hooks to check package names, paths and overloads.
 

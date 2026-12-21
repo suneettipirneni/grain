@@ -58,7 +58,10 @@ export default async function Page({ params }: Props) {
         <>
           {guide && (
             <details className="guide-outline" key={page.url}>
-              <summary>{guide.name}</summary>
+              <summary>
+                {guide.name}
+                {guide.progress && <span> · {guide.progress}</span>}
+              </summary>
               <nav aria-label="In this section">
                 {guide.pages.map((item) => (
                   <Link

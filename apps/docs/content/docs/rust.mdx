@@ -63,7 +63,7 @@ cargo generate-lockfile
 graindoc
 ```
 
-Open `default.md` and look for `title_length`. If this is the installation your users have, you can [publish this version](/hosting) using `default.json` as your model.
+Open `default.md` and look for `title_length`. If this is the installation your users have, you can [publish this version](/hosting#start-with-a-saved-model) using `default.json` as your model.
 
 <Checkpoint question="Will changing the comment above clean_title make it appear in default.md?">
 No. Cargo leaves that function out when `preview` is off. Graindoc reads what rustdoc sees in the compiled crate. Editing the prose can’t add a function to that build.

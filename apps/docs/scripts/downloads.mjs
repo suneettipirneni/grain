@@ -1,3 +1,4 @@
+import { buildCatalogSite } from "./catalog.mjs";
 import "./frameworks.mjs";
 import { execFileSync } from "node:child_process";
 import { copyFileSync, mkdirSync } from "node:fs";
@@ -58,6 +59,7 @@ const sources = [
   "vite.config.ts",
   "tsconfig.json",
 ];
+buildCatalogSite(sources.filter((file) => file !== "README.md"));
 for (const file of inputs) {
   copyFileSync(resolve("../../examples/fumadocs", file), resolve(reader, file));
 }

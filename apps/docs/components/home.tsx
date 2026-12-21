@@ -8,8 +8,8 @@ export function Hero() {
       <div>
         <h1>Graindoc documentation</h1>
         <p>
-          Publish searchable API docs or show a single function in your React
-          app. Start with TypeScript, Rust, or Python.
+          Turn the types and comments in your library into searchable API pages.
+          Build a React reader with Vite and serve it with Hono.
         </p>
         <HeroActions />
       </div>
@@ -21,8 +21,8 @@ export function Hero() {
 const links = [
   [
     Cloud,
-    "Host API docs",
-    "Build a searchable website and publish one folder to a static host.",
+    "Build a static site",
+    "Combine Markdown and a saved model to generate HTML.",
     "/hosting",
   ],
   [
@@ -50,19 +50,29 @@ export function GuideLinks() {
 
 const lessons = [
   [
-    "/quickstart",
-    "Read your first declaration",
-    "Compare two overloads and change a source comment.",
+    "/start",
+    "Run a TypeScript package",
+    "Call findBook(42) and inspect its public signature.",
   ],
   [
-    "/polyglot",
-    "Connect three languages",
-    "Follow one reference from TypeScript to Python and Rust.",
+    "/update-reference",
+    "Document a change",
+    "Add ISBN lookup and verify both ways to call the function.",
   ],
   [
-    "/releases",
-    "Ship a package update",
-    "Verify old bookmarks and new links side by side.",
+    "/reader",
+    "Run Vite and Hono",
+    "Open the ISBN page and follow its return type in the React reader.",
+  ],
+  [
+    "/react-reader",
+    "Build a picker with React hooks",
+    "Read the signatures and link each choice to the right overload.",
+  ],
+  [
+    "/publish",
+    "Deploy the Hono service",
+    "Ship the built app and verify a live declaration.",
   ],
 ] as const;
 

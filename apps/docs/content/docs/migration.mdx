@@ -42,9 +42,9 @@ Only the first three rows are imported. Edit `graindoc.json` to change the proje
 
 ### Try a package before changing CI
 
-For a package that emits `dist-docs/index.d.ts`, save this as `grain.preview.json` beside its manifest. This example uses the declaration layout of `@discordjs/core`. Adjust the bundle list to match your package. The following commands use the published CLI with TypeScript 7.1 installed in the workspace.
+For a package that emits `dist-docs/index.d.ts`, save this as `graindoc.preview.json` beside its manifest. This example uses the declaration layout of `@discordjs/core`. Adjust the bundle list to match your package. The following commands use the published CLI with TypeScript 7.1 installed in the workspace.
 
-```json title="grain.preview.json"
+```json title="graindoc.preview.json"
 {
   "input": {
     "language": "typescript",
@@ -61,7 +61,7 @@ For a package that emits `dist-docs/index.d.ts`, save this as `grain.preview.jso
 ```
 
 ```bash
-npm exec --yes --package=@graindoc/cli@0.6.0 -- graindoc run --config grain.preview.json
+npm exec --yes --package=@graindoc/cli@0.6.0 -- graindoc run --config graindoc.preview.json
 npm exec --yes --package=@graindoc/cli@0.6.0 -- graindoc inspect .grain/api.json --symbol Client --json
 ```
 

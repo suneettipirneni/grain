@@ -1,0 +1,97 @@
+---
+title: Examples and exercises
+description: Choose a runnable project, practice a change or follow a video in the browser.
+icon: BookOpen
+---
+
+## Pick a project
+
+Each archive is independent. Extract it in an empty directory. Keep the starter and the solution side by side to compare your work.
+
+| Project | Download | First successful run |
+| --- | --- | --- |
+| Basic TypeScript package | [Starter](/catalog-start.tar.gz) | [Run the demo](/start) and print a book title. |
+| TypeScript with React, Vite and Hono | [Solution](/catalog-site.tar.gz) | [Run the reader](/reader#build-and-run) and [try the React picker](/react-reader#check-your-work). |
+| Next.js App Router | [Next.js](/nextjs.tar.gz) | [Build the routes](/nextjs) and open `/books/2`. |
+| TanStack Start | [Start](/tanstack-start.tar.gz) | [Build the site](/tanstack-start) and reload the ISBN route. |
+| Extended reader with Python | [React reader](/reader.tar.gz) | [Run the app](/quickstart#run-the-example) and follow a type link. |
+| TypeScript, Rust and Python | [Workspace](/bookshop.tar.gz) | [Generate the workspace](/polyglot) and follow a link across languages. |
+
+Only need the data? Download [the extended model](/catalog.api.json) for [React](/react) or [the generated types](/grain.gen.ts) for [editor autocomplete](/autocomplete).
+
+## Practice on the finished package
+
+Use Node 24 and npm. Start in the directory containing the solution download.
+
+```bash
+tar -xzf catalog-site.tar.gz
+cd catalog-site
+npm install
+npm run docs
+npm start
+npx graindoc inspect examples/vite-hono/.grain/catalog --symbol findBook
+```
+
+The demo prints the same title twice. The following exercises each start from this state. Undo your edits between exercises.
+
+### Add an author to the return value
+
+A reader wants to print “The Left Hand of Darkness by Ursula K. Le Guin”. Add the field to `Book` and the stored book, then update `demo.ts`. How can you check that a reader will also see the field?
+
+<Checkpoint question="Show the changes and the check">
+In `src/index.ts` add a property beside `title`.
+
+```ts
+/** Author credited on the cover.
+ * @public
+ */
+author: string;
+```
+
+Add `author: "Ursula K. Le Guin"` to the object assigned to `book`. In `demo.ts` replace the two log calls with the following.
+
+```ts
+const book = findBook(42);
+console.log(book.title + " by " + book.author);
+```
+
+Run `npm run docs`, then `npm start`. Verify the comment with `npx graindoc inspect examples/vite-hono/.grain/catalog --symbol Book.author`. If compilation failed, check that both the interface and object contain the field.
+</Checkpoint>
+
+### Spot a stale example
+
+Replace the ISBN in `demo.ts` with `"0441478123"`. Run `npm run docs` and `npm start`. Which command notices the change?
+
+<Checkpoint question="Why did the checks disagree?">
+The declarations still compile. The build only checks `src/`. The demo fails because the example implementation compares the entire string, including dashes. Keep a runnable example in CI when your documentation promises a particular runtime result.
+</Checkpoint>
+
+### Follow a change through the build
+
+Change the sentence above the string overload in `src/index.ts`. Run `npx graindoc inspect examples/vite-hono/.grain/catalog --symbol findBook --overload 2` immediately. Predict which text you’ll see.
+
+<Checkpoint question="How do I get the new sentence onto the site?">
+The old summary remains in the generated data. Run `npm run docs`, check `dist/index.d.ts` and repeat the inspection. Reload the [running Hono reader](/reader) to see the new text. [The deployment check](/publish#test-a-deep-link) verifies the signature independently.
+</Checkpoint>
+
+## Watch and try in the browser
+
+Each video has a text walkthrough and a **Try in browser** link. These examples use the larger reader. You can follow them without installing any language tools.
+
+### Pick an overload
+
+<Walkthrough id="lookup" />
+
+[Build the reader](/quickstart) to see how one URL selects a signature.
+
+### Trace a cross-language link
+
+<Walkthrough id="chain" />
+
+[Connect a workspace](/polyglot) to see how the Python helper finds its Rust dependency.
+
+### Compare releases
+
+<Walkthrough id="compare" />
+
+[Publish a second snapshot](/releases) and check the destination of an old bookmark.
