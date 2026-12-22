@@ -75,12 +75,14 @@ Use the standard crawler for browsers, Workers and published artifacts. The Node
 
 Pass `{ adaptive: true }` as the fourth argument to `createNativeFragmentCrawler` to select the parser per package. Small indexes and export tables with many full objects use JavaScript to avoid transferring those objects twice. Large compact indexes use the addon. Both backends index member relationships on first use and preserve declaration order in `membersOf` results.
 
-## Query declarations
+## Grain AQL (API Query Language)
+
+Grain AQL is a typed TypeScript and JavaScript query language for API declarations. Define a query once, then run it against different package versions.
 
 ```ts
-import { symbols } from "@graindoc/crawler";
+import * as aql from "@graindoc/crawler";
 
-const methods = symbols.membersOf("Client")
+const methods = aql.symbols.membersOf("Client")
   .where("kind", "method")
   .where("visibility", "public")
   .orderBy("name");

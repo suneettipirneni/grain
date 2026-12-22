@@ -31,12 +31,14 @@ export async function GET() {
 
 Here `readPack` is your file or storage read. If you already have a Grain fragment package, use its `resolve` method directly. For raw metadata and separate chunks, use `createPackageView(metadata, readChunk)` from `@graindoc/crawler`. The server entry uses `node:zlib` for synchronous decompression and requires Node compatibility on Workers. It has no React or framework imports.
 
-## Query a package
+## Query a package with Grain AQL
+
+Use [Grain AQL (API Query Language)](../crawler/README.md#grain-aql-api-query-language) to choose the fields your route returns.
 
 ```ts
-import { symbols } from "@graindoc/crawler";
+import * as aql from "@graindoc/crawler";
 
-const methods = symbols.membersOf("Client").where("kind", "method").where("visibility", "public");
+const methods = aql.symbols.membersOf("Client").where("kind", "method").where("visibility", "public");
 const names = methods.select("name").run(view);
 const rows = methods.select("name", "signature").run(view);
 ```
