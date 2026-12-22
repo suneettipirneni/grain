@@ -111,3 +111,6 @@ export function symbolTree(source: FragmentPackage | Crawler): SymbolTree;
 export function baseClass(owner?: Symbol): SymbolId | undefined;
 export function methodKey(method: Symbol): string;
 export function canOverride(member: Pick<SymbolSummary, "kind" | "visibility" | "hidden">): boolean;
+
+/** Open one package. Declaration chunks are read on demand by zero-based index. */
+export function createPackageView(metadata: unknown, load: (index: number) => unknown): FragmentPackage;

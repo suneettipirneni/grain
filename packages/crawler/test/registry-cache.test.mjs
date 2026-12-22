@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { parsePackageMeta } from "@graindoc/model";
-import { createFragmentCrawler } from "../src/index.mjs";
+import { createFragmentCrawler, createPackageView } from "../src/index.mjs";
 
 const id = { ecosystem: "npm", name: "pkg", version: "1.0.0" };
 const entry = { path: "./api", conditions: ["types", "import"] };
@@ -46,4 +46,24 @@ test("registry cache rejects malformed routes and invalid entry-point tables", (
     assert.throws(() => parsePackageMeta({ ...compact, entry_points }), /Invalid compact Grain entry points/);
   }
   assert.throws(() => parsePackageMeta({ ...compact, index_version: 1 }), /Invalid compact Grain export/);
+});
+
+test("a standalone package loads no chunks for traversal and retries failed reads", async () => {
+  let calls = 0;
+  const view = createPackageView(compact, index => {
+    assert.equal(index, 0);
+    calls++;
+    throw Error("unavailable");
+  });
+  const [entry] = view.lookup(["run"], { entryPoint: alternate });
+  const id = entry.symbol.id;
+  assert.equal(view.summary(id).name, "run");
+  assert.equal(await view.symbol("missing"), undefined);
+  assert.equal(calls, 0);
+  const first = view.symbol(id);
+  assert.equal(first, view.symbol(id));
+  await assert.rejects(first, /unavailable/);
+  await assert.rejects(view.symbol(id), /unavailable/);
+  assert.equal(calls, 2);
+  assert.throws(() => createPackageView({}, () => []), /metadata/);
 });

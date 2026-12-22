@@ -93,6 +93,19 @@ function navigation(meta) {
   };
 }
 
+// Open an individual package without manufacturing a manifest or file loader.
+export function createPackageView(input, load) {
+  const meta = parsePackageMeta(input);
+  const chunks = new Map();
+  const view = packageView(meta, (_, index) => cached(chunks, index,
+    async () => symbolsById(parseSymbolChunk(await load(index)))));
+  // Keep a stable promise for repeated reads without retaining arbitrary misses.
+  const pending = new Map();
+  return { ...view, symbol: id => view.summary(id)
+    ? cached(pending, id, () => view.symbol(id))
+    : Promise.resolve(undefined) };
+}
+
 function packageView(meta, loadChunk, routes = navigation(meta)) {
   const resolve = expression => resolveType(expression, routes.summary);
   return {
@@ -104,7 +117,7 @@ function packageView(meta, loadChunk, routes = navigation(meta)) {
     async symbol(id) {
       const summary = routes.summary(id);
       if (!summary) return undefined;
-      const contents = await loadChunk(meta.chunks[summary.chunk]);
+      const contents = await loadChunk(meta.chunks[summary.chunk], summary.chunk);
       const symbol = contents.get(id);
       if (!symbol) throw new TypeError(`Grain symbol chunk is missing ${id}`);
       return symbol;

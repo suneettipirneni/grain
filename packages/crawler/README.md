@@ -107,3 +107,17 @@ visitMethods(client, (method, owner) => {
   console.log(owner?.summary.name, method.summary.name);
 });
 ```
+
+## Open one package
+
+If you already have package metadata, supply the declaration chunks by index. Each view shares successful reads and retries failed reads. The loader can read files, object storage or memory.
+
+```js
+import { createPackageView, symbolTree } from "@graindoc/crawler";
+
+const view = createPackageView(metadata, index => readChunk(metadata.chunks[index]));
+const tree = symbolTree(view);
+const names = tree.roots.map(node => node.summary.name);
+```
+
+The loader returns a decoded array of declarations or a promise for that array. Metadata is validated immediately. Chunks are validated on first access.
