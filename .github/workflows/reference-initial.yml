@@ -1,0 +1,32 @@
+name: Publish reference 0.1.0
+on:
+  push:
+    branches: [feat/reference-sdk]
+    paths: [.github/workflows/reference-initial.yml]
+permissions:
+  contents: read
+jobs:
+  publish:
+    if: github.repository == 'suneettipirneni/grain'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    defaults:
+      run:
+        working-directory: packages/reference
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+          ref: 6686b08ff8b12d8a19cb167eeac2c111bee99eec
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce
+        with:
+          node-version: 24
+          registry-url: https://registry.npmjs.org
+      - run: rustup target add wasm32-wasip1
+      - run: npm exec --yes --package=pnpm@12.23.0 -- pnpm install --ignore-workspace --frozen-lockfile --ignore-scripts
+      - run: npm run build && npm test
+      - run: npm pack --ignore-scripts
+      - name: Publish only the tested reference package
+        run: npm publish ./graindoc-reference-0.1.0.tgz --access public --ignore-scripts
+        env:
+          NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
