@@ -110,6 +110,37 @@ try {
 
 When developing Grain itself, install the `wasm32-unknown-unknown` Rust target and run `pnpm --filter @graindoc/crawler build` before testing AQL. The dedicated AQL entry keeps Wasm out of ordinary crawler imports.
 
+### SQL-style selection
+
+AQL uses the row types already defined by Grain. Use `select().from(collection)` for complete rows or pass an object of columns to `select` for a typed projection. You can also write `select(collection)` for complete rows.
+
+| SQL concept | AQL equivalent |
+| --- | --- |
+| Tables | `packages` and `symbols` |
+| Filtered views | `Module`, `Class`, `Method` and the other declaration kinds |
+| Parent relationship | `membersOf("Client")` |
+| Column alias | `select({ title: Module.name })` |
+| Filters, ordering, limits | `where(eq(...))`, `orderBy(asc(...))`, `limit(n)` |
+
+```ts
+import { Package, Module, Method, select, eq, asc, Visibility } from "@graindoc/crawler/aql";
+
+const sdk = select().from(Package).where(eq(Package.name, "discord.js"));
+const modules = select({ title: Module.name, version: Package.version }).from(Module);
+const publicMethods = select(Method)
+  .from(sdk.membersOf("Client"))
+  .where(eq(Method.visibility, Visibility.Public))
+  .orderBy(asc(Method.name))
+  .limit(10);
+
+const rows = await db.all(select({ title: Method.name }).from(publicMethods));
+// rows has type { title: string }[]
+```
+
+A query used as a source keeps its filters, ordering and limit. A new projection replaces the previous output columns in the same query plan. The example reads only the index. Selecting `publicMethods` directly includes the signatures, documentation and owning package.
+
+Select `packages`, `symbols`, `membersOf(path)`, a scoped collection such as `sdk.symbols`, or an existing query. Bare `symbols` and `membersOf` use the default source. Named declaration views search all attached packages unless scoped explicitly.
+
 ### Select by type
 
 Use a named selector for a full row. The same import works as a runtime selector and a TypeScript result type. Start with a connected `db` that has packages attached.

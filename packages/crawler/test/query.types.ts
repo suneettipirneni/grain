@@ -58,3 +58,45 @@ select(Package).where(eq(Module.name, "Client"));
 select(Module).where(eq(Package.version, "1"));
 // @ts-expect-error a query result is not a source collection
 select(Method).from(select(Module));
+
+const attached: Package[] = await db.all(select(packages));
+const scoped = select(versions.symbols);
+const memberRows = await db.all(select(versions.membersOf("Client")));
+const declared: string = memberRows[0].signature.text;
+const selectedName: string | undefined = (await db.get(select(scoped)))?.package.name;
+const subset = select({ label: Module.name }).from(Module);
+const onlyLabel: string | undefined = (await db.get(select(subset)))?.label;
+const names = select({ name: s.name }).from(select(Method).limit(1));
+const name: string | undefined = (await db.get(names))?.name;
+const direct: string | undefined = (await db.get(select(s)))?.kind;
+const mainMember: string | undefined = (await db.get(select(membersOf("Client"))))?.name;
+const pkgName: string | undefined = (await db.get(select({ name: Package.name }).from(Package)))?.name;
+// @ts-expect-error an existing projection retains only selected fields
+(await db.get(select(subset)))?.documentation;
+// @ts-expect-error repeated selection preserves package filter types
+select(versions).where(eq(s.name, "Client"));
+
+const byType: Module[] = await db.all(select().from(Module).orderBy(asc(Module.name)));
+const byScope: Package[] = await db.all(select().from(Package).where(eq(Package.name, "sdk")));
+const byCollection = await db.get(select().from(versions.symbols));
+const signatureText: string | undefined = byCollection?.signature.text;
+const projectedName: string | undefined = (await db.get(select().from(subset)))?.label;
+// @ts-expect-error projections require select(fields) rather than from(fields)
+select().from({ name: s.name });
+const fullProjection = select({ ...s }).from(s);
+const fullName: string | undefined = (await db.get(fullProjection))?.name;
+
+const metadata = select({ category: Module.kind, parentId: Module.parent }).from(Module);
+const entry = (await db.all(metadata))[0];
+const narrowedKind: Kind.Module = entry.category;
+const optionalParent: string | undefined = entry.parentId;
+// @ts-expect-error parent is optional in the model
+const requiredParent: string = entry.parentId;
+// @ts-expect-error identifiers must come from the schema
+eq({ key: "name" }, "login");
+// @ts-expect-error .from binds a declaration query to a single collection
+select(Method).from(versions).from(versions);
+// @ts-expect-error a symbol column cannot be selected from the package table
+select({ name: Module.name }).from(Package);
+// @ts-expect-error the projection only exposes aliases
+entry.kind;

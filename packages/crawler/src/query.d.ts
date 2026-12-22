@@ -48,7 +48,14 @@ export enum Release {
   Public = "public",
 }
 
-type Column<K extends keyof Symbol> = { readonly key: K; readonly package?: false };
+// Use the model as the source of truth for field names and optionality.
+// Only descriptors from the schema can be used as columns.
+declare const column: unique symbol;
+type Column<K extends keyof Symbol> = {
+  readonly key: K;
+  readonly [column]: "symbol";
+  readonly package?: false;
+};
 type Scalar = Exclude<keyof SymbolSummary, "chunk" | "path">;
 type Value<K extends Scalar> = K extends "kind"
   ? Kind
@@ -57,11 +64,12 @@ type Value<K extends Scalar> = K extends "kind"
     : K extends "release"
       ? Release
       : Symbol[K];
-export const symbols: { readonly [K in keyof Symbol]-?: Column<K> };
-interface Members {
-  readonly path: string | readonly string[];
+type SymbolColumns = { readonly [K in keyof Symbol]-?: Column<K> };
+declare class SymbolTable {
+  private readonly table: true;
 }
-export function membersOf(...args: Parameters<PackageIndex["resolve"]>): Members;
+export const symbols: SymbolColumns & SymbolTable;
+export function membersOf(...args: Parameters<PackageIndex["resolve"]>): ScopedSymbols;
 
 export interface PackageRow extends PackageId {
   alias: string;
@@ -69,6 +77,7 @@ export interface PackageRow extends PackageId {
 }
 type PackageColumn<K extends keyof PackageRow = keyof PackageRow> = {
   readonly key: K;
+  readonly [column]: "package";
   readonly package: true;
 };
 type FilterColumn = Column<Scalar> | PackageColumn;
@@ -118,8 +127,10 @@ export const Package: { readonly [K in keyof PackageRow]: PackageColumn<K> } & {
 declare const entityKind: unique symbol;
 type Entity<K extends Kind> = typeof symbols & { readonly [entityKind]: K };
 type Declaration<K extends Kind> = Symbol & { kind: K; package: PackageRow };
-interface EntityQuery<K extends Kind> extends Query<Declaration<K>> {
-  from(source: PackageQuery | ScopedSymbols | typeof symbols | Members): this;
+export type SymbolRow = Symbol & { package: PackageRow };
+type SymbolSource = ScopedSymbols | (typeof symbols & { readonly [entityKind]?: never });
+interface EntityQuery<Row> extends Query<Row> {
+  from(source: PackageQuery | typeof Package | SymbolSource): Query<Row>;
 }
 export type Namespace = Declaration<Kind.Namespace>;
 export const Namespace: Entity<Kind.Namespace>;
@@ -181,17 +192,30 @@ export type Variant = Declaration<Kind.Variant>;
 export const Variant: Entity<Kind.Variant>;
 
 type Selection = Record<string, Column<keyof Symbol> | PackageColumn>;
-type Output<C> =
-  C extends PackageColumn<infer K> ? PackageRow[K] : C extends Column<infer K> ? Symbol[K] : never;
-type Selected<S> = { [K in keyof S]: Output<S[K]> };
-export function select(type: typeof Package): typeof packages;
-export function select<K extends Kind>(type: Entity<K>): EntityQuery<K>;
-export function select<S extends Selection>(
-  fields: keyof S extends never ? never : S,
-): {
-  from(source: typeof symbols | Members | ScopedSymbols): Query<Selected<S>>;
-  from(source: S[keyof S] extends PackageColumn ? PackageQuery : never): Query<Selected<S>, PackageColumn>;
-};
+type Output<C, Row extends Symbol> =
+  C extends PackageColumn<infer K> ? PackageRow[K] : C extends Column<infer K> ? Row[K] : never;
+type Selected<S, Row extends Symbol = Symbol> = { [K in keyof S]: Output<S[K], Row> };
+interface SelectCollection {
+  (type: typeof Package): typeof packages;
+  <K extends Kind>(type: Entity<K>): EntityQuery<Declaration<K>>;
+  <Q extends Query<unknown> | Query<unknown, PackageColumn>>(query: Q): Q;
+  (source: SymbolSource): EntityQuery<SymbolRow>;
+}
+
+interface Select extends SelectCollection {
+  (): { from: SelectCollection };
+  <S extends Selection>(
+    fields: keyof S extends never ? never : S extends SymbolTable | typeof Package ? never : S,
+  ): {
+    from<K extends Kind>(source: Entity<K>): Query<Selected<S, Declaration<K>>>;
+    from<Row extends SymbolRow>(source: Query<Row>): Query<Selected<S, Row>>;
+    from(source: SymbolSource | Query<unknown>): Query<Selected<S>>;
+    from(
+      source: S[keyof S] extends PackageColumn ? typeof Package | Query<unknown, PackageColumn> : never,
+    ): Query<Selected<S>, PackageColumn>;
+  };
+}
+export const select: Select;
 
 export interface Connection {
   attach(source: PackageIndex | FragmentPackage | SQLiteSource, name?: string): void;

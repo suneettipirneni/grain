@@ -62,7 +62,12 @@ export const symbols = Object.freeze(
     [...indexed, ...details].map((key) => [key, Object.freeze({ key, indexed: indexed.includes(key) })]),
   ),
 );
-export const membersOf = (path, options) => ({ path, options });
+// Tag collections so column aliases such as "plan" and "path" remain valid.
+const collection = Symbol("AQL collection");
+function symbolSource(scope, owner) {
+  return { [collection]: { scope, owner, filters: [] } };
+}
+export const membersOf = (path, options) => symbolSource(undefined, { path, options });
 function predicate(column, value, negate) {
   if (!column?.indexed || column === symbols.path) throw new TypeError("Expected a scalar index column");
   return { column, value, negate };
@@ -79,8 +84,7 @@ const packageColumns = Object.fromEntries(
   ]),
 );
 
-// A descriptor exposes the existing column objects. Its private tag is only
-// used to add the kind predicate when selecting the entire declaration.
+// Descriptors share the same columns and add a kind filter to the source.
 const entityKind = Symbol("AQL declaration kind");
 function entity(kind) {
   return Object.freeze(Object.defineProperty({ ...symbols }, entityKind, { value: kind }));
@@ -117,16 +121,25 @@ export const Trait = entity(Kind.Trait);
 export const Union = entity(Kind.Union);
 export const Variant = entity(Kind.Variant);
 
+function sourcePlan(source) {
+  if (source === Package) return packages.plan;
+  if (source === symbols) return { filters: [] };
+  const kind = source?.[entityKind];
+  if (kind) return { scope: packages.plan, filters: [eq(symbols.kind, kind)] };
+  return source?.[collection];
+}
+
+function allRows(source, plan = sourcePlan(source)) {
+  if (!plan) throw new TypeError("Expected an AQL collection");
+  if (source === Package) return packages;
+  if (source.plan === plan) return source;
+  return query({ ...plan, entity: true });
+}
+
 export function select(fields) {
-  if (fields === Package) return packages;
-  const kind = fields?.[entityKind];
-  if (kind) {
-    return query({
-      entity: true,
-      scope: packages.plan,
-      filters: [eq(symbols.kind, kind)],
-    });
-  }
+  if (!arguments.length) return { from: (source) => allRows(source) };
+  const plan = sourcePlan(fields);
+  if (plan) return allRows(fields, plan);
   const projection = Object.entries(fields);
   if (
     !projection.length ||
@@ -135,13 +148,11 @@ export function select(fields) {
     throw new TypeError("Select one or more AQL columns");
   return {
     from(source) {
-      if (source.plan?.packages) {
-        if (projection.some(([, col]) => !col.package)) throw new TypeError("Expected package columns");
-        return query({ ...source.plan, projection });
-      }
-      const scope = source.scope;
-      const owner = scope ? source.owner : source === symbols ? undefined : source;
-      return query({ projection, owner, scope, filters: [] });
+      const base = sourcePlan(source);
+      if (!base) throw new TypeError("Expected an AQL collection");
+      if (base.packages && projection.some(([, col]) => !col.package))
+        throw new TypeError("Expected package columns");
+      return query({ ...base, entity: false, projection });
     },
   };
 }
@@ -152,6 +163,7 @@ function query(plan) {
       throw new TypeError(plan.packages ? "Expected a package column" : "Expected a scalar symbol column");
   }
   const builder = {
+    [collection]: plan,
     plan,
     where(...conditions) {
       for (const condition of conditions) check(condition.column);
@@ -168,18 +180,17 @@ function query(plan) {
   };
   if (plan.entity) {
     builder.from = (source) => {
-      if (source?.plan?.packages) return query({ ...plan, scope: source.plan, owner: undefined });
-      if (source?.scope) return query({ ...plan, scope: source.scope, owner: source.owner });
-      if (source === symbols) return query({ ...plan, scope: undefined, owner: undefined });
-      if ((typeof source?.path === "string" || Array.isArray(source?.path)) && !source.plan)
-        return query({ ...plan, scope: undefined, owner: source });
+      const base = sourcePlan(source);
+      if (base?.packages) return query({ ...plan, scope: base, owner: undefined });
+      if (source === symbols || (source?.[collection] && !source.plan))
+        return query({ ...plan, scope: base.scope, owner: base.owner });
       throw new TypeError("Expected a package or symbol collection");
     };
   }
   if (plan.packages) {
     Object.assign(builder, packageColumns);
-    builder.symbols = { scope: plan };
-    builder.membersOf = (path, options) => ({ scope: plan, owner: membersOf(path, options) });
+    builder.symbols = symbolSource(plan);
+    builder.membersOf = (path, options) => symbolSource(plan, { path, options });
   }
   return builder;
 }

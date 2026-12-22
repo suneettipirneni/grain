@@ -108,3 +108,51 @@ test("each type selects only matching declarations and respects remote limits", 
   assert.deepEqual(reads.sort(), [0, 1]);
   db.close();
 });
+
+test("select accepts collections and preserves query filters, limits and projections", async () => {
+  const { source, remote, reads } = fixture();
+  const db = connect();
+  db.attach(source);
+  db.attach(remote, "remote");
+  const sdk = select(aql.packages).where(eq(aql.Package.alias, "remote"));
+  assert.deepEqual(await db.all(select(sdk)), await db.all(sdk));
+  const names = select({ name: s.name });
+  const methods = select(aql.Method).from(sdk).orderBy(asc(s.name)).limit(1);
+  assert.deepEqual(await db.all(names.from(methods)), [{ name: "a" }]);
+  assert.deepEqual(await db.all(names.from(aql.Property)), [{ name: "z" }, { name: "z" }]);
+  assert.deepEqual(await db.all(select({ version: aql.Package.alias }).from(aql.Package)), [
+    { version: "main" },
+    { version: "remote" },
+  ]);
+  const projected = names.from(sdk.symbols).where(eq(s.name, "b"));
+  assert.deepEqual(await db.all(select(projected)), [{ name: "b" }]);
+  assert.deepEqual(reads, []);
+  for (const [collection, alias] of [
+    [s, "main"],
+    [membersOf("Client"), "main"],
+    [sdk.symbols, "remote"],
+    [sdk.membersOf("Client"), "remote"],
+  ]) {
+    const row = await db.get(select(collection).where(eq(s.name, "b")));
+    assert.equal(row.signature.text, "b()");
+    assert.equal(row.package.alias, alias);
+  }
+  assert.deepEqual(reads, [1, 1, 1, 1]);
+  assert.throws(() => names.from({}), TypeError);
+  db.close();
+});
+
+test("SQL-style FROM selects complete or projected rows from the same collection", async () => {
+  const { source, reads } = fixture();
+  const db = connect();
+  db.attach(source);
+  const methods = select().from(aql.Method).orderBy(asc(s.name)).limit(2);
+  assert.deepEqual(await db.all(select({ path: s.name }).from(methods)), [{ path: "a" }, { path: "a" }]);
+  assert.deepEqual(await db.all(select({ name: aql.Package.alias }).from(aql.Package)), [{ name: "main" }]);
+  assert.deepEqual(reads, []);
+  assert.deepEqual(await db.all(methods), await db.all(select(aql.Method).orderBy(asc(s.name)).limit(2)));
+  assert.deepEqual(await db.all(select().from(aql.Package)), await db.all(aql.packages));
+  assert.deepEqual(await db.all(select().from(s)), await db.all(select(s)));
+  assert.throws(() => select().from({ name: s.name }), TypeError);
+  db.close();
+});

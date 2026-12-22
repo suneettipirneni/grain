@@ -77,7 +77,7 @@ async function verify(pack, file, apiTypes) {
   db.attach(view);
   db.attach(sqlite, "sql");
   const { names, details, lookup } = queries(apiTypes);
-  for (const query of [names, details, lookup(apiTypes ? "APIUser" : "Client"), select(s).from(s)]) {
+  for (const query of [names, details, lookup(apiTypes ? "APIUser" : "Client"), select({ ...s }).from(s)]) {
     assert.deepEqual(await db.all(query, "sql"), await db.all(query, "main"));
   }
   db.close();
