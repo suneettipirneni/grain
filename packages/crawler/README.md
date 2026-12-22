@@ -74,3 +74,22 @@ Supply the absolute path of a trusted addon from the same revision. The loader t
 Use the standard crawler for browsers, Workers and published artifacts. The Node adapter delegates legacy metadata and public route indexes to that crawler.
 
 Pass `{ adaptive: true }` as the fourth argument to `createNativeFragmentCrawler` to select the parser per package. Small indexes and export tables with many full objects use JavaScript to avoid transferring those objects twice. Large compact indexes use the addon. Both backends index member relationships on first use and preserve declaration order in `membersOf` results.
+
+## Navigate the declaration tree
+
+Pass a full crawler or an opened fragment package to `symbolTree`. Containment follows symbol IDs, so export aliases do not duplicate declarations. Use the existing export lookup for public paths and entry point filters.
+
+```js
+import { symbolTree } from "@graindoc/crawler";
+
+const tree = symbolTree(view);
+const client = tree.get(clientId);
+for (const member of client.children) {
+  console.log(member.summary.name, member.parent.summary.name);
+}
+const declaration = await client.load();
+```
+
+`tree.roots` lists declarations without a parent. `node.walk()` yields the node and its descendants in depth-first order. `node.ancestors()` yields containing declarations nearest first. These lookups use summaries on fragment packages. Only `load()` requests declaration data.
+
+For inheritance, use `node.bases(node => crawler.symbol(node.summary.id))` with a full crawler or pass a synchronous reader for already loaded fragments. This iterator follows local class extension edges, stopping at missing declarations and cycles. `baseClass(symbol)` returns the immediate base ID. Use `canOverride(summary)` to filter candidates and `methodKey(symbol)` to compare method names within the same static or instance scope.

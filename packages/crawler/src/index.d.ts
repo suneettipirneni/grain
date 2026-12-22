@@ -88,3 +88,26 @@ export function createFragmentCrawler(
   input: unknown,
   load: (relativePath: string, allowMissing?: boolean) => Promise<unknown>,
 ): FragmentCrawler;
+
+export interface SymbolNode {
+  readonly summary: SymbolSummary | Symbol;
+  readonly parent: SymbolNode | undefined;
+  readonly children: SymbolNode[];
+  load(): Promise<Symbol | undefined>;
+  /** Containing declarations, nearest first. */
+  ancestors(): IterableIterator<SymbolNode>;
+  /** Depth-first traversal including this node. */
+  walk(): IterableIterator<SymbolNode>;
+  /** Local class ancestry, using a synchronous or Suspense-aware reader. */
+  bases(read: (node: SymbolNode) => Symbol | undefined): IterableIterator<SymbolNode>;
+}
+
+export interface SymbolTree {
+  readonly roots: SymbolNode[];
+  get(id: SymbolId): SymbolNode | undefined;
+}
+
+export function symbolTree(source: FragmentPackage | Crawler): SymbolTree;
+export function baseClass(owner?: Symbol): SymbolId | undefined;
+export function methodKey(method: Symbol): string;
+export function canOverride(member: Pick<SymbolSummary, "kind" | "visibility" | "hidden">): boolean;
