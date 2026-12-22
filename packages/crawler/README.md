@@ -121,3 +121,17 @@ const names = tree.roots.map(node => node.summary.name);
 ```
 
 The loader returns a decoded array of declarations or a promise for that array. Metadata is validated immediately. Chunks are validated on first access.
+
+## Resolve exports
+
+```js
+const client = view.resolve("Client");
+const login = view.resolve(["Client", "login"]);
+const signature = (await login?.load())?.signature;
+
+for (const node of client?.walk() ?? []) {
+  if (node.kind === "method") console.log(node.parent?.name, node.name);
+}
+```
+
+A string names one export, including literal dots. Use an array for nested paths. `resolve` follows an alias to its declaration and returns `undefined` when the selection is missing or ambiguous. Pass `{ kind: "method", overload: 2 }` to select a specific overload, or use `lookup(path)` to enumerate candidates. The node's `id`, `name`, `kind`, `parent` and `children` come from the index. Only `load()` reads the declaration. Use `id` to compare nodes across separate lookups.

@@ -60,6 +60,8 @@ export interface FragmentTypeView {
 }
 
 export interface FragmentPackage {
+  /** Resolve one public export without fetching its declaration. Use lookup for ambiguous paths. */
+  resolve(path: string | readonly string[], options?: CrawlOptions & { kind?: string; overload?: number }): SymbolNode | undefined;
   resolveExcerpt(excerpt: string | TypeExpression | Signature, options?: CrawlOptions & ExcerptOptions): FragmentTypeView;
   symbolsInExcerpt(excerpt: string | TypeExpression | Signature, options?: CrawlOptions & ExcerptOptions): SymbolSummary[];
   meta: PackageMeta;
@@ -90,6 +92,9 @@ export function createFragmentCrawler(
 ): FragmentCrawler;
 
 export interface SymbolNode {
+  readonly id: SymbolId;
+  readonly name: string;
+  readonly kind: Symbol["kind"];
   readonly summary: SymbolSummary | Symbol;
   readonly parent: SymbolNode | undefined;
   readonly children: SymbolNode[];

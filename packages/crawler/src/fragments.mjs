@@ -1,4 +1,5 @@
 import { packageCoordinate, parseFragmentManifest, parsePackageMeta, parseSymbolChunk } from "@graindoc/model";
+import { symbolTree } from "./tree.mjs";
 import { indexPackages } from "./crawler.mjs";
 import { excerptMethods } from "./excerpt.mjs";
 import { resolveType } from "./types.mjs";
@@ -111,6 +112,20 @@ function packageView(meta, loadChunk, routes = navigation(meta)) {
   return {
     meta,
     ...routes,
+    // Export paths and declaration parents can differ for aliases. Resolve by
+    // export first, then navigate the actual declaration tree.
+    resolve(path, options = {}) {
+      const parts = typeof path === "string" ? [path] : path;
+      const matches = routes.lookup(parts, options);
+      let found;
+      for (const { symbol } of matches) {
+        if (!symbol || (options.kind && symbol.kind !== options.kind)) continue;
+        if (options.overload != null && symbol.overload !== options.overload) continue;
+        if (found && found.id !== symbol.id) return undefined;
+        found = symbol;
+      }
+      return found && symbolTree(this).get(found.id);
+    },
     ...excerptMethods(routes.lookup, resolve, meta.language),
     resolveType: resolve,
     resolveSignature: signature => resolve({ text: signature.text, references: signature.excerpt_references }),

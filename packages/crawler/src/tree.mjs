@@ -21,8 +21,14 @@ export function symbolTree(source) {
     return summary && node(summary);
   }
 
+  // Within a traversal, the same symbol always refers to the same node.
+  const nodes = new Map();
   function node(summary) {
-    return {
+    if (nodes.has(summary.id)) return nodes.get(summary.id);
+    const result = {
+      id: summary.id,
+      name: summary.name,
+      kind: summary.kind,
       summary,
       get parent() { return get(summary.parent); },
       get children() { return members(summary.id).map(node); },
@@ -60,6 +66,8 @@ export function symbolTree(source) {
         }
       },
     };
+    nodes.set(summary.id, result);
+    return result;
   }
 
   return {

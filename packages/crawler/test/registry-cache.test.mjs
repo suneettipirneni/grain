@@ -57,13 +57,39 @@ test("a standalone package loads no chunks for traversal and retries failed read
   });
   const [entry] = view.lookup(["run"], { entryPoint: alternate });
   const id = entry.symbol.id;
+  const node = view.resolve("alias", { entryPoint: compact.entry_points[0] });
+  assert.equal(node.name, "run");
+  assert.equal(node.kind, "function");
+  assert.equal(node.id, id);
+  assert.equal(node.parent.children[0], node);
+  assert.deepEqual([...node.walk()].map(child => child.name), ["run"]);
+  assert.equal(view.resolve(["run"], { entryPoint: alternate, overload: 2 }).id, id);
+  assert.equal(view.resolve("run", { entryPoint: alternate, overload: 1 }), undefined);
+  assert.equal(view.resolve("run", { entryPoint: alternate, kind: "class" }), undefined);
+  assert.equal(view.resolve("missing"), undefined);
   assert.equal(view.summary(id).name, "run");
   assert.equal(await view.symbol("missing"), undefined);
   assert.equal(calls, 0);
-  const first = view.symbol(id);
+  const first = node.load();
   assert.equal(first, view.symbol(id));
   await assert.rejects(first, /unavailable/);
   await assert.rejects(view.symbol(id), /unavailable/);
   assert.equal(calls, 2);
   assert.throws(() => createPackageView({}, () => []), /metadata/);
+});
+
+test("resolve filters overloads and leaves ambiguous exports to lookup", () => {
+  const meta = parsePackageMeta(compact);
+  const first = meta.symbols[0];
+  const second = { ...first, id:first.id+"-other", overload:3 };
+  const item = {path:["run"], target:{target:first.id}};
+  const view = createPackageView({
+    ...meta, symbols:[...meta.symbols,second],
+    exports:[item, {...item,target:{target:second.id}}, {...item,path:["Scope","run"]}, {...item,path:["Scope.run"],target:{target:second.id}}]
+  }, () => assert.fail("unexpected declaration read"));
+  assert.equal(view.resolve("run"),undefined);
+  assert.equal(view.lookup(["run"]).length,2);
+  assert.equal(view.resolve("run",{overload:3}).id,second.id);
+  assert.equal(view.resolve(["Scope","run"]).id,first.id);
+  assert.equal(view.resolve("Scope.run").id,second.id);
 });
