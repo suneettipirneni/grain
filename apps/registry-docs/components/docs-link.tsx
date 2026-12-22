@@ -11,7 +11,10 @@ export function DocsLink({ href, ...props }: ComponentProps<"a">) {
   return <InternalLink {...props} href={href} />;
 }
 
-function InternalLink({ href, ...props }: ComponentProps<"a"> & { href: string }) {
+function InternalLink({
+  href,
+  ...props
+}: ComponentProps<"a"> & { href: string }) {
   const router = useRouter();
   const url = new URL(href, "https://docs.invalid");
   return (

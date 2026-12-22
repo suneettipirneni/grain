@@ -11,18 +11,51 @@ import type {
   RouteHref,
   NavigationRow,
 } from "../lib/types.ts";
-import { Suspense, use, useContext, useMemo } from "react";
+import {
+  createContext,
+  type ComponentProps,
+  Suspense,
+  use,
+  useContext,
+  useMemo,
+} from "react";
 import { ReferenceOptions } from "./reference-options";
-import { ArrowLeft, ArrowRight, ArrowUpRight, ChevronRight, PackageOpen, Box } from "lucide-react";
+import {
+  ArrowLeft,
+  ArrowRight,
+  ArrowUpRight,
+  ChevronRight,
+  PackageOpen,
+  Box,
+} from "lucide-react";
 import { packageHref } from "../lib/address.ts";
 import { dependencyGroups, packageLinks } from "../lib/links.ts";
-import { visibleExport, exportSource, packEntries, packNavigation, navigationItems, publicPath, rootExports, kindInfo } from "../lib/exports.ts";
+import {
+  visibleExport,
+  exportSource,
+  packEntries,
+  packNavigation,
+  navigationItems,
+  publicPath,
+  rootExports,
+  kindInfo,
+} from "../lib/exports.ts";
 import { resolveDeclaration } from "../lib/declarations.ts";
 import { Implementations } from "./implementations";
 import { crateImplementations } from "../lib/implementations.ts";
 import { Declaration } from "./declaration";
-import { ExportPagination, RouteLink, exportNavigation } from "./export-navigation";
-import { CopyAction, Install, KindIcon, OnThisPage, SymbolRail } from "./docs-controls";
+import {
+  ExportPagination,
+  RouteLink,
+  exportNavigation,
+} from "./export-navigation";
+import {
+  CopyAction,
+  Install,
+  KindIcon,
+  OnThisPage,
+  SymbolRail,
+} from "./docs-controls";
 import { PackageHeading, PackageLinks, PackageActions } from "./package-tools";
 import { MobileExports } from "./mobile-exports";
 import { ReferenceContext } from "./reference-context";
@@ -31,37 +64,55 @@ import { DocsProvider } from "../../../packages/docs-ui/src/index";
 import { TypeLink, TypePreviews } from "./type-link";
 import { Identifier } from "../../../packages/docs-ui/src/index";
 
-export function ReferencePage({
-  release,
-  showReexports,
-  selected,
-  details,
-}: {
+import { cn } from "cn";
+
+export type ReferencePageProps = {
   release: Release;
   showReexports: boolean;
   selected: Selection;
   details: Details;
-}) {
+};
+
+function usePageModel({
+  release,
+  showReexports,
+  selected,
+  details,
+}: ReferencePageProps) {
   const { id, view } = release;
-  const { entryPoints, entryPoint, matches, summary, activePath, candidates } = resolveDeclaration(
-    view,
-    selected,
-  );
+  const { entryPoints, entryPoint, matches, summary, activePath, candidates } =
+    resolveDeclaration(view, selected);
   const { search } = selected;
-  const registry = view.meta.extensions?.registry as { declarations?: PackageKey; simplified?:boolean } | undefined;
+  const registry = view.meta.extensions?.registry as
+    { declarations?: PackageKey; simplified?: boolean } | undefined;
   const types = registry?.declarations;
   const { dependencies, hrefFor } = useMemo(() => {
     const links = packageLinks(release, entryPoint);
     if (release.id.ecosystem === "pypi") {
       for (const name of details.dependencies ?? [])
-        links.dependencies.push({ from: release.id, to: { ecosystem: "pypi", name, version: "latest" }, alias: name });
+        links.dependencies.push({
+          from: release.id,
+          to: { ecosystem: "pypi", name, version: "latest" },
+          alias: name,
+        });
     }
     return links;
   }, [release, entryPoint, details.dependencies]);
   const declaration = summary ? view.symbol(summary.id) : undefined;
-  const members = declaration && activePath.length ? view.children(activePath, { entryPoint }) : [];
+  const members =
+    declaration && activePath.length
+      ? view.children(activePath, { entryPoint })
+      : [];
   const roots = rootExports(view, entryPoint);
-  const result = exportNavigation(view, entryPoint, search, selected.page, selected.kind, roots, showReexports);
+  const result = exportNavigation(
+    view,
+    entryPoint,
+    search,
+    selected.page,
+    selected.kind,
+    roots,
+    showReexports,
+  );
   const points = packEntries(entryPoints);
   const overview = packageHref(id, { entryPoint });
   const path = publicPath(activePath, summary?.name);
@@ -88,149 +139,449 @@ export function ReferencePage({
   function railHref(item: FragmentExport) {
     const parts = item.export.path;
     const name = parts.at(-1);
-    if (item.symbol && name && !ambiguous.has(name) && name.length <= 256 &&
-        (parts.length === 1 || (parts.length === 2 && parts[0] === "export="))) {
-      return packageHref(id, { entryPoint: item.export.entry_point, path: [name] });
+    if (
+      item.symbol &&
+      name &&
+      !ambiguous.has(name) &&
+      name.length <= 256 &&
+      (parts.length === 1 || (parts.length === 2 && parts[0] === "export="))
+    ) {
+      return packageHref(id, {
+        entryPoint: item.export.entry_point,
+        path: [name],
+      });
     }
     return href(item);
   }
   const hasReexports = roots.some(exportSource);
-  const visible = hasReexports && !showReexports
-    ? roots.filter(item => visibleExport(item))
-    : roots;
-  const entries = onOverview ? result.entries : matches.filter(item => showReexports || !exportSource(item));
+  const visible =
+    hasReexports && !showReexports
+      ? roots.filter((item) => visibleExport(item))
+      : roots;
+  const entries = onOverview
+    ? result.entries
+    : matches.filter((item) => showReexports || !exportSource(item));
   const count = onOverview ? result.count : entries.length;
   const rows = navigationItems(visible, railHref, summary, path);
-  const rail = { packed: packNavigation(rows, overview), id, entryPoint, overview, onOverview, search };
-  const variants = candidates.filter((item) => item.symbol?.kind === summary?.kind && item.symbol?.overload);
+  const rail = {
+    packed: packNavigation(rows, overview),
+    id,
+    entryPoint,
+    overview,
+    onOverview,
+    search,
+  };
+  const variants = candidates.filter(
+    (item) => item.symbol?.kind === summary?.kind && item.symbol?.overload,
+  );
+  return {
+    release,
+    showReexports,
+    selected,
+    details,
+    id,
+    view,
+    overview,
+    rail,
+    points,
+    entryPoint,
+    summary,
+    path,
+    activePath,
+    result,
+    search,
+    registry,
+    declaration,
+    members,
+    hrefFor,
+    href,
+    variants,
+    rows,
+    onOverview,
+    count,
+    entries,
+    hasReexports,
+    types,
+    roots,
+    dependencies,
+  };
+}
+
+const Page = createContext<ReturnType<typeof usePageModel> | null>(null);
+
+/** Read the resolved declaration, navigation and link helpers in any custom part. */
+export function useReferencePage() {
+  const model = useContext(Page);
+  if (!model) throw Error("Reference parts must be inside ReferenceRoot");
+  return model;
+}
+
+/** Resolve the page once and share its links and type previews across all parts. */
+export function ReferenceRoot({
+  release,
+  showReexports,
+  selected,
+  details,
+  className,
+  children,
+  ...props
+}: ReferencePageProps & ComponentProps<"main">) {
+  const model = usePageModel({ release, showReexports, selected, details });
   return (
-    <main id="main" className="reference">
-      <DocsProvider view={view} hrefFor={hrefFor} language={view.meta.language} Link={DocsLink} TypeLink={TypeLink}>
-      <TypePreviews key={overview}>
-        <div className="reference-grid">
-          <div className="package-sidebar">
-            <PackageHeading {...{ id, details, points, entryPoint }}>
-              <MobileExports selection={packageHref(id, selected)}>
-                <div className="package-actions">
-                  <PackageActions {...{ id, details, points, entryPoint }} />
-                </div>
-                <SymbolRail {...rail} mobile />
-              </MobileExports>
-            </PackageHeading>
-            <div className="desktop-export-rail">
-              <SymbolRail {...rail} />
-            </div>
-          </div>
-          <div className="reference-content">
-            <div className="article-toolbar">
-              <nav className="breadcrumbs" aria-label="Declaration location">
-                <span className="ancestor-package">
-                  <Box aria-hidden="true" />
-                  <DocsLink href={overview}>{id.name}</DocsLink>
-                  <ChevronRight />
-                </span>
-                {summary && path.length === 1 && <KindIcon kind={summary.kind} />}
-                {path.slice(0, -1).map((piece, i) => (
-                  <span key={i}>
-                    <DocsLink
-                      href={packageHref(id, {
-                        entryPoint,
-                        path: activePath.slice(0, i + 1 + activePath.length - path.length),
-                      })}
-                    >
-                      {piece}
-                    </DocsLink>
-                    <ChevronRight />
-                  </span>
-                ))}
-                {summary && path.length === 1 && result.kinds.includes(summary.kind) ? (
-                  <DocsLink
-                    className="crumb-kind"
-                    href={packageHref(id, { entryPoint, kind: summary.kind }) + "#exports"}
-                  >
-                    {kindInfo(summary.kind).plural}
-                  </DocsLink>
-                ) : (
-                  <span>{summary ? kindInfo(summary.kind).plural : search ? "Search" : "Overview"}</span>
-                )}
-              </nav>
-              {search ? <DocsLink href={overview}>Clear search</DocsLink> : <CopyAction label="Copy link" />}
-            </div>
-            {registry?.simplified && <p className="summary">Basic TypeScript view. Some type links and inherited members are unavailable.</p>}
-            {declaration ? (
-              // Reset declaration-specific controls inside the existing boundary so
-              // React can keep the previous article visible while the next one loads.
-              <Suspense fallback={<DeclarationSkeleton />}>
-                <DeclarationContent
-                  key={summary?.id}
-                  {...{ declaration, members, view, hrefFor, href, variants }}
-                />
-                <AdjacentExports rows={rows} />
-              </Suspense>
-            ) : (
-              <section>
-                <div className="overview-heading">
-                  <h2>{path.length ? path.at(-1) : search ? "Matching exports" : id.name}</h2>
-                </div>
-                {onOverview && !search && (
-                  <>
-                    {details.description && <p className="summary">{details.description}</p>}
-                    <DocSection id="installation" title="Installation">
-                      <Install id={id} />
-                    </DocSection>
-                  </>
-                )}
-                <DocSection
-                  id="exports"
-                  title={search ? "Results for “" + search + "”" : "Exports"}
-                  count={count}
-                >
-                  {onOverview && result.kinds.length > 1 && (
-                    <nav className="kind-filter" aria-label="Filter exports by kind">
-                      {[undefined, ...result.kinds].map((kind) => (
-                        <DocsLink
-                          key={kind ?? "all"}
-                          href={packageHref(id, { entryPoint, search, kind }) + "#exports"}
-                          aria-current={selected.kind === kind ? "true" : undefined}
-                        >
-                          {kind ? kindInfo(kind).plural : "All"}
-                        </DocsLink>
-                      ))}
-                    </nav>
-                  )}
-                  {count > 0 ? (
-                    <DeclarationList
-                      entries={entries}
-                      href={href}
-                      showPath={Boolean(search)}
-                    />
-                  ) : (
-                    <div className="no-exports">
-                      <PackageOpen />
-                      <p>
-                        {!showReexports && hasReexports
-                          ? "Turn on Re-exports in the header to include declarations from dependencies."
-                          : search
-                          ? "No matching exports. Try a shorter symbol name."
-                          : "No public declarations found here."}
-                      </p>
-                      <DocsLink href={overview}>Return to overview</DocsLink>
-                    </div>
-                  )}
-                  {onOverview && <ExportPagination {...{ id, selected, entryPoint, result }} />}
-                </DocSection>
-              </section>
-            )}
-          </div>
-          <aside className="reference-context" aria-label="Reference context">
-            <OnThisPage />
-            {!declaration && <PackageLinks details={details} types={types} />}
-            <ReferenceContext {...{ declaration, hrefFor, view, showReexports }} groups={dependencyGroups(roots, dependencies)} />
-          </aside>
-        </div>
-      </TypePreviews>
-      </DocsProvider>
+    <main
+      id="main"
+      data-slot="reference-root"
+      className={cn("reference", className)}
+      {...props}
+    >
+      <Page value={model}>
+        <DocsProvider
+          view={model.view}
+          hrefFor={model.hrefFor}
+          language={model.view.meta.language}
+          Link={DocsLink}
+          TypeLink={TypeLink}
+        >
+          <TypePreviews key={model.overview}>{children}</TypePreviews>
+        </DocsProvider>
+      </Page>
     </main>
+  );
+}
+
+export function ReferenceGrid({ className, ...props }: ComponentProps<"div">) {
+  return (
+    <div
+      data-slot="reference-grid"
+      className={cn("reference-grid", className)}
+      {...props}
+    />
+  );
+}
+
+export function ReferenceSidebar({
+  className,
+  children,
+  ...props
+}: ComponentProps<"div">) {
+  return (
+    <div
+      data-slot="reference-sidebar"
+      className={cn("package-sidebar", className)}
+      {...props}
+    >
+      {children === undefined ? (
+        <>
+          <ReferenceHeader />
+          <ReferenceNavigation />
+        </>
+      ) : (
+        children
+      )}
+    </div>
+  );
+}
+
+export function ReferenceHeader() {
+  const { id, details, points, entryPoint, selected, rail } =
+    useReferencePage();
+  return (
+    <PackageHeading {...{ id, details, points, entryPoint }}>
+      <MobileExports selection={packageHref(id, selected)}>
+        <div className="package-actions">
+          <PackageActions {...{ id, details, points, entryPoint }} />
+        </div>
+        <SymbolRail {...rail} mobile />
+      </MobileExports>
+    </PackageHeading>
+  );
+}
+
+export function ReferenceNavigation({
+  className,
+  ...props
+}: ComponentProps<"div">) {
+  const { rail } = useReferencePage();
+  return (
+    <div
+      data-slot="reference-navigation"
+      className={cn("desktop-export-rail", className)}
+      {...props}
+    >
+      <SymbolRail {...rail} />
+    </div>
+  );
+}
+
+export function ReferenceContent({
+  className,
+  children,
+  ...props
+}: ComponentProps<"div">) {
+  return (
+    <div
+      data-slot="reference-content"
+      className={cn("reference-content", className)}
+      {...props}
+    >
+      {children === undefined ? (
+        <>
+          <ReferenceToolbar />
+          <ReferenceBody />
+        </>
+      ) : (
+        children
+      )}
+    </div>
+  );
+}
+
+export function ReferenceToolbar({
+  className,
+  children,
+  ...props
+}: ComponentProps<"div">) {
+  const { search, overview } = useReferencePage();
+  return (
+    <div
+      data-slot="reference-toolbar"
+      className={cn("article-toolbar", className)}
+      {...props}
+    >
+      {children === undefined ? (
+        <>
+          <ReferenceBreadcrumbs />
+          {search ? (
+            <DocsLink href={overview}>Clear search</DocsLink>
+          ) : (
+            <CopyAction label="Copy link" />
+          )}
+        </>
+      ) : (
+        children
+      )}
+    </div>
+  );
+}
+
+export function ReferenceBreadcrumbs() {
+  const {
+    overview,
+    id,
+    summary,
+    path,
+    entryPoint,
+    activePath,
+    result,
+    search,
+  } = useReferencePage();
+  return (
+    <nav className="breadcrumbs" aria-label="Declaration location">
+      <span className="ancestor-package">
+        <Box aria-hidden="true" />
+        <DocsLink href={overview}>{id.name}</DocsLink>
+        <ChevronRight />
+      </span>
+      {summary && path.length === 1 && <KindIcon kind={summary.kind} />}
+      {path.slice(0, -1).map((piece, i) => (
+        <span key={i}>
+          <DocsLink
+            href={packageHref(id, {
+              entryPoint,
+              path: activePath.slice(
+                0,
+                i + 1 + activePath.length - path.length,
+              ),
+            })}
+          >
+            {piece}
+          </DocsLink>
+          <ChevronRight />
+        </span>
+      ))}
+      {summary && path.length === 1 && result.kinds.includes(summary.kind) ? (
+        <DocsLink
+          className="crumb-kind"
+          href={
+            packageHref(id, { entryPoint, kind: summary.kind }) + "#exports"
+          }
+        >
+          {kindInfo(summary.kind).plural}
+        </DocsLink>
+      ) : (
+        <span>
+          {summary
+            ? kindInfo(summary.kind).plural
+            : search
+              ? "Search"
+              : "Overview"}
+        </span>
+      )}
+    </nav>
+  );
+}
+
+export function ReferenceBody() {
+  const {
+    registry,
+    declaration,
+    summary,
+    members,
+    view,
+    hrefFor,
+    href,
+    variants,
+    rows,
+    path,
+    search,
+    id,
+    onOverview,
+    details,
+    count,
+    result,
+    entryPoint,
+    selected,
+    entries,
+    showReexports,
+    hasReexports,
+    overview,
+  } = useReferencePage();
+  return (
+    <>
+      {registry?.simplified && (
+        <p className="summary">
+          Basic TypeScript view. Some type links and inherited members are
+          unavailable.
+        </p>
+      )}
+      {declaration ? (
+        // Reset declaration-specific controls inside the existing boundary so
+        // React can keep the previous article visible while the next one loads.
+        <Suspense fallback={<DeclarationSkeleton />}>
+          <DeclarationContent
+            key={summary?.id}
+            {...{ declaration, members, view, hrefFor, href, variants }}
+          />
+          <AdjacentExports rows={rows} />
+        </Suspense>
+      ) : (
+        <section>
+          <div className="overview-heading">
+            <h2>
+              {path.length
+                ? path.at(-1)
+                : search
+                  ? "Matching exports"
+                  : id.name}
+            </h2>
+          </div>
+          {onOverview && !search && (
+            <>
+              {details.description && (
+                <p className="summary">{details.description}</p>
+              )}
+              <DocSection id="installation" title="Installation">
+                <Install id={id} />
+              </DocSection>
+            </>
+          )}
+          <DocSection
+            id="exports"
+            title={search ? "Results for “" + search + "”" : "Exports"}
+            count={count}
+          >
+            {onOverview && result.kinds.length > 1 && (
+              <nav className="kind-filter" aria-label="Filter exports by kind">
+                {[undefined, ...result.kinds].map((kind) => (
+                  <DocsLink
+                    key={kind ?? "all"}
+                    href={
+                      packageHref(id, { entryPoint, search, kind }) + "#exports"
+                    }
+                    aria-current={selected.kind === kind ? "true" : undefined}
+                  >
+                    {kind ? kindInfo(kind).plural : "All"}
+                  </DocsLink>
+                ))}
+              </nav>
+            )}
+            {count > 0 ? (
+              <DeclarationList
+                entries={entries}
+                href={href}
+                showPath={Boolean(search)}
+              />
+            ) : (
+              <div className="no-exports">
+                <PackageOpen />
+                <p>
+                  {!showReexports && hasReexports
+                    ? "Turn on Re-exports in the header to include declarations from dependencies."
+                    : search
+                      ? "No matching exports. Try a shorter symbol name."
+                      : "No public declarations found here."}
+                </p>
+                <DocsLink href={overview}>Return to overview</DocsLink>
+              </div>
+            )}
+            {onOverview && (
+              <ExportPagination {...{ id, selected, entryPoint, result }} />
+            )}
+          </DocSection>
+        </section>
+      )}
+    </>
+  );
+}
+
+export function ReferenceOutline({
+  className,
+  children,
+  ...props
+}: ComponentProps<"aside">) {
+  const {
+    declaration,
+    details,
+    types,
+    hrefFor,
+    view,
+    showReexports,
+    roots,
+    dependencies,
+  } = useReferencePage();
+  return (
+    <aside
+      aria-label="Reference context"
+      data-slot="reference-outline"
+      className={cn("reference-context", className)}
+      {...props}
+    >
+      {children === undefined ? (
+        <>
+          <OnThisPage />
+          {!declaration && <PackageLinks details={details} types={types} />}
+          <ReferenceContext
+            {...{ declaration, hrefFor, view, showReexports }}
+            groups={dependencyGroups(roots, dependencies)}
+          />
+        </>
+      ) : (
+        children
+      )}
+    </aside>
+  );
+}
+
+/** Standard three-column layout. Compose ReferenceRoot directly to change the order. */
+export function ReferencePage(props: ReferencePageProps) {
+  return (
+    <ReferenceRoot {...props}>
+      <ReferenceGrid>
+        <ReferenceSidebar />
+        <ReferenceContent />
+        <ReferenceOutline />
+      </ReferenceGrid>
+    </ReferenceRoot>
   );
 }
 
@@ -243,7 +594,10 @@ function AdjacentExports({ rows }: { rows: NavigationRow[] }) {
   const previous = group[index - 1];
   const next = group[index + 1];
   return (
-    <nav className="adjacent-exports" aria-label={kindInfo(current.kind).plural}>
+    <nav
+      className="adjacent-exports"
+      aria-label={kindInfo(current.kind).plural}
+    >
       {previous && (
         <DocsLink rel="prev" href={previous.href}>
           <span>
@@ -277,12 +631,15 @@ function DeclarationContent({
   href: RouteHref;
   variants: FragmentExport[];
 }) {
-  const { MemberList } = useContext(ReferenceOptions);
+  const { MemberList, Declaration: RenderDeclaration = Declaration } =
+    useContext(ReferenceOptions);
   const symbol = use(declaration);
   if (!symbol) return <p>Declaration unavailable.</p>;
   const implementations = crateImplementations(symbol, { view, hrefFor });
   const listed = new Set(implementations.map((row) => row.id));
-  const ordinary = members.filter((item) => !item.symbol || !listed.has(item.symbol.id));
+  const ordinary = members.filter(
+    (item) => !item.symbol || !listed.has(item.symbol.id),
+  );
   const compact = (
     <DocSection id="members" title="Members" count={ordinary.length}>
       <DeclarationList entries={ordinary} href={href} />
@@ -290,13 +647,23 @@ function DeclarationContent({
   );
   return (
     <>
-      <Declaration {...{ symbol, view, hrefFor, variants, href }} />
+      <RenderDeclaration {...{ symbol, view, hrefFor, variants, href }} />
       {implementations.length > 0 && <Implementations rows={implementations} />}
-      {(ordinary.length > 0 || (MemberList && !!symbol.inherited_members?.length)) && (MemberList ? (
-        <Suspense fallback={compact}>
-          <MemberList entries={ordinary} owner={symbol} view={view} href={href} hrefFor={hrefFor} />
-        </Suspense>
-      ) : compact)}
+      {(ordinary.length > 0 ||
+        (MemberList && !!symbol.inherited_members?.length)) &&
+        (MemberList ? (
+          <Suspense fallback={compact}>
+            <MemberList
+              entries={ordinary}
+              owner={symbol}
+              view={view}
+              href={href}
+              hrefFor={hrefFor}
+            />
+          </Suspense>
+        ) : (
+          compact
+        ))}
     </>
   );
 }
@@ -317,7 +684,12 @@ function DeclarationList({
         return (
           <li key={i}>
             <RouteLink {...{ item, href, showPath }} />
-            {destination && (destination.startsWith("/") ? <ChevronRight /> : <ArrowUpRight />)}
+            {destination &&
+              (destination.startsWith("/") ? (
+                <ChevronRight />
+              ) : (
+                <ArrowUpRight />
+              ))}
           </li>
         );
       })}

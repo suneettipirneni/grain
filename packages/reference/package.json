@@ -42,7 +42,12 @@
     "./ui/command": "./dist/packages/ui/src/components/command.js",
     "./ui/dialog": "./dist/packages/ui/src/components/dialog.js",
     "./ui/tooltip": "./dist/packages/ui/src/components/tooltip.js",
-    "./worker.wasm": "./dist/worker.wasm"
+    "./worker.wasm": "./dist/worker.wasm",
+    "./layout": "./dist/apps/registry-docs/components/reference-page.js",
+    "./members": "./dist/apps/registry-docs/components/member-parts.js",
+    "./declaration": "./dist/apps/registry-docs/components/declaration.js",
+    "./events": "./dist/apps/registry-docs/components/member-tables.js",
+    "./package": "./dist/apps/registry-docs/components/package-tools.js"
   },
   "scripts": {
     "build": "cargo build --locked --release --target wasm32-wasip1 -p grain-registry-worker && node build.mjs",
