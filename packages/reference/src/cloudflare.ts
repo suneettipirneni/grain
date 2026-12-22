@@ -1,9 +1,6 @@
-import { createHtmlCache, type Routes } from "./html-cache";
-import { AsyncLocalStorage } from "node:async_hooks";
-import { fetchManifest, revision, type ReleaseManifest } from "./manifest";
+import { fetchManifest, type ReleaseManifest } from "./manifest";
 import { type Pin, pinnedAsset } from "./paths";
 import type { Decorate } from "./release";
-import { publishPack } from "./publication";
 import { exactVersion } from "../../../apps/registry-docs/lib/address";
 import { gunzipSync } from "node:zlib";
 import { buildPack } from "./extract";
@@ -11,19 +8,14 @@ import { encode, snapshot, prepareIndex, bindBlocks, type Reference } from "./re
 import type { Selection } from "../../../apps/registry-docs/lib/types";
 import { openPack, type Pack } from "./pack";
 
-// A streamed response starts before the package lookup finishes. Only allow
-// the background cache writer to persist a completed, validated selection.
-export type RenderState = {
-  source?: string;
-  durable?: Promise<boolean>;
-  manifest?: ReleaseManifest;
-  refreshing?: boolean;
-};
-
-export type CloudflareOptions = Pick<Routes, "latestPackage" | "pinnedPackage"> & {
+export type CloudflareOptions = {
+  pinnedPackage(path: string): Pin | undefined;
+  /** @deprecated HTML caching belongs to the host. */
+  latestPackage?(path: string): Pin | undefined;
   catalog: readonly Pin[];
   compiler: string;
-  build: string;
+  /** @deprecated Use deployment-scoped CDN caching. */
+  build?: string;
   wasm: WebAssembly.Module;
   decorate?: Decorate;
   bucket: {
@@ -33,13 +25,13 @@ export type CloudflareOptions = Pick<Routes, "latestPackage" | "pinnedPackage"> 
     put(key: string, bytes: Uint8Array<ArrayBuffer>): Promise<unknown>;
   };
   assets?: { fetch(url: URL): Promise<Response> };
-  caches: { open(name: string): Promise<Pick<Cache, "match" | "put">> };
-  waitUntil(job: Promise<unknown>): void;
+  /** @deprecated No Cache API binding is needed. */
+  caches?: { open(name: string): Promise<Pick<Cache, "match" | "put">> };
+  /** @deprecated Packs are saved before returning. */
+  waitUntil?(job: Promise<unknown>): void;
 };
 export function createCloudflareAdapter(options: CloudflareOptions) {
-  const { catalog, compiler, wasm, caches, waitUntil, bucket, assets, decorate } = options;
-  const renderState = new AsyncLocalStorage<RenderState>();
-  const serveHtml = createHtmlCache({ ...options, pinnedAsset: (pkg) => pinnedAsset(pkg, compiler) });
+  const { catalog, compiler, wasm, bucket, assets, decorate } = options;
   function packKey(pkg: Pin, integrity?: string) {
     return (
       [
@@ -61,16 +53,6 @@ export function createCloudflareAdapter(options: CloudflareOptions) {
     manifests.set(name, { manifest, expires: Date.now() + 60000 });
     return manifest;
   }
-  // Only cache bytes generated for an allowlisted release. Never key on user
-  // search strings, forwarded hosts, cookies, or unbounded symbol paths.
-  function edgeKey(origin: string, key: string) {
-    return new Request(new URL("/_grain/" + encodeURIComponent(key), origin));
-  }
-  async function writeEdge(key: Request, bytes: Uint8Array<ArrayBuffer>) {
-    const store = await caches.open("grain");
-    await store.put(key, new Response(bytes, { headers: { "Cache-Control": "public,max-age=31536000" } }));
-  }
-
   // Bound isolate retention to one small, published pack and its navigation
   // index. Never share a promise, a request or a decompression stream.
   type Indexed = { key: string; pack: Pack; index: Reference };
@@ -109,26 +91,17 @@ export function createCloudflareAdapter(options: CloudflareOptions) {
       throw Error("Unknown release");
     const name = pin.name;
     const started = Date.now();
-    const state = renderState.getStore();
-    const manifest = latest ? (state?.manifest ?? (await latestManifest(name))) : undefined;
-    if (state) state.manifest = manifest;
+    const manifest = latest ? await latestManifest(name) : undefined;
     const latestMs = Date.now() - started;
-    const data = await resolvePackage(url, allowed, selected, manifest, state?.refreshing);
+    const data = await resolvePackage(url, allowed, selected, manifest);
     if (latest) {
       data.timings.latest = latestMs;
       data.wire.latest = true;
     }
-    if (state && data.found && data.cache !== "BYPASS") state.source = data.cache;
     return data;
   }
 
-  async function resolvePackage(
-    url: URL,
-    pinned: Pin,
-    selected: Selection,
-    manifest?: ReleaseManifest,
-    refreshing = false,
-  ) {
+  async function resolvePackage(url: URL, pinned: Pin, selected: Selection, manifest?: ReleaseManifest) {
     const name = pinned.name;
     if (manifest && manifest.name !== name) throw Error("Unknown selection");
     const pkg = manifest ? { ...pinned, version: manifest.version } : pinned;
@@ -158,22 +131,6 @@ export function createCloudflareAdapter(options: CloudflareOptions) {
       mark("static");
       return { ...data, request, cache: "STATIC", timings };
     }
-    const edge = edgeKey(url.origin, key);
-    try {
-      const cached = !refreshing && (await caches.open("grain").then((store) => store.match(edge)));
-      mark("edge");
-      if (cached) {
-        const pack = openPack(new Uint8Array(await cached.arrayBuffer()));
-        mark("read");
-        const item = await prepare(key, pack);
-        const data = await select(item, selected);
-        retain(item);
-        mark("prepare");
-        return { ...data, request, cache: "EDGE", timings };
-      }
-    } catch {
-      console.warn("Edge read failed", key);
-    }
     try {
       const hit = await bucket.get(key);
       mark("r2");
@@ -184,7 +141,6 @@ export function createCloudflareAdapter(options: CloudflareOptions) {
         const item = await prepare(key, pack);
         const data = await select(item, selected);
         retain(item);
-        waitUntil(writeEdge(edge, bytes).catch(() => {}));
         mark("prepare");
         return { ...data, request, cache: "HIT", timings };
       }
@@ -192,55 +148,24 @@ export function createCloudflareAdapter(options: CloudflareOptions) {
       console.warn("R2 read failed", key);
     }
     const bytes = await buildPack(wasm, pkg, manifest, mark);
-    const pack = openPack(bytes);
-    // Staging is deliberately separate from the persistent pack cache.
-    // Only the pack download route can see it, never subsequent SSR.
-    const publication = publishPack(
-      async () => {
-        const store = await caches.open("grain-staging");
-        await store.put(edge, new Response(bytes, { headers: { "Cache-Control": "public,max-age=60" } }));
-      },
-      async () => bucket.put(key, bytes),
-    );
-    const state = renderState.getStore();
-    if (state) state.durable = publication.durable;
-    waitUntil(publication.nearby);
-    const item = await prepare(key, pack);
-    waitUntil(
-      publication.durable.then((saved) => {
-        if (saved) retain(item);
-        else console.warn("R2 write failed", key);
-      }),
-    );
+    const item = await prepare(key, openPack(bytes));
     const data = await select(item, selected);
-    let cache = "MISS";
-    if (await publication.available) {
-      data.wire.publishing = true;
-    } else {
+    // Never advertise a shared pack URL until another isolate can read it.
+    try {
+      await bucket.put(key, bytes);
+      retain(item);
+    } catch {
       data.wire.fallback = encode(bytes);
-      cache = "BYPASS";
+      return { ...data, request, cache: "BYPASS", timings };
     }
-    // Worker clocks can stay frozen through synchronous WASM. A split here
-    // would incorrectly attribute CPU time to the next network operation.
     mark("compileAndPublish");
-    return { ...data, request, cache, timings };
+    return { ...data, request, cache: "MISS", timings };
   }
 
   async function servePack(name: string, request: Request) {
     const pkg = catalog.find((p) => p.name === name);
     const key = new URL(request.url).searchParams.get("v");
-    if (!pkg || !key || !validPackKey(pkg, key)) return new Response(null, { status: 404 });
-    const edge = edgeKey(new URL(request.url).origin, key);
-    const hit =
-      (await caches
-        .open("grain")
-        .then((store) => store.match(edge))
-        .catch(() => undefined)) ??
-      (await caches
-        .open("grain-staging")
-        .then((store) => store.match(edge))
-        .catch(() => undefined)) ??
-      (await bucket.get(key));
+    const hit = pkg && key && validPackKey(pkg, key) ? await bucket.get(key) : null;
     if (!hit) return new Response(null, { status: 404, headers: { "Cache-Control": "no-store" } });
     return new Response(hit.body, {
       headers: {
@@ -271,32 +196,27 @@ export function createCloudflareAdapter(options: CloudflareOptions) {
     }
   }
 
-  function handle(request: Request, render: (input: Request) => Response | Promise<Response>) {
-    const state: RenderState = {};
-    return serveHtml(
-      request,
-      options.build,
-      async (input) => {
-        const begin = Date.now();
-        const result = await renderState.run(state, () => render(input));
-        if (!result.headers.has("X-Grain-Source")) return result;
-        const headers = new Headers(result.headers);
-        headers.append("Server-Timing", "start;dur=" + (Date.now() - begin));
-        return new Response(result.body, { status: result.status, headers });
-      },
-      () => caches.open("grain-html"),
-      waitUntil,
-      async () => (state.durable && !(await state.durable) ? undefined : state.source),
-      {
-        current: () => state.manifest && revision(state.manifest),
-        check: async (name) => {
-          state.refreshing = true;
-          state.manifest = await latestManifest(name);
-          return revision(state.manifest);
-        },
-      },
-      assets ? (url) => assets.fetch(url) : undefined,
-    );
+  // Assets ignore search strings. A symbol query needs its own SSR response.
+  async function serveOverview(request: Request) {
+    if (!assets || request.method !== "GET" || !request.headers.get("Accept")?.includes("text/html"))
+      return;
+    if (
+      ["Authorization", "Cookie", "Range", "X-TSR-ServerFn", "Upgrade"].some((h) => request.headers.has(h))
+    )
+      return;
+    const url = new URL(request.url);
+    const pin = !url.search && options.pinnedPackage(url.pathname);
+    if (!pin) return;
+    const asset = await assets.fetch(new URL(pinnedAsset(pin, compiler) + ".html", url));
+    if (!asset.ok) return;
+    const headers = new Headers(asset.headers);
+    headers.set("X-Grain-HTML", "STATIC");
+    return new Response(asset.body, { headers });
   }
-  return { handle, generate, servePack };
+
+  /** @deprecated Use serveOverview in the route's GET handler. */
+  async function handle(request: Request, render: (input: Request) => Response | Promise<Response>) {
+    return (await serveOverview(request)) ?? render(request);
+  }
+  return { handle, serveOverview, generate, servePack };
 }

@@ -34,32 +34,18 @@ test("the Worker and Node publish the same pack and a fresh isolate can hydrate 
   await assert.rejects(buildPin({ ...pin, version: "latest" }), /exact release/);
   const { pack, index } = await buildPin(pin);
   assert.deepEqual(await inflate(index), await inflate(openPack(pack).index));
-  const jobs = [];
   const storage = new Map();
-  const caches = new Map();
   const options = {
     catalog: [pin],
     compiler,
-    build: "test",
     wasm: new WebAssembly.Module(
       readFileSync(new URL(import.meta.resolve("@graindoc/reference/worker.wasm"))),
     ),
     latestPackage: (path) => (path === url.pathname ? pin : undefined),
     pinnedPackage: () => undefined,
-    waitUntil: (job) => jobs.push(job),
     bucket: {
       get: async (key) => (storage.has(key) ? new Response(storage.get(key)) : null),
       put: async (key, bytes) => storage.set(key, bytes),
-    },
-    caches: {
-      open: async (name) => {
-        if (!caches.has(name)) caches.set(name, new Map());
-        const store = caches.get(name);
-        return {
-          match: async (req) => store.get(req.url)?.clone(),
-          put: async (req, res) => store.set(req.url, res),
-        };
-      },
     },
   };
   const worker = () => createCloudflareAdapter(options);
@@ -70,15 +56,20 @@ test("the Worker and Node publish the same pack and a fresh isolate can hydrate 
   );
   const data = await load();
   assert.equal(data.cache, "MISS");
-  await Promise.all(jobs);
   const key = data.wire.key;
   assert.deepEqual(storage.get(key), pack);
-  caches.clear();
   assert.equal((await load()).cache, "HIT");
-  await Promise.all(jobs);
-  assert.equal((await load()).cache, "EDGE");
   const read = (key) => worker().servePack(pin.name, new Request(new URL(packUrl(pin.name, key), url)));
   assert.equal((await read("arbitrary")).status, 404);
   assert.deepEqual(new Uint8Array(await (await read(key)).arrayBuffer()), pack);
+  assert.match((await read(key)).headers.get("cache-control"), /immutable/);
   assert.equal(downloads, 2);
+  storage.clear();
+  options.bucket.put = async () => {
+    throw Error("offline");
+  };
+  const failure = await load();
+  assert.equal(failure.cache, "BYPASS");
+  assert.ok(failure.wire.fallback);
+  assert.equal((await read(key)).headers.get("cache-control"), "no-store");
 });

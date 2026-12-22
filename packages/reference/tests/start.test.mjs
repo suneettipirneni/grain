@@ -3,6 +3,7 @@ import test from "node:test";
 import { createReferenceCatalog } from "@graindoc/reference/catalog";
 import {
   createTanStackStartAdapter,
+  referenceHeaders,
   referenceSearch,
   validateReferenceHref,
 } from "@graindoc/reference/tanstack-start";
@@ -87,4 +88,28 @@ test("unlisted packages and entries stay client-side and cannot invoke the serve
 test("route search round-trips ordered symbol and condition keys", () => {
   const search = "?symbol=Client&symbol=send&condition=node&condition=types&kind=method";
   assert.equal(referenceSearch.stringifySearch(referenceSearch.parseSearch(search)), search);
+});
+
+test("route headers opt in only completed, durable selections", async () => {
+  const headers = referenceHeaders({ latest: "public, s-maxage=300", pinned: "public, s-maxage=86400" });
+  const control = (loaderData) => headers({ loaderData })["Cache-Control"];
+  const docs = createTanStackStartAdapter({
+    site,
+    compiler: "test",
+    streamAfterMs: false,
+    extract: async () => result,
+  });
+  const page = await docs.routeOptions.loader(request);
+  assert.equal(docs.routeOptions.headers({ loaderData: page })["Cache-Control"], "private, no-store");
+  assert.equal(control(page), "public, s-maxage=86400");
+  assert.equal(control({ ...page, data: { ...result, wire: { latest: true } } }), "public, s-maxage=300");
+  for (const data of [
+    { found: false },
+    { cache: "BYPASS" },
+    { wire: { fallback: "bytes" } },
+    { wire: { publishing: true } },
+  ])
+    assert.equal(control({ ...page, data: { ...result, ...data } }), "private, no-store");
+  for (const source of ["stream", "client", "local", "dependency"])
+    assert.equal(control({ source }), "private, no-store");
 });

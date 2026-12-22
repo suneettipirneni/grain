@@ -21,7 +21,7 @@ export type LoaderOptions = {
   extract: (href: string) => Promise<ServerResult>;
   decorate?: Decorate;
   development?: boolean;
-  streamAfterMs?: number;
+  streamAfterMs?: number | false;
 };
 
 export type Loaded = { href: string } & (
@@ -55,6 +55,7 @@ export function createLoader({
   // promise through Suspense, without starting a second extraction.
   async function renderOnServer(href: string): Promise<Loaded> {
     const result = extract(href);
+    if (streamAfterMs === false) return { href, source: "server", data: await result };
     let timer: ReturnType<typeof setTimeout> | undefined;
     try {
       const deadline = new Promise<null>((resolve) => {

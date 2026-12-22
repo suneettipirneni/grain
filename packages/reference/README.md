@@ -27,28 +27,64 @@ const plugin = referencePins(pins);
 const overviewPath = pinnedAsset(pins[0], compiler) + ".html";
 ```
 
-Prerender each overview to its corresponding path. Pass the same compiler digest and a unique HTML build ID into the Worker via Vite defines. For other build systems, `await buildPin(pin)` returns the pack and index bytes. `includeSources` enables JS source lookup even without a declaration map.
+Use `tanstackStart(referencePages(pins))` with `referencePages` from the build entry point. Pass the same compiler digest into the Worker via Vite defines. For other build systems, `await buildPin(pin)` returns the pack and index bytes. `includeSources` enables JS source lookup even without a declaration map.
 
 ## Cache on Cloudflare
 
-Use Node compatibility for async context and gzip. Instantiate once in your Worker entry. The catalog lists the packages allowed to resolve latest. The two synchronous route lookups return the matching pin or undefined for an unknown pathname.
+Use Node compatibility for gzip. Instantiate once in your Worker entry. The catalog lists the packages allowed to resolve latest. The pinned package lookup returns a pin or undefined for an unknown pathname.
 
 ```ts
 import { createCloudflareAdapter } from "@graindoc/reference/cloudflare";
 import wasm from "@graindoc/reference/worker.wasm";
-import { env, waitUntil } from "cloudflare:workers";
+import { env } from "cloudflare:workers";
 
 const docs = createCloudflareAdapter({
-  catalog, latestPackage, pinnedPackage, wasm, caches, waitUntil,
-  compiler: __EXTRACTOR__, build: __HTML_BUILD__,
+  catalog, pinnedPackage, wasm,
+  compiler: __EXTRACTOR__,
   bucket: env.DOCS, assets: env.ASSETS,
 });
-export default { fetch: (request: Request) => docs.handle(request, render) };
+export const { serveOverview, servePack } = docs;
 ```
 
 Call `docs.generate(pin, selection, latest, requestUrl)` in the server loader. Use the same pin from the catalog or pinned route lookup. Pass the returned wire snapshot to `hydrateReference` from `@graindoc/reference/release`. Mount `docs.servePack(name, request)` at `/packs/:name` for browser downloads. Omit assets during development to generate pins on demand.
 
-For public reference pages only, set `X-Grain-Source` to the loader cache status or `STREAM` and include a `data-render` attribute. The adapter skips personalized requests and incomplete renders. It checks latest HTML after five minutes while serving the cached page. npm integrity identifies each revision. Immutable packs persist in R2 until removed by your bucket policy. If both staging and R2 fail, the snapshot carries the bytes inline and the adapter skips shared HTML caching.
+Use the default TanStack Start server entry. Enable Workers Cache with `worker.cache.enabled` in the cf configuration. Replace the legacy `handle` wrapper with a GET handler on the package route. Omit the old `build`, `caches` and `waitUntil` options. R2 stores extracted packs by compiler, version and npm integrity. An unsuccessful write returns the pack inline.
+
+For public pages, set `streamAfterMs: false` on the Start adapter so headers can use the final lookup result. The default is private. Use the same headers callback on the home route.
+
+```tsx
+import { referenceHeaders } from "@graindoc/reference/tanstack-start";
+
+const headers = referenceHeaders({
+  latest: "public, max-age=0, s-maxage=300, stale-while-revalidate=300",
+  pinned: "public, max-age=0, s-maxage=31536000",
+});
+
+export const Route = createFileRoute("/npm/$")({
+  ...docs.routeOptions,
+  headers,
+  server: { handlers: { GET: async ({ request, next }) => (await serveOverview(request)) ?? next() } },
+  component: () => <docs.Page {...Route.useLoaderData()} />,
+});
+```
+
+The callback keeps pending, missing and inline results private. Use public policies only for pages that are identical for all visitors. The CDN owns HTML expiry and revalidation. Keep the default deployment-scoped cache so new bundles invalidate old HTML.
+
+## Traverse members
+
+`@graindoc/reference/traversal` works without React. Given a loaded class and a synchronous symbol reader, iterate each local base once, nearest first.
+
+```ts
+import { baseClasses, canOverride, methodKey } from "@graindoc/reference/traversal";
+
+for (const parent of baseClasses(owner, id => symbols.get(id))) {
+  for (const method of membersOf(parent.id).filter(canOverride)) {
+    console.log(parent.name, methodKey(method));
+  }
+}
+```
+
+`baseClass(owner)` returns the immediate target ID. `memberEntries(props)` merges direct and inherited entries with their destinations. For React, `useMembers(props, filter, fallback?)` from `@graindoc/reference/member-data` resolves visible rows with signatures, summaries and origin labels under Suspense. The optional fallback takes the package name, exact version and member path. Use `memberSummary(text)` separately for a short description. Pass `layoutSignature` from `@graindoc/reference/signature-layout` to `DocsProvider` for line breaks that preserve linked fragments.
 
 ## Compose a page
 

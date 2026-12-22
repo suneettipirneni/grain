@@ -4,6 +4,7 @@ import { readFileSync } from "node:fs";
 import { createHash } from "node:crypto";
 import { buildPack } from "./extract";
 import { type Pin, pinnedAsset } from "./paths";
+import { pinRoute } from "./start/catalog";
 import { openPack } from "./pack";
 
 const bytes = readFileSync(createRequire(import.meta.url).resolve("@graindoc/reference/worker.wasm"));
@@ -47,5 +48,29 @@ export function referencePins(pins: readonly Pin[]) {
         this.emitFile({ type: "asset", fileName: pinnedAsset(pkg, compiler).slice(1) + ".pack", source });
       }
     },
+  };
+}
+
+/** Prerender only catalog overviews, leaving queries and latest to Start. */
+export function referencePages(pins: readonly Pin[]) {
+  return {
+    prerender: {
+      enabled: true,
+      crawlLinks: false,
+      autoStaticPathsDiscovery: false,
+      concurrency: 1,
+      failOnError: true,
+    },
+    pages: pins.map((pkg) => ({
+      path: pinRoute(pkg),
+      prerender: {
+        enabled: true,
+        outputPath: pinnedAsset(pkg, compiler) + ".html",
+        onSuccess: ({ html }: { html: string }) => {
+          if (!html.includes("data-render=") || !html.includes("overview-heading"))
+            throw Error("Invalid pinned overview " + pinRoute(pkg));
+        },
+      },
+    })),
   };
 }

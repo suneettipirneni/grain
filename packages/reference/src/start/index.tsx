@@ -33,6 +33,20 @@ export const referenceSearch = {
   },
 };
 
+/** A Start route headers callback. Only completed selections can opt into shared caching. */
+export function referenceHeaders(policy?: { latest: string; pinned: string }) {
+  return ({ loaderData }: { loaderData?: Loaded }): Record<string, string> => {
+    const headers: Record<string, string> = { "Cache-Control": "private, no-store" };
+    if (loaderData?.source === "stream") headers["X-Grain-Source"] = "STREAM";
+    if (loaderData?.source !== "server") return headers;
+    const { found, cache, wire } = loaderData.data;
+    if (!found || cache === "BYPASS" || wire.fallback || wire.publishing) return headers;
+    headers["X-Grain-Source"] = cache;
+    if (policy) headers["Cache-Control"] = wire.latest ? policy.latest : policy.pinned;
+    return headers;
+  };
+}
+
 type RouteContext = { location: { href: string } };
 export function createTanStackStartAdapter(
   options: LoaderOptions & { Page?: ComponentType<ReferencePageProps> },
@@ -41,15 +55,7 @@ export function createTanStackStartAdapter(
   const { target, homeReference } = options.site;
   const routeOptions = {
     gcTime: 0,
-    headers: ({ loaderData }: { loaderData?: Loaded }) => {
-      const headers: Record<string, string> = { "Cache-Control": "private, no-store" };
-      if (loaderData?.source === "stream") headers["X-Grain-Source"] = "STREAM";
-      if (loaderData?.source === "server") {
-        const { found, cache } = loaderData.data;
-        if (found && cache !== "BYPASS") headers["X-Grain-Source"] = cache;
-      }
-      return headers;
-    },
+    headers: referenceHeaders(),
     head: ({ loaderData }: { loaderData?: Loaded }) => {
       const { id, selected } = target(loaderData?.href ?? "/");
       return {
