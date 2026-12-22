@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 import { gzipSync } from "node:zlib";
 import { createHash } from "node:crypto";
 import { readFileSync } from "node:fs";
+import { openReference } from "@graindoc/reference/server";
 import { buildPin, compiler } from "@graindoc/reference/build";
 import { createCloudflareAdapter } from "@graindoc/reference/cloudflare";
 import { packUrl } from "@graindoc/reference/paths";
@@ -34,6 +35,16 @@ test("the Worker and Node publish the same pack and a fresh isolate can hydrate 
   await assert.rejects(buildPin({ ...pin, version: "latest" }), /exact release/);
   const { pack, index } = await buildPin(pin);
   assert.deepEqual(await inflate(index), await inflate(openPack(pack).index));
+  // A route only needs the pack and the export path. No catalog or Worker required.
+  const view = await openReference(pack);
+  const symbol = await view.resolve("ping").load();
+  assert.equal(symbol.name, "ping");
+  assert.equal((await Response.json(symbol).json()).name, "ping");
+  assert.equal(view.resolve(["ping"], { entryPoint: { path: "./other" } }), undefined);
+  const another = await openReference(await new Response(pack).arrayBuffer());
+  assert.equal((await another.resolve(["ping"]).load()).id, symbol.id);
+  assert.equal(view.resolve(["missing"]), undefined);
+  assert.equal(view.symbol(symbol.id), view.symbol(symbol.id));
   const storage = new Map();
   const options = {
     catalog: [pin],

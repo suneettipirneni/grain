@@ -1,3 +1,4 @@
+"use client";
 import { useRender } from "@base-ui/react/use-render";
 import { cn } from "cn";
 import { DocsLink } from "./docs-link";
@@ -10,18 +11,20 @@ export {
 } from "./reference-options";
 
 /** Layout-only parts. Keep member resolution and filtering in the host. */
-function part<Tag extends "ul" | "li" | "span" | "code">(
+function part<Tag extends "ul" | "li" | "span" | "code" | "div">(
   tag: Tag,
   slot: string,
 ) {
   function Part({
     render,
+    ref,
     className,
     ...props
   }: useRender.ComponentProps<Tag>) {
     return useRender({
       defaultTagName: tag,
       render,
+      ref,
       state: { slot },
       props: { ...props, className: cn(slot, className) },
     });
@@ -53,12 +56,4 @@ export function MemberLink({
   );
 }
 
-export function MemberRow({ className, ...props }: ComponentProps<"div">) {
-  return (
-    <div
-      data-slot="member-row"
-      className={cn("member-row", className)}
-      {...props}
-    />
-  );
-}
+export const MemberRow = part("div", "member-row");

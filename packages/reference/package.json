@@ -1,7 +1,7 @@
 {
   "name": "@graindoc/reference",
   "version": "0.1.0",
-  "description": "Precompiled API reference views for TanStack Router and a WASI declaration extractor",
+  "description": "Framework-neutral declaration readers, composable React primitives and a precompiled WASI extractor",
   "type": "module",
   "license": "MIT",
   "repository": {
@@ -16,7 +16,7 @@
     "dist"
   ],
   "exports": {
-    ".": "./dist/packages/docs-ui/src/index.js",
+    ".": "./dist/packages/reference/src/index.js",
     "./client/npm/archive": "./dist/apps/registry-docs/client/npm/archive.js",
     "./client/npm/entries": "./dist/apps/registry-docs/client/npm/entries.js",
     "./client/npm/page": "./dist/apps/registry-docs/client/npm/page.js",
@@ -34,7 +34,7 @@
     "./components/reference-skeleton": "./dist/apps/registry-docs/components/reference-skeleton.js",
     "./components/search-shortcut": "./dist/apps/registry-docs/components/search-shortcut.js",
     "./components/type-ancestry": "./dist/apps/registry-docs/components/type-ancestry.js",
-    "./docs-ui": "./dist/packages/docs-ui/src/index.js",
+    "./docs-ui": "./dist/packages/reference/src/index.js",
     "./lib/address": "./dist/apps/registry-docs/lib/address.js",
     "./lib/declarations": "./dist/apps/registry-docs/lib/declarations.js",
     "./lib/types": "./dist/apps/registry-docs/lib/types.js",
@@ -44,7 +44,7 @@
     "./ui/tooltip": "./dist/packages/ui/src/components/tooltip.js",
     "./worker.wasm": "./dist/worker.wasm",
     "./layout": "./dist/apps/registry-docs/components/reference-page.js",
-    "./members": "./dist/apps/registry-docs/components/member-parts.js",
+    "./members": "./dist/packages/reference/src/members.js",
     "./declaration": "./dist/apps/registry-docs/components/declaration.js",
     "./events": "./dist/apps/registry-docs/components/member-tables.js",
     "./package": "./dist/apps/registry-docs/components/package-tools.js",
@@ -54,6 +54,7 @@
     "./paths": "./dist/packages/reference/src/paths.js",
     "./build": "./dist/packages/reference/src/build.js",
     "./extract": "./dist/packages/reference/src/extract.js",
+    "./server": "./dist/packages/reference/src/server.js",
     "./release": "./dist/packages/reference/src/release.js",
     "./publication": "./dist/packages/reference/src/publication.js",
     "./cloudflare": "./dist/packages/reference/src/cloudflare.js",
@@ -67,7 +68,7 @@
   },
   "dependencies": {
     "@base-ui/react": "1.10.0",
-    "@graindoc/crawler": "0.4.0",
+    "@graindoc/crawler": "0.5.0",
     "@graindoc/model": "0.2.1",
     "@graindoc/react": "0.4.1",
     "@graindoc/wasm": "0.1.0",
@@ -89,6 +90,9 @@
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
     "tailwindcss": "^4.3.5"
+  },
+  "peerDependenciesMeta": {
+    "@tanstack/react-router": { "optional": true }
   },
   "devDependencies": {
     "@tanstack/react-router": "1.171.0",

@@ -1,5 +1,5 @@
 "use client";
-import { useNavigate } from "@tanstack/react-router";
+import { useDocs } from "../../../packages/docs-ui/src/provider";
 import { DocsLink } from "./docs-link";
 
 import { Dialog } from "@base-ui/react/dialog";
@@ -52,7 +52,7 @@ function SearchResults({
   initialRegistry: Registry;
   field: React.RefObject<HTMLInputElement | null>;
 }) {
-  const push = useNavigate();
+  const { navigate: push } = useDocs();
   const registry = initialRegistry;
   const label = registries[registry];
   const [value, setValue] = useState("");
@@ -87,8 +87,8 @@ function SearchResults({
           if (!query) return;
           close();
           if (target && (explicit || registry !== "npm" || match || (!waiting && result.failed))) {
-            void push({ href: packageHref(explicit ? target : (match ?? target)) });
-          } else void push({ href: "/explore?" + new URLSearchParams({ registry, q: query }) });
+            void push(packageHref(explicit ? target : (match ?? target)));
+          } else void push("/explore?" + new URLSearchParams({ registry, q: query }));
         }}
       >
         {registry !== "npm" && <input type="hidden" name="registry" value={registry} />}

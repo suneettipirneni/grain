@@ -41,7 +41,7 @@ export function createPage(
       case "client":
         return (
           <ClientOnly fallback={<ReferenceSkeleton id={id} selected={selected} />}>
-            <NpmPage />
+            <NpmPage href={page.href} />
           </ClientOnly>
         );
       case "dependency":

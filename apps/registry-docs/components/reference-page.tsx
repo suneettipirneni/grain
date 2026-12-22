@@ -1,3 +1,4 @@
+"use client";
 import { DocSection } from "../../../packages/docs-ui/src/index";
 import { DocsLink } from "./docs-link";
 import type { FragmentExport } from "@graindoc/crawler";
@@ -239,7 +240,6 @@ export function ReferenceRoot({
           view={model.view}
           hrefFor={model.hrefFor}
           language={model.view.meta.language}
-          Link={DocsLink}
           TypeLink={TypeLink}
         >
           <TypePreviews key={model.overview}>{children}</TypePreviews>

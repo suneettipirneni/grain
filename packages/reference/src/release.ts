@@ -1,8 +1,9 @@
 import { parseSymbolChunk } from "@graindoc/model";
-import { createFragmentCrawler } from "@graindoc/crawler";
-import type { PackageId, PackageMeta, SymbolSummary, EntryPoint } from "@graindoc/model";
+import { createPackageView } from "@graindoc/crawler";
+import type { PackageId } from "@graindoc/model";
 import { address, exactVersion } from "../../../apps/registry-docs/lib/address";
 import type { Details, Release, Selection } from "../../../apps/registry-docs/lib/types";
+import { packageIndex } from "./package-index";
 import { resolveDeclaration } from "../../../apps/registry-docs/lib/declarations";
 import { inflate, openPack, type Pack } from "./pack";
 
@@ -15,61 +16,13 @@ export type Snapshot = {
   fallback?: string;
 };
 export type Reference = { release: Release; details: Details; latestUntil?: number };
-type Summary = [
-  string,
-  string,
-  string,
-  string[],
-  string | null,
-  SymbolSummary["visibility"],
-  SymbolSummary["release"],
-  boolean,
-  number | null,
-];
-type Metadata = [
-  PackageId,
-  PackageMeta["exports"],
-  Summary[],
-  number,
-  { entry: string; points: EntryPoint[]; details: Details; dependencies: Record<string, string> },
-];
 
 export async function prepareIndex(input: unknown) {
-  const [id, exports, rows, size, info] = input as Metadata;
-  const symbols = rows.map(([id, name, kind, path, parent, visibility, release, hidden, overload], i) => ({
-    id,
-    name,
-    kind,
-    path,
-    parent: parent ?? undefined,
-    visibility,
-    release,
-    hidden,
-    overload: overload ?? undefined,
-    chunk: Math.floor(i / size),
-  }));
-  const chunks = Array.from(
-    { length: Math.ceil(rows.length / size) },
-    (_, i) => "chunks/0000000000000000-" + i + ".json",
-  );
-  const meta = {
-    id,
-    language: "typescript",
-    symbols,
-    chunks,
-    exports: exports.map((e) => ({ ...e, entry_point: { path: info.entry } })),
-    extensions: { registry: { entry_points: info.points } },
-  };
-  const path = "packages/0000000000000000-0.json";
-  const crawler = createFragmentCrawler(
-    { fragment_version: 1, format_version: 1, packages: [{ id, meta: path }] },
-    async (file) => {
-      if (file !== path) throw Error("Unexpected package fragment");
-      return meta;
-    },
-  );
-  const view = await crawler.openPackage(id);
-  if (!view) throw Error("Could not open package");
+  const { meta, info } = packageIndex(input);
+  const { id } = meta;
+  const view = createPackageView(meta, () => {
+    throw Error("Missing package block loader");
+  });
   const dependencies = Object.entries(info.dependencies).flatMap(([alias, range]) => {
     const to = address(alias, exactVersion(range) ? range : "latest");
     return to ? [{ from: id, alias, to }] : [];
@@ -136,7 +89,7 @@ const opened = new WeakMap<Snapshot, Promise<Reference>>();
 
 export async function snapshot(ref: Reference, selected: Selection, key: string) {
   const reference = Promise.resolve(ref);
-  const { release } = await reference;
+  const { release } = ref;
   const { summary } = resolveDeclaration(release.view, selected);
   if (summary) await release.view.symbol(summary.id);
   const wire: Snapshot = { name: release.id.name, version: release.id.version, key };

@@ -20,7 +20,8 @@ type Options = {
   layoutSignature?: (source: string, value: FragmentTypeView) => FragmentTypeView;
   hrefFor?: HrefFor;
   language?: string;
-  Link?: ComponentType<ComponentProps<"a">>;
+  Link?: ComponentType<ComponentProps<"a"> & { href: string }>;
+  navigate?: (href: string, options?: { replace?: boolean; scroll?: boolean; viewTransition?: boolean }) => void | Promise<void>;
   TypeLink?: ComponentType<InlineLink>;
 };
 
@@ -28,6 +29,11 @@ type Options = {
 // Consumers with fragments can provide the same interface to enrich the targets.
 const raw = createCrawler({ format_version: 1, packages: [] });
 const defaults = {
+  navigate: ((href, options) => {
+    if (options?.replace && options.scroll === false) history.replaceState(history.state, "", href);
+    else if (options?.replace) location.replace(href);
+    else location.assign(href);
+  }) as NonNullable<Options["navigate"]>,
   view: raw as Resolver,
   hrefFor: ((ref) => safeSymbolLink(ref?.link_url) ?? safeSymbolLink(ref?.url)) as HrefFor,
   language: "typescript",
@@ -41,6 +47,7 @@ export function DocsProvider({ children, ...options }: Options & { children: Rea
       value={{
         ...parent,
         ...options,
+        navigate: options.navigate ?? parent.navigate,
         view: options.view ?? parent.view,
         hrefFor: options.hrefFor ?? parent.hrefFor,
         language: options.language ?? parent.language,
@@ -55,7 +62,10 @@ export function useDocs() {
 }
 export function DocsLink(props: ComponentProps<"a">) {
   const { Link } = useDocs();
-  return Link ? <Link {...props} /> : <a {...props} />;
+  const { href, download } = props;
+  return Link && href?.startsWith("/") && !href.startsWith("//") && !download
+    ? <Link {...props} href={href} />
+    : <a {...props} />;
 }
 export function TypeLink(props: InlineLink) {
   const { TypeLink: Link } = useDocs();

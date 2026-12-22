@@ -1,6 +1,5 @@
 "use client";
 import { Suspense, use, useLayoutEffect, ViewTransition } from "react";
-import { useLocation } from "@tanstack/react-router";
 import { npmTarget } from "./target";
 import { ReferencePage } from "../../components/reference-page";
 import { ReferenceSkeleton } from "../../components/reference-skeleton";
@@ -10,8 +9,8 @@ import { useReexports } from "../preferences";
 import type { PackageId } from "@graindoc/model";
 import type { Selection } from "../../lib/types";
 
-export function NpmPage() {
-  const { pathname, searchStr: search } = useLocation();
+export function NpmPage({ href }: { href?: string }) {
+  const { pathname, search } = new URL(href ?? globalThis.location?.href ?? "/", "https://docs.invalid");
   const { id, selected } = npmTarget({ pathname, search });
   useLayoutEffect(() => {
     if (id)

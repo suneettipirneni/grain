@@ -5,7 +5,7 @@ import { Button } from "../../../packages/ui/src/components/button";
 import { ToggleGroup, ToggleGroupItem } from "../../../packages/ui/src/components/toggle-group";
 
 import { usePendingLink } from "./docs-link";
-import { useNavigate } from "@tanstack/react-router";
+import { useDocs } from "../../../packages/docs-ui/src/provider";
 import { DocsLink } from "./docs-link";
 import type { EntryPoint } from "@graindoc/model";
 import type { PackageKey, NavigationRow } from "../lib/types.ts";
@@ -191,7 +191,7 @@ export function SymbolRail({
   mobile?: boolean;
 }) {
   const rows = useMemo(() => unpackNavigation(packed), [packed]);
-  const push = useNavigate();
+  const { navigate: push } = useDocs();
   const [filter, setFilter] = useState("");
   const term = useDeferredValue(filter.trim().toLowerCase());
   const groups = useMemo(() => {
@@ -212,7 +212,7 @@ export function SymbolRail({
           event.preventDefault();
           const query = new URLSearchParams();
           for (const [key, value] of new FormData(event.currentTarget)) query.append(key, String(value));
-          void push({ href: packageHref(id) + "?" + query });
+          void push(packageHref(id) + "?" + query);
         }}
         role="search"
         action={packageHref(id)}
@@ -339,7 +339,7 @@ export function Install({ id }: { id: PackageKey }) {
 }
 
 export function VersionPicker({ id }: { id: PackageKey }) {
-  const push = useNavigate();
+  const { navigate: push } = useDocs();
   const [pending, navigate] = useTransition();
   const ref = useRef<HTMLDetailsElement>(null);
   useEffect(() => {
@@ -371,7 +371,7 @@ export function VersionPicker({ id }: { id: PackageKey }) {
           if (!target) return;
           event.preventDefault();
           if (ref.current) ref.current.open = false;
-          navigate(() => push({ href: packageHref(target), viewTransition: false }));
+          navigate(() => push(packageHref(target), { viewTransition: false }));
         }}
       >
         <input name="registry" type="hidden" value={id.ecosystem ?? "npm"} />

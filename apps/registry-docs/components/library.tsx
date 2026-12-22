@@ -12,7 +12,7 @@ import { Repeat2, Bookmark, BookOpen, Moon, Sun, X } from "lucide-react";
 import { SiteNavigation } from "./site-navigation";
 import { PackageSearch } from "./package-search";
 import { Dialog } from "@base-ui/react/dialog";
-import { useNavigate } from "@tanstack/react-router";
+import { useDocs } from "../../../packages/docs-ui/src/provider";
 import { address, docsRegistry, packageHref } from "../lib/address.ts";
 
 const empty: Record<LibrarySection, PackageItem[]> = { saved: [], recent: [] };
@@ -112,7 +112,7 @@ export function Remember({ item }: { item: PackageItem }) {
 }
 
 export function SiteHeader({ pathname, showReexports: initial, brand, primary, navigation, search }: { pathname: string; showReexports: boolean; brand?:React.ReactNode; primary?:React.ReactNode; navigation?:React.ReactNode;search?:React.ReactNode }) {
-  const push = useNavigate();
+  const { navigate: push } = useDocs();
   const { recent } = useLibrary();
   const [dark, setDark] = useState(false);
   useEffect(() => {
@@ -143,7 +143,7 @@ export function SiteHeader({ pathname, showReexports: initial, brand, primary, n
       else if (field && pathname !== "/history" && pathname !== "/bookmarks") {
         field.focus();
         field.select();
-      } else void push({ href: brand ? "/explore#search" : "/#search" });
+      } else void push(brand ? "/explore#search" : "/#search");
     }
     document.addEventListener("keydown", shortcut);
     return () => document.removeEventListener("keydown", shortcut);
@@ -182,7 +182,7 @@ export function SiteHeader({ pathname, showReexports: initial, brand, primary, n
                 const url = new URL(location.href);
                 if (url.searchParams.get("kind") === "re-export") url.searchParams.delete("kind");
                 url.searchParams.delete("page");
-                void push({ href: url.pathname + url.search + url.hash, replace: true });
+                void push(url.pathname + url.search + url.hash, { replace: true });
               }}
             >
               <Repeat2 aria-hidden="true" />

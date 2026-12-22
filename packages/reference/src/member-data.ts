@@ -5,7 +5,9 @@ import { symbolTree, canOverride, methodKey } from "@graindoc/crawler";
 import { memberEntries } from "./member-origin";
 import { memberSummary } from "./member-summary";
 
-function useBaseMethods({ owner, view, entries }: MemberListProps) {
+type MemberSource = Pick<MemberListProps, "owner" | "view">;
+
+function useBaseMethods({ owner, view }: MemberSource, entries: readonly MemberEntry[]) {
   const methods = new Map<string, string>();
   const names = new Set(
     entries.flatMap((item) => (item.symbol && canOverride(item.symbol) ? [item.symbol.name] : [])),
@@ -13,23 +15,23 @@ function useBaseMethods({ owner, view, entries }: MemberListProps) {
   if (!names.size) return methods;
   const root = symbolTree(view).get(owner.id);
   if (!root) return methods;
-  for (const parent of root.bases((node) => (node.summary.id === owner.id ? owner : use(node.load())))) {
+  for (const parent of root.bases((node) => (node.id === owner.id ? owner : use(node.load())))) {
     const candidates = parent.children.filter(
       ({ summary }) => canOverride(summary) && names.has(summary.name),
     );
     const pending = candidates.map((child) => child.load());
     for (const request of pending) {
       const method = use(request);
-      if (method && !methods.has(methodKey(method))) methods.set(methodKey(method), parent.summary.name);
+      if (method && !methods.has(methodKey(method))) methods.set(methodKey(method), parent.name);
     }
   }
   return methods;
 }
 
-type Entry = ReturnType<typeof memberEntries>[number];
+export type MemberEntry = ReturnType<typeof memberEntries>[number];
 
 function describeOrigin(
-  entry: Entry,
+  entry: MemberEntry,
   symbol: Symbol | undefined,
   view: MemberListProps["view"],
   methods: Map<string, string>,
@@ -46,26 +48,37 @@ function describeOrigin(
 
 export function useMembers(
   props: MemberListProps,
-  filter: string,
+  filter = "",
   fallback?: (name: string, version: string, path: string[]) => string | undefined,
 ) {
   const { view } = props;
   const entries = memberEntries(props);
   const query = filter.trim().toLowerCase();
   const visible = entries.filter((entry) => entry.name.toLowerCase().includes(query));
+  const rows = useMemberRows(props, visible);
+  if (fallback) {
+    for (const row of rows) {
+      if (row.symbol && !row.summary)
+        row.summary = fallback(view.meta.id.name, view.meta.id.version, row.symbol.path);
+    }
+  }
+  return { rows, total: entries.length };
+}
+
+/** The caller owns filtering, ordering and pagination. */
+export function useMemberRows(source: MemberSource, visible: readonly MemberEntry[]) {
+  const { view } = source;
   // Start every visible chunk before reading any suspending resource.
   const pending = visible.map((entry) => entry.symbol && view.symbol(entry.symbol.id));
-  const methods = useBaseMethods(props);
+  const methods = useBaseMethods(source, visible);
   const rows = [];
   for (const [index, entry] of visible.entries()) {
     const request = pending[index];
     const symbol = request && use(request);
     const signature = entry.inherited?.signature ?? symbol?.signature;
-    const summary =
-      symbol &&
-      (memberSummary(symbol.documentation.summary || symbol.documentation.markdown) ||
-        fallback?.(view.meta.id.name, view.meta.id.version, symbol.path));
+    const summary = symbol && memberSummary(symbol.documentation.summary || symbol.documentation.markdown);
     rows.push({
+      symbol,
       name: entry.name,
       href: entry.destination,
       kind: entry.symbol?.kind ?? entry.inherited?.target.kind,
@@ -75,7 +88,7 @@ export function useMembers(
       summary,
     });
   }
-  return { rows, total: entries.length };
+  return rows;
 }
 
 export type Member = ReturnType<typeof useMembers>["rows"][number];

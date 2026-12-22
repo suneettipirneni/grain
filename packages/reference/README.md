@@ -1,16 +1,64 @@
 # @graindoc/reference
 
-Precompiled React components for TanStack Router, API reference styles and a WASI package extractor. Consumers need no Rust toolchain and no TypeScript source loader.
+Read a package on the server, then render as much of it as you like. Your application owns the routes, HTML, cache policy and storage.
 
-Install with React 19, TanStack Router and Tailwind CSS 4. Import `@graindoc/reference/styles.css` from your Tailwind entry point. Render links inside a TanStack Router provider. Use a search parser and serializer that preserve repeated `symbol` and `condition` keys.
+## Read a declaration
 
-```tsx
-import { DocsLink } from "@graindoc/reference/components/docs-link";
+```ts
+import { openReference } from "@graindoc/reference/server";
 
-export function ClientLink() {
-  return <DocsLink href="/npm/discord.js?symbol=Client">Client</DocsLink>;
+const view = await openReference(bytes);
+const client = view.resolve("Client");
+const methods = client?.children.filter(node => node.kind === "method");
+const login = await view.resolve(["Client", "login"])?.load();
+```
+
+Pass a `Uint8Array`, an `ArrayBuffer` or an opened pack. The view reads the index first and decompresses declarations on demand. Reuse the view for related reads. Pass a second argument to `resolve` such as `{ entryPoint: { path: "./v10" } }` to select another entry point. Use `view.lookup(path)` to inspect all overloads. Missing or ambiguous declarations return `undefined`.
+
+The same asynchronous function works in a Hono handler, a Next.js server component or a TanStack Start server function. Keep the view on the server and send only the data you need. For example, a Fetch handler can return a standard response.
+
+```ts
+async function getClient(bytes: ArrayBuffer) {
+  const view = await openReference(bytes);
+  return view.resolve("Client")?.load();
+}
+
+export async function GET() {
+  const client = await getClient(await readPack());
+  return client ? Response.json(client) : new Response(null, { status: 404 });
 }
 ```
+
+Here `readPack` is your file or storage read. If you already have a Grain fragment package, use its `resolve` method directly. For raw metadata and separate chunks, use `createPackageView(metadata, readChunk)` from `@graindoc/crawler`. The server entry uses Web APIs and has no React, framework or Cloudflare imports.
+
+## Render with React
+
+Use React 19 and import `@graindoc/reference/styles.css` from a Tailwind CSS 4 entry point for the supplied styles. Ordinary anchors work without a provider. Use Base UI's `render` prop to change one element.
+
+```tsx
+import { DocsLink } from "@graindoc/reference";
+import { MemberRow, MemberName } from "@graindoc/reference/members";
+
+export function ClientLink() {
+  return (
+    <MemberRow render={<DocsLink href="/api/client" />}>
+      <MemberName>Client</MemberName>
+    </MemberRow>
+  );
+}
+```
+
+For site-wide client routing, pass a link component and an optional navigation function to `DocsProvider` in your client shell. External URLs and downloads retain native anchors. Nested providers inherit these choices.
+
+```tsx
+<DocsProvider Link={Link} navigate={(href, options) =>
+  options?.replace ? router.replace(href) : router.push(href)
+}>
+  {children}
+</DocsProvider>
+```
+
+Only the optional `/tanstack-start` entry needs TanStack Router. Its `docs.Navigation` supplies the link and navigation defaults. If you previously mounted standalone parts inside a TanStack router, wrap them in `docs.Navigation` to keep client-side navigation.
 
 The root export contains the documentation renderers. `@graindoc/reference/worker.wasm` exports a WASI module for server-side extraction. The build and Cloudflare entry points supply the WASI imports and create fresh linear memory for each extraction. The browser fallback uses `@graindoc/wasm` in a module worker.
 
@@ -74,7 +122,14 @@ The callback keeps pending, missing and inline results private. Use public polic
 
 Use `symbolTree(view)` from `@graindoc/crawler` to navigate symbols directly. The tree reads parent and child summaries without loading declaration chunks. Use `await node.load()` for details.
 
-`memberEntries(props)` merges direct and inherited entries with their destinations. For React, `useMembers(props, filter, fallback?)` from `@graindoc/reference/member-data` resolves visible rows with signatures, summaries and origin labels under Suspense. The optional fallback takes the package name, exact version and member path. Use `memberSummary(text)` separately for a short description. Pass `layoutSignature` from `@graindoc/reference/signature-layout` to `DocsProvider` for line breaks that preserve linked fragments.
+The `/members` entry exports the data helpers alongside the UI. `memberEntries(props)` merges direct and inherited entries with their destinations. Filter or reorder these summaries before resolving the visible rows.
+
+```tsx
+const entries = memberEntries(props).filter(entry => !entry.inherited);
+const rows = useMemberRows(props, entries.slice(0, 20));
+```
+
+Each row retains its underlying symbol when available. For React, `useMembers(props, filter, fallback?)` from `@graindoc/reference/member-data` resolves visible rows with signatures, summaries and origin labels under Suspense. The optional fallback takes the package name, exact version and member path. Use `memberSummary(text)` separately for a short description. Pass `layoutSignature` from `@graindoc/reference/signature-layout` to `DocsProvider` for line breaks that preserve linked fragments.
 
 ## Compose a page
 
@@ -118,7 +173,7 @@ export function ApiPage(props: ReferencePageProps) {
 
 ## Customize members and declarations
 
-The following row uses your own ordering and keeps the signature optional. The list, item, body, heading, name, signature, origin and description parts support Base UI’s `render` prop. Use `MemberLink` inside a TanStack router or `MemberRow` for a static row.
+The following row uses your own ordering and keeps the signature optional. The list, item, body, heading, name, signature, origin and description parts support Base UI’s `render` prop. Use `MemberLink` for an anchor or `MemberRow` for a static row. Both support `render`.
 
 ```tsx
 import {

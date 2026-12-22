@@ -19,7 +19,7 @@ import { SearchShortcut } from "./search-shortcut";
 import { LayerCard } from "../../../packages/ui/src/components/layer-card";
 import { Skeleton } from "../../../packages/ui/src/components/skeleton";
 import { ToggleGroup, ToggleGroupItem } from "../../../packages/ui/src/components/toggle-group";
-import { useNavigate } from "@tanstack/react-router";
+import { useDocs } from "../../../packages/docs-ui/src/provider";
 import { DocsLink } from "./docs-link";
 import type { LibrarySection, PackageItem } from "../lib/types.ts";
 
@@ -203,7 +203,7 @@ export function Explorer({
 
   invalid?: boolean;
 }) {
-  const push = useNavigate();
+  const { navigate: push } = useDocs();
   const [opening, navigate] = useTransition();
   const library = useLibrary();
   const registry = "npm";
@@ -231,10 +231,9 @@ export function Explorer({
     setValue(next);
     if (!section) {
       const query = next.trim();
-      void push({
-        href: "/explore" + (query ? "?" + new URLSearchParams({ q: query }) : ""),
+      void push("/explore" + (query ? "?" + new URLSearchParams({ q: query }) : ""), {
         replace: true,
-        resetScroll: false,
+        scroll: false,
         viewTransition: false,
       });
     }
@@ -250,7 +249,7 @@ export function Explorer({
         (!loading && (results.failed || !items.length)))
     ) {
       const target = explicit ? id : (items.find((item) => item.name === id.name) ?? id);
-      navigate(() => push({ href: packageHref(target) }));
+      navigate(() => push(packageHref(target)));
     } else if (text) {
       document.getElementById("browse-heading")?.focus();
     }
