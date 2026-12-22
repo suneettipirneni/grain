@@ -55,7 +55,9 @@
     "./release": "./dist/packages/reference/src/release.js",
     "./publication": "./dist/packages/reference/src/publication.js",
     "./cloudflare": "./dist/packages/reference/src/cloudflare.js",
-    "./manifest": "./dist/packages/reference/src/manifest.js"
+    "./manifest": "./dist/packages/reference/src/manifest.js",
+    "./catalog": "./dist/packages/reference/src/start/catalog.js",
+    "./tanstack-start": "./dist/packages/reference/src/start/index.js"
   },
   "scripts": {
     "build": "cargo build --locked --release --target wasm32-wasip1 -p grain-registry-worker && node build.mjs",

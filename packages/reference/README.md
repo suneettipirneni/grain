@@ -132,3 +132,54 @@ export function CompactPage(props: ReferencePageProps) {
 A custom member list receives the owner, entries, view and link helpers. Include `owner.inherited_members` when you want inherited rows. Use `MemberOrigin` for inherited or overridden labels and `MemberSignature` for the full signature.
 
 Set `Declaration` on `ReferenceOptions` to replace the article while retaining the page shell. Its `DeclarationProps` include the symbol, view, overloads and link helpers. The package root exports `SymbolName`, `Documentation`, `Signature`, `Parameter`, `Returns`, `Source` and the other individual model renderers. The `/events`, `/package` and `/declaration` subpaths expose complete sections for custom layouts.
+
+## TanStack Start
+
+Define a shared catalog in a module that both the server and client can import. The home pin selects the default package and symbol. Each catalog entry supports runtime latest resolution. An optional `pins` array can include additional exact versions.
+
+```ts
+import { createReferenceCatalog } from "@graindoc/reference/catalog";
+
+const home = { name: "discord.js", version: "14.28.1", entry: ".", path: "Client" };
+export const site = createReferenceCatalog({ catalog: [home], home });
+```
+
+Pass `...site` to `createCloudflareAdapter` alongside your bindings. Keep the server function in the application so Start can compile it. In this example `worker` is the adapter exported by your server-only module.
+
+```ts
+import { createServerFn } from "@tanstack/react-start";
+import { getRequestUrl } from "@tanstack/react-start/server";
+import { createTanStackStartAdapter, validateReferenceHref } from "@graindoc/reference/tanstack-start";
+import { site } from "./catalog";
+import { worker } from "./worker.server";
+
+const extract = createServerFn({ method: "GET" })
+  .validator(validateReferenceHref)
+  .handler(({ data }) => {
+    const { pkg, selected, latest } = site.requireRelease(data);
+    return worker.generate(pkg, selected, latest, getRequestUrl());
+  });
+
+export const docs = createTanStackStartAdapter({
+  site,
+  compiler: __EXTRACTOR__,
+  development: import.meta.env.DEV,
+  extract: href => extract({ data: href }),
+});
+```
+
+Use the compiler digest from `@graindoc/reference/build` for the Vite define. Pass the same optional `decorate` callback to the server and Start adapters to customize decoded declarations. Supply a `Page` component to replace the default layout.
+
+```tsx
+import { createFileRoute } from "@tanstack/react-router";
+import { docs } from "../docs";
+
+export const Route = createFileRoute("/npm/$")({
+  ...docs.routeOptions,
+  component: () => <docs.Page {...Route.useLoaderData()} />,
+});
+```
+
+Use `docs.homeOptions` in the index route. Spread `referenceSearch` from the Start entry point into `createRouter` to preserve repeated query keys. Wrap the shell and outlet in `<docs.Navigation>` to hold the current article during navigation. Inside that provider, `useActiveRelease(name)` gives search controls the matching hydrated release. For an `/open` route, use `ssr: false` and `beforeLoad: resolveRelease`.
+
+Server reads stream after 40 ms by default. Set `streamAfterMs` to change this threshold. The adapter shares one extraction promise with Suspense. Only catalog releases reach server generation. Other exact releases can open in the browser.
