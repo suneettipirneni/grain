@@ -93,3 +93,17 @@ const declaration = await client.load();
 `tree.roots` lists declarations without a parent. `node.walk()` yields the node and its descendants in depth-first order. `node.ancestors()` yields containing declarations nearest first. These lookups use summaries on fragment packages. Only `load()` requests declaration data.
 
 For inheritance, use `node.bases(node => crawler.symbol(node.summary.id))` with a full crawler or pass a synchronous reader for already loaded fragments. This iterator follows local class extension edges, stopping at missing declarations and cycles. `baseClass(symbol)` returns the immediate base ID. Use `canOverride(summary)` to filter candidates and `methodKey(symbol)` to compare method names within the same static or instance scope.
+
+For a visitor that processes one kind of declaration, iterate the subtree and pass each match to a callback. Returning early stops the walk. The visitor controls when to load full declarations.
+
+```js
+function visitMethods(root, visit) {
+  for (const node of root.walk()) {
+    if (node.summary.kind === "method") visit(node, node.parent);
+  }
+}
+
+visitMethods(client, (method, owner) => {
+  console.log(owner?.summary.name, method.summary.name);
+});
+```
