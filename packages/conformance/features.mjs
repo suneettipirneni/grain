@@ -108,6 +108,7 @@ export const features = [
   ["sphinx-documentation-import", "grain", "Import Sphinx overloads, linked signatures, field lists, and version annotations"],
   ["consumer-parse", "grain", "Read a serialized model in the public JS consumer and reject incompatible input"],
   ["consumer-crawl", "grain", "Build API navigation and follow cross-language links using the public crawler package"],
+  ["aql-select-type", "grain", "Select packages and complete declarations by type with source identity"],
   ["aql-sqlite", "grain", "Select packages and query members across SQLite and in-memory AQL sources"],
   ["aql-query", "grain", "Run typed symbol queries through the Rust engine over local and remote package indexes"],
   ["fragmented-package-navigation", "grain", "Load a package table of contents from metadata alone, then fetch only the requested declaration chunk"],

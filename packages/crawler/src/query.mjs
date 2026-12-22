@@ -79,7 +79,54 @@ const packageColumns = Object.fromEntries(
   ]),
 );
 
+// A descriptor exposes the existing column objects. Its private tag is only
+// used to add the kind predicate when selecting the entire declaration.
+const entityKind = Symbol("AQL declaration kind");
+function entity(kind) {
+  return Object.freeze(Object.defineProperty({ ...symbols }, entityKind, { value: kind }));
+}
+
+export const Package = Object.freeze(packageColumns);
+export const Namespace = entity(Kind.Namespace);
+export const TypeParameter = entity(Kind.TypeParameter);
+export const Class = entity(Kind.Class);
+export const Interface = entity(Kind.Interface);
+export const Enum = entity(Kind.Enum);
+export const EnumMember = entity(Kind.EnumMember);
+export const Function = entity(Kind.Function);
+export const Method = entity(Kind.Method);
+export const Constructor = entity(Kind.Constructor);
+export const CallSignature = entity(Kind.CallSignature);
+export const IndexSignature = entity(Kind.IndexSignature);
+export const Getter = entity(Kind.Getter);
+export const Setter = entity(Kind.Setter);
+export const Variable = entity(Kind.Variable);
+export const TypeAlias = entity(Kind.TypeAlias);
+export const Property = entity(Kind.Property);
+export const AssociatedConstant = entity(Kind.AssociatedConstant);
+export const AssociatedType = entity(Kind.AssociatedType);
+export const Constant = entity(Kind.Constant);
+export const Field = entity(Kind.Field);
+export const Impl = entity(Kind.Impl);
+export const Macro = entity(Kind.Macro);
+export const Module = entity(Kind.Module);
+export const Parameter = entity(Kind.Parameter);
+export const Static = entity(Kind.Static);
+export const Struct = entity(Kind.Struct);
+export const Trait = entity(Kind.Trait);
+export const Union = entity(Kind.Union);
+export const Variant = entity(Kind.Variant);
+
 export function select(fields) {
+  if (fields === Package) return packages;
+  const kind = fields?.[entityKind];
+  if (kind) {
+    return query({
+      entity: true,
+      scope: packages.plan,
+      filters: [eq(symbols.kind, kind)],
+    });
+  }
   const projection = Object.entries(fields);
   if (
     !projection.length ||
@@ -119,6 +166,16 @@ function query(plan) {
       return query({ ...plan, count });
     },
   };
+  if (plan.entity) {
+    builder.from = (source) => {
+      if (source?.plan?.packages) return query({ ...plan, scope: source.plan, owner: undefined });
+      if (source?.scope) return query({ ...plan, scope: source.scope, owner: source.owner });
+      if (source === symbols) return query({ ...plan, scope: undefined, owner: undefined });
+      if ((typeof source?.path === "string" || Array.isArray(source?.path)) && !source.plan)
+        return query({ ...plan, scope: undefined, owner: source });
+      throw new TypeError("Expected a package or symbol collection");
+    };
+  }
   if (plan.packages) {
     Object.assign(builder, packageColumns);
     builder.symbols = { scope: plan };

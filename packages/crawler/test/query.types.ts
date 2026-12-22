@@ -1,3 +1,6 @@
+import { packages } from "@graindoc/crawler/aql";
+import { openSQLite } from "@graindoc/crawler/aql/sqlite";
+import { Package, Module, Method, Namespace } from "@graindoc/crawler/aql";
 import { connect, select, symbols as s, Kind, Visibility, eq, membersOf, asc } from "@graindoc/crawler/aql";
 
 const db = connect();
@@ -26,8 +29,6 @@ select({});
 // @ts-expect-error execution belongs to the connection
 methods.run(db);
 
-import { packages } from "@graindoc/crawler/aql";
-import { openSQLite } from "@graindoc/crawler/aql/sqlite";
 const versions = packages.where(eq(packages.name, "discord.js"));
 db.attach(openSQLite("sdk.db"));
 const pkg = await db.get(versions);
@@ -41,3 +42,19 @@ select({ name: s.name }).from(packages);
 packages.where(eq(s.name, "Client"));
 // @ts-expect-error package names are strings
 eq(packages.name, 5);
+
+const selected = select(Package).where(eq(Package.name, "discord.js"));
+const packageRows: Package[] = await db.all(selected);
+const modules: Module[] = await db.all(select(Module).from(selected));
+const moduleKind: Kind.Module = modules[0].kind;
+const ownerVersion: string = modules[0].package.version;
+const method: Method | undefined = await db.get(select(Method).from(selected.membersOf("Client")));
+const namespaces: Namespace[] = await db.all(select(Namespace).where(eq(Namespace.name, "API")));
+// @ts-expect-error a module is not a method
+const wrong: Method = modules[0];
+// @ts-expect-error package selection uses package fields
+select(Package).where(eq(Module.name, "Client"));
+// @ts-expect-error module selection uses declaration fields
+select(Module).where(eq(Package.version, "1"));
+// @ts-expect-error a query result is not a source collection
+select(Method).from(select(Module));

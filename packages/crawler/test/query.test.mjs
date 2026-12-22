@@ -1,3 +1,4 @@
+import * as aql from "@graindoc/crawler/aql";
 import test from "node:test";
 import assert from "node:assert/strict";
 import {
@@ -94,4 +95,16 @@ test("rejects invalid columns, selections and limits", () => {
   assert.throws(() => select({ name: "name" }), TypeError);
   assert.throws(() => eq(s.signature, ""), TypeError);
   assert.throws(() => names.orderBy(asc(s.documentation)), TypeError);
+});
+
+test("each type selects only matching declarations and respects remote limits", async () => {
+  const { remote, reads } = fixture();
+  const db = connect();
+  db.attach(remote);
+  for (const [name, kind] of Object.entries(Kind)) {
+    const result = await db.get(select(aql[name]));
+    assert.equal(result?.kind, ["property", "method"].includes(kind) ? kind : undefined, name);
+  }
+  assert.deepEqual(reads.sort(), [0, 1]);
+  db.close();
 });

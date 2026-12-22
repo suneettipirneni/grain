@@ -110,6 +110,30 @@ try {
 
 When developing Grain itself, install the `wasm32-unknown-unknown` Rust target and run `pnpm --filter @graindoc/crawler build` before testing AQL. The dedicated AQL entry keeps Wasm out of ordinary crawler imports.
 
+### Select by type
+
+Use a named selector for a full row. The same import works as a runtime selector and a TypeScript result type. Start with a connected `db` that has packages attached.
+
+```ts
+import { select, Package, Module, Method, eq } from "@graindoc/crawler/aql";
+
+const sdk = select(Package).where(eq(Package.name, "discord.js"));
+const versions: Package[] = await db.all(sdk);
+const modules: Module[] = await db.all(select(Module).from(sdk));
+
+const login = select(Method)
+  .from(sdk.membersOf("Client"))
+  .where(eq(Method.name, "login"));
+
+for (const method of await db.all(login)) {
+  console.log(method.package.version, method.signature.text);
+}
+```
+
+`select(Package)` returns package metadata without reading declarations. `select(Module)` searches all attachments for declarations of kind `module`, including package roots. Use `select(Namespace)` for namespaces. Every `Kind` has a corresponding named selector, including `Class`, `Interface`, `TypeAlias` and `Property`.
+
+Declaration results include the complete symbol, a narrowed `kind` and the owning `package`. Use `.from(sdk)` for a filtered package collection or `.from(sdk.membersOf("Client"))` for direct members. Only matching rows need full declarations. Keep using field projections for index-only results.
+
 ### Start with packages
 
 `packages` is the outermost collection. Each attached version has an alias, ecosystem, name, version and language. Query that collection directly or narrow it before loading symbols. These examples assume two attached versions.

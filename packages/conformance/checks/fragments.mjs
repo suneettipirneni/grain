@@ -15,6 +15,8 @@ function consumerCheck(env, file, name) {
 }
 
 export const checks = {
+  "aql-select-type": env => consumerCheck(env, "packages/crawler/test/sqlite.test.mjs",
+    "type selectors retain package identity across SQLite and local indexes"),
   "aql-sqlite": env => consumerCheck(env, "packages/crawler/test/sqlite.test.mjs",
     "select packages before reading symbols across SQLite and pack sources"),
   "aql-query": env => consumerCheck(env, "packages/crawler/test/query.test.mjs",

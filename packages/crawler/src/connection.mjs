@@ -61,6 +61,7 @@ function identity(source, alias) {
 }
 
 function project(plan, row, pkg) {
+  if (plan.entity) return { ...row, package: pkg };
   return Object.fromEntries(
     plan.projection.map(([alias, col]) => [alias, (col.package ? pkg : row)[col.key]]),
   );
@@ -96,7 +97,7 @@ export function connect() {
     if (plan.packages) return catalog(plan, name, limit).map((row) => project(plan, row, row));
 
     const count = Math.min(plan.count ?? Infinity, limit);
-    const details = plan.projection.some(([, col]) => !col.indexed);
+    const details = plan.entity || plan.projection.some(([, col]) => !col.indexed);
     const selected = plan.scope && catalog(plan.scope, name, Infinity);
     if (selected?.length === 0) return [];
     if (selected?.length > 1) {

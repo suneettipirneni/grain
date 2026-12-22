@@ -110,10 +110,82 @@ export interface PackageQuery extends Query<PackageRow, PackageColumn> {
 }
 export const packages: PackageQuery & { readonly [K in keyof PackageRow]: PackageColumn<K> };
 
+export type Package = PackageRow;
+export const Package: { readonly [K in keyof PackageRow]: PackageColumn<K> } & {
+  readonly [entityKind]: "package";
+};
+
+declare const entityKind: unique symbol;
+type Entity<K extends Kind> = typeof symbols & { readonly [entityKind]: K };
+type Declaration<K extends Kind> = Symbol & { kind: K; package: PackageRow };
+interface EntityQuery<K extends Kind> extends Query<Declaration<K>> {
+  from(source: PackageQuery | ScopedSymbols | typeof symbols | Members): this;
+}
+export type Namespace = Declaration<Kind.Namespace>;
+export const Namespace: Entity<Kind.Namespace>;
+export type TypeParameter = Declaration<Kind.TypeParameter>;
+export const TypeParameter: Entity<Kind.TypeParameter>;
+export type Class = Declaration<Kind.Class>;
+export const Class: Entity<Kind.Class>;
+export type Interface = Declaration<Kind.Interface>;
+export const Interface: Entity<Kind.Interface>;
+export type Enum = Declaration<Kind.Enum>;
+export const Enum: Entity<Kind.Enum>;
+export type EnumMember = Declaration<Kind.EnumMember>;
+export const EnumMember: Entity<Kind.EnumMember>;
+export type Function = Declaration<Kind.Function>;
+export const Function: Entity<Kind.Function>;
+export type Method = Declaration<Kind.Method>;
+export const Method: Entity<Kind.Method>;
+export type Constructor = Declaration<Kind.Constructor>;
+export const Constructor: Entity<Kind.Constructor>;
+export type CallSignature = Declaration<Kind.CallSignature>;
+export const CallSignature: Entity<Kind.CallSignature>;
+export type IndexSignature = Declaration<Kind.IndexSignature>;
+export const IndexSignature: Entity<Kind.IndexSignature>;
+export type Getter = Declaration<Kind.Getter>;
+export const Getter: Entity<Kind.Getter>;
+export type Setter = Declaration<Kind.Setter>;
+export const Setter: Entity<Kind.Setter>;
+export type Variable = Declaration<Kind.Variable>;
+export const Variable: Entity<Kind.Variable>;
+export type TypeAlias = Declaration<Kind.TypeAlias>;
+export const TypeAlias: Entity<Kind.TypeAlias>;
+export type Property = Declaration<Kind.Property>;
+export const Property: Entity<Kind.Property>;
+export type AssociatedConstant = Declaration<Kind.AssociatedConstant>;
+export const AssociatedConstant: Entity<Kind.AssociatedConstant>;
+export type AssociatedType = Declaration<Kind.AssociatedType>;
+export const AssociatedType: Entity<Kind.AssociatedType>;
+export type Constant = Declaration<Kind.Constant>;
+export const Constant: Entity<Kind.Constant>;
+export type Field = Declaration<Kind.Field>;
+export const Field: Entity<Kind.Field>;
+export type Impl = Declaration<Kind.Impl>;
+export const Impl: Entity<Kind.Impl>;
+export type Macro = Declaration<Kind.Macro>;
+export const Macro: Entity<Kind.Macro>;
+export type Module = Declaration<Kind.Module>;
+export const Module: Entity<Kind.Module>;
+export type Parameter = Declaration<Kind.Parameter>;
+export const Parameter: Entity<Kind.Parameter>;
+export type Static = Declaration<Kind.Static>;
+export const Static: Entity<Kind.Static>;
+export type Struct = Declaration<Kind.Struct>;
+export const Struct: Entity<Kind.Struct>;
+export type Trait = Declaration<Kind.Trait>;
+export const Trait: Entity<Kind.Trait>;
+export type Union = Declaration<Kind.Union>;
+export const Union: Entity<Kind.Union>;
+export type Variant = Declaration<Kind.Variant>;
+export const Variant: Entity<Kind.Variant>;
+
 type Selection = Record<string, Column<keyof Symbol> | PackageColumn>;
 type Output<C> =
   C extends PackageColumn<infer K> ? PackageRow[K] : C extends Column<infer K> ? Symbol[K] : never;
 type Selected<S> = { [K in keyof S]: Output<S[K]> };
+export function select(type: typeof Package): typeof packages;
+export function select<K extends Kind>(type: Entity<K>): EntityQuery<K>;
 export function select<S extends Selection>(
   fields: keyof S extends never ? never : S,
 ): {

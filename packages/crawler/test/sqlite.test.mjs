@@ -4,14 +4,27 @@ import { mkdtempSync, rmSync, existsSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { indexPackage } from "@graindoc/crawler";
-import { connect, packages as p, symbols as s, eq, asc, desc, select } from "@graindoc/crawler/aql";
+import {
+  Class,
+  Module,
+  Namespace,
+  Package,
+  Method,
+  connect,
+  packages as p,
+  symbols as s,
+  eq,
+  asc,
+  desc,
+  select,
+} from "@graindoc/crawler/aql";
 import { writeSQLite, openSQLite } from "@graindoc/crawler/aql/sqlite";
 
-function fixture(name, version) {
+function fixture(name, version, rootKind = "class") {
   const rows = ["Client", "login", "logout"].map((label, i) => ({
     id: label,
     name: label,
-    kind: i ? "method" : "class",
+    kind: i ? "method" : rootKind,
     path: i ? ["Client", label] : [label],
     parent: i ? "Client" : undefined,
     visibility: "public",
@@ -127,4 +140,48 @@ test("failed imports leave no partial database and existing files are preserved"
   writeSQLite(view, path);
   assert.throws(() => writeSQLite(view, path), { code: "EEXIST" });
   openSQLite(path).close();
+});
+
+test("type selectors retain package identity across SQLite and local indexes", async (t) => {
+  const path = file(t);
+  writeSQLite(fixture("sdk", "1", "module"), path);
+  const sqlite = openSQLite(path);
+  const db = connect();
+  t.after(() => {
+    db.close();
+    sqlite.close();
+  });
+  db.attach(sqlite, "old");
+  db.attach(fixture("sdk", "2", "module"), "new");
+  db.attach(fixture("other", "3", "namespace"), "other");
+
+  const sdk = select(Package).where(eq(Package.name, "sdk"));
+  assert.deepEqual(
+    (await db.all(sdk)).map((row) => row.version),
+    ["1", "2"],
+  );
+  const modules = select(Module).orderBy(asc(Module.name));
+  const rows = await db.all(modules);
+  assert.deepEqual(
+    rows.map((row) => [row.kind, row.package.alias, row.signature.text]),
+    [
+      ["module", "old", "1 Client"],
+      ["module", "new", "2 Client"],
+    ],
+  );
+  assert.equal((await db.get(modules.from(sdk.where(eq(Package.version, "2"))))).package.alias, "new");
+  assert.equal((await db.get(select(Namespace))).package.name, "other");
+  assert.deepEqual(await db.all(select(Class)), []);
+  assert.deepEqual(
+    (
+      await db.all(
+        select(Method)
+          .from(sdk.membersOf("Alias", { minimumRelease: "beta" }))
+          .where(eq(Method.name, "login")),
+      )
+    ).map((row) => row.signature.text),
+    ["1 login", "2 login"],
+  );
+  assert.deepEqual(await db.all(select(Module).from(sdk.symbols)), rows);
+  assert.throws(() => select(Method).from(modules), TypeError);
 });
