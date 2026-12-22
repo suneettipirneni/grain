@@ -1,3 +1,4 @@
+import { querySymbol } from "../query";
 import type { Decorate, Snapshot } from "../release";
 import { createLocalCache } from "./local";
 import { createPinCache } from "./pins";
@@ -14,6 +15,7 @@ export type ServerResult = {
   cache: string;
   timings: Record<string, number>;
   found: boolean;
+  description?: string;
 };
 export type LoaderOptions = {
   site: ReferenceCatalog;
@@ -35,7 +37,7 @@ export type Loaded = { href: string } & (
 async function prepareSymbol(reference: Reference, selected: Selection) {
   const { view } = reference.release;
   const { summary } = resolveDeclaration(view, selected);
-  const symbol = summary && (await view.symbol(summary.id));
+  const symbol = summary && (await querySymbol(view, summary.id));
   if (symbol?.signature.heritage?.length) await prepareAncestry(view, symbol).promise;
 }
 

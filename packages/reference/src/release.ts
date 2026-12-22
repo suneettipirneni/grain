@@ -1,3 +1,4 @@
+import { querySymbol } from "./query";
 import { parseSymbolChunk } from "@graindoc/model";
 import { createPackageView } from "@graindoc/crawler";
 import type { PackageId } from "@graindoc/model";
@@ -88,13 +89,17 @@ export function stableReference(index: Reference, read: Reference["release"]["vi
 const opened = new WeakMap<Snapshot, Promise<Reference>>();
 
 export async function snapshot(ref: Reference, selected: Selection, key: string) {
+  return (await openSelection(ref, selected, key)).data;
+}
+
+export async function openSelection(ref: Reference, selected: Selection, key: string) {
   const reference = Promise.resolve(ref);
   const { release } = ref;
   const { summary } = resolveDeclaration(release.view, selected);
-  if (summary) await release.view.symbol(summary.id);
+  if (summary) await querySymbol(release.view, summary.id);
   const wire: Snapshot = { name: release.id.name, version: release.id.version, key };
   opened.set(wire, reference);
-  return { wire, found: !selected.path.length || !!summary };
+  return { view: release.view, symbolId: summary?.id, data: { wire, found: !selected.path.length || !!summary } };
 }
 
 export function hydrateReference(

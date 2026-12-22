@@ -35,6 +35,11 @@ test("home and explicit latest share release selection, preserving nested paths"
   assert.equal(page.href, "/npm/@example/core?symbol=Client");
   const loaded = await docs.routeOptions.loader(request);
   assert.equal(loaded.data, result);
+  const loaderData = { ...loaded, data: { ...result, description: "Send a message." } };
+  assert.deepEqual(docs.routeOptions.head({ loaderData }).meta[1], {
+    name: "description",
+    content: "Send a message.",
+  });
   assert.deepEqual(urls, [site.homeReference, request.location.href]);
   assert.deepEqual(site.requireRelease(loaded.href).selected.path, ["Client", "send"]);
   assert.equal(docs.routeOptions.headers({ loaderData: loaded })["X-Grain-Source"], "EDGE");

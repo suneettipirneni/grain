@@ -180,3 +180,17 @@ test("JS execution preserves stable ties, null ordering and early limits", async
   assert.deepEqual(await labels(names.limit(0)), []);
   db.close();
 });
+
+test("exact ID queries use the summary index and still enforce other predicates", async () => {
+  const { source } = fixture();
+  const rows = source.meta.symbols;
+  source.summary = (id) => rows[id];
+  Object.defineProperty(source.meta, "symbols", { get() { throw Error("full scan"); } });
+  const db = connect();
+  db.attach(source);
+  const byId = names.where(eq(s.id, 1));
+  assert.deepEqual(await db.get(byId), { name: "b" });
+  assert.equal(await db.get(names.where(eq(s.id, 1), eq(s.name, "z"))), undefined);
+  assert.equal(await db.get(names.where(eq(s.id, 99))), undefined);
+  db.close();
+});

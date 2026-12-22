@@ -1,6 +1,11 @@
 function candidates(source, { owner, filters }) {
   if (source.candidates) return source.candidates(owner, filters);
-  if (!owner) return source.meta.symbols;
+  if (!owner) {
+    const id = filters.find((f) => f.column.key === "id" && !f.negate);
+    if (!id || !source.summary) return source.meta.symbols;
+    const row = source.summary(id.value);
+    return row ? [row] : [];
+  }
   const parent = source.resolve(owner.path, owner.options);
   return parent ? source.membersOf(parent.id) : [];
 }

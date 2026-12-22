@@ -93,6 +93,11 @@ test("the Worker and Node publish the same pack and a fresh isolate can hydrate 
   const key = data.wire.key;
   assert.deepEqual(storage.get(key), pack);
   assert.equal((await load()).cache, "HIT");
+  const opened = await worker().open(pin, { path: ["ping"] }, true, url);
+  assert.equal(opened.symbolId, ping.id);
+  assert.equal((await opened.view.symbol(opened.symbolId)).name, "ping");
+  assert.equal("view" in opened.data, false);
+  assert.equal("view" in data, false);
   const read = (key) => worker().servePack(pin.name, new Request(new URL(packUrl(pin.name, key), url)));
   assert.equal((await read("arbitrary")).status, 404);
   assert.deepEqual(new Uint8Array(await (await read(key)).arrayBuffer()), pack);

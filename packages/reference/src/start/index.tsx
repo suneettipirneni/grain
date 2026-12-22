@@ -58,8 +58,10 @@ export function createTanStackStartAdapter(
     headers: referenceHeaders(),
     head: ({ loaderData }: { loaderData?: Loaded }) => {
       const { id, selected } = target(loaderData?.href ?? "/");
+      const title = [selected.path.join("."), id?.name, "API Reference"].filter(Boolean).join(" · ");
+      const description = loaderData?.source === "server" && loaderData.data.description;
       return {
-        meta: [{ title: [selected.path.join("."), id?.name, "API Reference"].filter(Boolean).join(" · ") }],
+        meta: description ? [{ title }, { name: "description", content: description }] : [{ title }],
       };
     },
     pendingMs: Infinity,

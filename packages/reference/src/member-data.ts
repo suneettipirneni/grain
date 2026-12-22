@@ -1,3 +1,4 @@
+import { querySymbol } from "./query";
 import type { Symbol } from "@graindoc/model";
 import { use } from "react";
 import type { MemberListProps } from "../../../apps/registry-docs/components/member-parts";
@@ -15,11 +16,11 @@ function useBaseMethods({ owner, view }: MemberSource, entries: readonly MemberE
   if (!names.size) return methods;
   const root = symbolTree(view).get(owner.id);
   if (!root) return methods;
-  for (const parent of root.bases((node) => (node.id === owner.id ? owner : use(view.symbol(node.id))))) {
+  for (const parent of root.bases((node) => (node.id === owner.id ? owner : use(querySymbol(view, node.id))))) {
     const candidates = parent.children.filter(
       ({ summary }) => canOverride(summary) && names.has(summary.name),
     );
-    const pending = candidates.map((child) => view.symbol(child.id));
+    const pending = candidates.map((child) => querySymbol(view, child.id));
     for (const request of pending) {
       const method = use(request);
       if (method && !methods.has(methodKey(method))) methods.set(methodKey(method), parent.name);
@@ -69,7 +70,7 @@ export function useMembers(
 export function useMemberRows(source: MemberSource, visible: readonly MemberEntry[]) {
   const { view } = source;
   // Start every visible chunk before reading any suspending resource.
-  const pending = visible.map((entry) => entry.symbol && view.symbol(entry.symbol.id));
+  const pending = visible.map((entry) => entry.symbol && querySymbol(view, entry.symbol.id));
   const methods = useBaseMethods(source, visible);
   const rows = [];
   for (const [index, entry] of visible.entries()) {

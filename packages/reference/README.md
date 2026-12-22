@@ -2,44 +2,16 @@
 
 Read a package on the server, then render as much of it as you like. Your application owns the routes, HTML, cache policy and storage.
 
-## Read a declaration
-
-```ts
-import { openReference } from "@graindoc/reference/server";
-
-const view = openReference(bytes);
-const client = view.resolve("Client");
-const methods = client?.children.filter(node => node.kind === "method");
-const signature = view.resolve(["Client", "login"])?.signature.text;
-```
-
-Pass a `Uint8Array`, an `ArrayBuffer` or an opened pack. The view reads the index first and decompresses declarations on demand. Reuse the view for related reads. Pass a second argument to `resolve` such as `{ entryPoint: { path: "./v10" } }` to select another entry point. Use `view.lookup(path)` to inspect all overloads. Missing or ambiguous declarations return `undefined`.
-
-The same synchronous reader works in a Hono handler, a Next.js server component or a TanStack Start server function. Keep the view on the server and send only the data you need. For example, a Fetch handler can return a standard response.
-
-```ts
-function getClient(bytes: ArrayBuffer) {
-  const view = openReference(bytes);
-  return view.resolve("Client")?.declaration;
-}
-
-export async function GET() {
-  const client = getClient(await readPack());
-  return client ? Response.json(client) : new Response(null, { status: 404 });
-}
-```
-
-Here `readPack` is your file or storage read. If you already have a Grain fragment package, use its `resolve` method directly. For raw metadata and separate chunks, use `createPackageView(metadata, readChunk)` from `@graindoc/crawler`. The server entry uses `node:zlib` for synchronous decompression and requires Node compatibility on Workers. It has no React or framework imports.
-
 ## Query a package with Grain AQL
 
 Use [Grain AQL (API Query Language)](../crawler/README.md#grain-aql-api-query-language) to choose the fields your route returns.
 
 ```ts
+import { openReference } from "@graindoc/reference/server";
 import { connect, select, symbols as s, membersOf, eq, Kind, Visibility } from "@graindoc/crawler/aql";
 
 const db = connect();
-db.attach(view);
+db.attach(openReference(bytes));
 const methods = select({ name: s.name, signature: s.signature })
   .from(membersOf("Client"))
   .where(eq(s.kind, Kind.Method), eq(s.visibility, Visibility.Public));
@@ -285,3 +257,12 @@ export const Route = createFileRoute("/npm/$")({
 Use `docs.homeOptions` in the index route. Spread `referenceSearch` from the Start entry point into `createRouter` to preserve repeated query keys. Wrap the shell and outlet in `<docs.Navigation>` to hold the current article during navigation. Inside that provider, `useActiveRelease(name)` gives search controls the matching hydrated release. For an `/open` route, use `ssr: false` and `beforeLoad: resolveRelease`.
 
 Server reads stream after 40 ms by default. Set `streamAfterMs` to change this threshold. The adapter shares one extraction promise with Suspense. Only catalog releases reach server generation. Other exact releases can open in the browser.
+
+### Query a selection during SSR
+
+Call `adapter.open(pin, selected, latest, url)` in a server function to reuse the
+request's package. Attach the returned `view` to an AQL connection and filter
+by `symbolId` to respect aliases and overloads. Overviews and unresolved paths
+have no symbol ID. Return only `data` and any serializable projections. Start
+uses an optional `description` on the result for the SSR meta description.
+Use `adapter.generate` if you only need the normal loader data.

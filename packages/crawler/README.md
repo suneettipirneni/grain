@@ -1,80 +1,5 @@
 # @graindoc/crawler
 
-Build a lookup index over a Graindoc API model. Use export paths for navigation and declaration IDs for cross-reference lookup.
-
-```js
-import { createCrawler } from "@graindoc/crawler";
-
-const data = await fetch("/site.api.json").then(response => response.json());
-const api = createCrawler(data);
-const coordinate = "cargo:my-crate@1.2.0";
-const navigation = api.children(coordinate);
-const candidates = api.lookup(coordinate, ["Client", "new"]);
-const link = candidates[0]?.symbol?.documentation.links?.[0];
-const related = link && api.resolve(link.reference);
-```
-
-`lookup` can return multiple declarations, including overloads. `exportsOf` finds the public names that refer to a declaration. `walk` provides an iterator over a package's exports. The default tier is `public`. Supply `{ minimumRelease: "beta" }` to include beta symbols.
-
-Use `entryPoints(coordinate)` to list available import paths and condition sets. Pass `{ entryPoint: { path: "./http-only" } }` to `lookup`, `children`, or `walk` to select an entry point. Include `conditions` to request an exact variant. Each route still resolves to its declaration's shared ID.
-
-Use `inheritedMembers(symbol.id)` to get the declaration behind each inherited view and its specialized signature when available. Use `events(symbol.id)` to get typed listener parameters and links to their event declarations.
-
-Use `resolveType` to render a return type, parameter type, or other type expression as linked segments.
-
-Use `resolveSignature(symbol.signature)` to get the same display segments for the full declaration excerpt. For documentation, traverse `symbol.documentation.content` and pass each link node's `reference` to `api.resolve`. A reference can also carry an external `url`.
-
-```js
-const result = candidates[0]?.symbol?.signature.result_type;
-const parts = result ? api.resolveType(result).parts : [];
-for (const part of parts) {
-  console.log(part.text, part.targets.map(target => target.symbol?.id));
-}
-```
-
-A part with no targets is ordinary type text. A part with multiple targets represents merged or otherwise overlapping declarations. The result also exposes any references that lack a position.
-
-For [fragmented outputs](../../docs/fragments.md), use `createFragmentCrawler(manifest, load)`. Its `openPackage` method loads the package metadata and provides entry point navigation. Call `symbol(id)` when you need the full declaration.
-
-## Resolve symbols in a code excerpt
-
-```ts
-const crawler = createCrawler(model);
-const parts = crawler.resolveExcerpt('npm:@example/catalog@1.0.0', 'const book: Book = lookup(id)');
-const symbols = crawler.symbolsInExcerpt('npm:@example/catalog@1.0.0', 'Book | Book');
-```
-
-`resolveExcerpt` returns the original text split into parts with zero, one, or several targets. A repeated symbol appears once in `symbolsInExcerpt`. Both methods accept an entry point, minimum release, and optional source language. On an open fragment package the same methods take the excerpt directly and return symbol summaries from the loaded index. Use the full package index to resolve paths outside a scoped route. Passing an existing `TypeExpression` uses its recorded reference spans.
-
-For your own name resolver, `parseExcerpt(text, { language })` in `@graindoc/model` returns the spelling, path segments, and half-open UTF-8 byte span of each lexical candidate. `resolveExcerptReferences(text, token => references, options)` turns those candidates into a standard Graindoc type expression. This is lexical analysis for documentation snippets. A compiler or explicit binding can supply precise targets for local variables and overloaded calls.
-
-## Optional native index for the registry
-
-The workspace includes a Node-API addon for the private output of `graindoc registry --format registry-cache`. Build it from the workspace root for the Node server's OS and CPU. The binary is separate from the npm package.
-
-```sh
-export GRAIN_CRAWLER_NATIVE="$(node packages/crawler/scripts/build-native.mjs)"
-node --test packages/crawler/test/*.test.mjs
-```
-
-```js
-import { readFile } from "node:fs/promises";
-import { join } from "node:path";
-import { createNativeFragmentCrawler } from "@graindoc/crawler/native";
-
-const read = file => readFile(join(directory, file));
-const crawler = createNativeFragmentCrawler(
-  (await read("manifest.json")).toString("utf8"), read, process.env.GRAIN_CRAWLER_NATIVE,
-);
-const view = await crawler.openPackage(id);
-```
-
-Supply the absolute path of a trusted addon from the same revision. The loader takes a function returning file buffers. Rust parses the package index on a libuv worker and retains it for the lifetime of the view. Lookups transfer matching summaries in batches. Declaration chunks still use the shared asynchronous JavaScript loader. Use `view.membersOf(id)` to list immediate member summaries in model order, including hidden members. Accessing `view.meta.symbols`, `view.meta.exports` or `view.meta.diagnostics` materializes the corresponding complete array in JavaScript.
-
-Use the standard crawler for browsers, Workers and published artifacts. The Node adapter delegates legacy metadata and public route indexes to that crawler.
-
-Pass `{ adaptive: true }` as the fourth argument to `createNativeFragmentCrawler` to select the parser per package. Small indexes and export tables with many full objects use JavaScript to avoid transferring those objects twice. Large compact indexes use the addon. Both backends index member relationships on first use and preserve declaration order in `membersOf` results.
-
 ## Grain AQL (API Query Language)
 
 The client creates a connection with `connect()`. Attach a local index or remote package view, then execute reusable queries against it. The connection executes AQL directly in JavaScript over the attached sources.
@@ -217,6 +142,85 @@ The experimental Node entry uses `node:sqlite` and opens files read-only. The ca
 SQLite applies the parent constraint, filters, ordering and limit, and selects the required columns. Summary-only queries skip declaration data. A detail query joins the declaration table in the same statement. AQL still resolves export aliases and entry points, selects packages, combines results across files and applies output aliases in JS. Supplementary Unicode characters in a sorted column trigger a UTF-16 sort key to preserve JS ordering.
 
 New snapshots include planner statistics and a compound kind/name index. Existing snapshots work without rebuilding. Regenerate them to get the new index and statistics. Budget one handle per open file. See the [storage comparison](../reference/bench/sqlite.md) for workloads and tradeoffs.
+
+## Low-level navigation and parsing
+
+
+Build a lookup index over a Graindoc API model. Use export paths for navigation and declaration IDs for cross-reference lookup.
+
+```js
+import { createCrawler } from "@graindoc/crawler";
+
+const data = await fetch("/site.api.json").then(response => response.json());
+const api = createCrawler(data);
+const coordinate = "cargo:my-crate@1.2.0";
+const navigation = api.children(coordinate);
+const candidates = api.lookup(coordinate, ["Client", "new"]);
+const link = candidates[0]?.symbol?.documentation.links?.[0];
+const related = link && api.resolve(link.reference);
+```
+
+`lookup` can return multiple declarations, including overloads. `exportsOf` finds the public names that refer to a declaration. `walk` provides an iterator over a package's exports. The default tier is `public`. Supply `{ minimumRelease: "beta" }` to include beta symbols.
+
+Use `entryPoints(coordinate)` to list available import paths and condition sets. Pass `{ entryPoint: { path: "./http-only" } }` to `lookup`, `children`, or `walk` to select an entry point. Include `conditions` to request an exact variant. Each route still resolves to its declaration's shared ID.
+
+Use `inheritedMembers(symbol.id)` to get the declaration behind each inherited view and its specialized signature when available. Use `events(symbol.id)` to get typed listener parameters and links to their event declarations.
+
+Use `resolveType` to render a return type, parameter type, or other type expression as linked segments.
+
+Use `resolveSignature(symbol.signature)` to get the same display segments for the full declaration excerpt. For documentation, traverse `symbol.documentation.content` and pass each link node's `reference` to `api.resolve`. A reference can also carry an external `url`.
+
+```js
+const result = candidates[0]?.symbol?.signature.result_type;
+const parts = result ? api.resolveType(result).parts : [];
+for (const part of parts) {
+  console.log(part.text, part.targets.map(target => target.symbol?.id));
+}
+```
+
+A part with no targets is ordinary type text. A part with multiple targets represents merged or otherwise overlapping declarations. The result also exposes any references that lack a position.
+
+For [fragmented outputs](../../docs/fragments.md), use `createFragmentCrawler(manifest, load)`. Its `openPackage` method loads the package metadata and provides entry point navigation. Call `symbol(id)` when you need the full declaration.
+
+## Resolve symbols in a code excerpt
+
+```ts
+const crawler = createCrawler(model);
+const parts = crawler.resolveExcerpt('npm:@example/catalog@1.0.0', 'const book: Book = lookup(id)');
+const symbols = crawler.symbolsInExcerpt('npm:@example/catalog@1.0.0', 'Book | Book');
+```
+
+`resolveExcerpt` returns the original text split into parts with zero, one, or several targets. A repeated symbol appears once in `symbolsInExcerpt`. Both methods accept an entry point, minimum release, and optional source language. On an open fragment package the same methods take the excerpt directly and return symbol summaries from the loaded index. Use the full package index to resolve paths outside a scoped route. Passing an existing `TypeExpression` uses its recorded reference spans.
+
+For your own name resolver, `parseExcerpt(text, { language })` in `@graindoc/model` returns the spelling, path segments, and half-open UTF-8 byte span of each lexical candidate. `resolveExcerptReferences(text, token => references, options)` turns those candidates into a standard Graindoc type expression. This is lexical analysis for documentation snippets. A compiler or explicit binding can supply precise targets for local variables and overloaded calls.
+
+## Optional native index for the registry
+
+The workspace includes a Node-API addon for the private output of `graindoc registry --format registry-cache`. Build it from the workspace root for the Node server's OS and CPU. The binary is separate from the npm package.
+
+```sh
+export GRAIN_CRAWLER_NATIVE="$(node packages/crawler/scripts/build-native.mjs)"
+node --test packages/crawler/test/*.test.mjs
+```
+
+```js
+import { readFile } from "node:fs/promises";
+import { join } from "node:path";
+import { createNativeFragmentCrawler } from "@graindoc/crawler/native";
+
+const read = file => readFile(join(directory, file));
+const crawler = createNativeFragmentCrawler(
+  (await read("manifest.json")).toString("utf8"), read, process.env.GRAIN_CRAWLER_NATIVE,
+);
+const view = await crawler.openPackage(id);
+```
+
+Supply the absolute path of a trusted addon from the same revision. The loader takes a function returning file buffers. Rust parses the package index on a libuv worker and retains it for the lifetime of the view. Lookups transfer matching summaries in batches. Declaration chunks still use the shared asynchronous JavaScript loader. Use `view.membersOf(id)` to list immediate member summaries in model order, including hidden members. Accessing `view.meta.symbols`, `view.meta.exports` or `view.meta.diagnostics` materializes the corresponding complete array in JavaScript.
+
+Use the standard crawler for browsers, Workers and published artifacts. The Node adapter delegates legacy metadata and public route indexes to that crawler.
+
+Pass `{ adaptive: true }` as the fourth argument to `createNativeFragmentCrawler` to select the parser per package. Small indexes and export tables with many full objects use JavaScript to avoid transferring those objects twice. Large compact indexes use the addon. Both backends index member relationships on first use and preserve declaration order in `membersOf` results.
+
 
 ## Navigate the declaration tree
 

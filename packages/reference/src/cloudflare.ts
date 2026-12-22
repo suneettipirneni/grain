@@ -4,7 +4,7 @@ import type { Decorate } from "./release";
 import { exactVersion } from "../../../apps/registry-docs/lib/address";
 import { gunzipSync } from "node:zlib";
 import { buildPack } from "./extract";
-import { encode, snapshot, prepareIndex, bindBlocks, type Reference } from "./release";
+import { encode, openSelection, prepareIndex, bindBlocks, type Reference } from "./release";
 import type { Selection } from "../../../apps/registry-docs/lib/types";
 import { openPack, type Pack } from "./pack";
 
@@ -61,7 +61,7 @@ export function createCloudflareAdapter(options: CloudflareOptions) {
     return JSON.parse(gunzipSync(bytes, { maxOutputLength: 32 * 1024 * 1024 }).toString("utf8"));
   }
   function select(item: Indexed, selected: Selection) {
-    return snapshot(
+    return openSelection(
       bindBlocks(item.index, async (i) => unpack(item.pack.block(i)), decorate),
       selected,
       item.key,
@@ -79,6 +79,11 @@ export function createCloudflareAdapter(options: CloudflareOptions) {
   }
 
   async function generate(pin: Pin, selected: Selection, latest: boolean, url: URL) {
+    return (await open(pin, selected, latest, url)).data;
+  }
+
+  /** Keep the view server-side. Only data and explicit projections can cross the wire. */
+  async function open(pin: Pin, selected: Selection, latest: boolean, url: URL) {
     const allowed = latest
       ? catalog.find((p) => p.name === pin.name)
       : options.pinnedPackage("/npm/" + pin.name + "/" + pin.version);
@@ -93,12 +98,12 @@ export function createCloudflareAdapter(options: CloudflareOptions) {
     const started = Date.now();
     const manifest = latest ? await latestManifest(name) : undefined;
     const latestMs = Date.now() - started;
-    const data = await resolvePackage(url, allowed, selected, manifest);
+    const { view, symbolId, ...data } = await resolvePackage(url, allowed, selected, manifest);
     if (latest) {
       data.timings.latest = latestMs;
       data.wire.latest = true;
     }
-    return data;
+    return { view, symbolId, data };
   }
 
   async function resolvePackage(url: URL, pinned: Pin, selected: Selection, manifest?: ReleaseManifest) {
@@ -118,18 +123,18 @@ export function createCloudflareAdapter(options: CloudflareOptions) {
       manifest || !assets ? packKey(pkg, manifest?.integrity) : pinnedAsset(pkg, compiler) + ".pack";
     const request = crypto.randomUUID();
     if (recent?.key === key) {
-      const data = await select(recent, selected);
+      const { view, symbolId, data } = await select(recent, selected);
       mark("prepare");
-      return { ...data, request, cache: "MEMORY", timings };
+      return { view, symbolId, ...data, request, cache: "MEMORY", timings };
     }
     if (!manifest && assets) {
       const res = await assets.fetch(new URL(key, url));
       if (!res.ok) throw Error("Missing pinned pack: " + key);
       const item = await prepare(key, openPack(new Uint8Array(await res.arrayBuffer())));
-      const data = await select(item, selected);
+      const { view, symbolId, data } = await select(item, selected);
       retain(item);
       mark("static");
-      return { ...data, request, cache: "STATIC", timings };
+      return { view, symbolId, ...data, request, cache: "STATIC", timings };
     }
     try {
       const hit = await bucket.get(key);
@@ -139,27 +144,27 @@ export function createCloudflareAdapter(options: CloudflareOptions) {
         mark("read");
         const pack = openPack(bytes);
         const item = await prepare(key, pack);
-        const data = await select(item, selected);
+        const { view, symbolId, data } = await select(item, selected);
         retain(item);
         mark("prepare");
-        return { ...data, request, cache: "HIT", timings };
+        return { view, symbolId, ...data, request, cache: "HIT", timings };
       }
     } catch {
       console.warn("R2 read failed", key);
     }
     const bytes = await buildPack(wasm, pkg, manifest, mark);
     const item = await prepare(key, openPack(bytes));
-    const data = await select(item, selected);
+    const { view, symbolId, data } = await select(item, selected);
     // Never advertise a shared pack URL until another isolate can read it.
     try {
       await bucket.put(key, bytes);
       retain(item);
     } catch {
       data.wire.fallback = encode(bytes);
-      return { ...data, request, cache: "BYPASS", timings };
+      return { view, symbolId, ...data, request, cache: "BYPASS", timings };
     }
     mark("compileAndPublish");
-    return { ...data, request, cache: "MISS", timings };
+    return { view, symbolId, ...data, request, cache: "MISS", timings };
   }
 
   async function servePack(name: string, request: Request) {
@@ -218,5 +223,5 @@ export function createCloudflareAdapter(options: CloudflareOptions) {
   async function handle(request: Request, render: (input: Request) => Response | Promise<Response>) {
     return (await serveOverview(request)) ?? render(request);
   }
-  return { handle, serveOverview, generate, servePack };
+  return { handle, serveOverview, open, generate, servePack };
 }
