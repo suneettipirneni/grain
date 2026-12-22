@@ -70,7 +70,8 @@ test("parent, children and preorder traversal are lazy for fragments and full mo
     assert.equal(tree.get("d").parent.summary.id, "b");
     assert.equal(tree.get("unknown"), undefined);
     assert.equal(loads, 0);
-    assert.equal(await tree.get("b").load(), symbols[1]);
+    const b = tree.get("b");
+    assert.equal(reader === full ? b.declaration : await reader.symbol(b.id), symbols[1]);
   }
   assert.equal(loads, 1);
   symbols[0].parent = "d";

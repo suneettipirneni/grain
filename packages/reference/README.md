@@ -7,29 +7,43 @@ Read a package on the server, then render as much of it as you like. Your applic
 ```ts
 import { openReference } from "@graindoc/reference/server";
 
-const view = await openReference(bytes);
+const view = openReference(bytes);
 const client = view.resolve("Client");
 const methods = client?.children.filter(node => node.kind === "method");
-const login = await view.resolve(["Client", "login"])?.load();
+const signature = view.resolve(["Client", "login"])?.signature.text;
 ```
 
 Pass a `Uint8Array`, an `ArrayBuffer` or an opened pack. The view reads the index first and decompresses declarations on demand. Reuse the view for related reads. Pass a second argument to `resolve` such as `{ entryPoint: { path: "./v10" } }` to select another entry point. Use `view.lookup(path)` to inspect all overloads. Missing or ambiguous declarations return `undefined`.
 
-The same asynchronous function works in a Hono handler, a Next.js server component or a TanStack Start server function. Keep the view on the server and send only the data you need. For example, a Fetch handler can return a standard response.
+The same synchronous reader works in a Hono handler, a Next.js server component or a TanStack Start server function. Keep the view on the server and send only the data you need. For example, a Fetch handler can return a standard response.
 
 ```ts
-async function getClient(bytes: ArrayBuffer) {
-  const view = await openReference(bytes);
-  return view.resolve("Client")?.load();
+function getClient(bytes: ArrayBuffer) {
+  const view = openReference(bytes);
+  return view.resolve("Client")?.declaration;
 }
 
 export async function GET() {
-  const client = await getClient(await readPack());
+  const client = getClient(await readPack());
   return client ? Response.json(client) : new Response(null, { status: 404 });
 }
 ```
 
-Here `readPack` is your file or storage read. If you already have a Grain fragment package, use its `resolve` method directly. For raw metadata and separate chunks, use `createPackageView(metadata, readChunk)` from `@graindoc/crawler`. The server entry uses Web APIs and has no React, framework or Cloudflare imports.
+Here `readPack` is your file or storage read. If you already have a Grain fragment package, use its `resolve` method directly. For raw metadata and separate chunks, use `createPackageView(metadata, readChunk)` from `@graindoc/crawler`. The server entry uses `node:zlib` for synchronous decompression and requires Node compatibility on Workers. It has no React or framework imports.
+
+## Query a package
+
+```ts
+import { symbols } from "@graindoc/crawler";
+
+const methods = symbols.membersOf("Client").where("kind", "method").where("visibility", "public");
+const names = methods.select("name").run(view);
+const rows = methods.select("name", "signature").run(view);
+```
+
+The first query reads just the index. The second decompresses blocks containing matches and reuses them across subsequent calls. Use `openReference(bytes, { mode: "eager" })` to decode all blocks up front. Both modes take a complete pack and execute on the calling thread.
+
+After building the package, run `node --expose-gc bench/reads.mjs discord.js.pack discord-api-types.pack` with pinned packs to compare modes. The benchmark excludes file I/O, checks every declaration for equality and reports median timings from fresh views. Query and tree times are cumulative from opening. The full scan uses a separate fresh view.
 
 ## Render with React
 
@@ -120,7 +134,7 @@ The callback keeps pending, missing and inline results private. Use public polic
 
 ## Traverse members
 
-Use `symbolTree(view)` from `@graindoc/crawler` to navigate symbols directly. The tree reads parent and child summaries without loading declaration chunks. Use `await node.load()` for details.
+Use `symbolTree(view)` from `@graindoc/crawler` to navigate symbols directly. The tree reads parent and child summaries without loading declaration chunks. Read `node.declaration` for details on a local index or `await view.symbol(node.id)` with remote storage.
 
 The `/members` entry exports the data helpers alongside the UI. `memberEntries(props)` merges direct and inherited entries with their destinations. Filter or reorder these summaries before resolving the visible rows.
 

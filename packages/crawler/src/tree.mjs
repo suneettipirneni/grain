@@ -1,6 +1,7 @@
 // Parent IDs model containment. Export aliases and extends edges are separate.
 export function symbolTree(source) {
   const fragment = typeof source.summary === "function";
+  const read = fragment ? source.declaration : id => source.symbol(id);
   const summaries = () => fragment ? source.meta.symbols : [...source.packages()].flatMap(pkg => pkg.symbols);
   let children;
   function members(id) {
@@ -32,8 +33,6 @@ export function symbolTree(source) {
       summary,
       get parent() { return get(summary.parent); },
       get children() { return members(summary.id).map(node); },
-      // Preserve the original promise for Suspense-aware fragment readers.
-      load: () => Promise.resolve(source.symbol(summary.id)),
       *ancestors() {
         const seen = new Set([summary.id]);
         let parent = get(summary.parent);
@@ -66,6 +65,13 @@ export function symbolTree(source) {
         }
       },
     };
+    if (read) {
+      Object.defineProperties(result, {
+        declaration: { get: () => read(summary.id) },
+        signature: { get: () => result.declaration.signature },
+        documentation: { get: () => result.declaration.documentation },
+      });
+    }
     nodes.set(summary.id, result);
     return result;
   }

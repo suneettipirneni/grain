@@ -36,15 +36,38 @@ test("the Worker and Node publish the same pack and a fresh isolate can hydrate 
   const { pack, index } = await buildPin(pin);
   assert.deepEqual(await inflate(index), await inflate(openPack(pack).index));
   // A route only needs the pack and the export path. No catalog or Worker required.
-  const view = await openReference(pack);
-  const symbol = await view.resolve("ping").load();
+  const bytes = openPack(pack);
+  let reads = 0;
+  const view = openReference({
+    index: bytes.index,
+    block(i) {
+      reads++;
+      return bytes.block(i);
+    },
+  });
+  const ping = view.resolve("ping");
+  assert.equal(ping.name, "ping");
+  assert.equal("load" in ping, false);
+  assert.equal(reads, 0);
+  const symbol = ping.declaration;
+  assert.equal(ping.signature, symbol.signature);
+  assert.equal(ping.documentation, symbol.documentation);
+  assert.equal(reads, 1);
   assert.equal(symbol.name, "ping");
   assert.equal((await Response.json(symbol).json()).name, "ping");
   assert.equal(view.resolve(["ping"], { entryPoint: { path: "./other" } }), undefined);
-  const another = await openReference(await new Response(pack).arrayBuffer());
-  assert.equal((await another.resolve(["ping"]).load()).id, symbol.id);
+  const another = openReference(await new Response(pack).arrayBuffer(), { mode: "eager" });
+  assert.deepEqual(another.resolve(["ping"]).declaration, symbol);
+  const broken = {
+    index: bytes.index,
+    block() {
+      throw Error("bad block");
+    },
+  };
+  assert.throws(() => openReference(broken, { mode: "eager" }), /bad block/);
+  assert.throws(() => openReference(broken).resolve("ping").signature, /bad block/);
   assert.equal(view.resolve(["missing"]), undefined);
-  assert.equal(view.symbol(symbol.id), view.symbol(symbol.id));
+  assert.equal(view.declaration(symbol.id), symbol);
   const storage = new Map();
   const options = {
     catalog: [pin],

@@ -107,7 +107,26 @@ export function createPackageView(input, load) {
     : Promise.resolve(undefined) };
 }
 
-function packageView(meta, loadChunk, routes = navigation(meta)) {
+// Synchronous sources already own the bytes. Cache each validated block once.
+export function indexPackage(input, read, { mode = "lazy" } = {}) {
+  const meta = parsePackageMeta(input);
+  const routes = navigation(meta);
+  const chunks = new Map();
+  function block(index) {
+    if (!chunks.has(index)) chunks.set(index, symbolsById(parseSymbolChunk(read(index))));
+    return chunks.get(index);
+  }
+  if (mode === "eager") meta.chunks.forEach((_, i) => block(i));
+  return {
+    ...packageIndex(meta, routes),
+    declaration(id) {
+      const summary = routes.summary(id);
+      if (summary) return requiredSymbol(block(summary.chunk), id);
+    },
+  };
+}
+
+function packageIndex(meta, routes) {
   const resolve = expression => resolveType(expression, routes.summary);
   return {
     meta,
@@ -129,15 +148,25 @@ function packageView(meta, loadChunk, routes = navigation(meta)) {
     ...excerptMethods(routes.lookup, resolve, meta.language),
     resolveType: resolve,
     resolveSignature: signature => resolve({ text: signature.text, references: signature.excerpt_references }),
+  };
+}
+
+function packageView(meta, loadChunk, routes = navigation(meta)) {
+  return {
+    ...packageIndex(meta, routes),
     async symbol(id) {
       const summary = routes.summary(id);
       if (!summary) return undefined;
       const contents = await loadChunk(meta.chunks[summary.chunk], summary.chunk);
-      const symbol = contents.get(id);
-      if (!symbol) throw new TypeError(`Grain symbol chunk is missing ${id}`);
-      return symbol;
+      return requiredSymbol(contents, id);
     },
   };
+}
+
+function requiredSymbol(contents, id) {
+  const symbol = contents.get(id);
+  if (!symbol) throw new TypeError(`Grain symbol chunk is missing ${id}`);
+  return symbol;
 }
 
 function symbolsById(symbols) {

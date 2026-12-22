@@ -70,7 +70,8 @@ test("a standalone package loads no chunks for traversal and retries failed read
   assert.equal(view.summary(id).name, "run");
   assert.equal(await view.symbol("missing"), undefined);
   assert.equal(calls, 0);
-  const first = node.load();
+  assert.equal("load" in node, false);
+  const first = view.symbol(node.id);
   assert.equal(first, view.symbol(id));
   await assert.rejects(first, /unavailable/);
   await assert.rejects(view.symbol(id), /unavailable/);

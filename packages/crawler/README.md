@@ -75,6 +75,28 @@ Use the standard crawler for browsers, Workers and published artifacts. The Node
 
 Pass `{ adaptive: true }` as the fourth argument to `createNativeFragmentCrawler` to select the parser per package. Small indexes and export tables with many full objects use JavaScript to avoid transferring those objects twice. Large compact indexes use the addon. Both backends index member relationships on first use and preserve declaration order in `membersOf` results.
 
+## Query declarations
+
+```ts
+import { symbols } from "@graindoc/crawler";
+
+const methods = symbols.membersOf("Client")
+  .where("kind", "method")
+  .where("visibility", "public")
+  .orderBy("name");
+
+const names = methods.select("name");
+const signatures = methods.limit(10).select("name", "signature");
+const previous = await signatures.run(previousVersion);
+const current = await signatures.run(currentVersion);
+```
+
+Queries are immutable. Start with all indexed declarations or use `membersOf(path, options)` for direct children of one resolved export. Missing or ambiguous owners produce no rows. Use the same entry point and overload options as `resolve`.
+
+Each `where` adds an equality condition on a scalar summary field. A single `orderBy` sorts matching rows (ascending by default, or pass `"desc"`). A nonnegative integer `limit` applies after sorting. Without sorting, rows follow index order.
+
+`select` infers the result fields. Selecting summary fields such as name and kind reads only the index. Selecting signature, documentation or another declaration field reads blocks for surviving rows. `run` returns an array for an in-memory index and a promise for a remote package view. Use `indexPackage(metadata, readChunk)` for a synchronous source of decoded blocks, or `createPackageView` for asynchronous storage.
+
 ## Navigate the declaration tree
 
 Pass a full crawler or an opened fragment package to `symbolTree`. Containment follows symbol IDs, so export aliases do not duplicate declarations. Use the existing export lookup for public paths and entry point filters.
@@ -87,10 +109,10 @@ const client = tree.get(clientId);
 for (const member of client.children) {
   console.log(member.summary.name, member.parent.summary.name);
 }
-const declaration = await client.load();
+const declaration = await view.symbol(client.id);
 ```
 
-`tree.roots` lists declarations without a parent. `node.walk()` yields the node and its descendants in depth-first order. `node.ancestors()` yields containing declarations nearest first. These lookups use summaries on fragment packages. Only `load()` requests declaration data.
+`tree.roots` lists declarations without a parent. `node.walk()` yields the node and its descendants in depth-first order. `node.ancestors()` yields containing declarations nearest first. These lookups use summaries on fragment packages. With a full crawler, read `node.declaration`, `node.signature` or `node.documentation` directly. With a remote view, use `await view.symbol(node.id)`.
 
 For inheritance, use `node.bases(node => crawler.symbol(node.summary.id))` with a full crawler or pass a synchronous reader for already loaded fragments. This iterator follows local class extension edges, stopping at missing declarations and cycles. `baseClass(symbol)` returns the immediate base ID. Use `canOverride(summary)` to filter candidates and `methodKey(symbol)` to compare method names within the same static or instance scope.
 
@@ -127,11 +149,11 @@ The loader returns a decoded array of declarations or a promise for that array. 
 ```js
 const client = view.resolve("Client");
 const login = view.resolve(["Client", "login"]);
-const signature = (await login?.load())?.signature;
+const signature = login && (await view.symbol(login.id))?.signature;
 
 for (const node of client?.walk() ?? []) {
   if (node.kind === "method") console.log(node.parent?.name, node.name);
 }
 ```
 
-A string names one export, including literal dots. Use an array for nested paths. `resolve` follows an alias to its declaration and returns `undefined` when the selection is missing or ambiguous. Pass `{ kind: "method", overload: 2 }` to select a specific overload, or use `lookup(path)` to enumerate candidates. The node's `id`, `name`, `kind`, `parent` and `children` come from the index. Only `load()` reads the declaration. Use `id` to compare nodes across separate lookups.
+A string names one export, including literal dots. Use an array for nested paths. `resolve` follows an alias to its declaration and returns `undefined` when the selection is missing or ambiguous. Pass `{ kind: "method", overload: 2 }` to select a specific overload, or use `lookup(path)` to enumerate candidates. The node's `id`, `name`, `kind`, `parent` and `children` come from the index. Use `id` to compare nodes across separate lookups.

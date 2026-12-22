@@ -68,7 +68,7 @@
   },
   "dependencies": {
     "@base-ui/react": "1.10.0",
-    "@graindoc/crawler": "0.5.0",
+    "@graindoc/crawler": "^1.0.0",
     "@graindoc/model": "0.2.1",
     "@graindoc/react": "0.4.1",
     "@graindoc/wasm": "0.1.0",
