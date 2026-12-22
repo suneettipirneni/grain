@@ -12,7 +12,43 @@ export function ClientLink() {
 }
 ```
 
-The root export contains the documentation renderers. `@graindoc/reference/worker.wasm` exports a WASI module for server-side extraction. Hosts supply WASI functions and a synchronous `grain.append_block` callback. Instantiate separately for each request. The browser fallback uses `@graindoc/wasm` in a module worker.
+The root export contains the documentation renderers. `@graindoc/reference/worker.wasm` exports a WASI module for server-side extraction. The build and Cloudflare entry points supply the WASI imports and create fresh linear memory for each extraction. The browser fallback uses `@graindoc/wasm` in a module worker.
+
+## Build pinned releases
+
+Use `referencePins(pins)` in the Vite plugins array. It emits immutable packs, compressed indexes and a Cloudflare `_headers` file for the client build. Supply one entry per package version. Keep floating tags out of this list.
+
+```ts
+import { compiler, referencePins } from "@graindoc/reference/build";
+import { pinnedAsset } from "@graindoc/reference/paths";
+
+const pins = [{ name: "discord.js", version: "14.28.1", entry: ".", includeSources: true }];
+const plugin = referencePins(pins);
+const overviewPath = pinnedAsset(pins[0], compiler) + ".html";
+```
+
+Prerender each overview to its corresponding path. Pass the same compiler digest and a unique HTML build ID into the Worker via Vite defines. For other build systems, `await buildPin(pin)` returns the pack and index bytes. `includeSources` enables JS source lookup even without a declaration map.
+
+## Cache on Cloudflare
+
+Use Node compatibility for async context and gzip. Instantiate once in your Worker entry. The catalog lists the packages allowed to resolve latest. The two synchronous route lookups return the matching pin or undefined for an unknown pathname.
+
+```ts
+import { createCloudflareAdapter } from "@graindoc/reference/cloudflare";
+import wasm from "@graindoc/reference/worker.wasm";
+import { env, waitUntil } from "cloudflare:workers";
+
+const docs = createCloudflareAdapter({
+  catalog, latestPackage, pinnedPackage, wasm, caches, waitUntil,
+  compiler: __EXTRACTOR__, build: __HTML_BUILD__,
+  bucket: env.DOCS, assets: env.ASSETS,
+});
+export default { fetch: (request: Request) => docs.handle(request, render) };
+```
+
+Call `docs.generate(pin, selection, latest, requestUrl)` in the server loader. Use the same pin from the catalog or pinned route lookup. Pass the returned wire snapshot to `hydrateReference` from `@graindoc/reference/release`. Mount `docs.servePack(name, request)` at `/packs/:name` for browser downloads. Omit assets during development to generate pins on demand.
+
+For public reference pages only, set `X-Grain-Source` to the loader cache status or `STREAM` and include a `data-render` attribute. The adapter skips personalized requests and incomplete renders. It checks latest HTML after five minutes while serving the cached page. npm integrity identifies each revision. Immutable packs persist in R2 until removed by your bucket policy. If both staging and R2 fail, the snapshot carries the bytes inline and the adapter skips shared HTML caching.
 
 ## Compose a page
 
