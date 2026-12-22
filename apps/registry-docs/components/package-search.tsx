@@ -1,5 +1,5 @@
 "use client";
-import { useNavigate } from "react-router";
+import { useNavigate } from "@tanstack/react-router";
 import { DocsLink } from "./docs-link";
 
 import { Dialog } from "@base-ui/react/dialog";
@@ -87,8 +87,8 @@ function SearchResults({
           if (!query) return;
           close();
           if (target && (explicit || registry !== "npm" || match || (!waiting && result.failed))) {
-            push(packageHref(explicit ? target : (match ?? target)));
-          } else push("/?" + new URLSearchParams({ registry, q: query }));
+            void push({ href: packageHref(explicit ? target : (match ?? target)) });
+          } else void push({ href: "/explore?" + new URLSearchParams({ registry, q: query }) });
         }}
       >
         {registry !== "npm" && <input type="hidden" name="registry" value={registry} />}

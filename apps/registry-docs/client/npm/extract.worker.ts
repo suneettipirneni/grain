@@ -1,10 +1,10 @@
-import type { ApiModel, PackageId } from "@graindoc/model";
+import type { PackageId } from "@graindoc/model";
 import maxSatisfying from "semver/ranges/max-satisfying";
 import { address, exactVersion } from "../../lib/address.ts";
 import { download } from "./archive.ts";
 import { choose, entries, type Manifest } from "./entries.ts";
 import type { Job, Reply, Result } from "./protocol.ts";
-const compiler = import("grain-browser-compiler").catch(() => null);
+const compiler = import("@graindoc/wasm").catch(() => null);
 let exhausted = false;
 
 const registry = "https://registry.npmjs.org/";
@@ -89,11 +89,9 @@ async function extract({ id, point }: Job): Promise<Result> {
   const binding = await compiler;
   if (binding && !exhausted) {
     try {
-      const { model }: { model: ApiModel } = JSON.parse(
-        binding.default.generate(
-          JSON.stringify({ name: id.name, version: id.version, files, entry: selected.file }),
-        ),
-      );
+      const { model } = await binding.generate({
+        name: id.name, version: id.version, files, entry: selected.file,
+      });
       pkgModel = model.packages[0];
     } catch (error) {
       // Do not reuse a trapped WASI instance.

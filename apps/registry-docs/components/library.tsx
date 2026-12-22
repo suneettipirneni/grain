@@ -12,7 +12,7 @@ import { Repeat2, Bookmark, BookOpen, Moon, Sun, X } from "lucide-react";
 import { SiteNavigation } from "./site-navigation";
 import { PackageSearch } from "./package-search";
 import { Dialog } from "@base-ui/react/dialog";
-import { useNavigate } from "react-router";
+import { useNavigate } from "@tanstack/react-router";
 import { address, docsRegistry, packageHref } from "../lib/address.ts";
 
 const empty: Record<LibrarySection, PackageItem[]> = { saved: [], recent: [] };
@@ -143,7 +143,7 @@ export function SiteHeader({ pathname, showReexports: initial, brand, primary, n
       else if (field && pathname !== "/history" && pathname !== "/bookmarks") {
         field.focus();
         field.select();
-      } else push(brand?"/explore#search":"/#search");
+      } else void push({ href: brand ? "/explore#search" : "/#search" });
     }
     document.addEventListener("keydown", shortcut);
     return () => document.removeEventListener("keydown", shortcut);
@@ -182,7 +182,7 @@ export function SiteHeader({ pathname, showReexports: initial, brand, primary, n
                 const url = new URL(location.href);
                 if (url.searchParams.get("kind") === "re-export") url.searchParams.delete("kind");
                 url.searchParams.delete("page");
-                push(url.pathname + url.search + url.hash, { replace: true });
+                void push({ href: url.pathname + url.search + url.hash, replace: true });
               }}
             >
               <Repeat2 aria-hidden="true" />

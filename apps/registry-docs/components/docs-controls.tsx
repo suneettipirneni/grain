@@ -5,7 +5,7 @@ import { Button } from "../../../packages/ui/src/components/button";
 import { ToggleGroup, ToggleGroupItem } from "../../../packages/ui/src/components/toggle-group";
 
 import { usePendingLink } from "./docs-link";
-import { useNavigate } from "react-router";
+import { useNavigate } from "@tanstack/react-router";
 import { DocsLink } from "./docs-link";
 import type { EntryPoint } from "@graindoc/model";
 import type { PackageKey, NavigationRow } from "../lib/types.ts";
@@ -212,7 +212,7 @@ export function SymbolRail({
           event.preventDefault();
           const query = new URLSearchParams();
           for (const [key, value] of new FormData(event.currentTarget)) query.append(key, String(value));
-          push(packageHref(id) + "?" + query);
+          void push({ href: packageHref(id) + "?" + query });
         }}
         role="search"
         action={packageHref(id)}
@@ -371,7 +371,7 @@ export function VersionPicker({ id }: { id: PackageKey }) {
           if (!target) return;
           event.preventDefault();
           if (ref.current) ref.current.open = false;
-          navigate(() => push(packageHref(target)));
+          navigate(() => push({ href: packageHref(target), viewTransition: false }));
         }}
       >
         <input name="registry" type="hidden" value={id.ecosystem ?? "npm"} />

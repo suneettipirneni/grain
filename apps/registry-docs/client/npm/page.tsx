@@ -1,6 +1,6 @@
 "use client";
 import { Suspense, use, useLayoutEffect, ViewTransition } from "react";
-import { useLocation } from "react-router";
+import { useLocation } from "@tanstack/react-router";
 import { npmTarget } from "./target";
 import { ReferencePage } from "../../components/reference-page";
 import { ReferenceSkeleton } from "../../components/reference-skeleton";
@@ -11,7 +11,7 @@ import type { PackageId } from "@graindoc/model";
 import type { Selection } from "../../lib/types";
 
 export function NpmPage() {
-  const { pathname, search } = useLocation();
+  const { pathname, searchStr: search } = useLocation();
   const { id, selected } = npmTarget({ pathname, search });
   useLayoutEffect(() => {
     if (id)

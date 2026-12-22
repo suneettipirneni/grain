@@ -19,7 +19,7 @@ import { SearchShortcut } from "./search-shortcut";
 import { LayerCard } from "../../../packages/ui/src/components/layer-card";
 import { Skeleton } from "../../../packages/ui/src/components/skeleton";
 import { ToggleGroup, ToggleGroupItem } from "../../../packages/ui/src/components/toggle-group";
-import { useNavigate } from "react-router";
+import { useNavigate } from "@tanstack/react-router";
 import { DocsLink } from "./docs-link";
 import type { LibrarySection, PackageItem } from "../lib/types.ts";
 
@@ -190,14 +190,6 @@ function CategoryFilter({
   );
 }
 
-function updateQuery(text: string, registry: Registry) {
-  const url = new URL(location.href);
-  url.search = "";
-  if (registry !== "npm") url.searchParams.set("registry", registry);
-  if (text) url.searchParams.set("q", text);
-  history.replaceState(history.state, "", url);
-}
-
 export function Explorer({
   children,
   section,
@@ -237,7 +229,15 @@ export function Explorer({
 
   function change(next: string) {
     setValue(next);
-    if (!section) updateQuery(next.trim(), registry);
+    if (!section) {
+      const query = next.trim();
+      void push({
+        href: "/explore" + (query ? "?" + new URLSearchParams({ q: query }) : ""),
+        replace: true,
+        resetScroll: false,
+        viewTransition: false,
+      });
+    }
   }
   function submit(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -250,7 +250,7 @@ export function Explorer({
         (!loading && (results.failed || !items.length)))
     ) {
       const target = explicit ? id : (items.find((item) => item.name === id.name) ?? id);
-      navigate(() => push(packageHref(target)));
+      navigate(() => push({ href: packageHref(target) }));
     } else if (text) {
       document.getElementById("browse-heading")?.focus();
     }

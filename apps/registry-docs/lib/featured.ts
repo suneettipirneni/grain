@@ -1,4 +1,4 @@
-import npm from "./catalog.json";
+import npm from "./catalog.json" with { type: "json" };
 import type { Registry } from "./address.ts";
 
 const cargo = [
