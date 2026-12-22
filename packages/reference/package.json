@@ -48,7 +48,6 @@
     "./declaration": "./dist/apps/registry-docs/components/declaration.js",
     "./events": "./dist/apps/registry-docs/components/member-tables.js",
     "./package": "./dist/apps/registry-docs/components/package-tools.js",
-    "./traversal": "./dist/packages/reference/src/member-origin.js",
     "./member-data": "./dist/packages/reference/src/member-data.js",
     "./signature-layout": "./dist/packages/reference/src/signature-layout.js",
     "./pack": "./dist/packages/reference/src/pack.js",
@@ -68,7 +67,7 @@
   },
   "dependencies": {
     "@base-ui/react": "1.10.0",
-    "@graindoc/crawler": "0.3.1",
+    "@graindoc/crawler": "0.4.0",
     "@graindoc/model": "0.2.1",
     "@graindoc/react": "0.4.1",
     "@graindoc/wasm": "0.1.0",

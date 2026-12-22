@@ -1,4 +1,3 @@
-import type { Symbol, SymbolSummary } from "@graindoc/model";
 import type { MemberListProps } from "../../../apps/registry-docs/components/member-parts";
 
 export function memberEntries({ owner, entries, view, href, hrefFor }: MemberListProps) {
@@ -23,41 +22,4 @@ export function memberEntries({ owner, entries, view, href, hrefFor }: MemberLis
     ];
   });
   return [...direct, ...inherited].sort((a, b) => a.name.localeCompare(b.name, "en"));
-}
-
-// Only the class at the head of extends Base<T> contributes overrides.
-// Interfaces and generic arguments may declare unrelated methods with the same name.
-export function baseClass(owner: Symbol) {
-  if (owner.kind !== "class") return;
-  return owner.signature.heritage
-    ?.find((edge) => edge.kind === "extends")
-    ?.type.references?.find((ref) => ref.span?.[0] === 0)?.reference.target;
-}
-
-/** Walk local extends edges nearest first. The reader can use a model or a Suspense resource. */
-export function* baseClasses(
-  owner: Symbol,
-  read: (id: Symbol["id"]) => Symbol | undefined,
-): Generator<Symbol> {
-  const seen = new Set([owner.id]);
-  let id = baseClass(owner);
-  while (id && !seen.has(id)) {
-    seen.add(id);
-    const parent = read(id);
-    if (parent?.kind !== "class") return;
-    yield parent;
-    id = baseClass(parent);
-  }
-}
-
-export function methodKey(method: Symbol) {
-  const modifiers =
-    method.signature.text
-      .trimStart()
-      .match(/^(?:(?:public|protected|private|abstract|static|override|async|declare)\s+)*/)?.[0] ?? "";
-  return (modifiers.includes("static") ? "static:" : "instance:") + method.name;
-}
-
-export function canOverride(member: Pick<SymbolSummary, "kind" | "visibility" | "hidden">) {
-  return member.kind === "method" && member.visibility !== "private" && !member.hidden;
 }

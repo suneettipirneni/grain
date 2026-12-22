@@ -12,8 +12,8 @@ importers:
         specifier: 1.10.0
         version: 1.10.0(@types/react@19.3.4)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
       '@graindoc/crawler':
-        specifier: 0.3.1
-        version: 0.3.1
+        specifier: 0.4.0
+        version: 0.4.0
       '@graindoc/model':
         specifier: 0.2.1
         version: 0.2.1
@@ -282,6 +282,9 @@ packages:
 
   '@graindoc/crawler@0.3.1':
     resolution: {integrity: sha512-oLxjHejE6d6J2n4pX396aqfCEQksOzDKxP7mkkxM+Iy68VBwlmlwVhdmwVfNC4NDPfTKhsMLMF7MjMnetr/2pg==}
+
+  '@graindoc/crawler@0.4.0':
+    resolution: {integrity: sha512-eR+M7W4vOhNlUlNQxyKrblbCE02A1fTwF7fG1iNRJpL1UwFPscnU4eNSOtfJrEBk8SDsDK1B+U9ZlbjHUR3oiQ==}
 
   '@graindoc/model@0.2.1':
     resolution: {integrity: sha512-tPzK6iqrJnBG8GOKd6bR74o20jIDrtJY+em23FbexYXpd87FTN8xIq+4F1XRvwhOpDuEOvXrZ7qEd5rOhZki4A==}
@@ -1859,6 +1862,10 @@ snapshots:
       '@graindoc/model': 0.2.1
 
   '@graindoc/crawler@0.3.1':
+    dependencies:
+      '@graindoc/model': 0.2.1
+
+  '@graindoc/crawler@0.4.0':
     dependencies:
       '@graindoc/model': 0.2.1
 

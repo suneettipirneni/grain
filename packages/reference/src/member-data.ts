@@ -1,7 +1,8 @@
 import type { Symbol } from "@graindoc/model";
 import { use } from "react";
 import type { MemberListProps } from "../../../apps/registry-docs/components/member-parts";
-import { baseClasses, canOverride, memberEntries, methodKey } from "./member-origin";
+import { symbolTree, canOverride, methodKey } from "@graindoc/crawler";
+import { memberEntries } from "./member-origin";
 import { memberSummary } from "./member-summary";
 
 function useBaseMethods({ owner, view, entries }: MemberListProps) {
@@ -10,14 +11,16 @@ function useBaseMethods({ owner, view, entries }: MemberListProps) {
     entries.flatMap((item) => (item.symbol && canOverride(item.symbol) ? [item.symbol.name] : [])),
   );
   if (!names.size) return methods;
-  for (const parent of baseClasses(owner, (id) => use(view.symbol(id)))) {
-    const candidates = view
-      .membersOf(parent.id)
-      .filter((member) => canOverride(member) && names.has(member.name));
-    const pending = candidates.map((member) => view.symbol(member.id));
+  const root = symbolTree(view).get(owner.id);
+  if (!root) return methods;
+  for (const parent of root.bases((node) => (node.summary.id === owner.id ? owner : use(node.load())))) {
+    const candidates = parent.children.filter(
+      ({ summary }) => canOverride(summary) && names.has(summary.name),
+    );
+    const pending = candidates.map((child) => child.load());
     for (const request of pending) {
       const method = use(request);
-      if (method && !methods.has(methodKey(method))) methods.set(methodKey(method), parent.name);
+      if (method && !methods.has(methodKey(method))) methods.set(methodKey(method), parent.summary.name);
     }
   }
   return methods;
@@ -77,4 +80,4 @@ export function useMembers(
 
 export type Member = ReturnType<typeof useMembers>["rows"][number];
 
-export { memberSummary };
+export { memberSummary, memberEntries };

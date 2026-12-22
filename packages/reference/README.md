@@ -72,19 +72,9 @@ The callback keeps pending, missing and inline results private. Use public polic
 
 ## Traverse members
 
-`@graindoc/reference/traversal` works without React. Given a loaded class and a synchronous symbol reader, iterate each local base once, nearest first.
+Use `symbolTree(view)` from `@graindoc/crawler` to navigate symbols directly. The tree reads parent and child summaries without loading declaration chunks. Use `await node.load()` for details.
 
-```ts
-import { baseClasses, canOverride, methodKey } from "@graindoc/reference/traversal";
-
-for (const parent of baseClasses(owner, id => symbols.get(id))) {
-  for (const method of membersOf(parent.id).filter(canOverride)) {
-    console.log(parent.name, methodKey(method));
-  }
-}
-```
-
-`baseClass(owner)` returns the immediate target ID. `memberEntries(props)` merges direct and inherited entries with their destinations. For React, `useMembers(props, filter, fallback?)` from `@graindoc/reference/member-data` resolves visible rows with signatures, summaries and origin labels under Suspense. The optional fallback takes the package name, exact version and member path. Use `memberSummary(text)` separately for a short description. Pass `layoutSignature` from `@graindoc/reference/signature-layout` to `DocsProvider` for line breaks that preserve linked fragments.
+`memberEntries(props)` merges direct and inherited entries with their destinations. For React, `useMembers(props, filter, fallback?)` from `@graindoc/reference/member-data` resolves visible rows with signatures, summaries and origin labels under Suspense. The optional fallback takes the package name, exact version and member path. Use `memberSummary(text)` separately for a short description. Pass `layoutSignature` from `@graindoc/reference/signature-layout` to `DocsProvider` for line breaks that preserve linked fragments.
 
 ## Compose a page
 
