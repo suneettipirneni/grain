@@ -54,6 +54,7 @@
     "./ui/*": "./packages/ui/src/components/*.tsx"
   },
   "peerDependencies": {
+    "typescript": "^5.9.3",
     "@base-ui/react": "^1.10.0",
     "@graindoc/crawler": "^0.3.1",
     "@graindoc/model": "^0.2.1",

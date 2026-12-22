@@ -19,8 +19,19 @@ pub enum TypeView {
     ExpandTo(u8),
 }
 
+// npm source archives omit symlinks. WASI builds use the workspace source
+// directly, while the native crate keeps its self-contained packaged path.
+#[cfg(target_os = "wasi")]
+macro_rules! signature_source {
+    () => { include_str!("../../../packages/model/src/typescript.mjs") };
+}
+#[cfg(not(target_os = "wasi"))]
+macro_rules! signature_source {
+    () => { include_str!("typescript.mjs") };
+}
+
 const RUNNER: &str = concat!(
-    include_str!("typescript.mjs"),
+    signature_source!(),
     r#"
 import { createRequire } from 'node:module';
 import { readFileSync } from 'node:fs';
