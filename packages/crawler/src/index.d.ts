@@ -134,18 +134,3 @@ export function canOverride(member: Pick<SymbolSummary, "kind" | "visibility" | 
 
 /** Open one package. Declaration chunks are read on demand by zero-based index. */
 export function createPackageView(metadata: unknown, load: (index: number) => unknown): FragmentPackage;
-
-type FilterField = Exclude<keyof SymbolSummary, "path" | "chunk">;
-
-export interface SymbolQuery {
-  membersOf(...args: Parameters<PackageIndex["resolve"]>): SymbolQuery;
-  where<K extends FilterField>(field: K, value: SymbolSummary[K]): SymbolQuery;
-  orderBy(field: "name" | "kind" | "id" | "visibility" | "release", direction?: "asc" | "desc"): SymbolQuery;
-  limit(count: number): SymbolQuery;
-  select<K extends keyof Symbol>(first: K, ...rest: K[]): {
-    run(view: PackageIndex): Pick<Symbol, K>[];
-    run(view: FragmentPackage): Promise<Pick<Symbol, K>[]>;
-  };
-}
-
-export const symbols: SymbolQuery;

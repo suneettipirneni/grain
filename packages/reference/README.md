@@ -36,14 +36,19 @@ Here `readPack` is your file or storage read. If you already have a Grain fragme
 Use [Grain AQL (API Query Language)](../crawler/README.md#grain-aql-api-query-language) to choose the fields your route returns.
 
 ```ts
-import * as aql from "@graindoc/crawler";
+import { connect, select, symbols as s, membersOf, eq, Kind, Visibility } from "@graindoc/crawler/aql";
 
-const methods = aql.symbols.membersOf("Client").where("kind", "method").where("visibility", "public");
-const names = methods.select("name").run(view);
-const rows = methods.select("name", "signature").run(view);
+const db = connect();
+db.attach(view);
+const methods = select({ name: s.name, signature: s.signature })
+  .from(membersOf("Client"))
+  .where(eq(s.kind, Kind.Method), eq(s.visibility, Visibility.Public));
+
+const rows = await db.all(methods);
+db.close();
 ```
 
-The first query reads just the index. The second decompresses blocks containing matches and reuses them across subsequent calls. Use `openReference(bytes, { mode: "eager" })` to decode all blocks up front. Both modes take a complete pack and execute on the calling thread.
+Attach the index returned by `openReference` once per connection. Project just `{ name: s.name }` to avoid decompressing declarations. Adding signatures reads blocks containing matches and reuses them across subsequent calls. Use `openReference(bytes, { mode: "eager" })` to decode all blocks up front. Both modes take a complete pack and execute on the calling thread.
 
 After building the package, run `node --expose-gc bench/reads.mjs discord.js.pack discord-api-types.pack` with pinned packs to compare modes. The benchmark excludes file I/O, checks every declaration for equality and reports median timings from fresh views. Query and tree times are cumulative from opening. The full scan uses a separate fresh view.
 

@@ -1,7 +1,7 @@
 // node --expose-gc bench/reads.mjs discord.js.pack discord-api-types.pack
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
-import { symbols } from "@graindoc/crawler";
+import { connect, select, membersOf, symbols as s, eq, Kind, Visibility } from "@graindoc/crawler/aql";
 import { openPack } from "@graindoc/reference/pack";
 import { openReference } from "@graindoc/reference/server";
 
@@ -20,11 +20,14 @@ function median(records) {
     }),
   );
 }
-function benchmark(bytes, name, kind, options) {
-  const base = symbols.membersOf(name, options).where("visibility", "public").where("kind", kind);
-  const names = base.select("name");
-  const details = base.select("name", "signature");
-  function sample(mode) {
+async function benchmark(bytes, name, kind, options) {
+  const members = (fields) =>
+    select(fields)
+      .from(membersOf(name, options))
+      .where(eq(s.visibility, Visibility.Public), eq(s.kind, kind));
+  const names = members({ name: s.name });
+  const details = members({ name: s.name, signature: s.signature });
+  async function sample(mode) {
     const before = heap();
     const start = now();
     const pack = openPack(bytes);
@@ -39,11 +42,13 @@ function benchmark(bytes, name, kind, options) {
       },
       { mode },
     );
+    const db = connect();
+    db.attach(view);
     const opened = now();
-    const list = names.run(view);
+    const list = await db.all(names);
     const named = now();
     const nameBlocks = blocks;
-    const rows = details.run(view);
+    const rows = await db.all(details);
     const selected = now();
     const queryBlocks = blocks;
     const root = view.resolve(name, options);
@@ -58,8 +63,9 @@ function benchmark(bytes, name, kind, options) {
     assert.ok(rows.length && subtree.length);
     if (mode === "lazy") assert.equal(nameBlocks, 0);
     const repeat = now();
-    for (let i = 0; i < 1000; i++) details.run(view);
+    for (let i = 0; i < 1000; i++) await db.all(details);
     const repeatUs = now() - repeat;
+    db.close();
     return {
       openMs: opened - start,
       namesMs: named - start,
@@ -83,18 +89,27 @@ function benchmark(bytes, name, kind, options) {
     assert.ok(length);
     return now() - start;
   }
-  function verify() {
+  async function verify() {
     const lazy = openReference(bytes);
     const eager = openReference(bytes, { mode: "eager" });
-    assert.deepEqual(details.run(lazy), details.run(eager));
+    const db = connect();
+    db.attach(lazy);
+    db.attach(eager, "eager");
+    const expected = lazy
+      .resolve(name, options)
+      .children.filter((node) => node.kind === kind && node.summary.visibility === Visibility.Public)
+      .map((node) => ({ name: node.name, signature: node.signature }));
+    assert.deepEqual(await db.all(details), expected);
+    assert.deepEqual(await db.all(details, "eager"), expected);
+    db.close();
     for (const { id } of lazy.meta.symbols) assert.deepEqual(lazy.declaration(id), eager.declaration(id));
     console.log(lazy.meta.id, lazy.meta.symbols.length, "equivalent declarations");
   }
-  verify();
+  await verify();
   const results = { lazy: [], eager: [] };
   for (let i = -3; i < samples; i++) {
     for (const mode of i % 2 ? [...modes].reverse() : modes) {
-      const row = sample(mode);
+      const row = await sample(mode);
       row.scanMs = scan(mode);
       if (i >= 0) results[mode].push(row);
     }
@@ -113,5 +128,5 @@ console.log(
   samples,
   "samples per mode, cumulative times from open",
 );
-benchmark(readFileSync(process.argv[2]), "Client", "method");
-benchmark(readFileSync(process.argv[3]), "APIUser", "property", { entryPoint: { path: "./v10" } });
+await benchmark(readFileSync(process.argv[2]), "Client", Kind.Method);
+await benchmark(readFileSync(process.argv[3]), "APIUser", Kind.Property, { entryPoint: { path: "./v10" } });

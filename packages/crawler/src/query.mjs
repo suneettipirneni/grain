@@ -1,63 +1,102 @@
-// These fields are available even when an optional value is absent from a row.
-const indexed = new Set([
-  "id",
-  "name",
-  "kind",
-  "path",
-  "parent",
-  "visibility",
-  "release",
-  "hidden",
-  "overload",
-]);
+export { connect } from "./connection.mjs";
+
+export const Kind = Object.freeze({
+  Namespace: "namespace",
+  TypeParameter: "type-parameter",
+  Class: "class",
+  Interface: "interface",
+  Enum: "enum",
+  EnumMember: "enum-member",
+  Function: "function",
+  Method: "method",
+  Constructor: "constructor",
+  CallSignature: "call-signature",
+  IndexSignature: "index-signature",
+  Getter: "getter",
+  Setter: "setter",
+  Variable: "variable",
+  TypeAlias: "type-alias",
+  Property: "property",
+  AssociatedConstant: "associated-constant",
+  AssociatedType: "associated-type",
+  Constant: "constant",
+  Field: "field",
+  Impl: "impl",
+  Macro: "macro",
+  Module: "module",
+  Parameter: "parameter",
+  Static: "static",
+  Struct: "struct",
+  Trait: "trait",
+  Union: "union",
+  Variant: "variant",
+});
+
+export const Visibility = Object.freeze({
+  Private: "private",
+  Package: "package",
+  Protected: "protected",
+  Public: "public",
+});
+
+export const Release = Object.freeze({
+  Internal: "internal",
+  Alpha: "alpha",
+  Beta: "beta",
+  Public: "public",
+});
+
+const indexed = ["id", "name", "kind", "path", "parent", "visibility", "release", "hidden", "overload"];
+const details = [
+  "signature",
+  "documentation",
+  "deprecation",
+  "source",
+  "relations",
+  "inherited_members",
+  "events",
+  "extensions",
+];
+export const symbols = Object.freeze(
+  Object.fromEntries(
+    [...indexed, ...details].map((key) => [key, Object.freeze({ key, indexed: indexed.includes(key) })]),
+  ),
+);
+export const membersOf = (path, options) => ({ path, options });
+function predicate(column, value, negate) {
+  if (!column?.indexed || column === symbols.path) throw new TypeError("Expected a scalar index column");
+  return { column, value, negate };
+}
+export const eq = (column, value) => predicate(column, value, false);
+export const ne = (column, value) => predicate(column, value, true);
+export const asc = (column) => ({ column, direction: 1 });
+export const desc = (column) => ({ column, direction: -1 });
+
+export function select(fields) {
+  const projection = Object.entries(fields);
+  if (!projection.length || projection.some(([, column]) => !column || symbols[column.key] !== column))
+    throw new TypeError("Select one or more symbol columns");
+  return {
+    from(source) {
+      return query({ projection, owner: source === symbols ? undefined : source, filters: [] });
+    },
+  };
+}
 
 function query(plan) {
   return {
-    membersOf(path, options) {
-      return query({ ...plan, owner: { path, options } });
+    plan,
+    where(...conditions) {
+      return query({ ...plan, filters: [...plan.filters, ...conditions] });
     },
-    where(field, value) {
-      return query({ ...plan, filters: [...plan.filters, [field, value]] });
-    },
-    orderBy(field, direction = "asc") {
-      return query({ ...plan, order: { field, direction } });
+    orderBy(order) {
+      if (!order.column?.indexed || order.column === symbols.path)
+        throw new TypeError("Expected a scalar index column");
+      return query({ ...plan, order });
     },
     limit(count) {
       if (!Number.isSafeInteger(count) || count < 0) throw new RangeError("Invalid query limit");
       return query({ ...plan, count });
     },
-    select(...fields) {
-      if (!fields.length) throw new TypeError("Select at least one field");
-      return { run: (view) => execute(view, plan, fields) };
-    },
   };
-}
-
-export const symbols = query({ filters: [] });
-
-function rows(view, { owner, filters, order, count }) {
-  let source = view.meta.symbols;
-  if (owner) {
-    const parent = view.resolve(owner.path, owner.options);
-    if (!parent) return [];
-    source = view.membersOf(parent.id);
-  }
-  const matches = source.filter((row) => filters.every(([key, value]) => row[key] === value));
-  if (order) {
-    const { field, direction } = order;
-    const sign = direction === "desc" ? -1 : 1;
-    matches.sort((a, b) => (a[field] < b[field] ? -sign : a[field] > b[field] ? sign : 0));
-  }
-  return matches.slice(0, count);
-}
-
-function execute(view, plan, fields) {
-  const matches = rows(view, plan);
-  const needsDetails = fields.some((field) => !indexed.has(field));
-  const project = (symbol) => Object.fromEntries(fields.map((field) => [field, symbol[field]]));
-  if ("declaration" in view) {
-    return matches.map((row) => project(needsDetails ? view.declaration(row.id) : row));
-  }
-  if (!needsDetails) return Promise.resolve(matches.map(project));
-  return Promise.all(matches.map(async (row) => project(await view.symbol(row.id))));
 }

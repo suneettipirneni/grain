@@ -1,11 +1,33 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { symbols } from "@graindoc/crawler";
+import {
+  connect,
+  select,
+  symbols as s,
+  eq,
+  ne,
+  asc,
+  desc,
+  Kind,
+  Visibility,
+  membersOf,
+} from "@graindoc/crawler/aql";
 
-test("plans are reusable and project only the surviving rows", async () => {
-  const rows = ["z", "b", "a"].map((name, id) => ({ id, name, kind: id ? "method" : "property" }));
+const methods = select({ label: s.name, signature: s.signature })
+  .from(membersOf("Client"))
+  .where(eq(s.kind, Kind.Method), eq(s.visibility, Visibility.Public));
+const names = select({ name: s.name }).from(s);
+
+function fixture() {
+  const rows = ["z", "b", "a", "a"].map((name, id) => ({
+    id,
+    name,
+    kind: id ? "method" : "property",
+    visibility: "public",
+    hidden: id === 2 ? true : undefined,
+  }));
   const reads = [];
-  const view = {
+  const source = {
     meta: { symbols: rows },
     resolve: (name) => (name === "Client" ? { id: "root" } : undefined),
     membersOf: (id) => (id === "root" ? rows : []),
@@ -14,22 +36,62 @@ test("plans are reusable and project only the surviving rows", async () => {
       return { ...rows[id], signature: { text: rows[id].name + "()" } };
     },
   };
-  const methods = symbols.membersOf("Client").where("kind", "method");
-  const first = methods.orderBy("name").limit(1).select("name", "signature");
-  assert.deepEqual(methods.select("name").run(view), [{ name: "b" }, { name: "a" }]);
-  assert.deepEqual(symbols.membersOf("missing").select("name").run(view), []);
-  assert.deepEqual(symbols.limit(0).select("signature").run(view), []);
-  assert.deepEqual(reads, []);
-  const expected = [{ name: "a", signature: { text: "a()" } }];
-  assert.deepEqual(first.run(view), expected);
-  assert.deepEqual(reads, [2]);
-  const { declaration, ...index } = view;
-  const remote = { ...index, symbol: async (id) => declaration(id) };
-  assert.deepEqual(await first.run(remote), expected);
-  assert.deepEqual(await symbols.orderBy("name", "desc").limit(1).select("name").run(remote), [
-    { name: "z" },
+  const { declaration, ...index } = source;
+  return { reads, source, remote: { ...index, symbol: async (id) => declaration(id) } };
+}
+
+test("one plan runs against local and remote storage, projecting surviving rows only", async () => {
+  const { source, remote, reads } = fixture();
+  const db = connect();
+  db.attach(source);
+  db.attach(remote, "previous");
+  const first = methods.orderBy(asc(s.name)).limit(1);
+  assert.equal("run" in first, false);
+  assert.deepEqual(await db.all(names.where(ne(s.kind, Kind.Property)).orderBy(desc(s.name))), [
+    { name: "b" },
+    { name: "a" },
+    { name: "a" },
   ]);
+  assert.deepEqual(await db.all(select({ sig: s.signature }).from(membersOf("missing"))), []);
+  assert.deepEqual(await db.all(methods.limit(0)), []);
+  assert.equal(await db.get(methods.limit(0)), undefined);
+  assert.deepEqual(reads, []);
+  const expected = { label: "a", signature: { text: "a()" } };
+  assert.deepEqual(await db.all(first), [expected]);
+  assert.deepEqual(await db.get(first, "previous"), expected);
   assert.deepEqual(reads, [2, 2]);
-  assert.throws(() => symbols.limit(-1), RangeError);
-  assert.throws(() => symbols.select(), TypeError);
+  assert.equal((await db.get(methods)).label, "b");
+  assert.deepEqual(reads, [2, 2, 1]);
+  assert.deepEqual(await db.all(names.where(eq(s.hidden, undefined)), "previous"), [
+    { name: "z" },
+    { name: "b" },
+    { name: "a" },
+  ]);
+  assert.deepEqual(reads, [2, 2, 1]);
+});
+
+test("each connection owns its sources and lifecycle", async () => {
+  const a = connect(),
+    b = connect();
+  const { source } = fixture();
+  await assert.rejects(a.all(names), /Unknown/);
+  a.attach(source);
+  assert.throws(() => a.attach(source), /Already/);
+  await assert.rejects(b.all(names), /Unknown/);
+  b.attach(source);
+  a.detach();
+  await assert.rejects(a.get(names), /Unknown/);
+  a.close();
+  assert.throws(() => a.attach(source), /closed/);
+  await assert.rejects(a.all(names), /closed/);
+  assert.deepEqual(await b.get(names), { name: "z" });
+  b.close();
+});
+
+test("rejects invalid columns, selections and limits", () => {
+  assert.throws(() => names.limit(-1), RangeError);
+  assert.throws(() => select({}), TypeError);
+  assert.throws(() => select({ name: "name" }), TypeError);
+  assert.throws(() => eq(s.signature, ""), TypeError);
+  assert.throws(() => names.orderBy(asc(s.documentation)), TypeError);
 });

@@ -6,7 +6,7 @@ import { createDiscordDocsClient } from "../../../examples/discordjs/site-client
 import { checkRouteIndexes } from "./route-indexes.mjs";
 import { checkOverviewIndexes } from "./overview-indexes.mjs";
 
-function serverCheck(env, file, name) {
+function consumerCheck(env, file, name) {
   const result = spawnSync(process.execPath, ["--test", "--test-reporter=tap", "--test-name-pattern", name, file], {
     cwd: env.root, encoding: "utf8",
   });
@@ -15,6 +15,8 @@ function serverCheck(env, file, name) {
 }
 
 export const checks = {
+  "aql-query": env => consumerCheck(env, "packages/crawler/test/query.test.mjs",
+    "one plan runs against local and remote storage, projecting surviving rows only"),
   "route-fragment-indexes": checkRouteIndexes,
   "overview-fragment-indexes": checkOverviewIndexes,
   async "fragmented-reexports"(env) {
@@ -79,11 +81,11 @@ export const checks = {
     assert.deepEqual(env.json("prepared/doc-dependency/versions.api.json"), [{ version: "3.0.0" }, { version: "2.0.0" }]);
     assert.throws(() => env.read("prepared/doc-app/1.0.0.missing.function.api.json"), { code: "ENOENT" });
   },
-  "cloudflare-worker-hosting": env => serverCheck(env, "packages/server/test/hosting.test.mjs",
+  "cloudflare-worker-hosting": env => consumerCheck(env, "packages/server/test/hosting.test.mjs",
     "a Cloudflare Worker streams R2 artifacts to the standard client"),
-  "cloudflare-edge-cache": env => serverCheck(env, "packages/server/test/cloudflare-cache.test.mjs",
+  "cloudflare-edge-cache": env => consumerCheck(env, "packages/server/test/cloudflare-cache.test.mjs",
     "the Cloudflare edge cache reuses immutable fragments and reads the current manifest"),
-  "incremental-api-publishing": env => serverCheck(env, "packages/server/test/publish.test.mjs",
+  "incremental-api-publishing": env => consumerCheck(env, "packages/server/test/publish.test.mjs",
     "Worker publishing reuses unchanged files, rejects stale updates, and preserves the published manifest"),
   async "fragmented-package-navigation"(env) {
     const original = env.combined();

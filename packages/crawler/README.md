@@ -77,27 +77,38 @@ Pass `{ adaptive: true }` as the fourth argument to `createNativeFragmentCrawler
 
 ## Grain AQL (API Query Language)
 
-Grain AQL is a typed TypeScript and JavaScript query language for API declarations. Define a query once, then run it against different package versions.
+The client creates a connection with `connect()`. Attach a local index or remote package view, then execute reusable queries against it. The npm package ships the Rust engine as WebAssembly. No Rust installation is required to use it.
 
 ```ts
-import * as aql from "@graindoc/crawler";
+import {
+  connect, select, symbols as s, membersOf, eq, asc, Kind, Visibility,
+} from "@graindoc/crawler/aql";
 
-const methods = aql.symbols.membersOf("Client")
-  .where("kind", "method")
-  .where("visibility", "public")
-  .orderBy("name");
+const methods = select({ name: s.name, signature: s.signature })
+  .from(membersOf("Client"))
+  .where(eq(s.kind, Kind.Method), eq(s.visibility, Visibility.Public))
+  .orderBy(asc(s.name));
 
-const names = methods.select("name");
-const signatures = methods.limit(10).select("name", "signature");
-const previous = await signatures.run(previousVersion);
-const current = await signatures.run(currentVersion);
+const db = connect();
+db.attach(currentVersion);
+db.attach(previousVersion, "previous");
+
+try {
+  const current = await db.all(methods);
+  const previous = await db.all(methods, "previous");
+  const first = await db.get(methods);
+} finally {
+  db.close();
+}
 ```
 
-Queries are immutable. Start with all indexed declarations or use `membersOf(path, options)` for direct children of one resolved export. Missing or ambiguous owners produce no rows. Use the same entry point and overload options as `resolve`.
+- **Connections** own a private set of named sources and lazily instantiate the engine. The default name is `main`. Call `db.detach(name)` before reusing a name. Closing the connection drops its references to the sources. You can still use the same sources with other connections.
+- **Sources** can be synchronous indexes from `indexPackage` or asynchronous package views from `createPackageView`. Use `.from(s)` for every indexed declaration or `.from(membersOf(path, options))` for a resolved export's direct children. Missing and ambiguous owners return no rows. Pass entry point or overload options just as you would to `resolve`.
+- **Predicates** use `eq` or `ne` on scalar summary columns. Conditions combine with AND. Use the `Kind`, `Visibility` and `Release` enums for categorical values. Strings still represent data like symbol names. For example, `eq(s.name, "login")` selects a method by name.
+- **Ordering** uses one `asc` or `desc` expression. Ties retain source order. A nonnegative integer `limit` applies after sorting. Without ordering the Rust scan stops once the limit is reached.
+- **Results** use the keys you choose. For example, `select({ title: s.name }).from(s)` infers rows with a string `title`. Index fields alone need no declaration reads. Details such as signatures and documentation are fetched only for matching rows. Both `db.all` and `db.get` return promises. The latter returns the first row or `undefined`.
 
-Each `where` adds an equality condition on a scalar summary field. A single `orderBy` sorts matching rows (ascending by default, or pass `"desc"`). A nonnegative integer `limit` applies after sorting. Without sorting, rows follow index order.
-
-`select` infers the result fields. Selecting summary fields such as name and kind reads only the index. Selecting signature, documentation or another declaration field reads blocks for surviving rows. `run` returns an array for an in-memory index and a promise for a remote package view. Use `indexPackage(metadata, readChunk)` for a synchronous source of decoded blocks, or `createPackageView` for asynchronous storage.
+When developing Grain itself, install the `wasm32-unknown-unknown` Rust target and run `pnpm --filter @graindoc/crawler build` before testing AQL. The dedicated AQL entry keeps Wasm out of ordinary crawler imports.
 
 ## Navigate the declaration tree
 
