@@ -19,7 +19,7 @@ async function run(mode, paths) {
   const start = clock();
   const db = connect();
   const sources = paths.map((file, i) => {
-    const source = mode === "pack" ? openReference(readFileSync(file)) : openSQLite(file);
+    const source = mode === "pack" ? openReference(readFileSync(file)) : openSQLite(file, { engine: mode });
     db.attach(source, String(i));
     return source;
   });
@@ -69,10 +69,11 @@ if (process.argv[2] === "sample") {
       writeSQLite(openReference(readFileSync(path)), file);
       return file;
     });
-    const runs = { pack: [], sqlite: [] };
+    const runs = { pack: [], js: [], sqlite: [] };
+    const modes = Object.keys(runs);
     let expected;
-    for (let i = 0; i < 7; i++) {
-      for (const mode of i % 2 ? ["sqlite", "pack"] : ["pack", "sqlite"]) {
+    for (let i = 0; i < 9; i++) {
+      for (const mode of [...modes.slice(i % 3), ...modes.slice(0, i % 3)]) {
         const files = mode === "pack" ? pack : sqlite;
         const child = spawnSync(
           process.execPath,
@@ -102,7 +103,7 @@ if (process.argv[2] === "sample") {
             k,
             +rows
               .map((row) => row[k])
-              .sort((a, b) => a - b)[3]
+              .sort((a, b) => a - b)[4]
               .toFixed(3),
           ]),
         ),

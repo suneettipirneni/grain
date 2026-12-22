@@ -4,7 +4,16 @@ import { spawnSync } from "node:child_process";
 import { mkdtempSync, readFileSync, statSync, unlinkSync, rmdirSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { connect, select, packages as p, symbols as s, eq, Kind, Visibility } from "@graindoc/crawler/aql";
+import {
+  connect,
+  select,
+  packages as p,
+  symbols as s,
+  eq,
+  asc,
+  Kind,
+  Visibility,
+} from "@graindoc/crawler/aql";
 import { openSQLite, writeSQLite } from "@graindoc/crawler/aql/sqlite";
 import { openReference } from "@graindoc/reference/server";
 
@@ -15,7 +24,7 @@ const memory = () => {
 };
 const mib = (bytes) => bytes / 2 ** 20;
 const count = 9;
-const modes = ["pack", "sqlite"];
+const modes = ["pack", "js", "sqlite"];
 function queries(apiTypes) {
   const sdk = p.where(eq(p.name, apiTypes ? "discord-api-types" : "discord.js"));
   const owner = apiTypes
@@ -27,16 +36,17 @@ function queries(apiTypes) {
   return {
     names: members({ name: s.name }),
     details: members({ name: s.name, signature: s.signature }),
+    sorted: select({ id: s.id }).from(sdk.symbols).where(eq(s.kind, kind)).orderBy(asc(s.name)).limit(10),
     scan: select({ id: s.id, signature: s.signature }).from(sdk.symbols),
     lookup: (name) => select({ id: s.id, name: s.name }).from(sdk.symbols).where(eq(s.name, name)),
   };
 }
 async function sample(mode, path, apiTypes) {
-  const { names, details, lookup, scan } = queries(apiTypes);
+  const { names, details, lookup, sorted, scan } = queries(apiTypes);
   const before = memory();
   const start = now();
   const db = connect();
-  const source = mode === "pack" ? openReference(readFileSync(path)) : openSQLite(path);
+  const source = mode === "pack" ? openReference(readFileSync(path)) : openSQLite(path, { engine: mode });
   db.attach(source);
   const opened = now();
   const rows = await db.all(details);
@@ -52,6 +62,10 @@ async function sample(mode, path, apiTypes) {
   const repeatUs = await repeat(details, 300);
   const namesUs = await repeat(names, 300);
   const lookupUs = await repeat(lookup(apiTypes ? "APIUser" : "Client"), 100);
+  const sortStart = now();
+  await db.all(sorted);
+  const firstSortedUs = (now() - sortStart) * 1000;
+  const sortedUs = await repeat(sorted, 30);
   const scanStart = now();
   const all = await db.all(scan);
   const scanMs = now() - scanStart;
@@ -63,6 +77,8 @@ async function sample(mode, path, apiTypes) {
     repeatUs,
     namesUs,
     lookupUs,
+    firstSortedUs,
+    sortedUs,
     scanMs,
     heapMiB: mib(after.heapUsed - before.heapUsed),
     rssMiB: mib(after.rss - before.rss),
@@ -73,15 +89,29 @@ async function sample(mode, path, apiTypes) {
 async function verify(pack, file, apiTypes) {
   const view = openReference(readFileSync(pack));
   const sqlite = openSQLite(file);
+  const js = openSQLite(file, { engine: "js" });
   const db = connect();
   db.attach(view);
   db.attach(sqlite, "sql");
-  const { names, details, lookup } = queries(apiTypes);
-  for (const query of [names, details, lookup(apiTypes ? "APIUser" : "Client"), select({ ...s }).from(s)]) {
-    assert.deepEqual(await db.all(query, "sql"), await db.all(query, "main"));
+  db.attach(js, "js");
+  const { names, details, lookup, sorted } = queries(apiTypes);
+  for (const query of [
+    names,
+    details,
+    sorted,
+    lookup(apiTypes ? "APIUser" : "Client"),
+    select({ ...s }).from(s),
+  ]) {
+    const expected = await db.all(query, "main");
+    for (const alias of ["js", "sql"]) {
+      const actual = await db.all(query, alias);
+      assert.equal(actual.length, expected.length);
+      for (let i = 0; i < actual.length; i++) assert.deepEqual(actual[i], expected[i]);
+    }
   }
   db.close();
   sqlite.close();
+  js.close();
   return view.meta.id;
 }
 function median(rows) {
@@ -109,10 +139,10 @@ async function benchmark(pack, apiTypes) {
     }
     const id = await verify(pack, file, apiTypes);
     console.log(id, median(builds), "identical results for all symbols");
-    const paths = { pack, sqlite: file },
-      results = { pack: [], sqlite: [] };
+    const paths = { pack, js: file, sqlite: file },
+      results = { pack: [], js: [], sqlite: [] };
     for (let i = 0; i < count; i++) {
-      for (const mode of i % 2 ? [...modes].reverse() : modes) {
+      for (const mode of [...modes.slice(i % 3), ...modes.slice(0, i % 3)]) {
         const child = spawnSync(
           process.execPath,
           ["--expose-gc", import.meta.filename, "sample", mode, paths[mode], String(apiTypes)],

@@ -212,7 +212,11 @@ try {
 }
 ```
 
-The experimental Node entry uses `node:sqlite` and opens files read-only. The caller owns each file handle. The same JavaScript executor filters, orders and limits results. SQLite supplies indexed candidates for export paths, parents and exact ID, name or kind matches. Details are stored as JSON per declaration and decoded for the selected rows. A query spanning many sources visits each selected file. Budget one handle per open snapshot. See the [storage comparison](../reference/bench/sqlite.md) for workloads and tradeoffs.
+The experimental Node entry uses `node:sqlite` and opens files read-only. The caller owns each file handle. `openSQLite(path)` compiles symbol queries to parameterized SQLite statements by default. Reuse the same query object to reuse the prepared statement for each open file. Use `openSQLite(path, { engine: "js" })` to compare the previous JS executor against the same file.
+
+SQLite applies the parent constraint, filters, ordering and limit, and selects the required columns. Summary-only queries skip declaration data. A detail query joins the declaration table in the same statement. AQL still resolves export aliases and entry points, selects packages, combines results across files and applies output aliases in JS. Supplementary Unicode characters in a sorted column trigger a UTF-16 sort key to preserve JS ordering.
+
+New snapshots include planner statistics and a compound kind/name index. Existing snapshots work without rebuilding. Regenerate them to get the new index and statistics. Budget one handle per open file. See the [storage comparison](../reference/bench/sqlite.md) for workloads and tradeoffs.
 
 ## Navigate the declaration tree
 

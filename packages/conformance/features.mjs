@@ -110,6 +110,7 @@ export const features = [
   ["consumer-crawl", "grain", "Build API navigation and follow cross-language links using the public crawler package"],
   ["aql-select-collection", "grain", "Select whole collections or project typed columns without losing source constraints"],
   ["aql-select-type", "grain", "Select packages and complete declarations by type with source identity"],
+  ["aql-native-sql", "grain", "Match native SQLite and JS execution for AQL projections, filters, ordering and limits"],
   ["aql-sqlite", "grain", "Select packages and query members across SQLite and in-memory AQL sources"],
   ["aql-query", "grain", "Run typed symbol queries over local and remote package indexes"],
   ["fragmented-package-navigation", "grain", "Load a package table of contents from metadata alone, then fetch only the requested declaration chunk"],

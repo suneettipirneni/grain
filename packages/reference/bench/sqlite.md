@@ -1,34 +1,47 @@
-# AQL storage comparison
+# Native SQLite and JavaScript AQL execution
 
-Node 24.22.3 on macOS arm64. All measurements use prebuilt files on a local filesystem with a warm OS cache. They exclude extraction, process startup, module imports, network, HTML rendering and CDN delivery. These historical measurements used the package-first queries and Rust/Wasm executor at commit 2d4ff2a. The current JS executor changes scan costs.
+Native SQL won indexed exact-name and sorted top-ten queries on both packages. Repeating a member query with decoded declarations already in memory was fastest with JS over packs. The two SQLite modes read the same files, including the same indexes and planner statistics.
 
-Run these commands in the built reference package. The catalog workload expects a directory containing the pinned packs, including discord.js 14.28.1.
+| Mode | Storage | Execution |
+| --- | --- | --- |
+| Pack | Compressed pack | JS scans summaries and retains decoded blocks |
+| SQLite + JS | SQLite snapshot | SQLite supplies candidates using one index. JS filters and sorts, then fetches each matching declaration separately |
+| Native SQL | Same SQLite snapshot | AQL compiles to a prepared statement per query object and file. SQLite filters, orders, limits and projects, joining declarations only for details |
+
+Package selection, export resolution, cross-file merging and output aliases stay in JS. Text columns containing supplementary characters use a UTF-16 sort key for JS-compatible order. New snapshots record those columns, collect planner statistics and index kind plus name. The compound index lets SQLite satisfy the sorted top-ten query without sorting all matches. The speedup reflects that access path as well as the reduction in JS work.
+
+## One package
+
+Medians over nine fresh processes per mode, rotating order. First read includes opening a local file and returning names and signatures for 28 public Client methods or 20 public APIUser properties from ./v10. Repeat timings use the same query object and connection. Name lookups request the ID and name of Client or APIUser. Sort requests the first ten method or property IDs ordered by name. The first sorted call includes statement preparation on an already open connection. The full scan reads IDs and signatures after the repeated lookups.
+
+| Package | Mode | First read (ms) | Repeat (µs) | Names only (µs) | Exact name (µs) | First sort (µs) | Repeat sort (µs) | Full scan (ms) |
+| --- | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| discord.js 14.28.1 | Pack | 23.61 | 15.3 | 10.7 | 62.6 | 961 | 281.6 | 90.5 |
+| discord.js | SQLite + JS | 1.82 | 657.8 | 114.1 | 17.1 | 2668 | 1962.4 | 100.0 |
+| discord.js | Native SQL | 1.75 | 539.8 | 51.3 | 12.5 | 129 | 23.2 | 56.6 |
+| discord-api-types 0.38.62 | Pack | 26.65 | 11.4 | 8.0 | 85.9 | 972 | 588.3 | 60.4 |
+| discord-api-types | SQLite + JS | 1.38 | 294.8 | 66.7 | 17.1 | 6435 | 4740.5 | 85.2 |
+| discord-api-types | Native SQL | 1.28 | 148.0 | 42.8 | 12.9 | 125 | 22.5 | 44.7 |
+
+Converting a pack took 253 ms and 199 ms respectively (median of three builds). File sizes were 1.43 and 1.10 MiB for packs, 17.46 and 14.45 MiB for SQLite. The benchmark verified the same projected fields for all 5,076 and 5,619 declarations and checked ordered query results.
+
+## Nine attached versions
+
+The catalog also includes discord.js 14.27.0 and the pinned builders, collection, formatters, rest, util and ws packages. Each mode runs in nine fresh processes. The targeted query reads names and signatures for all direct Client members in 14.28.1. The catalog search finds declarations named Client across all nine sources. Catalog, targeted and search results matched across modes.
+
+| Mode | Storage (MiB) | Open and list (ms) | Targeted repeat (µs) | Catalog search (µs) | Active RSS change (MiB) |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Pack | 4.48 | 47.79 | 25.0 | 263.4 | 70.3 |
+| SQLite + JS | 57.19 | 2.22 | 943.1 | 128.3 | 23.0 |
+| Native SQL | 57.19 | 1.88 | 728.2 | 91.5 | 21.2 |
+
+## Reproduce
+
+Node 24.22.3 on macOS arm64, local files, warm OS cache. Repeats are per-call batch averages, reported as medians across processes. RSS change includes native memory and varies with allocator behavior. Timings exclude process startup, imports, extraction, network, SSR and CDN delivery. The measurements cover one local SQLite file per release. They do not measure D1, concurrent traffic or a shared multi-package database.
+
+Run in the built reference package. The catalog benchmark expects a directory containing the pinned packs, including discord.js 14.28.1.
 
 ```sh
 node --expose-gc bench/sqlite.mjs discord.js/14.28.1.pack discord-api-types/0.38.62.pack
 node --expose-gc bench/catalog.mjs path/to/pinned
 ```
-
-## One package
-
-Medians over nine fresh processes per backend, alternating their order. First read includes opening the file and returning names and signatures for 28 public Client methods or 20 public APIUser properties from ./v10. Repeats are per-call averages in a warm connection, with the median taken across processes. RSS is the change in resident memory after the first read and GC. It includes more than the JS heap and varies with allocation patterns. The scan reads every signature after the timed lookups.
-
-| Package | Storage | Size (MiB) | First (ms) | Repeat (µs) | Exact name (µs) | Scan (ms) | RSS change (MiB) |
-| --- | --- | ---: | ---: | ---: | ---: | ---: | ---: |
-| discord.js 14.28.1 | Pack | 1.43 | 26.49 | 18.65 | 316.34 | 89.31 | 33.55 |
-| discord.js 14.28.1 | SQLite | 17.31 | 4.07 | 658.88 | 17.90 | 101.63 | 7.36 |
-| discord-api-types 0.38.62 | Pack | 1.10 | 29.14 | 15.05 | 356.39 | 58.23 | 36.28 |
-| discord-api-types 0.38.62 | SQLite | 14.26 | 3.55 | 304.38 | 17.98 | 87.61 | 7.25 |
-
-Conversion from a pack took 283 ms and 197 ms respectively (three runs each). All projected symbol fields matched for 5,076 and 5,619 declarations. SQLite uses a name index where packs scan summaries. Packs retain decoded blocks while SQLite decodes matching JSON on each request. These results compare the implemented access paths, including their indexing and caching choices.
-
-## Nine attached package versions
-
-The catalog includes the two packages above, discord.js 14.27.0 and the pinned builders, collection, formatters, rest, util and ws packages. Medians over seven fresh processes per backend. The targeted query reads names and signatures for all direct Client members in 14.28.1. The catalog search finds declarations named Client across all nine sources. The benchmark verifies identical catalog, member and search results.
-
-| Storage | Total (MiB) | Open and list (ms) | Targeted repeat (ms) | Catalog search (ms) | Active RSS change (MiB) |
-| --- | ---: | ---: | ---: | ---: | ---: |
-| Pack | 4.48 | 51.41 | 0.027 | 1.164 | 75.44 |
-| SQLite | 56.61 | 4.00 | 0.929 | 0.136 | 24.95 |
-
-SQLite is useful for a local, read-heavy catalog when memory and startup dominate. Packs remain compact for transfer and efficient for hot member pages. This experiment uses one local SQLite file per release. It does not measure concurrent traffic, remote SQL, or a shared multi-package database.

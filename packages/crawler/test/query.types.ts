@@ -100,3 +100,7 @@ select(Method).from(versions).from(versions);
 select({ name: Module.name }).from(Package);
 // @ts-expect-error the projection only exposes aliases
 entry.kind;
+
+db.attach(openSQLite("sdk.db", { engine: "js" }), "comparison");
+// @ts-expect-error unknown execution engine
+openSQLite("sdk.db", { engine: "wasm" });

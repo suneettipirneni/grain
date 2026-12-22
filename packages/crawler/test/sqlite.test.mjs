@@ -1,3 +1,4 @@
+import { DatabaseSync } from "node:sqlite";
 import test from "node:test";
 import assert from "node:assert/strict";
 import { mkdtempSync, rmSync, existsSync } from "node:fs";
@@ -14,6 +15,7 @@ import {
   packages as p,
   symbols as s,
   eq,
+  ne,
   asc,
   desc,
   select,
@@ -184,4 +186,84 @@ test("type selectors retain package identity across SQLite and local indexes", a
   );
   assert.deepEqual(await db.all(select(Module).from(sdk.symbols)), rows);
   assert.throws(() => select(Method).from(modules), TypeError);
+});
+
+test("native SQL matches JS filters, ordering, limits and projections", async (t) => {
+  const path = file(t);
+  const fixtureView = fixture("sdk", "1");
+  const labels = ["\uE000", "\u{10000}", "\u{10000}"];
+  const rows = fixtureView.meta.symbols.map((row, i) => ({
+    ...row,
+    name: labels[i],
+    hidden: i === 1,
+    overload: i || undefined,
+  }));
+  const view = indexPackage({ ...fixtureView.meta, symbols: rows }, () =>
+    rows.map(({ hidden, ...row }) => ({
+      ...fixtureView.declaration(row.id),
+      ...row,
+      ...(hidden ? { hidden } : {}),
+    })),
+  );
+  writeSQLite(view, path);
+  const sql = openSQLite(path);
+  const js = openSQLite(path, { engine: "js" });
+  const db = connect();
+  db.attach(view);
+  db.attach(sql, "native");
+  db.attach(js, "js");
+  t.after(() => {
+    db.close();
+    sql.close();
+    js.close();
+  });
+  const all = select({ ...s }).from(s);
+  const names = select({ id: s.id, parent: s.parent, hidden: s.hidden, path: s.path }).from(s);
+  const sig = select({ label: s.name, sig: s.signature }).from(s);
+  const cases = [
+    all,
+    names.where(eq(s.hidden, false)),
+    names.where(ne(s.parent, "Client")),
+    names.where(eq(s.overload, undefined)),
+    names.where(ne(s.hidden, true), ne(s.overload, 1)),
+    names.orderBy(asc(s.overload)),
+    names.orderBy(desc(s.hidden)),
+    names.orderBy(asc(s.name)).limit(2),
+    names.orderBy(desc(s.name)),
+    names.limit(0),
+    sig.orderBy(asc(s.name)),
+    select({ doc: s.documentation, hidden: s.hidden }).from(s),
+    select({ optional: s.events }).from(s),
+    select({ "title; DROP TABLE symbols; --": s.id }).from(s).where(ne(s.id, "' OR 1=1 --")),
+    select({ pkg: p.name }).from(s),
+  ];
+  for (const q of cases) {
+    const expected = await db.all(q);
+    for (const alias of ["native", "js"]) {
+      assert.deepEqual(await db.get(q, alias), expected[0]);
+      assert.deepEqual(await db.all(q, alias), expected);
+    }
+  }
+  assert.throws(() => openSQLite(path, { engine: "other" }), TypeError);
+});
+
+test("native selection can read snapshots without the new index or sort metadata", async (t) => {
+  const path = file(t);
+  writeSQLite(fixture("old", "1"), path);
+  const old = new DatabaseSync(path);
+  old.exec("ALTER TABLE package DROP COLUMN utf16; DROP INDEX by_kind_name;");
+  old.close();
+  const db = connect();
+  const snapshot = openSQLite(path);
+  db.attach(snapshot);
+  t.after(() => {
+    db.close();
+    snapshot.close();
+  });
+  const byName = select({ id: s.id }).from(s).where(eq(s.kind, "method")).orderBy(desc(s.name)).limit(1);
+  assert.deepEqual(await db.all(byName), [{ id: "logout" }]);
+  const bad = select({ id: s.id })
+    .from(s)
+    .where(eq({ key: "unknown", indexed: true }, 1));
+  await assert.rejects(db.all(bad), /Invalid SQLite symbol column/);
 });

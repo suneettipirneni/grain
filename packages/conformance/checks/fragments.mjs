@@ -19,6 +19,8 @@ export const checks = {
     "select accepts collections and preserves query filters, limits and projections"),
   "aql-select-type": env => consumerCheck(env, "packages/crawler/test/sqlite.test.mjs",
     "type selectors retain package identity across SQLite and local indexes"),
+  "aql-native-sql": env => consumerCheck(env, "packages/crawler/test/sqlite.test.mjs",
+    "native SQL matches JS filters, ordering, limits and projections"),
   "aql-sqlite": env => consumerCheck(env, "packages/crawler/test/sqlite.test.mjs",
     "select packages before reading symbols across SQLite and pack sources"),
   "aql-query": env => consumerCheck(env, "packages/crawler/test/query.test.mjs",
