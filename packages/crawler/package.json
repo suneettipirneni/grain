@@ -17,6 +17,10 @@
     }
   },
   "exports": {
+    "./aql/sqlite": {
+      "types": "./src/sqlite.d.ts",
+      "default": "./src/sqlite.mjs"
+    },
     "./aql": {
       "types": "./src/query.d.ts",
       "default": "./src/query.mjs"

@@ -15,6 +15,8 @@ function consumerCheck(env, file, name) {
 }
 
 export const checks = {
+  "aql-sqlite": env => consumerCheck(env, "packages/crawler/test/sqlite.test.mjs",
+    "select packages before reading symbols across SQLite and pack sources"),
   "aql-query": env => consumerCheck(env, "packages/crawler/test/query.test.mjs",
     "one plan runs against local and remote storage, projecting surviving rows only"),
   "route-fragment-indexes": checkRouteIndexes,

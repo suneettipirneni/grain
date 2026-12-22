@@ -25,3 +25,19 @@ eq(s.overload, "1");
 select({});
 // @ts-expect-error execution belongs to the connection
 methods.run(db);
+
+import { packages } from "@graindoc/crawler/aql";
+import { openSQLite } from "@graindoc/crawler/aql/sqlite";
+const versions = packages.where(eq(packages.name, "discord.js"));
+db.attach(openSQLite("sdk.db"));
+const pkg = await db.get(versions);
+const version: string | undefined = pkg?.version;
+const members = select({ pkg: packages.name, signature: s.signature }).from(versions.membersOf("Client"));
+const result = await db.get(members);
+const excerpt: string | undefined = result?.signature.text;
+// @ts-expect-error packages have no symbol fields
+select({ name: s.name }).from(packages);
+// @ts-expect-error apply symbol predicates after selecting a symbol collection
+packages.where(eq(s.name, "Client"));
+// @ts-expect-error package names are strings
+eq(packages.name, 5);

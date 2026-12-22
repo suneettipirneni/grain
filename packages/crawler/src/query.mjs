@@ -72,26 +72,46 @@ export const ne = (column, value) => predicate(column, value, true);
 export const asc = (column) => ({ column, direction: 1 });
 export const desc = (column) => ({ column, direction: -1 });
 
+const packageColumns = Object.fromEntries(
+  ["alias", "ecosystem", "name", "version", "language"].map((key) => [
+    key,
+    Object.freeze({ key, indexed: true, package: true }),
+  ]),
+);
+
 export function select(fields) {
   const projection = Object.entries(fields);
-  if (!projection.length || projection.some(([, column]) => !column || symbols[column.key] !== column))
-    throw new TypeError("Select one or more symbol columns");
+  if (
+    !projection.length ||
+    projection.some(([, col]) => !col || (symbols[col.key] !== col && packageColumns[col.key] !== col))
+  )
+    throw new TypeError("Select one or more AQL columns");
   return {
     from(source) {
-      return query({ projection, owner: source === symbols ? undefined : source, filters: [] });
+      if (source.plan?.packages) {
+        if (projection.some(([, col]) => !col.package)) throw new TypeError("Expected package columns");
+        return query({ ...source.plan, projection });
+      }
+      const scope = source.scope;
+      const owner = scope ? source.owner : source === symbols ? undefined : source;
+      return query({ projection, owner, scope, filters: [] });
     },
   };
 }
 
 function query(plan) {
-  return {
+  function check(column) {
+    if (!column?.indexed || column === symbols.path || Boolean(column.package) !== Boolean(plan.packages))
+      throw new TypeError(plan.packages ? "Expected a package column" : "Expected a scalar symbol column");
+  }
+  const builder = {
     plan,
     where(...conditions) {
+      for (const condition of conditions) check(condition.column);
       return query({ ...plan, filters: [...plan.filters, ...conditions] });
     },
     orderBy(order) {
-      if (!order.column?.indexed || order.column === symbols.path)
-        throw new TypeError("Expected a scalar index column");
+      check(order.column);
       return query({ ...plan, order });
     },
     limit(count) {
@@ -99,4 +119,14 @@ function query(plan) {
       return query({ ...plan, count });
     },
   };
+  if (plan.packages) {
+    Object.assign(builder, packageColumns);
+    builder.symbols = { scope: plan };
+    builder.membersOf = (path, options) => ({ scope: plan, owner: membersOf(path, options) });
+  }
+  return builder;
 }
+
+export const packages = Object.freeze(
+  query({ packages: true, projection: Object.entries(packageColumns), filters: [] }),
+);

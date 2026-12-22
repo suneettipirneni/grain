@@ -1,4 +1,5 @@
-import type { Symbol, SymbolSummary } from "@graindoc/model";
+import type { SQLiteSource } from "@graindoc/crawler/aql/sqlite";
+import type { PackageId, Symbol, SymbolSummary } from "@graindoc/model";
 import type { PackageIndex, FragmentPackage } from "@graindoc/crawler";
 
 export enum Kind {
@@ -47,7 +48,7 @@ export enum Release {
   Public = "public",
 }
 
-type Column<K extends keyof Symbol> = { readonly key: K };
+type Column<K extends keyof Symbol> = { readonly key: K; readonly package?: false };
 type Scalar = Exclude<keyof SymbolSummary, "chunk" | "path">;
 type Value<K extends Scalar> = K extends "kind"
   ? Kind
@@ -62,38 +63,69 @@ interface Members {
 }
 export function membersOf(...args: Parameters<PackageIndex["resolve"]>): Members;
 
-interface Predicate {
-  readonly column: Column<Scalar>;
+export interface PackageRow extends PackageId {
+  alias: string;
+  language: string;
+}
+type PackageColumn<K extends keyof PackageRow = keyof PackageRow> = {
+  readonly key: K;
+  readonly package: true;
+};
+type FilterColumn = Column<Scalar> | PackageColumn;
+interface Predicate<C> {
+  readonly column: C;
   readonly negate: boolean;
 }
-interface Order {
-  readonly column: Column<Scalar>;
+interface Order<C> {
+  readonly column: C;
   readonly direction: 1 | -1;
 }
-export function eq<K extends Scalar>(column: Column<K>, value: NoInfer<Value<K>>): Predicate;
-export function ne<K extends Scalar>(column: Column<K>, value: NoInfer<Value<K>>): Predicate;
-export function asc(column: Column<Scalar>): Order;
-export function desc(column: Column<Scalar>): Order;
+type Input<C> =
+  C extends PackageColumn<infer K>
+    ? PackageRow[K]
+    : C extends Column<infer K extends Scalar>
+      ? Value<K>
+      : never;
+export function eq<C extends FilterColumn>(column: C, value: NoInfer<Input<C>>): Predicate<C>;
+export function ne<C extends FilterColumn>(column: C, value: NoInfer<Input<C>>): Predicate<C>;
+export function asc<C extends FilterColumn>(column: C): Order<C>;
+export function desc<C extends FilterColumn>(column: C): Order<C>;
 
 declare const result: unique symbol;
-export interface Query<Row> {
+interface Statement<Row> {
   readonly [result]: Row;
-  where(...conditions: Predicate[]): Query<Row>;
-  orderBy(order: Order): Query<Row>;
-  limit(count: number): Query<Row>;
 }
-type Selection = Record<string, Column<keyof Symbol>>;
+export interface Query<Row, C = Column<Scalar>> extends Statement<Row> {
+  where(...conditions: Predicate<C>[]): this;
+  orderBy(order: Order<C>): this;
+  limit(count: number): this;
+}
+declare const scoped: unique symbol;
+interface ScopedSymbols {
+  readonly [scoped]: true;
+}
+export interface PackageQuery extends Query<PackageRow, PackageColumn> {
+  readonly symbols: ScopedSymbols;
+  membersOf(...args: Parameters<typeof membersOf>): ScopedSymbols;
+}
+export const packages: PackageQuery & { readonly [K in keyof PackageRow]: PackageColumn<K> };
+
+type Selection = Record<string, Column<keyof Symbol> | PackageColumn>;
+type Output<C> =
+  C extends PackageColumn<infer K> ? PackageRow[K] : C extends Column<infer K> ? Symbol[K] : never;
+type Selected<S> = { [K in keyof S]: Output<S[K]> };
 export function select<S extends Selection>(
   fields: keyof S extends never ? never : S,
 ): {
-  from(source: typeof symbols | Members): Query<{ [K in keyof S]: Symbol[S[K]["key"]] }>;
+  from(source: typeof symbols | Members | ScopedSymbols): Query<Selected<S>>;
+  from(source: S[keyof S] extends PackageColumn ? PackageQuery : never): Query<Selected<S>, PackageColumn>;
 };
 
 export interface Connection {
-  attach(source: PackageIndex | FragmentPackage, name?: string): void;
+  attach(source: PackageIndex | FragmentPackage | SQLiteSource, name?: string): void;
   detach(name?: string): void;
-  all<Row>(query: Query<Row>, name?: string): Promise<Row[]>;
-  get<Row>(query: Query<Row>, name?: string): Promise<Row | undefined>;
+  all<Row>(query: Statement<Row>, name?: string): Promise<Row[]>;
+  get<Row>(query: Statement<Row>, name?: string): Promise<Row | undefined>;
   close(): void;
 }
 export function connect(): Connection;

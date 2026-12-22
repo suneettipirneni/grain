@@ -110,6 +110,55 @@ try {
 
 When developing Grain itself, install the `wasm32-unknown-unknown` Rust target and run `pnpm --filter @graindoc/crawler build` before testing AQL. The dedicated AQL entry keeps Wasm out of ordinary crawler imports.
 
+### Start with packages
+
+`packages` is the outermost collection. Each attached version has an alias, ecosystem, name, version and language. Query that collection directly or narrow it before loading symbols. These examples assume two attached versions.
+
+```ts
+import { packages as p, symbols as s, select, eq, Kind } from "@graindoc/crawler/aql";
+
+const sdk = p.where(eq(p.name, "discord.js"));
+const versions = await db.all(sdk);
+const clients = await db.all(
+  select({ version: p.version, name: s.name })
+    .from(sdk.symbols)
+    .where(eq(s.name, "Client")),
+);
+
+const methods = select({ version: p.version, name: s.name, signature: s.signature })
+  .from(sdk.membersOf("Client"))
+  .where(eq(s.kind, Kind.Method));
+const allVersions = await db.all(methods);
+```
+
+Filters, ordering and limits on the package query apply before descent. Ordering and limits on the symbol query apply globally across the selected packages. Use `p.alias` to distinguish different sources for one version. Versions are strings and sort lexically. Unscoped `.from(s)` and `.from(membersOf(...))` still read the default or explicitly named source.
+
+### SQLite snapshots (Node 24)
+
+Create a local database once per immutable version from a synchronous package index. The writer reads every declaration, requires a new path and refuses to overwrite an existing file. Keep conversion off the request path.
+
+```ts
+import { connect, packages } from "@graindoc/crawler/aql";
+import { openSQLite, writeSQLite } from "@graindoc/crawler/aql/sqlite";
+
+// Run once when preparing the release.
+writeSQLite(currentVersion, "current.sqlite");
+
+// Open the saved file on the server. Pack and SQLite sources can coexist.
+const current = openSQLite("current.sqlite");
+const db = connect();
+try {
+  db.attach(current);
+  db.attach(previousVersion, "previous");
+  const available = await db.all(packages);
+} finally {
+  db.close();
+  current.close();
+}
+```
+
+The experimental Node entry uses `node:sqlite` and opens files read-only. The caller owns each file handle. The Rust engine still filters, orders and limits results. SQLite supplies indexed candidates for export paths, parents and exact ID, name or kind matches. Details are stored as JSON per declaration and decoded for the selected rows. A query spanning many sources visits each selected file. Budget one handle per open snapshot. See the [storage comparison](../reference/bench/sqlite.md) for workloads and tradeoffs.
+
 ## Navigate the declaration tree
 
 Pass a full crawler or an opened fragment package to `symbolTree`. Containment follows symbol IDs, so export aliases do not duplicate declarations. Use the existing export lookup for public paths and entry point filters.
