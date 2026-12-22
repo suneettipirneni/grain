@@ -10,12 +10,6 @@
   },
   "publishConfig": { "access": "public" },
   "type": "module",
-  "imports": {
-    "#aql-module": {
-      "workerd": "./src/worker.mjs",
-      "default": "./dist/module.mjs"
-    }
-  },
   "exports": {
     "./aql/sqlite": {
       "types": "./src/sqlite.d.ts",
@@ -35,11 +29,9 @@
     }
   },
   "scripts": {
-    "build": "node scripts/build-aql.mjs",
-    "prepack": "node scripts/build-aql.mjs",
     "test": "node --test test/*.test.mjs && tsc --strict --noEmit --target esnext --module nodenext test/query.types.ts"
   },
   "dependencies": { "@graindoc/model": "workspace:^" },
-  "files": ["src", "dist"],
+  "files": ["src"],
   "sideEffects": false
 }

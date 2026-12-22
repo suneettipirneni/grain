@@ -1,6 +1,6 @@
 # AQL storage comparison
 
-Node 24.22.3 on macOS arm64. All measurements use prebuilt files on a local filesystem with a warm OS cache. They exclude extraction, process startup, module imports, network, HTML rendering and CDN delivery. The two workloads use the same package-first queries and Rust engine.
+Node 24.22.3 on macOS arm64. All measurements use prebuilt files on a local filesystem with a warm OS cache. They exclude extraction, process startup, module imports, network, HTML rendering and CDN delivery. These historical measurements used the package-first queries and Rust/Wasm executor at commit 2d4ff2a. The current JS executor changes scan costs.
 
 Run these commands in the built reference package. The catalog workload expects a directory containing the pinned packs, including discord.js 14.28.1.
 

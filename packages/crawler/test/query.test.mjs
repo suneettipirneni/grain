@@ -156,3 +156,27 @@ test("SQL-style FROM selects complete or projected rows from the same collection
   assert.throws(() => select().from({ name: s.name }), TypeError);
   db.close();
 });
+
+test("JS execution preserves stable ties, null ordering and early limits", async () => {
+  const db = connect();
+  const rows = [
+    { name: "a", overload: 2 },
+    { name: "b" },
+    { name: "c", overload: 2 },
+    { name: "d", overload: 1 },
+  ];
+  db.attach({ meta: { symbols: rows } });
+  const labels = async (query) => (await db.all(query)).map((row) => row.name);
+  assert.deepEqual(await labels(names.orderBy(asc(s.overload))), ["b", "d", "a", "c"]);
+  assert.deepEqual(await labels(names.orderBy(desc(s.overload)).limit(3)), ["a", "c", "d"]);
+  assert.deepEqual(await labels(names.where(ne(s.overload, undefined))), ["a", "c", "d"]);
+  assert.deepEqual(await labels(names), ["a", "b", "c", "d"]);
+  rows.push({
+    get name() {
+      throw Error("read past limit");
+    },
+  });
+  assert.deepEqual(await labels(names.where(eq(s.name, "a")).limit(1)), ["a"]);
+  assert.deepEqual(await labels(names.limit(0)), []);
+  db.close();
+});

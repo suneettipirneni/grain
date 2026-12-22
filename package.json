@@ -11,7 +11,7 @@
     "dev:docs": "pnpm --filter @graindoc/fumadocs build && pnpm --filter @grain/docs dev",
     "dev:registry": "cargo build --locked -p grain-cli && pnpm --filter @grain/registry-docs dev",
     "dev:ui": "pnpm --filter @grain/ui dev",
-    "check:sdk": "pnpm --filter @graindoc/crawler build && cargo build --locked -p grain-cli && pnpm --filter @graindoc/react typecheck && node --test apps/docs/test/catalog.test.mjs packages/client/test/*.test.mjs packages/server/test/*.test.mjs packages/crawler/test/*.test.mjs packages/conformance/react.test.mjs",
+    "check:sdk": "cargo build --locked -p grain-cli && pnpm --filter @graindoc/react typecheck && node --test apps/docs/test/catalog.test.mjs packages/client/test/*.test.mjs packages/server/test/*.test.mjs packages/crawler/test/*.test.mjs packages/conformance/react.test.mjs",
     "build": "turbo run build",
     "test": "turbo run test",
     "conformance": "turbo run conformance --filter=@grain/conformance"

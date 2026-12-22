@@ -1,4 +1,9 @@
-export { connect } from "./connection.mjs";
+import { createConnection } from "./connection.mjs";
+import { execute } from "./execute.mjs";
+
+export function connect() {
+  return createConnection(execute);
+}
 
 export const Kind = Object.freeze({
   Namespace: "namespace",

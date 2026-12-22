@@ -111,7 +111,7 @@ export const features = [
   ["aql-select-collection", "grain", "Select whole collections or project typed columns without losing source constraints"],
   ["aql-select-type", "grain", "Select packages and complete declarations by type with source identity"],
   ["aql-sqlite", "grain", "Select packages and query members across SQLite and in-memory AQL sources"],
-  ["aql-query", "grain", "Run typed symbol queries through the Rust engine over local and remote package indexes"],
+  ["aql-query", "grain", "Run typed symbol queries over local and remote package indexes"],
   ["fragmented-package-navigation", "grain", "Load a package table of contents from metadata alone, then fetch only the requested declaration chunk"],
   ["fragmented-reexports", "grain", "Navigate dependency re-exports from package indexes and render their declarations and overloads on demand"],
   ["typescript-bundled-reexports", "grain", "Resolve public namespace aliases and preserve distinct accessor identities across bundled declarations"],
