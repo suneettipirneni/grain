@@ -2,9 +2,9 @@
 
 import { startTransition, useActionState, useOptimistic, type ReactNode } from "react";
 import { Minus, Plus } from "lucide-react";
-import { DocSection } from "./doc-section";
-import { CopyCode } from "./copy-code";
-import { loadSignature } from "./load-signature";
+import { DocSection } from "../../../packages/docs-ui/src/index";
+import { CopyCode } from "../../../packages/docs-ui/src/index";
+
 
 type Display = { text: string; code: ReactNode; canExpand: boolean };
 
@@ -35,7 +35,8 @@ export function TypeViews({
     const { level, cache } = previous;
     if (!next || cache[next]) return { ...previous, level: next, notice: "" };
     try {
-      const view = await loadSignature(href, next);
+      const {loadSignature}=await import("./load-signature");
+      const view=await loadSignature(href,next);
       if (!view) throw new Error();
       if (view.limited || view.text === (cache[level]?.text ?? text)) {
         return {

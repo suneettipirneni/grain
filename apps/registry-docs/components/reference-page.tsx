@@ -1,4 +1,4 @@
-import { DocSection } from "./doc-section";
+import { DocSection } from "../../../packages/docs-ui/src/index";
 import { DocsLink } from "./docs-link";
 import type { FragmentExport } from "@graindoc/crawler";
 import type {
@@ -11,11 +11,12 @@ import type {
   RouteHref,
   NavigationRow,
 } from "../lib/types.ts";
-import { Suspense } from "react";
+import { Suspense, use, useContext, useMemo } from "react";
+import { ReferenceOptions } from "./reference-options";
 import { ArrowLeft, ArrowRight, ArrowUpRight, ChevronRight, PackageOpen, Box } from "lucide-react";
 import { packageHref } from "../lib/address.ts";
-import { packageLinks } from "../lib/links.ts";
-import { packEntries, packNavigation, navigationItems, publicPath, rootExports, kindInfo } from "../lib/exports.ts";
+import { dependencyGroups, packageLinks } from "../lib/links.ts";
+import { visibleExport, exportSource, packEntries, packNavigation, navigationItems, publicPath, rootExports, kindInfo } from "../lib/exports.ts";
 import { resolveDeclaration } from "../lib/declarations.ts";
 import { Implementations } from "./implementations";
 import { crateImplementations } from "../lib/implementations.ts";
@@ -26,15 +27,18 @@ import { PackageHeading, PackageLinks, PackageActions } from "./package-tools";
 import { MobileExports } from "./mobile-exports";
 import { ReferenceContext } from "./reference-context";
 import { DeclarationSkeleton } from "./reference-skeleton";
-import { TypePreviews } from "./type-link";
-import { Identifier } from "./identifier";
+import { DocsProvider } from "../../../packages/docs-ui/src/index";
+import { TypeLink, TypePreviews } from "./type-link";
+import { Identifier } from "../../../packages/docs-ui/src/index";
 
 export function ReferencePage({
   release,
+  showReexports,
   selected,
   details,
 }: {
   release: Release;
+  showReexports: boolean;
   selected: Selection;
   details: Details;
 }) {
@@ -44,17 +48,20 @@ export function ReferencePage({
     selected,
   );
   const { search } = selected;
-  const registry = view.meta.extensions?.registry as { declarations?: PackageKey } | undefined;
+  const registry = view.meta.extensions?.registry as { declarations?: PackageKey; simplified?:boolean } | undefined;
   const types = registry?.declarations;
-  const { dependencies, hrefFor } = packageLinks(release, entryPoint);
-  if (id.ecosystem === "pypi") {
-    for (const name of details.dependencies ?? [])
-      dependencies.push({ from: id, to: { ecosystem: "pypi", name, version: "latest" }, alias: name });
-  }
+  const { dependencies, hrefFor } = useMemo(() => {
+    const links = packageLinks(release, entryPoint);
+    if (release.id.ecosystem === "pypi") {
+      for (const name of details.dependencies ?? [])
+        links.dependencies.push({ from: release.id, to: { ecosystem: "pypi", name, version: "latest" }, alias: name });
+    }
+    return links;
+  }, [release, entryPoint, details.dependencies]);
   const declaration = summary ? view.symbol(summary.id) : undefined;
   const members = declaration && activePath.length ? view.children(activePath, { entryPoint }) : [];
   const roots = rootExports(view, entryPoint);
-  const result = exportNavigation(view, entryPoint, search, selected.page, selected.kind, roots);
+  const result = exportNavigation(view, entryPoint, search, selected.page, selected.kind, roots, showReexports);
   const points = packEntries(entryPoints);
   const overview = packageHref(id, { entryPoint });
   const path = publicPath(activePath, summary?.name);
@@ -87,11 +94,18 @@ export function ReferencePage({
     }
     return href(item);
   }
-  const rows = navigationItems(roots, railHref, summary, path);
+  const hasReexports = roots.some(exportSource);
+  const visible = hasReexports && !showReexports
+    ? roots.filter(item => visibleExport(item))
+    : roots;
+  const entries = onOverview ? result.entries : matches.filter(item => showReexports || !exportSource(item));
+  const count = onOverview ? result.count : entries.length;
+  const rows = navigationItems(visible, railHref, summary, path);
   const rail = { packed: packNavigation(rows, overview), id, entryPoint, overview, onOverview, search };
   const variants = candidates.filter((item) => item.symbol?.kind === summary?.kind && item.symbol?.overload);
   return (
     <main id="main" className="reference">
+      <DocsProvider view={view} hrefFor={hrefFor} language={view.meta.language} Link={DocsLink} TypeLink={TypeLink}>
       <TypePreviews key={overview}>
         <div className="reference-grid">
           <div className="package-sidebar">
@@ -142,6 +156,7 @@ export function ReferencePage({
               </nav>
               {search ? <DocsLink href={overview}>Clear search</DocsLink> : <CopyAction label="Copy link" />}
             </div>
+            {registry?.simplified && <p className="summary">Basic TypeScript view. Some type links and inherited members are unavailable.</p>}
             {declaration ? (
               // Reset declaration-specific controls inside the existing boundary so
               // React can keep the previous article visible while the next one loads.
@@ -168,7 +183,7 @@ export function ReferencePage({
                 <DocSection
                   id="exports"
                   title={search ? "Results for “" + search + "”" : "Exports"}
-                  count={onOverview ? result.count : matches.length}
+                  count={count}
                 >
                   {onOverview && result.kinds.length > 1 && (
                     <nav className="kind-filter" aria-label="Filter exports by kind">
@@ -183,9 +198,9 @@ export function ReferencePage({
                       ))}
                     </nav>
                   )}
-                  {(onOverview ? result.count : matches.length) > 0 ? (
+                  {count > 0 ? (
                     <DeclarationList
-                      entries={onOverview ? result.entries : matches}
+                      entries={entries}
                       href={href}
                       showPath={Boolean(search)}
                     />
@@ -193,7 +208,9 @@ export function ReferencePage({
                     <div className="no-exports">
                       <PackageOpen />
                       <p>
-                        {search
+                        {!showReexports && hasReexports
+                          ? "Turn on Re-exports in the header to include declarations from dependencies."
+                          : search
                           ? "No matching exports. Try a shorter symbol name."
                           : "No public declarations found here."}
                       </p>
@@ -208,10 +225,11 @@ export function ReferencePage({
           <aside className="reference-context" aria-label="Reference context">
             <OnThisPage />
             {!declaration && <PackageLinks details={details} types={types} />}
-            <ReferenceContext {...{ declaration, dependencies, hrefFor, view }} />
+            <ReferenceContext {...{ declaration, hrefFor, view, showReexports }} groups={dependencyGroups(roots, dependencies)} />
           </aside>
         </div>
       </TypePreviews>
+      </DocsProvider>
     </main>
   );
 }
@@ -246,7 +264,7 @@ function AdjacentExports({ rows }: { rows: NavigationRow[] }) {
   );
 }
 
-async function DeclarationContent({
+function DeclarationContent({
   declaration,
   members,
   view,
@@ -259,20 +277,26 @@ async function DeclarationContent({
   href: RouteHref;
   variants: FragmentExport[];
 }) {
-  const symbol = await declaration;
+  const { MemberList } = useContext(ReferenceOptions);
+  const symbol = use(declaration);
   if (!symbol) return <p>Declaration unavailable.</p>;
   const implementations = crateImplementations(symbol, { view, hrefFor });
   const listed = new Set(implementations.map((row) => row.id));
   const ordinary = members.filter((item) => !item.symbol || !listed.has(item.symbol.id));
+  const compact = (
+    <DocSection id="members" title="Members" count={ordinary.length}>
+      <DeclarationList entries={ordinary} href={href} />
+    </DocSection>
+  );
   return (
     <>
       <Declaration {...{ symbol, view, hrefFor, variants, href }} />
       {implementations.length > 0 && <Implementations rows={implementations} />}
-      {ordinary.length > 0 && (
-        <DocSection id="members" title="Members" count={ordinary.length}>
-          <DeclarationList entries={ordinary} href={href} />
-        </DocSection>
-      )}
+      {(ordinary.length > 0 || (MemberList && !!symbol.inherited_members?.length)) && (MemberList ? (
+        <Suspense fallback={compact}>
+          <MemberList entries={ordinary} owner={symbol} view={view} href={href} hrefFor={hrefFor} />
+        </Suspense>
+      ) : compact)}
     </>
   );
 }

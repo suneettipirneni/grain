@@ -1,6 +1,6 @@
 "use client";
 
-import { type Action, pendingProps, useClickAction } from "@grain/ui/hooks/use-action";
+import { type Action, pendingProps, useClickAction } from "../hooks/use-action";
 
 import { useFormStatus } from "react-dom";
 import { Button as ButtonPrimitive } from "@base-ui/react/button";

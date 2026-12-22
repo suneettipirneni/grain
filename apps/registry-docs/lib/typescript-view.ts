@@ -3,7 +3,7 @@ import { typescriptSignature, type TypeView } from "@graindoc/model/typescript";
 import type { Release } from "./types.ts";
 import { packageLinks } from "./links.ts";
 import { previewRequest, resolveDeclaration } from "./declarations.ts";
-import { openRelease } from "./registry.ts";
+import { openRelease } from "../client/npm/release.ts";
 
 export async function displaySignature(
   release: Release,

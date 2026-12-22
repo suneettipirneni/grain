@@ -1,0 +1,44 @@
+{
+  "name": "@grain/docs-ui",
+  "private": true,
+  "version": "0.1.0",
+  "type": "module",
+  "sideEffects": [
+    "**/*.css"
+  ],
+  "exports": {
+    ".": "./src/index.ts",
+    "./styles.css": "./src/styles.css",
+    "./lib/*": "./src/lib/*.ts",
+    "./code.css": "./src/code.css",
+    "./section.css": "./src/section.css"
+  },
+  "scripts": {
+    "typecheck": "tsc --noEmit",
+    "test": "node --test test/*.test.mjs"
+  },
+  "peerDependencies": {
+    "react": "^19.2.0",
+    "react-dom": "^19.2.0"
+  },
+  "dependencies": {
+    "@grain/ui": "workspace:*",
+    "@graindoc/model": "workspace:*",
+    "@graindoc/crawler": "workspace:*",
+    "@graindoc/react": "workspace:*",
+    "@shikijs/langs": "^4.6.1",
+    "@shikijs/themes": "^4.6.1",
+    "shiki": "^4.6.1",
+    "lucide-react": "^1.94.0"
+  },
+  "devDependencies": {
+    "@types/react": "^19.3.4",
+    "@types/react-dom": "^19.3.0",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
+    "typescript": "5.9.3",
+    "vite": "^8.4.4",
+    "@tailwindcss/postcss": "^4.1.0",
+    "@graindoc/client": "workspace:*"
+  }
+}

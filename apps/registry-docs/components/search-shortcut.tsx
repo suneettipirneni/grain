@@ -1,5 +1,5 @@
 "use client";
-import { Kbd } from "@grain/ui/components/kbd";
+import { Kbd } from "../../../packages/ui/src/components/kbd";
 import { useEffect, useState } from "react";
 
 export function SearchShortcut() {

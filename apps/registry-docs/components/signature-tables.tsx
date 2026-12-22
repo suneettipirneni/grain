@@ -1,13 +1,13 @@
-import { DocSection } from "./doc-section";
-import type { FragmentTypeView } from "@graindoc/crawler";
+import { DocSection } from "../../../packages/docs-ui/src/index";
+
 import type { Signature, Parameter, TypeExpression } from "@graindoc/model";
 import type { ReferenceProps, HrefFor } from "../lib/types.ts";
 import type { signatureDocs } from "../lib/signature-docs.ts";
 import { returnType } from "../lib/return-type.ts";
-import { Fragment } from "react";
-import { DocumentContent } from "./documentation";
-import { Identifier } from "./identifier";
-import { TypeLink } from "./type-link";
+
+import { DocumentContent } from "../../../packages/docs-ui/src/index";
+
+import { DefaultValue, ParameterName, LinkedType, TypeExpression as Expression } from "../../../packages/docs-ui/src/index";
 
 export function SignatureTables({
   signature,
@@ -113,30 +113,7 @@ export function SignatureTables({
   );
 }
 
-export function ParameterName({
-  parameter,
-  inline = false,
-  python = false,
-}: {
-  parameter: Parameter;
-  inline?: boolean;
-  python?: boolean;
-}) {
-  return (
-    <>
-      <code>
-        <Identifier text={`${parameter.variadic ? "..." : ""}${parameter.name}`} />
-        {inline && parameter.type_text && (
-          <span className="type-separator" aria-hidden="true">
-            {parameter.optional && !python ? "?:" : ":"}
-          </span>
-        )}
-      </code>
-      {parameter.optional && <span className={inline ? "visually-hidden" : "field-note"}>Optional</span>}
-    </>
-  );
-}
-
+export { ParameterName, LinkedType };
 export function ParameterType({
   parameter,
   signature,
@@ -150,7 +127,7 @@ export function ParameterType({
       const symbol = view.summary(reference.target);
       return symbol && ["variable", "constant"].includes(symbol.kind) && view.exportsOf(symbol.id).length;
     });
-  const defaultHref = binding && hrefFor(binding.reference);
+
   return (
     <>
       {(parameter.type || parameter.type_text) && (
@@ -162,14 +139,7 @@ export function ParameterType({
         </span>
       ) : parameter.default ? (
         <span className="field-note">
-          Default{" "}
-          <code>
-            {defaultHref ? (
-              <TypeLink href={defaultHref}>{parameter.default.text}</TypeLink>
-            ) : (
-              parameter.default.text
-            )}
-          </code>
+          Default <DefaultValue value={parameter.default} reference={binding?.reference} />
         </span>
       ) : null}
     </>
@@ -182,34 +152,5 @@ export function TypeText({
   view,
   hrefFor,
 }: ReferenceProps & { type?: TypeExpression; fallback?: string }) {
-  return (
-    <code>{type ? <LinkedType expression={view.resolveType(type)} hrefFor={hrefFor} /> : fallback}</code>
-  );
-}
-
-export function LinkedType({
-  expression,
-  singleLine = false,
-  hrefFor,
-}: {
-  expression: FragmentTypeView;
-  singleLine?: boolean;
-  hrefFor: HrefFor;
-}) {
-  return expression.parts.map((part, index) => {
-    const targets = [
-      ...new Set(
-        part.targets
-          .map((target) => hrefFor(target.reference, target.symbol))
-          .filter((href) => href !== undefined),
-      ),
-    ];
-    return targets.length === 1 ? (
-      <TypeLink key={index} href={targets[0]}>
-        {singleLine ? part.text : <Identifier text={part.text} />}
-      </TypeLink>
-    ) : (
-      <Fragment key={index}>{part.text}</Fragment>
-    );
-  });
+  return type ? <Expression value={type} /> : <code>{fallback}</code>;
 }

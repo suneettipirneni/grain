@@ -1,8 +1,8 @@
-import { DocSection } from "./doc-section";
+import { DocSection } from "../../../packages/docs-ui/src/index";
 import type { Symbol, TypeExpression } from "@graindoc/model";
 import type { ReferenceProps } from "../lib/types.ts";
 import type { signatureDocs } from "../lib/signature-docs.ts";
-import { DocumentContent } from "./documentation";
+import { DocumentContent } from "../../../packages/docs-ui/src/index";
 import { TypeText } from "./signature-tables";
 
 interface RustArgument {

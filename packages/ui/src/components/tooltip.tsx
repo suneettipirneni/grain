@@ -1,7 +1,7 @@
 "use client";
 
 import { Tooltip as TooltipPrimitive } from "@base-ui/react/tooltip";
-import { useChangeAction, type WithChangeAction } from "@grain/ui/hooks/use-action";
+import { useChangeAction, type WithChangeAction } from "../hooks/use-action";
 import { cn } from "cn";
 
 function TooltipProvider({ delay = 0, ...props }: TooltipPrimitive.Provider.Props) {

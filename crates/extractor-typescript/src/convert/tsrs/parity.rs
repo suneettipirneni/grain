@@ -310,3 +310,24 @@ fn default_import_and_reexported_namespace_references() -> Result<()> {
     assert!(refs(&native) == refs(&bridge));
     Ok(())
 }
+
+#[test]
+fn registry_reference_preserves_symbols_without_diagnostics() -> Result<()> {
+    let opts = options("typescript-source-map");
+    let (id, full) = compile(&opts, None, &[], false)?;
+    assert!(!full.diagnostics.is_empty());
+    let (reference_id, reference) =
+        compile_package(&opts, None, &[], false, &Inputs::default(), false)?;
+    assert!(reference.diagnostics.is_empty());
+    let full = super::super::convert(id, full);
+    let reference = super::super::convert(reference_id, reference);
+    assert_eq!(
+        serde_json::to_vec(&reference.symbols)?,
+        serde_json::to_vec(&full.symbols)?
+    );
+    assert_eq!(
+        serde_json::to_vec(&reference.exports)?,
+        serde_json::to_vec(&full.exports)?
+    );
+    Ok(())
+}

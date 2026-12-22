@@ -6,7 +6,7 @@ import {
   pendingProps,
   useChangeAction,
   type WithChangeAction,
-} from "@grain/ui/hooks/use-action";
+} from "../hooks/use-action";
 
 import * as React from "react";
 import { Menu as MenuPrimitive } from "@base-ui/react/menu";

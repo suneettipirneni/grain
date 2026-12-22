@@ -13,6 +13,8 @@ struct Comment {
     parameters: Vec<Parameter>,
     file: String,
     line: usize,
+    declaration_line: usize,
+    internal: bool,
 }
 
 #[derive(Default)]
@@ -51,24 +53,27 @@ impl SourceDocs {
                     .strip_prefix(root)?
                     .to_string_lossy()
                     .replace('\\', "/");
-                let region = Region::new_scratch(256 * 1024);
-                let _guard = region.enter();
-                let file = tsrs_parser::parse_source_file(
-                    SourceFileParseOptions {
-                        file_name: format!("/{name}"),
-                        ..Default::default()
-                    },
-                    &source,
-                    ScriptKind::JS,
-                );
-                for &node in file.statements().nodes() {
-                    self.visit(file, node, &name);
-                }
-                // File-level @event blocks can attach to the EOF token.
-                self.visit(file, file.end_of_file_token, &name);
+                self.parse(&name, &source);
             }
         }
         Ok(())
+    }
+    fn parse(&mut self, name: &str, source: &str) {
+        let region = Region::new_scratch(256 * 1024);
+        let _guard = region.enter();
+        let file = tsrs_parser::parse_source_file(
+            SourceFileParseOptions {
+                file_name: format!("/{name}"),
+                ..Default::default()
+            },
+            source,
+            ScriptKind::JS,
+        );
+        for &node in file.statements().nodes() {
+            self.visit(file, node, name);
+        }
+        // File-level @event blocks can attach to the EOF token.
+        self.visit(file, file.end_of_file_token, name);
     }
     fn visit(&mut self, file: P<SourceFile>, node: P<Node>, name: &str) {
         if node.kind() == K::ClassDeclaration
@@ -110,7 +115,13 @@ impl SourceDocs {
             let pos = (start + raw.len() - raw.trim_start().len()) as u32;
             let (line, _) =
                 tsrs_scanner::get_ecma_line_and_utf16_character_of_position(&*file, pos);
+            let token = tsrs_scanner::get_token_pos_of_node(node, file, false);
+            let declaration_line = tsrs_scanner::get_ecma_line_of_position(&*file, token) + 1;
             map.entry(key).or_insert_with(|| Comment {
+                declaration_line,
+                internal: tags
+                    .iter()
+                    .any(|tag| matches!(tag.tag_name().text(), "internal" | "private" | "ignore")),
                 markdown,
                 file: name.into(),
                 line: line + 1,
@@ -230,6 +241,11 @@ impl SourceDocs {
     }
 }
 
+mod mapped;
+pub use mapped::enrich_mapped;
+#[cfg(target_arch = "wasm32")]
+pub(crate) use mapped::enrich_sources;
+
 fn event_parameter(tag: P<Node>) -> Option<Parameter> {
     let raw = tag
         .type_expression()
@@ -252,13 +268,45 @@ fn event_parameter(tag: P<Node>) -> Option<Parameter> {
 fn comment(node: P<Node>) -> String {
     node.comments()
         .iter()
-        .map(|n| n.text())
+        .map(|&n| {
+            if tsrs_ast::is_jsdoc_link_like(n) {
+                let raw = tsrs_scanner::get_text_of_node(n);
+                if let Some((_, label)) = raw.trim_end_matches('}').split_once(char::is_whitespace)
+                {
+                    return label.rsplit('|').next().unwrap_or(label).trim().to_string();
+                }
+            }
+            n.text().to_string()
+        })
         .collect::<String>()
         .trim()
         .into()
 }
 
 fn declaration(node: P<Node>) -> Option<String> {
+    if node.kind() == K::FunctionDeclaration {
+        return node.name().map(|n| n.text().into());
+    }
+    if node.kind() == K::ExpressionStatement {
+        let statement = tsrs_scanner::get_text_of_node(node);
+        let (property, _) = statement.strip_prefix("this.")?.split_once('=')?;
+        let property = property.trim();
+        if property.is_empty()
+            || !property
+                .chars()
+                .all(|c| c.is_alphanumeric() || c == '_' || c == '$')
+        {
+            return None;
+        }
+        let constructor = node.parent()?.parent()?;
+        if constructor.kind() == K::Constructor {
+            return Some(format!(
+                "{}.{property}",
+                constructor.parent()?.name()?.text()
+            ));
+        }
+        return None;
+    }
     if node.kind() == K::ClassDeclaration {
         return node.name().map(|n| n.text().into());
     }

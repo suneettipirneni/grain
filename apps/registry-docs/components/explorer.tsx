@@ -1,25 +1,25 @@
 "use client";
-import { Badge } from "@grain/ui/components/badge";
-import { Button } from "@grain/ui/components/button";
+import { Badge } from "../../../packages/ui/src/components/badge";
+import { Button } from "../../../packages/ui/src/components/button";
 import {
   DropdownMenu,
   DropdownMenuContent,
   DropdownMenuRadioGroup,
   DropdownMenuRadioItem,
   DropdownMenuTrigger,
-} from "@grain/ui/components/dropdown-menu";
-import { Empty, EmptyHeader, EmptyTitle, EmptyDescription, EmptyMedia } from "@grain/ui/components/empty";
+} from "../../../packages/ui/src/components/dropdown-menu";
+import { Empty, EmptyHeader, EmptyTitle, EmptyDescription, EmptyMedia } from "../../../packages/ui/src/components/empty";
 import {
   InputGroup,
   InputGroupAddon,
   InputGroupButton,
   InputGroupInput,
-} from "@grain/ui/components/input-group";
+} from "../../../packages/ui/src/components/input-group";
 import { SearchShortcut } from "./search-shortcut";
-import { LayerCard } from "@grain/ui/components/layer-card";
-import { Skeleton } from "@grain/ui/components/skeleton";
-import { ToggleGroup, ToggleGroupItem } from "@grain/ui/components/toggle-group";
-import { useRouter } from "next/navigation";
+import { LayerCard } from "../../../packages/ui/src/components/layer-card";
+import { Skeleton } from "../../../packages/ui/src/components/skeleton";
+import { ToggleGroup, ToggleGroupItem } from "../../../packages/ui/src/components/toggle-group";
+import { useNavigate } from "react-router";
 import { DocsLink } from "./docs-link";
 import type { LibrarySection, PackageItem } from "../lib/types.ts";
 
@@ -40,7 +40,7 @@ import { packageHref, registries, type Registry } from "../lib/address.ts";
 import { usePackageSearch } from "./use-package-search";
 import { specifier } from "../lib/search.ts";
 import { featured } from "../lib/featured.ts";
-import { RegistryPicker } from "./registry-picker";
+
 import { PackageMark, brand } from "./package-mark";
 import { ClearHistory, SavePackage, useLibrary } from "./library";
 
@@ -105,7 +105,6 @@ function PackageCard({ item, grid }: { item: PackageItem; grid: boolean }) {
             </DocsLink>
           </h3>
           <Badge variant="version" title={version}>
-            {item.ecosystem === "cargo" ? "Cargo · " : item.ecosystem === "pypi" ? "pip · " : ""}
             {version === "latest" ? "Current release" : "v" + version}
           </Badge>
         </div>
@@ -196,26 +195,26 @@ function updateQuery(text: string, registry: Registry) {
   url.search = "";
   if (registry !== "npm") url.searchParams.set("registry", registry);
   if (text) url.searchParams.set("q", text);
-  history.replaceState(null, "", url);
+  history.replaceState(history.state, "", url);
 }
 
 export function Explorer({
   children,
   section,
   initial = "",
-  initialRegistry = "npm",
+
   invalid = false,
 }: {
   children?: React.ReactNode;
   section?: LibrarySection;
   initial?: string;
-  initialRegistry?: Registry;
+
   invalid?: boolean;
 }) {
-  const router = useRouter();
+  const push = useNavigate();
   const [opening, navigate] = useTransition();
   const library = useLibrary();
-  const [registry, setRegistry] = useState(initialRegistry);
+  const registry = "npm";
   const catalog = featured[registry];
   const label = registries[registry];
   const [value, setValue] = useState(initial);
@@ -227,7 +226,7 @@ export function Explorer({
   const id = specifier(text, registry);
   const explicit = !!id && (text.lastIndexOf("@") > 0 || text.includes("=="));
   const query = id && explicit ? id.name : text;
-  const results = usePackageSearch(section || explicit ? "" : query, registry);
+  const results = usePackageSearch(section || explicit ? "" : query, registry, !section && !!query);
   const { loading, loadMore } = results;
   useLayoutEffect(() => {
     try {
@@ -246,19 +245,22 @@ export function Explorer({
       !section &&
       id &&
       (explicit ||
-        registry !== "npm" ||
         catalog.some((item) => item.name === text) ||
         items.some((item) => item.name === text) ||
         (!loading && (results.failed || !items.length)))
     ) {
-      const target = explicit ? id : items.find((item) => item.name === id.name) ?? id;
-      navigate(() => router.push(packageHref(target)));
+      const target = explicit ? id : (items.find((item) => item.name === id.name) ?? id);
+      navigate(() => push(packageHref(target)));
     } else if (text) {
       document.getElementById("browse-heading")?.focus();
     }
   }
   let items: PackageItem[] = section
-    ? library[section].filter((item) => item.name.toLowerCase().includes(text.toLowerCase()))
+    ? library[section].filter(
+        (item) =>
+          (!item.ecosystem || item.ecosystem === "npm") &&
+          item.name.toLowerCase().includes(text.toLowerCase()),
+      )
     : !text
       ? catalog.filter((p) => category === categories[0] || category === p.category)
       : results.failed && !results.next
@@ -312,7 +314,7 @@ export function Explorer({
               ? "Your saved packages and versions, kept in this browser."
               : section
                 ? "Revisit the package documentation you’ve opened in this browser."
-                : "Find API docs, types, and dependencies on npm, crates.io, and PyPI."}
+                : "Find API docs, types, and dependencies for npm packages."}
           </p>
           <div className="lookup-bar">
             <form onSubmit={submit} action="/open" className="lookup" role="search">
@@ -332,15 +334,7 @@ export function Explorer({
                   autoCapitalize="none"
                   spellCheck={false}
                   maxLength={343}
-                  placeholder={
-                    section
-                      ? "Filter packages…"
-                      : registry === "cargo"
-                        ? "Search crates.io…"
-                        : registry === "pypi"
-                          ? "Search PyPI by name…"
-                          : "Search npm packages…"
-                  }
+                  placeholder={section ? "Filter packages…" : "Search npm packages…"}
                   value={value}
                   onChange={(e) => change(e.target.value)}
                   onKeyDown={(e) => {
@@ -380,19 +374,6 @@ export function Explorer({
                 </InputGroupAddon>
               </InputGroup>
             </form>
-            {!section && (
-              <RegistryPicker
-                value={registry}
-                changeAction={(next) => {
-                  if (next !== registry) {
-                    setRegistry(next);
-                    setCategory(categories[0]);
-                    updateQuery(text, next);
-                  }
-                  input.current?.focus();
-                }}
-              />
-            )}
           </div>
           {invalid && !value && (
             <p role="alert" className="invalid">
@@ -410,9 +391,7 @@ export function Explorer({
                 : "Saved packages"
               : text
                 ? "Search results"
-                : registry === "npm"
-                  ? popularHeading
-                  : "Featured packages"}
+                : popularHeading}
             {!text && !section && (
               <Badge variant="count" className="total">
                 {items.length}
@@ -420,9 +399,7 @@ export function Explorer({
             )}
           </h2>
           <div className="browse-actions">
-            {!section && !text && registry === "npm" && (
-              <CategoryFilter category={category} changeAction={setCategory} />
-            )}
+            {!section && !text && <CategoryFilter category={category} changeAction={setCategory} />}
             {section === "recent" && library.recent.length > 0 && <ClearHistory />}
             <ToggleGroup
               aria-label="Display"
@@ -468,7 +445,7 @@ export function Explorer({
         )}
         {visible.length ? (
           <>
-            {layout === "list" && !section && !text && registry === "npm" && (
+            {layout === "list" && !section && !text && (
               <div className="list-head" aria-hidden="true">
                 <span>Package</span>
                 <span>Description</span>

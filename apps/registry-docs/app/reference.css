@@ -1062,6 +1062,11 @@
   min-width: 0;
   letter-spacing: -0.012em;
 }
+.export-source {
+  color: var(--muted-foreground);
+  font: 400 0.78rem/1.5 var(--mono);
+  overflow-wrap: anywhere;
+}
 .declaration-link .kind-icon {
   position: relative;
   z-index: 1;
@@ -1657,51 +1662,6 @@
   font-weight: 450;
 }
 
-.section-toggle {
-  display: inline-flex;
-  align-items: center;
-  text-align: left;
-  gap: 6px;
-  color: inherit;
-  letter-spacing: inherit;
-  font: inherit;
-  padding-block: 4px;
-  margin-block: -4px;
-}
-.section-toggle svg {
-  flex: none;
-  color: var(--subtle);
-  transition: transform 180ms ease;
-}
-.section-toggle:hover svg {
-  color: var(--accent-foreground);
-}
-.section-toggle[aria-expanded="false"] svg {
-  transform: rotate(-90deg);
-}
-.section-panel {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr);
-  grid-template-rows: 1fr;
-  transition: grid-template-rows 200ms ease, opacity 160ms ease;
-}
-.section-panel > div {
-  min-height: 0;
-  overflow: clip;
-  overflow-clip-margin: 4px;
-}
-.section-panel[inert] {
-  grid-template-rows: 0fr;
-  opacity: 0;
-}
-.section-panel[inert] > div {
-  overflow-clip-margin: 0;
-}
-@media (prefers-reduced-motion: reduce) {
-  .section-panel, .section-toggle svg {
-    transition: none;
-  }
-}
 .definitions .rust-param dt {
   margin-right: 0;
 }
@@ -1755,4 +1715,80 @@
 }
 .implementations li a:focus-visible {
   outline-offset: -2px;
+}
+
+.header-tools .reexports-toggle {
+  padding: 8px;
+  font-size: 0.8125rem;
+}
+.reexports-toggle > svg {
+  display: none;
+}
+.reexports-toggle i {
+  display: flex;
+  padding: 3px;
+  width: 28px;
+  height: 16px;
+  background: var(--muted-foreground);
+  border-radius: 20px;
+}
+.reexports-toggle i::before {
+  content: "";
+  width: 10px;
+  height: 10px;
+  background: var(--paper);
+  border-radius: 50%;
+}
+.reexports-toggle[aria-checked="true"] i {
+  justify-content: end;
+  background: var(--brand);
+}
+@media (max-width: 1050px) {
+  .reexports-toggle span, .reexports-toggle i {
+    display: none;
+  }
+  .reexports-toggle > svg {
+    display: block;
+    width: 19px;
+    height: 19px;
+  }
+  .header-tools .reexports-toggle[aria-checked="true"] {
+    background: var(--canvas);
+    color: var(--brand);
+    box-shadow: inset 0 0 0 1px currentColor;
+  }
+}
+@media (max-width: 380px) {
+  .docs-header .header-inner a.wordmark {
+    font-size: 0;
+    gap: 0;
+  }
+}
+
+/* Share the selection marker across rows without moving the link text. */
+.desktop-export-rail .nav-group .nav-item[aria-current] {
+  position: relative;
+  border-color: transparent;
+}
+.active-marker {
+  position: absolute;
+  inset: 0 auto 0 -2px;
+  width: 2px;
+  background: var(--accent-foreground);
+}
+::view-transition-group(*.grain-shared),
+::view-transition-old(*.grain-shared),
+::view-transition-new(*.grain-shared) {
+  animation-duration: 160ms;
+  animation-timing-function: ease-out;
+}
+@media (prefers-reduced-motion: reduce) {
+  ::view-transition-group(*),
+  ::view-transition-old(*),
+  ::view-transition-new(*) {
+    animation: none !important;
+  }
+  ::view-transition-old(*) {
+    opacity: 0;
+  }
 }

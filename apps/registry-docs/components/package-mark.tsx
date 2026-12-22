@@ -1,3 +1,4 @@
+import { createContext, useContext } from "react";
 import { Box, CalendarDays } from "lucide-react";
 
 const colors: Record<string, string> = {
@@ -23,7 +24,11 @@ export function brand(name: string) {
   return Object.hasOwn(colors, name) ? colors[name] : "#0ea5e9";
 }
 
+// Host applications may already identify their own package in the header.
+export const UnbrandedPackage = createContext<string | undefined>(undefined);
+
 export function PackageMark({ name, ecosystem }: { name: string; ecosystem?: string }) {
+  if (useContext(UnbrandedPackage) === name) return null;
   if (ecosystem && ecosystem !== "npm")
     return <Box className="package-mark generic-mark" aria-hidden="true" />;
   if (name === "date-fns")

@@ -1,8 +1,9 @@
 @layer theme, base, registry, components, utilities;
-@import "@grain/ui/styles.css";
+@import "../../../packages/ui/src/styles/globals.css";
 @import "@vscode/codicons/dist/codicon.css" layer(base);
 @import "./styles.css" layer(registry);
 @import "./home.css" layer(registry);
+@import "../../../packages/docs-ui/src/section.css" layer(registry);
 @import "./reference.css" layer(registry);
 @import "./package-search.css" layer(registry);
 @import "./code.css" layer(registry);
@@ -51,3 +52,7 @@
     flex: 1 1 0;
   }
 }
+
+@source "../components";
+@source "../client";
+@source "../../../packages/docs-ui/src";

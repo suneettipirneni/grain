@@ -1,8 +1,8 @@
 "use client";
-import Link from "next/link";
 import { DocsLink } from "./docs-link";
 import type { PreviewData, PreviewInline, Token } from "../lib/types.ts";
 
+import { previewRequest } from "../lib/declarations";
 import { docsRegistry } from "../lib/address.ts";
 import {
   Fragment,
@@ -61,7 +61,7 @@ export function TypeLink({ href, children }: { href: string; children: React.Rea
   return (
     <PreviewCard.Trigger
       className="code-reference"
-      render={<Link href={href} prefetch={false} />}
+      render={<DocsLink href={href} />}
       handle={handle}
       payload={href}
       delay={230}
@@ -109,10 +109,14 @@ function Tokens({ tokens }: { tokens: Token[] }) {
 
 async function previewPage(href: string, offset: number, signal: AbortSignal): Promise<PreviewData | null> {
   try {
-    const res = await fetch("/api/preview?" + new URLSearchParams({ href, offset: String(offset) }), {
-      signal,
-    });
-    return res.ok ? await res.json() : null;
+    if(href.startsWith("/npm/")){
+      const target=previewRequest(href);
+      if(!target || signal.aborted)return null;
+      const {preview,openRelease}=await import("../lib/preview-browser");
+      const release=await openRelease(target.id,target.selected.entryPoint);
+      return signal.aborted?null:await preview(release,target.selected,offset);
+    }
+    return null;
   } catch {
     return null;
   }

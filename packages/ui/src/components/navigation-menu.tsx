@@ -1,6 +1,6 @@
 "use client";
 
-import { pendingProps, useChangeAction, type WithChangeAction } from "@grain/ui/hooks/use-action";
+import { pendingProps, useChangeAction, type WithChangeAction } from "../hooks/use-action";
 
 import { NavigationMenu as NavigationMenuPrimitive } from "@base-ui/react/navigation-menu";
 import { cva } from "class-variance-authority";

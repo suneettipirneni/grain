@@ -1,12 +1,12 @@
 "use client";
-import { useRouter } from "next/navigation";
+import { useNavigate } from "react-router";
 import { DocsLink } from "./docs-link";
 
 import { Dialog } from "@base-ui/react/dialog";
 import { ArrowRight, Clock3, Search, X } from "lucide-react";
 import { useRef, useState } from "react";
 import { SearchShortcut } from "./search-shortcut";
-import { RegistryPicker } from "./registry-picker";
+
 import { packageHref, registries, type Registry } from "../lib/address.ts";
 import { usePackageSearch } from "./use-package-search";
 import { specifier } from "../lib/search.ts";
@@ -52,15 +52,15 @@ function SearchResults({
   initialRegistry: Registry;
   field: React.RefObject<HTMLInputElement | null>;
 }) {
-  const router = useRouter();
-  const [registry, setRegistry] = useState(initialRegistry);
+  const push = useNavigate();
+  const registry = initialRegistry;
   const label = registries[registry];
   const [value, setValue] = useState("");
   const query = value.trim();
   const target = specifier(query, registry);
   const explicit = target && (query.lastIndexOf("@") > 0 || query.includes("=="));
   const lookup = explicit ? "" : query;
-  const result = usePackageSearch(lookup, registry);
+  const result = usePackageSearch(lookup, registry, !!query);
   const waiting = result.loading;
   const items: PackageKey[] = !query
     ? recent.filter((p) => (p.ecosystem ?? "npm") === registry).slice(0, 5)
@@ -87,8 +87,8 @@ function SearchResults({
           if (!query) return;
           close();
           if (target && (explicit || registry !== "npm" || match || (!waiting && result.failed))) {
-            router.push(packageHref(explicit ? target : (match ?? target)));
-          } else router.push("/?" + new URLSearchParams({ registry, q: query }));
+            push(packageHref(explicit ? target : (match ?? target)));
+          } else push("/?" + new URLSearchParams({ registry, q: query }));
         }}
       >
         {registry !== "npm" && <input type="hidden" name="registry" value={registry} />}
@@ -111,16 +111,6 @@ function SearchResults({
           <X />
         </Dialog.Close>
       </form>
-      <RegistryPicker
-        compact
-        value={registry}
-        changeAction={(next) => {
-          if (next !== registry) {
-            setRegistry(next);
-          }
-          field.current?.focus();
-        }}
-      />
       <div className="search-options">
         {!query && items.length > 0 && (
           <h3>

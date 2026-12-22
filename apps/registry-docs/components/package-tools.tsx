@@ -1,13 +1,7 @@
 import { DocsLink } from "./docs-link";
 import type { EntryPoint } from "@graindoc/model";
 import type { PackageKey, Details } from "../lib/types.ts";
-import {
-  ArrowUpRight,
-  BookOpen,
-  GitBranch,
-  Scale,
-  SquareArrowOutUpRight,
-} from "lucide-react";
+import { ArrowUpRight, BookOpen, GitBranch, Scale, SquareArrowOutUpRight } from "lucide-react";
 import { packageHref } from "../lib/address.ts";
 import { SavePackage, Remember } from "./library";
 import type { EntryTable } from "../lib/exports.ts";
@@ -78,7 +72,9 @@ export function PackageActions({
   const item = { ...id, description: details.description ?? "" };
   return (
     <>
-      {points && (points.paths.length > 1 || points.paths[0]?.length > 2 || entryPoint) && <EntryPicker id={id} points={points} current={entryPoint} />}
+      {points && (points.paths.length > 1 || points.paths[0]?.length > 2 || entryPoint) && (
+        <EntryPicker id={id} points={points} current={entryPoint} />
+      )}
       <DocsLink
         className="npm-link"
         href={
@@ -91,11 +87,7 @@ export function PackageActions({
         target="_blank"
         rel="noreferrer"
       >
-        {id.ecosystem === "pypi"
-          ? "PyPI"
-          : id.ecosystem === "cargo"
-            ? "crates.io"
-            : "npm"}{" "}
+        {id.ecosystem === "pypi" ? "PyPI" : id.ecosystem === "cargo" ? "crates.io" : "npm"}{" "}
         <ArrowUpRight aria-hidden="true" />
       </DocsLink>
       <SavePackage item={item} />
@@ -103,13 +95,7 @@ export function PackageActions({
   );
 }
 
-export function PackageLinks({
-  details,
-  types,
-}: {
-  details: Details;
-  types?: PackageKey;
-}) {
+export function PackageLinks({ details, types }: { details: Details; types?: PackageKey }) {
   return (
     <section className="package-links">
       <h2 className="rail-title">Package details</h2>
@@ -140,15 +126,12 @@ export function PackageLinks({
           <ArrowUpRight />
         </DocsLink>
       )}
-      {!details.license &&
-        !details.homepage &&
-        !details.repository &&
-        !types && (
-          <div>
-            <BookOpen />
-            Package metadata
-          </div>
-        )}
+      {!details.license && !details.homepage && !details.repository && !types && (
+        <div>
+          <BookOpen />
+          Package metadata
+        </div>
+      )}
     </section>
   );
 }

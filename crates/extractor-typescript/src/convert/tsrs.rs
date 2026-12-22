@@ -4,7 +4,7 @@ mod events;
 mod inherited;
 mod inputs;
 pub(crate) use inputs::Inputs;
-#[cfg(not(target_arch = "wasm32"))]
+#[cfg(any(not(target_arch = "wasm32"), target_os = "wasi"))]
 mod maps;
 #[cfg(test)]
 mod parity;
@@ -127,6 +127,17 @@ pub(crate) fn compile_with_inputs(
     additional: &[TypeScriptEntry],
     rollup: bool,
     inputs: &Inputs,
+) -> Result<(PackageId, CompilerOutput)> {
+    compile_package(options, hosted, additional, rollup, inputs, true)
+}
+
+pub(crate) fn compile_package(
+    options: &TypeScriptOptions,
+    hosted: Option<&HostedEntry<'_>>,
+    additional: &[TypeScriptEntry],
+    rollup: bool,
+    inputs: &Inputs,
+    diagnostics_enabled: bool,
 ) -> Result<(PackageId, CompilerOutput)> {
     let setup = grain_core::profile::phase("ts.native.program");
     let path = inputs.canonicalize(&options.manifest)?;
@@ -261,9 +272,14 @@ pub(crate) fn compile_with_inputs(
     opts.regions = Some(Default::default());
     let program =
         compiler::new_program(&ctx, opts).map_err(|_| anyhow::anyhow!("compiler cancelled"))?;
-    let mut diagnostics = program.get_global_diagnostics(&ctx);
-    diagnostics.extend(program.get_program_diagnostics());
-    diagnostics.extend(program.get_syntactic_diagnostics(&ctx, None));
+    // Registry packs serialize declarations, never compiler diagnostics.
+    // Keep the type checker for symbol resolution but avoid checking every body.
+    let mut diagnostics = Vec::new();
+    if diagnostics_enabled {
+        diagnostics.extend(program.get_global_diagnostics(&ctx));
+        diagnostics.extend(program.get_program_diagnostics());
+        diagnostics.extend(program.get_syntactic_diagnostics(&ctx, None));
+    }
     drop(setup);
     // Binding is complete. The diagnostic workers own the program's checker
     // pool, so traversal uses its own checker over the same bound sources.
@@ -276,6 +292,10 @@ pub(crate) fn compile_with_inputs(
         inputs,
     };
     let result = std::thread::scope(|scope| {
+        if !diagnostics_enabled {
+            let mut checker = program.get_type_checker(&ctx);
+            return read_program(program, &mut checker, &request, || Ok(Vec::new()));
+        }
         let semantic = || {
             let _phase = grain_core::profile::phase("ts.semantic");
             program.get_semantic_diagnostics(&ctx, None)
@@ -478,7 +498,7 @@ fn read_program(
             }
         })
         .collect();
-    #[cfg(not(target_arch = "wasm32"))]
+    #[cfg(any(not(target_arch = "wasm32"), target_os = "wasi"))]
     let diagnostics = {
         let mut diagnostics = diagnostics;
         maps::apply(inputs, &mut reader, root, &mut diagnostics, &mut paths);

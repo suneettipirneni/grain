@@ -1,0 +1,15 @@
+[package]
+name = "grain-registry-worker"
+version = "0.1.0"
+edition.workspace = true
+license.workspace = true
+publish = false
+
+[lib]
+crate-type = ["cdylib"]
+
+[target.'cfg(target_os = "wasi")'.dependencies]
+grain-extractor-typescript = { workspace = true, features = ["tsrs"] }
+grain-core.workspace = true
+serde.workspace = true
+serde_json.workspace = true

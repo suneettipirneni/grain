@@ -5,17 +5,19 @@ import { DocsLink } from "./docs-link";
 import type { FragmentExport } from "@graindoc/crawler";
 import type { Symbol } from "@graindoc/model";
 import type { ReferenceProps, RouteHref } from "../lib/types.ts";
-import { Suspense } from "react";
+import { kindInfo } from "../lib/exports";
+import {ReferenceOptions} from "./reference-options";
+import { ViewTransition, useContext } from "react";
 import { Tag } from "lucide-react";
 import { signatureDocs } from "../lib/signature-docs.ts";
-import { CodeBlock } from "./code-block";
-import { DocumentContent, Documentation } from "./documentation";
+import { SymbolName, Source, Signature, Documentation, DocumentContent } from "../../../packages/docs-ui/src/index";
+
 import { RustParameters } from "./rust-parameters";
 import { TypeAncestry } from "./type-ancestry";
 import { SignatureTables } from "./signature-tables";
 import { EventsTable, InheritedTable } from "./member-tables";
-import { Identifier } from "./identifier";
-import { SignatureSkeleton } from "./reference-skeleton";
+import { Identifier } from "../../../packages/docs-ui/src/index";
+
 
 export function Declaration({
   symbol,
@@ -25,9 +27,10 @@ export function Declaration({
   href,
 }: ReferenceProps & { symbol: Symbol; variants: FragmentExport[]; href: RouteHref }) {
   const { signature } = symbol;
-  const declaration = view.resolveSignature(signature);
+  const { showKind, MemberList } = useContext(ReferenceOptions);
+
   const docs = signatureDocs(symbol.documentation, signature);
-  const callable = symbol.kind === "function" || symbol.kind === "method";
+
   const content = docs.documentation.content ?? [];
   const meta = content.filter(
     (node) => node.kind === "section" && ["version", "since"].includes(String(node.attributes?.role)),
@@ -38,14 +41,16 @@ export function Declaration({
   return (
     <article>
       <div className="declaration-heading">
-        <h2>
-          <Identifier text={symbol.kind === "implementation" ? implementationTitle(symbol) : symbol.name} />
-          {callable && (
-            <span className="call-suffix" aria-hidden="true">
-              ()
-            </span>
-          )}
-        </h2>
+        <ViewTransition name="grain-title" default="none" share="grain-shared">
+          <h2>
+            {symbol.kind === "implementation" ? (
+              <Identifier text={implementationTitle(symbol)} />
+            ) : (
+              <SymbolName value={symbol} callable />
+            )}
+          </h2>
+        </ViewTransition>
+        {showKind && <span className="declaration-kind">{kindInfo(symbol.kind).label}</span>}
 
         {meta.length > 0 && (
           <div className="source-meta">
@@ -59,7 +64,7 @@ export function Declaration({
           </div>
         )}
       </div>
-      <Documentation documentation={main} hrefFor={hrefFor} />
+      <Documentation value={main} />
       <TypeViews
         key={symbol.id}
         href={
@@ -78,14 +83,7 @@ export function Declaration({
             : ""
         }
         text={signature.text}
-        source={
-          symbol.source && (
-            <span className="source-file">
-              {symbol.source.file}
-              {symbol.source.start && ":" + symbol.source.start[0]}
-            </span>
-          )
-        }
+        source={symbol.source && <Source value={symbol.source} />}
         tools={
           <>
             {variants.length > 1 && (
@@ -108,21 +106,13 @@ export function Declaration({
           </>
         }
       >
-        <Suspense fallback={<SignatureSkeleton showToolbar={false} />}>
-          <CodeBlock
-            signature
-            text={signature.text}
-            expression={declaration}
-            hrefFor={hrefFor}
-            language={view.meta.language}
-          />
-        </Suspense>
+        <Signature value={signature} />
       </TypeViews>
       <SignatureTables signature={signature} docs={docs} view={view} hrefFor={hrefFor} />
       <TypeAncestry symbol={symbol} view={view} hrefFor={hrefFor} />
       {view.meta.language === "rust" && <RustParameters {...{ symbol, docs, view, hrefFor }} />}
       <EventsTable events={symbol.events} view={view} hrefFor={hrefFor} />
-      <InheritedTable members={symbol.inherited_members} view={view} hrefFor={hrefFor} />
+      {!MemberList && <InheritedTable members={symbol.inherited_members} view={view} hrefFor={hrefFor} />}
       <DocumentContent content={docs.details} hrefFor={hrefFor} className="prose doc-details" />
     </article>
   );

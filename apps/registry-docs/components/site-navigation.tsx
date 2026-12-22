@@ -1,12 +1,12 @@
 "use client";
 
-import { Button } from "@grain/ui/components/button";
+import { Button } from "../../../packages/ui/src/components/button";
 import {
   NavigationMenu,
   NavigationMenuItem,
   NavigationMenuLink,
   NavigationMenuList,
-} from "@grain/ui/components/navigation-menu";
+} from "../../../packages/ui/src/components/navigation-menu";
 import { Bookmark, Clock3, Compass, Menu } from "lucide-react";
 import { useId } from "react";
 import { DocsLink } from "./docs-link";

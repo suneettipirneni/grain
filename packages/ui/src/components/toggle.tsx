@@ -1,6 +1,6 @@
 "use client";
 
-import { pendingProps, useChangeAction, type WithChangeAction } from "@grain/ui/hooks/use-action";
+import { pendingProps, useChangeAction, type WithChangeAction } from "../hooks/use-action";
 
 import { Toggle as TogglePrimitive } from "@base-ui/react/toggle";
 import { cva, type VariantProps } from "class-variance-authority";

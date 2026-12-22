@@ -2,7 +2,7 @@
 
 import * as React from "react";
 import { Command as CommandPrimitive } from "cmdk";
-import { type Action, pendingProps } from "@grain/ui/hooks/use-action";
+import { type Action, pendingProps } from "../hooks/use-action";
 import { cn } from "cn";
 
 import {
@@ -11,8 +11,8 @@ import {
   DialogDescription,
   DialogHeader,
   DialogTitle,
-} from "@grain/ui/components/dialog";
-import { InputGroup, InputGroupAddon } from "@grain/ui/components/input-group";
+} from "./dialog";
+import { InputGroup, InputGroupAddon } from "./input-group";
 import { SearchIcon, CheckIcon } from "lucide-react";
 
 function Command({ className, ...props }: React.ComponentProps<typeof CommandPrimitive>) {

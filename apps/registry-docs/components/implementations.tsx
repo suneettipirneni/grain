@@ -1,6 +1,6 @@
 "use client";
 import { ScrollList } from "./scroll-list";
-import { DocSection } from "./doc-section";
+import { DocSection } from "../../../packages/docs-ui/src/index";
 import { DocsLink } from "./docs-link";
 
 import { useDeferredValue, useMemo, useState } from "react";

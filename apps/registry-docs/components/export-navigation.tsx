@@ -4,8 +4,8 @@ import type { EntryPoint } from "@graindoc/model";
 import type { PackageKey, Selection, RouteHref } from "../lib/types.ts";
 import { ArrowLeft, ArrowRight } from "lucide-react";
 import { packageHref } from "../lib/address.ts";
-import { publicPath, rootExports } from "../lib/exports.ts";
-import { Identifier } from "./identifier";
+import { exportKind, exportSource, visibleExport, publicPath, rootExports } from "../lib/exports.ts";
+import { Identifier } from "../../../packages/docs-ui/src/index";
 import { DeclarationLink } from "./docs-controls";
 
 type PageProps = { id: PackageKey; selected: Selection; entryPoint?: EntryPoint };
@@ -18,12 +18,14 @@ export function exportNavigation(
   requestedPage: number,
   kind?: string,
   roots?: FragmentExport[],
+  showReexports = false,
 ) {
-  const all = search ? matchingExports(view, entryPoint, search) : roots ?? rootExports(view, entryPoint);
+  const candidates = search ? matchingExports(view, entryPoint, search) : roots ?? rootExports(view, entryPoint);
+  const all = showReexports ? candidates : candidates.filter(item => visibleExport(item));
   const kinds = [
-    ...new Set(all.map((item) => item.symbol?.kind).filter((kind) => kind !== undefined)),
+    ...new Set(all.map(exportKind).filter((kind) => kind !== undefined)),
   ].sort();
-  const filtered = kind ? all.filter((item) => item.symbol?.kind === kind) : all;
+  const filtered = kind && (kind !== "re-export" || showReexports) ? all.filter(item => visibleExport(item, kind)) : all;
   const pages = Math.max(1, Math.ceil(filtered.length / pageSize));
   const page = Math.min(requestedPage, pages);
   return {
@@ -49,8 +51,9 @@ export function RouteLink({
   const destination = href(item);
   const label = item.symbol?.overload ? `${name} (${item.symbol.overload})` : name;
   return (
-    <DeclarationLink kind={item.symbol?.kind} href={destination}>
+    <DeclarationLink kind={exportKind(item)} href={destination}>
       <Identifier text={label} />
+      {exportSource(item) && <small className="export-source"> Re-export from {exportSource(item)?.name}</small>}
     </DeclarationLink>
   );
 }

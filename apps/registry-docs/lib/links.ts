@@ -1,5 +1,7 @@
+import type { FragmentExport } from "@graindoc/crawler";
+import { exportSource } from "./exports.ts";
 import type { Reference, SymbolSummary, PackageId, EntryPoint } from "@graindoc/model";
-import type { Release, PackageKey } from "./types.ts";
+import type { Dependency, Release, PackageKey } from "./types.ts";
 import { lookupPath } from "./declarations.ts";
 import { safeSymbolLink } from "@graindoc/model";
 
@@ -16,7 +18,7 @@ export function packageLinks({ id, view, graph }: Release, entryPoint?: EntryPoi
             (samePackage(edge.from, id) ||
               (provider && samePackage(edge.from, { ...id, ...provider }))) &&
             edge.to.ecosystem === id.ecosystem &&
-            exactVersion(edge.to.version, id.ecosystem),
+            (exactVersion(edge.to.version, id.ecosystem) || edge.to.version === "latest"),
         )
         .map((edge) => [`${edge.alias}:${edge.to.name}@${edge.to.version}`, edge]),
     ).values(),
@@ -85,4 +87,21 @@ function sameEntry(a?: EntryPoint, b?: EntryPoint) {
     (a?.path ?? ".") === (b?.path ?? ".") &&
     JSON.stringify([...(a?.conditions ?? [])].sort()) === JSON.stringify([...(b?.conditions ?? [])].sort())
   );
+}
+
+export function dependencyGroups(roots: FragmentExport[], dependencies: Dependency[]) {
+  const sources = new Set<string>();
+  for (const item of roots) {
+    const source = exportSource(item);
+    if (source) sources.add(source.name + "@" + (source.version ?? ""));
+  }
+  const reexports: Dependency[] = [];
+  const other: Dependency[] = [];
+  for (const edge of dependencies) {
+    const matches = [edge.alias, edge.to.name].some(name =>
+      sources.has(name + "@") || sources.has(name + "@" + edge.to.version),
+    );
+    (matches ? reexports : other).push(edge);
+  }
+  return { reexports, other };
 }

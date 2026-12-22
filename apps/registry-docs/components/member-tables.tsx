@@ -1,62 +1,61 @@
-import { DocSection } from "./doc-section";
+import { lazy, memo, Suspense, useContext, useState } from "react";
+import { Search } from "lucide-react";
+import { ReferenceOptions } from "./reference-options";
+import { DocSection } from "../../../packages/docs-ui/src/index";
 import type { Event, InheritedMember } from "@graindoc/model";
 import type { ReferenceProps } from "../lib/types.ts";
 import { TypeLink } from "./type-link";
 import { ApiTable } from "./api-table";
-import { Identifier } from "./identifier";
-import { LinkedType, ParameterName, ParameterType } from "./signature-tables";
+import { Identifier } from "../../../packages/docs-ui/src/index";
+import { LinkedType } from "./signature-tables";
 
-export function EventsTable({ events, view, hrefFor }: ReferenceProps & { events?: Event[] }) {
+// The symbol already has the event data. Split the table renderer so the
+// declaration, section anchor and filter can hydrate independently of the rows.
+const EventRows = lazy(() => import("./event-rows"));
+
+export const EventsTable = memo(function EventsTable({
+  events,
+  view,
+  hrefFor,
+}: ReferenceProps & { events?: Event[] }) {
+  const { filterEvents } = useContext(ReferenceOptions);
+  const [filter, setFilter] = useState("");
   if (!events?.length) return null;
+  const searchable = filterEvents && events.length > 12;
+  const query = filter.trim().toLowerCase();
+  const visible =
+    searchable && query ? events.filter((event) => event.name.toLowerCase().includes(query)) : events;
+  const tools = searchable ? (
+    <label className="event-filter">
+      <Search aria-hidden="true" size={15} />
+      <input
+        type="search"
+        aria-label="Filter events"
+        placeholder="Filter events…"
+        value={filter}
+        onChange={(e) => setFilter(e.target.value)}
+      />
+    </label>
+  ) : undefined;
   return (
-    <DocSection id="events" title="Events">
-      <ApiTable
-        caption="Events and payloads"
-        headings={["Event", "Parameter", "Type"]}
-        className="events-table"
+    <DocSection id="events" title="Events" tools={tools} count={filterEvents ? visible.length : undefined}>
+      <Suspense
+        fallback={
+          <div role="status" aria-busy="true" className="events-pending">
+            Loading events…
+          </div>
+        }
       >
-        {events.map((event) => {
-          const href = hrefFor(event.target);
-          const name = (
-            <code>
-              <Identifier text={event.name} />
-            </code>
-          );
-          const title = href ? <TypeLink href={href}>{name}</TypeLink> : name;
-          const parameters = event.parameters ?? [];
-          return (
-            <tbody key={event.name}>
-              {parameters.length ? (
-                parameters.map((parameter, index) => (
-                  <tr key={index}>
-                    {index === 0 ? (
-                      <th scope="rowgroup" rowSpan={parameters.length}>
-                        {title}
-                      </th>
-                    ) : null}
-                    <th scope="row">
-                      <ParameterName parameter={parameter} />
-                    </th>
-                    <td>
-                      <ParameterType parameter={parameter} view={view} hrefFor={hrefFor} />
-                    </td>
-                  </tr>
-                ))
-              ) : (
-                <tr>
-                  <th scope="row">{title}</th>
-                  <td colSpan={2} className="field-note-text">
-                    No parameters
-                  </td>
-                </tr>
-              )}
-            </tbody>
-          );
-        })}
-      </ApiTable>
+        <EventRows events={visible} view={view} hrefFor={hrefFor} />
+      </Suspense>
+      {!visible.length && (
+        <p role="status" className="event-empty">
+          No matching events.
+        </p>
+      )}
     </DocSection>
   );
-}
+});
 
 export function InheritedTable({ members, view, hrefFor }: ReferenceProps & { members?: InheritedMember[] }) {
   if (!members?.length) return null;
@@ -82,7 +81,11 @@ export function InheritedTable({ members, view, hrefFor }: ReferenceProps & { me
                   ? {
                       ...signature,
                       excerpt_references: [
-                        { spelling: title, span: [0, Buffer.byteLength(title)], reference: member.target },
+                        {
+                          spelling: title,
+                          span: [0, new TextEncoder().encode(title).length],
+                          reference: member.target,
+                        },
                         ...(signature.excerpt_references ?? []),
                       ],
                     }

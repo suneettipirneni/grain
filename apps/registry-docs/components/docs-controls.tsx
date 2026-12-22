@@ -1,16 +1,17 @@
 "use client";
-import { useCopy } from "@grain/ui/hooks/use-copy";
-import { useOptimisticChoice } from "@grain/ui/hooks/use-action";
-import { Button } from "@grain/ui/components/button";
-import { ToggleGroup, ToggleGroupItem } from "@grain/ui/components/toggle-group";
-import Form from "next/form";
-import { useLinkStatus } from "next/link";
-import { useRouter } from "next/navigation";
+import { useCopy } from "../../../packages/ui/src/hooks/use-copy";
+import { useOptimisticChoice } from "../../../packages/ui/src/hooks/use-action";
+import { Button } from "../../../packages/ui/src/components/button";
+import { ToggleGroup, ToggleGroupItem } from "../../../packages/ui/src/components/toggle-group";
+
+import { usePendingLink } from "./docs-link";
+import { useNavigate } from "react-router";
 import { DocsLink } from "./docs-link";
 import type { EntryPoint } from "@graindoc/model";
 import type { PackageKey, NavigationRow } from "../lib/types.ts";
 
 import {
+  ViewTransition,
   createContext,
   useContext,
   useDeferredValue,
@@ -28,7 +29,7 @@ import { Check, ChevronDown, ChevronRight, Copy, FileText, Link2, ListTree, Sear
 import { kindInfo, sortGroups, unpackNavigation, type PackedNavigation } from "../lib/exports.ts";
 import { address, packageHref } from "../lib/address.ts";
 import { ScrollList } from "./scroll-list";
-import { Identifier } from "./identifier";
+import { Identifier } from "../../../packages/docs-ui/src/index";
 
 const KindTips = createContext<ReturnType<typeof Tooltip.createHandle<string>> | null>(null);
 
@@ -116,7 +117,7 @@ export function DeclarationLink({
 }
 
 export function PendingSelection() {
-  const { pending } = useLinkStatus();
+  const pending = usePendingLink();
   return pending ? (
     <span className="pending-selection visually-hidden" role="status">
       Loading
@@ -128,10 +129,12 @@ const Group = memo(function Group({
   label,
   rows,
   expanded,
+  mobile,
 }: {
   label: string;
   rows: NavigationRow[];
   expanded: boolean;
+  mobile?: boolean;
 }) {
   const activeIndex = rows.findIndex((item) => item.active);
   // About 24 characters fit on one line in the narrow desktop rail.
@@ -155,6 +158,11 @@ const Group = memo(function Group({
         {({ label, href, active }) => (
           <DocsLink href={href} className="nav-item" aria-current={active} title={label}>
             <PendingSelection />
+            {active && !mobile && (
+              <ViewTransition name="grain-selection" default="none" share="grain-shared">
+                <i aria-hidden="true" className="active-marker" />
+              </ViewTransition>
+            )}
             <span>
               <Identifier text={label} />
             </span>
@@ -183,21 +191,7 @@ export function SymbolRail({
   mobile?: boolean;
 }) {
   const rows = useMemo(() => unpackNavigation(packed), [packed]);
-  const router = useRouter();
-  const timer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
-  const cancel = () => clearTimeout(timer.current);
-  useEffect(() => cancel, [overview]);
-  function intent(event: React.FocusEvent | React.PointerEvent) {
-    cancel();
-    const link = (event.target as Element).closest("a");
-    const href = link?.getAttribute("href");
-    // Only prefetch an already-open entry on deliberate hover or keyboard focus.
-    // A dependency or another subpath could start an entirely new compilation.
-    if (!href?.startsWith(overview + (overview.includes("?") ? "&" : "?") + "symbol=")
-        || link?.hasAttribute("aria-current") || ("pointerType" in event && event.pointerType !== "mouse")
-        || (navigator as Navigator & { connection?: { saveData: boolean } }).connection?.saveData) return;
-    timer.current = setTimeout(() => router.prefetch(href), 140);
-  }
+  const push = useNavigate();
   const [filter, setFilter] = useState("");
   const term = useDeferredValue(filter.trim().toLowerCase());
   const groups = useMemo(() => {
@@ -212,10 +206,14 @@ export function SymbolRail({
     return [...grouped.keys()].sort(sortGroups).map((label) => [label, grouped.get(label)!] as const);
   }, [rows, term]);
   return (
-    <nav className="symbol-rail" onPointerOver={intent} onPointerOut={cancel}
-      onFocus={intent} onBlur={cancel} onClick={cancel} aria-label={mobile ? "Browse package exports" : "Package exports"}>
-      <Form
-        prefetch={false}
+    <nav className="symbol-rail" aria-label={mobile ? "Browse package exports" : "Package exports"}>
+      <form
+        onSubmit={event => {
+          event.preventDefault();
+          const query = new URLSearchParams();
+          for (const [key, value] of new FormData(event.currentTarget)) query.append(key, String(value));
+          push(packageHref(id) + "?" + query);
+        }}
         role="search"
         action={packageHref(id)}
         className="symbol-input"
@@ -247,7 +245,7 @@ export function SymbolRail({
             Search all members for “{filter.trim()}”
           </button>
         )}
-      </Form>
+      </form>
       <div className="symbol-scroll" aria-busy={term !== filter.trim().toLowerCase()}>
         <DocsLink
           className="nav-item overview-link"
@@ -263,6 +261,7 @@ export function SymbolRail({
           return (
             <Group
               key={label + "-" + term}
+              mobile={mobile}
               rows={entries}
               label={label}
               expanded={
@@ -340,7 +339,7 @@ export function Install({ id }: { id: PackageKey }) {
 }
 
 export function VersionPicker({ id }: { id: PackageKey }) {
-  const router = useRouter();
+  const push = useNavigate();
   const [pending, navigate] = useTransition();
   const ref = useRef<HTMLDetailsElement>(null);
   useEffect(() => {
@@ -372,7 +371,7 @@ export function VersionPicker({ id }: { id: PackageKey }) {
           if (!target) return;
           event.preventDefault();
           if (ref.current) ref.current.open = false;
-          navigate(() => router.push(packageHref(target)));
+          navigate(() => push(packageHref(target)));
         }}
       >
         <input name="registry" type="hidden" value={id.ecosystem ?? "npm"} />

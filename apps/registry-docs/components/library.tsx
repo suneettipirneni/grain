@@ -1,16 +1,18 @@
 "use client";
-import { GrainMark } from "@grain/ui/components/grain-mark";
-import { Button } from "@grain/ui/components/button";
+import { useReexports } from "../client/preferences";
+
+import { GrainMark } from "../../../packages/ui/src/components/grain-mark";
+import { Button } from "../../../packages/ui/src/components/button";
 import { DocsLink } from "./docs-link";
 import type { LibrarySection, PackageItem, PackageKey } from "../lib/types.ts";
 
-import { useClickAction, pendingProps } from "@grain/ui/hooks/use-action";
+import { useClickAction, pendingProps } from "../../../packages/ui/src/hooks/use-action";
 import { createContext, useContext, useEffect, useOptimistic, useState } from "react";
-import { Bookmark, BookOpen, Moon, Sun, X } from "lucide-react";
+import { Repeat2, Bookmark, BookOpen, Moon, Sun, X } from "lucide-react";
 import { SiteNavigation } from "./site-navigation";
 import { PackageSearch } from "./package-search";
 import { Dialog } from "@base-ui/react/dialog";
-import { useRouter, usePathname } from "next/navigation";
+import { useNavigate } from "react-router";
 import { address, docsRegistry, packageHref } from "../lib/address.ts";
 
 const empty: Record<LibrarySection, PackageItem[]> = { saved: [], recent: [] };
@@ -109,15 +111,15 @@ export function Remember({ item }: { item: PackageItem }) {
   return null;
 }
 
-export function SiteHeader() {
-  const router = useRouter();
-  const pathname = usePathname();
+export function SiteHeader({ pathname, showReexports: initial, brand, primary, navigation, search }: { pathname: string; showReexports: boolean; brand?:React.ReactNode; primary?:React.ReactNode; navigation?:React.ReactNode;search?:React.ReactNode }) {
+  const push = useNavigate();
   const { recent } = useLibrary();
   const [dark, setDark] = useState(false);
   useEffect(() => {
     setDark(document.documentElement.dataset.theme === "dark");
   }, []);
   const inDocs = docsRegistry(pathname);
+  const showReexports = useReexports(initial);
   useEffect(() => {
     function shortcut(event: KeyboardEvent) {
       if (event.isComposing || document.querySelector('[role="dialog"]:not([data-closed])')) return;
@@ -141,11 +143,11 @@ export function SiteHeader() {
       else if (field && pathname !== "/history" && pathname !== "/bookmarks") {
         field.focus();
         field.select();
-      } else router.push("/#search");
+      } else push(brand?"/explore#search":"/#search");
     }
     document.addEventListener("keydown", shortcut);
     return () => document.removeEventListener("keydown", shortcut);
-  }, [inDocs, pathname]);
+  }, [inDocs, pathname, push]);
   function theme() {
     const next = dark ? "light" : "dark";
     document.documentElement.dataset.theme = next;
@@ -158,13 +160,37 @@ export function SiteHeader() {
     <header className={"site-header" + (inDocs ? " docs-header" : "")}>
       <div className="header-inner">
         <DocsLink href="/" className="wordmark">
-          <GrainMark />
-          Graindoc
+          {brand??<><GrainMark />Graindoc</>}
         </DocsLink>
-        {inDocs && <PackageSearch registry={inDocs} recent={recent} />}
-        <SiteNavigation pathname={pathname} />
+        {primary}
+        {inDocs && (search??<PackageSearch registry={inDocs} recent={recent} />)}
+        {navigation??<SiteNavigation pathname={pathname} />}
         <div className="header-tools">
-          <Dialog.Root key={pathname}>
+          {inDocs && (
+            <button
+              type="button"
+              className="reexports-toggle"
+              role="switch"
+              aria-label="Re-exports"
+              aria-checked={showReexports}
+              title="Include re-exports from dependencies"
+              onClick={() => {
+
+                document.cookie = "grain.reexports=" + (showReexports ? "0" : "1") +
+                  "; Path=/; SameSite=Lax; Max-Age=31536000";
+                window.dispatchEvent(new Event("grain-preferences"));
+                const url = new URL(location.href);
+                if (url.searchParams.get("kind") === "re-export") url.searchParams.delete("kind");
+                url.searchParams.delete("page");
+                push(url.pathname + url.search + url.hash, { replace: true });
+              }}
+            >
+              <Repeat2 aria-hidden="true" />
+              <span>Re-exports</span>
+              <i aria-hidden="true" />
+            </button>
+          )}
+          {!brand && <Dialog.Root key={pathname}>
             <Dialog.Trigger className="guide-button" aria-label="How it works">
               <BookOpen aria-hidden="true" />
               <span>How it works</span>
@@ -179,14 +205,12 @@ export function SiteHeader() {
                   </Dialog.Close>
                 </div>
                 <Dialog.Description>
-                  Graindoc builds API documentation from TypeScript declarations, Rust documentation, and Python
-                  source.
+                  Graindoc reads TypeScript declarations published to npm.
                 </Dialog.Description>
-                <h3>Search npm, Cargo or pip</h3>
+                <h3>Search npm</h3>
                 <p>
                   Search by keyword or open a specific release with a name like{" "}
-                  <DocsLink href="/npm/zod/4.1.12">zod@4.1.12</DocsLink>. Choose Cargo for crates like serde
-                  or pip for Python packages like requests==2.32.5.
+                  <DocsLink href="/npm/zod/4.1.12">zod@4.1.12</DocsLink>.
                 </p>
                 <h3>Follow a type</h3>
                 <p>
@@ -206,7 +230,7 @@ export function SiteHeader() {
                 </small>
               </Dialog.Popup>
             </Dialog.Portal>
-          </Dialog.Root>
+          </Dialog.Root>}
           <button
             type="button"
             className="theme-toggle"

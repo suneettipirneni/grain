@@ -1,10 +1,9 @@
-"use server";
 
 import { previewRequest, resolveDeclaration } from "../lib/declarations.ts";
 import { packageLinks } from "../lib/links.ts";
-import { openRelease } from "../lib/registry.ts";
+import { openRelease } from "../client/npm/release.ts";
 import { displaySignature } from "../lib/typescript-view.ts";
-import { CodeBlock } from "./code-block";
+import { CodeBlock } from "../../../packages/docs-ui/src/index";
 
 export async function loadSignature(href: string, level: number) {
   if (typeof href !== "string" || !Number.isInteger(level) || !level || level < -1 || level > 6) return;

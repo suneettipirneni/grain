@@ -1,12 +1,12 @@
 "use client";
 
-import { useChangeAction, type WithChangeAction } from "@grain/ui/hooks/use-action";
+import { useChangeAction, type WithChangeAction } from "../hooks/use-action";
 
 import * as React from "react";
 import { Dialog as DialogPrimitive } from "@base-ui/react/dialog";
 import { cn } from "cn";
 
-import { Button } from "@grain/ui/components/button";
+import { Button } from "./button";
 import { XIcon } from "lucide-react";
 
 function Dialog({

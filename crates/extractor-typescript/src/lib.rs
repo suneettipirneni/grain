@@ -3,7 +3,7 @@
 #[cfg(all(target_arch = "wasm32", feature = "tsrs"))]
 mod virtual_package;
 #[cfg(all(target_arch = "wasm32", feature = "tsrs"))]
-pub use virtual_package::extract_virtual;
+pub use virtual_package::{extract_virtual, extract_virtual_reference, extract_virtual_with_jsdoc};
 
 mod accessors;
 mod backend;
