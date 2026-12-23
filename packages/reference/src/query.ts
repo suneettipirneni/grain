@@ -1,5 +1,5 @@
 import type { FragmentPackage } from "@graindoc/crawler";
-import { connect, eq, select, symbols, type SymbolRow } from "@graindoc/crawler/aql";
+import { connect, eq, select, Declaration, type SymbolRow } from "@graindoc/crawler/aql";
 
 // React.use must see the same promise on retries. A view owns its rows and
 // releases the connection when the request or browser cache drops that view.
@@ -14,7 +14,7 @@ export function querySymbol(view: FragmentPackage, id: string) {
     read = (key) => {
       const existing = rows.get(key);
       if (existing) return existing;
-      const row = db.get(select(symbols).where(eq(symbols.id, key)));
+      const row = db.get(select(Declaration).where(eq(Declaration.id, key)));
       rows.set(key, row);
       row.catch(() => rows.delete(key));
       return row;

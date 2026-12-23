@@ -1,3 +1,4 @@
+import { connect, Declaration, eq, select } from "@graindoc/crawler/aql";
 import { use } from "react";
 import { DocSection } from "../../../packages/docs-ui/src/index";
 import type { Heritage, Symbol } from "@graindoc/model";
@@ -49,6 +50,9 @@ async function loadAncestry(view: View, symbol: Symbol): Promise<Ancestry> {
   // Expand local declarations only. Always show direct edges, but keep
   // diamonds and cycles from recursively fetching the same symbol.
   const expanded = new Set([symbol.id]);
+  const db = connect();
+  db.attach(view);
+  const signatures = select({ signature: Declaration.signature }).from(Declaration);
   async function branches(edges: Heritage[], depth: number): Promise<Branch[]> {
     return Promise.all(
       edges.map(async (edge) => {
@@ -57,7 +61,7 @@ async function loadAncestry(view: View, symbol: Symbol): Promise<Ancestry> {
         let children;
         if (!negative && id && depth < 3 && !expanded.has(id) && expanded.size < 16) {
           expanded.add(id);
-          const parent = await view.symbol(id);
+          const parent = await db.get(signatures.where(eq(Declaration.id, id)));
           const next = parent?.signature.heritage?.filter((item) => {
             const target = baseReference(item)?.target;
             return !target || !expanded.has(target);
@@ -68,7 +72,11 @@ async function loadAncestry(view: View, symbol: Symbol): Promise<Ancestry> {
       }),
     );
   }
-  return { negative, receiver, parents: await branches(parents, 1) };
+  try {
+    return { negative, receiver, parents: await branches(parents, 1) };
+  } finally {
+    db.close();
+  }
 }
 
 export function TypeAncestry({ symbol, view, hrefFor }: ReferenceProps & { symbol: Symbol }) {

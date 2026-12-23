@@ -213,3 +213,7 @@ request's package. Attach the returned `view` to an AQL connection and filter
 by `symbolId` to respect aliases and overloads. Overviews and unresolved paths
 have no symbol ID. Return only `data` and any serializable projections. Use the projected description in your route head.
 Use `adapter.generate` if you only need the normal loader data.
+
+Reference renders the inheritance tree inside its own Suspense boundary. Applications
+can preload the selected declaration using AQL. Ancestor signatures are queried as
+the tree renders, so no separate ancestry preload is required.
