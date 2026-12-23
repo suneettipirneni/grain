@@ -216,6 +216,12 @@ importers:
         specifier: 5.9.3
         version: 5.9.3
 
+  packages/aql:
+    dependencies:
+      '@graindoc/model':
+        specifier: workspace:^
+        version: link:../model
+
   packages/cli:
     dependencies:
       '@graindoc/model':
@@ -270,6 +276,9 @@ importers:
 
   packages/crawler:
     dependencies:
+      '@graindoc/aql':
+        specifier: workspace:^
+        version: link:../aql
       '@graindoc/model':
         specifier: workspace:^
         version: link:../model

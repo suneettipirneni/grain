@@ -15,6 +15,8 @@ function consumerCheck(env, file, name) {
 }
 
 export const checks = {
+  "aql-language": env => consumerCheck(env, "packages/aql/test/language.test.mjs",
+    "the standalone AQL language builds plans without importing an engine"),
   "aql-join": env => consumerCheck(env, "packages/crawler/test/sqlite.test.mjs",
     "join projected rows across SQLite and packs by path and overload"),
   "aql-select-collection": env => consumerCheck(env, "packages/crawler/test/query.test.mjs",

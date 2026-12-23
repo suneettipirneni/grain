@@ -31,7 +31,7 @@
   "scripts": {
     "test": "node --test test/*.test.mjs && tsc --strict --noEmit --target esnext --module nodenext test/query.types.ts"
   },
-  "dependencies": { "@graindoc/model": "workspace:^" },
+  "dependencies": { "@graindoc/aql": "workspace:^", "@graindoc/model": "workspace:^" },
   "files": ["src"],
   "sideEffects": false
 }

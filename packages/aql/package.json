@@ -1,0 +1,20 @@
+{
+  "name": "@graindoc/aql",
+  "description": "Typed API Query Language for SDK packages, declarations and members",
+  "version": "0.1.0",
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/suneettipirneni/grain.git",
+    "directory": "packages/aql"
+  },
+  "publishConfig": { "access": "public" },
+  "type": "module",
+  "sideEffects": false,
+  "files": ["src"],
+  "exports": {
+    ".": { "types": "./src/index.d.ts", "default": "./src/index.mjs" }
+  },
+  "dependencies": { "@graindoc/model": "workspace:^" },
+  "scripts": { "test": "node --test test/*.test.mjs" }
+}

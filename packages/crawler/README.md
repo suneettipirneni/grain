@@ -2,7 +2,7 @@
 
 ## Grain AQL (API Query Language)
 
-The client creates a connection with `connect()`. Attach a local index or remote package view, then execute reusable queries against it. The connection executes AQL directly in JavaScript over the attached sources.
+Declare queries with [@graindoc/aql](../aql/README.md). The crawler re-exports these builders for compatibility. The client creates a connection with `connect()`. Attach a local index or remote package view, then execute reusable queries against it. The connection executes AQL directly in JavaScript over the attached sources.
 
 ```ts
 import {
@@ -40,7 +40,8 @@ The [executor benchmark](bench/README.md) compares JS, the original Rust/Wasm br
 Attach each version under its own alias. Select the input rows independently, then join on one or more indexed columns. The engine matches path segments directly, so a literal dot in an export name stays distinct from a nested member.
 
 ```ts
-import { connect, eq, Method, on, Package, select, symbols as s } from "@graindoc/crawler/aql";
+import { eq, Method, on, Package, select, symbols as s } from "@graindoc/aql";
+import { connect } from "@graindoc/crawler/aql";
 
 const db = connect();
 db.attach(currentVersion, "current");

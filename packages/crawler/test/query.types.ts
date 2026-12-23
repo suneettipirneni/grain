@@ -124,3 +124,9 @@ on(s.signature);
 methods.leftJoin(methods);
 // @ts-expect-error packages have no paths
 select(Package).innerJoin(methods, on(s.path));
+
+import { select as standalone, type RowOf, type Plan } from "@graindoc/aql";
+const language = standalone(Method).leftJoin(standalone(Class), on(Method.parent, Class.id));
+const portable: Plan = language.plan;
+const rowsFromLanguage: RowOf<typeof language>[] = await db.all(language);
+const portableLabel: string = rowsFromLanguage[0].left.name;
