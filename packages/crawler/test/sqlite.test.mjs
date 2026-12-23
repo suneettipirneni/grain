@@ -344,3 +344,27 @@ test("native SQLite joins keep input scopes, ordering and limits without scannin
   const missing = select(p.membersOf("Missing"));
   assert.equal((await db.get(methods.leftJoin(missing, on(s.name)))).right, null);
 });
+
+test("declarationAt projects aliases and conditioned exports across JS and SQLite", async (t) => {
+  const path = file(t);
+  const view = fixture("sdk", "1");
+  writeSQLite(view, path);
+  const db = connect();
+  const native = openSQLite(path);
+  const js = openSQLite(path, { engine: "js" });
+  t.after(() => { db.close(); native.close(); js.close(); });
+  db.attach(view, "index");
+  db.attach(native, "native");
+  db.attach(js, "js");
+  const point = { entryPoint: { path: "./v10", conditions: ["import", "types"] } };
+  const client = select({ id: s.id, signature: s.signature }).from(p.declarationAt("Client", point));
+  const login = select(Method).from(p.membersOf("Client", point)).where(eq(s.name, "login"));
+  for (const alias of ["index", "native", "js"]) {
+    assert.deepEqual(await db.get(client, alias), { id: "Client", signature: { text: "1 Client" } });
+    assert.equal((await db.get(client.innerJoin(login, on(s.id, s.parent)), alias)).right.name, "login");
+    assert.equal(await db.get(select(s).from(p.declarationAt("Client")), alias), undefined);
+    assert.equal(await db.get(select(s).from(p.declarationAt("Alias")), alias), undefined);
+    const beta = p.declarationAt("Alias", { minimumRelease: "beta", id: "stale" });
+    assert.equal((await db.get(select(Class).from(beta), alias)).id, "Client");
+  }
+});

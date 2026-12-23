@@ -327,3 +327,7 @@ const names = await db.all(select({ name: Method.name }).from(current));
 Unscoped queries search every release. Use `db.get(statement)` for the first row
 or `db.batch(statements)` for the first row of each statement in input order.
 Both sides of a join and all statements in a batch share source reads.
+
+Use [declarationAt](../aql/README.md#select-an-exported-declaration) in place
+of membersOf to project the exported declaration itself. Both indexed views
+and SQLite snapshots support this source without rebuilding the index.

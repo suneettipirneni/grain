@@ -39,7 +39,7 @@ function projection(plan) {
 function compile(plan, sortKey) {
   const where = [],
     values = [];
-  if (plan.owner) where.push("s.parent = ?");
+  if (plan.owner) where.push(plan.owner.self ? "s.id = ?" : "s.parent = ?");
   for (const {
     column: { key },
     negate,

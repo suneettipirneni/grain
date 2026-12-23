@@ -1,3 +1,4 @@
+import { declaration } from "./declaration.mjs";
 import { sqliteQuery } from "./sqlite-query.mjs";
 import { DatabaseSync } from "node:sqlite";
 import { openSync, closeSync, unlinkSync } from "node:fs";
@@ -94,7 +95,16 @@ function reader(db, engine) {
     throw Error("Unsupported AQL database");
   const route = db.prepare(`SELECT r.entry,s.id,s.kind,s.overload FROM routes r
     JOIN symbols s ON r.pos=s.pos WHERE r.path=? AND r.release>=?`);
-  function ownerId({ path, options = {} }) {
+  function ownerId(owner) {
+    const { path, options = {} } = owner;
+    if (owner.self) {
+      return declaration(owner, (parts) =>
+        route.all(JSON.stringify(parts), rank(options.minimumRelease)).filter((row) => {
+          const entry = JSON.parse(row.entry);
+          return options.entryPoint ? selects(options.entryPoint, entry) : entryKey(entry) === rootKey;
+        }),
+      )?.id;
+    }
     const key = JSON.stringify(typeof path === "string" ? [path] : path);
     let id;
     for (const row of route.all(key, rank(options.minimumRelease))) {
@@ -133,7 +143,7 @@ function jsReader(db, ownerId) {
     if (owner && parent === undefined) return [];
     const match = filters.find((f) => !f.negate && queries.has(f.column.key));
     const rows = owner
-      ? queries.get("parent").all(parent)
+      ? queries.get(owner.self ? "id" : "parent").all(parent)
       : match
         ? queries.get(match.column.key).all(match.value ?? null)
         : queries.get(null).all();

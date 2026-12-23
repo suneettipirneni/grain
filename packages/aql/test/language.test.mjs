@@ -25,3 +25,14 @@ test("the standalone AQL language builds plans without importing an engine", asy
   assert.deepEqual(plan.left.joinKeys.map(({ key }) => key), ["path", "overload"]);
   assert.equal(current.plan.joinKeys, undefined);
 });
+
+test("declarationAt composes with projections and scoped package queries", async () => {
+  const { declarationAt, select, Package, Class, symbols } = await import("@graindoc/aql");
+  const options = { entryPoint: { path: "./v10" }, overload: 2 };
+  const { plan } = select({ id: symbols.id }).from(declarationAt(["Client", "login"], options));
+  assert.deepEqual(plan.owner, { path: ["Client", "login"], options, self: true });
+  const pkg = select(Package).limit(1);
+  const scoped = select(Class).from(pkg.declarationAt("Client"));
+  assert.equal(scoped.plan.owner.self, true);
+  assert.equal(scoped.plan.scope, pkg.plan);
+});

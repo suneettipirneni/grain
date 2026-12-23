@@ -31,3 +31,18 @@ Each result has a `left` row and a matching `right` row or `null`. Use `innerJoi
 The statement exposes a data-only `plan` that can be inspected or structured-cloned. TypeScript exports `Statement<Row>`, `SelectionPlan`, `JoinPlan` and `Plan` for consumers. The package provides no execution, database drivers or storage. Treat plans as trusted application code.
 
 For Grain's reference implementation, install `@graindoc/crawler` separately. Import `connect` from `@graindoc/crawler/aql`, attach package views under the aliases used above, then pass the statement to `db.all(changes)` or `db.get(changes)`. See the [engine guide](https://github.com/suneettipirneni/grain/tree/main/packages/crawler#grain-aql-api-query-language).
+
+### Select an exported declaration
+
+```ts
+import { declarationAt, select, symbols } from "@graindoc/aql";
+
+const login = select({ docs: symbols.documentation })
+  .from(declarationAt(["Client", "login"], { overload: 2 }));
+```
+
+Use `select(Package).where(...).declarationAt(path, options)` to scope the
+lookup. The Crawler 1.2 executor respects entry points, release visibility,
+aliases and CommonJS exports. An ID disambiguates matches within the selected
+path. An overload set defaults to its first declaration. Ambiguous declarations
+of different kinds require a kind or matching ID.

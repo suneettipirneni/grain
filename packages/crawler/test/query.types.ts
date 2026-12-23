@@ -130,3 +130,9 @@ const language = standalone(Method).leftJoin(standalone(Class), on(Method.parent
 const portable: Plan = language.plan;
 const rowsFromLanguage: RowOf<typeof language>[] = await db.all(language);
 const portableLabel: string = rowsFromLanguage[0].left.name;
+
+import { declarationAt } from "@graindoc/aql";
+const projectedLogin = await db.get(select({ signature: s.signature }).from(declarationAt(["Client", "login"], { overload: 2 })));
+const text: string | undefined = projectedLogin?.signature.text;
+// @ts-expect-error selection only projects the signature
+projectedLogin?.documentation;

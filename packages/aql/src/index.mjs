@@ -66,6 +66,7 @@ function symbolSource(scope, owner) {
   return { [collection]: { scope, owner, filters: [] } };
 }
 export const membersOf = (path, options) => symbolSource(undefined, { path, options });
+export const declarationAt = (path, options) => symbolSource(undefined, { path, options, self: true });
 function predicate(column, value, negate) {
   if (!column?.indexed || column === symbols.path) throw new TypeError("Expected a scalar index column");
   return { column, value, negate };
@@ -227,6 +228,7 @@ function query(plan) {
   if (plan.packages) {
     Object.assign(builder, packageColumns);
     builder.symbols = symbolSource(plan);
+    builder.declarationAt = (path, options) => symbolSource(plan, { path, options, self: true });
     builder.membersOf = (path, options) => symbolSource(plan, { path, options });
   }
   return builder;

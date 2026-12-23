@@ -1,3 +1,4 @@
+import { declaration } from "./declaration.mjs";
 import { hashJoin, joinInput } from "./join.mjs";
 
 function candidates(source, { owner, filters }) {
@@ -6,6 +7,10 @@ function candidates(source, { owner, filters }) {
     const id = filters.find((f) => f.column.key === "id" && !f.negate);
     if (!id || !source.summary) return source.meta.symbols;
     const row = source.summary(id.value);
+    return row ? [row] : [];
+  }
+  if (owner.self) {
+    const row = declaration(owner, (path) => source.lookup(path, owner.options).map((entry) => entry.symbol));
     return row ? [row] : [];
   }
   const parent = source.resolve(owner.path, owner.options);

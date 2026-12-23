@@ -73,6 +73,11 @@ export interface MemberOptions {
   kind?: string;
   overload?: number;
 }
+export interface DeclarationOptions extends MemberOptions {
+  /** Prefer this ID among exports matching the path. */
+  id?: string;
+}
+export function declarationAt(path: string | readonly string[], options?: DeclarationOptions): ScopedSymbols;
 export function membersOf(path: string | readonly string[], options?: MemberOptions): ScopedSymbols;
 
 export interface PackageRow extends PackageId {
@@ -110,7 +115,7 @@ export interface SelectionPlan {
   readonly packages?: boolean;
   readonly entity?: boolean;
   readonly scope?: SelectionPlan;
-  readonly owner?: { readonly path: string | readonly string[]; readonly options?: MemberOptions };
+  readonly owner?: { readonly path: string | readonly string[]; readonly options?: DeclarationOptions; readonly self?: boolean };
   readonly projection?: readonly (readonly [string, PlanColumn])[];
   readonly filters: readonly {
     readonly column: PlanColumn;
@@ -166,6 +171,7 @@ interface ScopedSymbols {
 }
 export interface PackageQuery extends Query<PackageRow, PackageColumn> {
   readonly symbols: ScopedSymbols;
+  declarationAt(...args: Parameters<typeof declarationAt>): ScopedSymbols;
   membersOf(...args: Parameters<typeof membersOf>): ScopedSymbols;
 }
 export const packages: PackageQuery & { readonly [K in keyof PackageRow]: PackageColumn<K> };
