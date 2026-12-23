@@ -1,6 +1,6 @@
-import type { PackageMetadata } from "@graindoc/aql";
+import type { PackageMetadata, SelectionPlan, PackageRow } from "@graindoc/aql";
 import type { FragmentPackage, PackageIndex } from "@graindoc/crawler";
-import type { SQLiteSource } from "@graindoc/crawler/aql/sqlite";
+import type { Database } from "@graindoc/crawler/aql";
 
 type Value = string | number | ArrayBuffer | null;
 export interface Storage {
@@ -22,4 +22,17 @@ export function openStorage(
   storage: Storage,
   key: string,
   view: () => (FragmentPackage | PackageIndex) & { metadata?: PackageMetadata },
-): SQLiteSource;
+): {
+  identity: Omit<PackageRow, "alias">;
+  metadata?: PackageMetadata;
+  query(plan: SelectionPlan, count: number): unknown[];
+};
+
+export function connectStorage<T extends { name: string; alias: string }>(
+  partitions: readonly T[],
+  open: (partition: T) => Promise<{
+    identity: Omit<PackageRow, "alias">;
+    metadata?: PackageMetadata;
+    query(plan: SelectionPlan, count: number): Promise<unknown[]>;
+  }>,
+): Database;

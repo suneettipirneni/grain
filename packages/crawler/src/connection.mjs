@@ -129,7 +129,7 @@ export function createConnection(execute) {
         if (!plan.order && hits.length === count) break;
         const source = sources.get(pkg.alias);
         const remaining = plan.order ? count : count - hits.length;
-        const rows = selectRows(source, plan, remaining);
+        const rows = await selectRows(source, plan, remaining);
         for (const row of rows) hits.push({ ...row, pkg });
       }
       // The first N per package contain the global top N, including stable ties.
@@ -142,7 +142,7 @@ export function createConnection(execute) {
     const source = sources.get(alias);
     if (!source) throw new Error(`Unknown AQL source: ${alias}`);
     const pkg = selected?.[0] ?? identity(source, alias);
-    const rows = selectRows(source, plan, count);
+    const rows = await selectRows(source, plan, count);
     const result = rows.map((row) => read(source, row, plan, pkg, details));
     return details && source.symbol ? Promise.all(result) : result;
   }

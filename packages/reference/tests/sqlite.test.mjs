@@ -2,7 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { DatabaseSync } from "node:sqlite";
 import { gzipSync } from "node:zlib";
-import { connectPackage, PackageDatabase } from "@graindoc/reference/sqlite";
+import { connectDatabase, PackageDatabase } from "@graindoc/reference/sqlite";
 import { bindDeclarations, fromRows } from "@graindoc/reference/release";
 import { select, eq, on, inArray, Package, Export, Declaration, Symbol } from "@graindoc/crawler/aql";
 
@@ -84,11 +84,10 @@ test("hosted AQL joins aliases, scopes releases and reads only the requested pro
         },
       },
     });
-    return connectPackage(
-      { query: (request) => host.query(structuredClone(request)) },
-      { name: "sdk", version, entry: "." },
-      false,
-    );
+    const pin = { name: "sdk", version, entry: "." };
+    return connectDatabase({ catalog: [], pins: [pin] }, () => ({
+      query: (request) => host.query(structuredClone(request)),
+    }));
   }
   const db = connection("1.0.0");
   const statement = select(Export)
@@ -150,4 +149,32 @@ test("hosted AQL joins aliases, scopes releases and reads only the requested pro
   assert.deepEqual(reads, []);
   assert.equal((await view.symbol("send1")).name, "send");
   assert.deepEqual(reads, [["send1"]]);
+});
+
+test("one database scopes queries by package URI and joins releases", async (t) => {
+  const sqlite = new DatabaseSync(":memory:");
+  t.after(() => sqlite.close());
+  const host = new PackageDatabase(storage(sqlite, []), {
+    compiler: "build",
+    assets: {
+      fetch(url) {
+        return new Response(fixture(url.pathname.split("/").at(-1).replace(".pack", "")));
+      },
+    },
+  });
+  const pins = ["1.0.0", "2.0.0"].map((version) => ({ name: "sdk", version, entry: "." }));
+  const db = connectDatabase({ catalog: [], pins }, () => ({
+    query: (q) => host.query(structuredClone(q)),
+  }));
+  const releaseQuery = (version) => select(Package).where(eq(Package.alias, "/npm/sdk/" + version));
+  const methodsQuery = (version) =>
+    select({ id: Declaration.id, docs: Declaration.documentation }).from(
+      select(Declaration).from(releaseQuery(version)),
+    );
+  const rows = await db.all(methodsQuery("1.0.0").innerJoin(methodsQuery("2.0.0"), on(Declaration.id)));
+  assert.equal(rows.length, 2);
+  assert.equal(rows[0].left.docs.summary, "1.0.0");
+  assert.equal(rows[0].right.docs.summary, "2.0.0");
+  assert.equal(await db.get(methodsQuery("missing")), undefined);
+  assert.equal((await db.all(select(Package))).length, 2);
 });

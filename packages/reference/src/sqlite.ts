@@ -1,6 +1,6 @@
 import { gunzipSync } from "node:zlib";
-import { connect, type Plan, type Statement } from "@graindoc/crawler/aql";
-import { openStorage, type Storage } from "@graindoc/crawler/aql/storage";
+import type { SelectionPlan, PackageMetadata, PackageRow } from "@graindoc/crawler/aql";
+import { connectStorage, openStorage, type Storage } from "@graindoc/crawler/aql/storage";
 import { createPackageView } from "@graindoc/crawler";
 import { packageIndex } from "./package-index";
 import { openPack } from "./pack";
@@ -49,22 +49,21 @@ class ReferenceStore {
         .one();
       for (let block = 0; block * width < summaries.length; block++) {
         const rows = gunzipSync(pack.block(block)).toString();
-        const result = this.sql.exec(
+        this.sql.exec(
           `INSERT INTO symbols(release,id,block,position,body)
           SELECT ?,json_extract(value,'$.id'),?,key,value FROM json_each(?)`,
           id,
           block,
           rows,
         );
-        if (result.rowsWritten !== Math.min(width, summaries.length - block * width))
+        if (JSON.parse(rows).length !== Math.min(width, summaries.length - block * width))
           throw Error("Invalid declaration block");
       }
     });
   }
 
-  async all(key: string, plan: Plan) {
-    const db = connect();
-    const source = openStorage(this.storage, key, () => {
+  source(key: string) {
+    return openStorage(this.storage, key, () => {
       const { meta, info } = packageIndex(
         JSON.parse(gunzipSync(new Uint8Array(this.index(key)!)).toString()),
       );
@@ -73,12 +72,12 @@ class ReferenceStore {
       });
       return { ...view, metadata: info };
     });
-    db.attach(source, key);
-    return db.all({ plan } as Statement<unknown>, key);
   }
 }
 
-export type ReferenceQuery = { pin: Pin; latest: boolean; snapshot?: string; plan: Plan };
+export type ReferenceQuery =
+  { pin: Pin; latest: boolean } | { key: string; plan: SelectionPlan; count: number };
+type Source = { identity: Omit<PackageRow, "alias">; metadata?: PackageMetadata; key: string };
 
 type Options = {
   compiler: string;
@@ -103,24 +102,23 @@ export class PackageDatabase {
     this.latest = { manifest, expires: Date.now() + 60000 };
     return manifest;
   }
-  async query({ pin, latest, snapshot, plan }: ReferenceQuery) {
+  async query(request: ReferenceQuery): Promise<Source | unknown[]> {
+    if ("plan" in request) return this.store.source(request.key).query(request.plan, request.count);
+    const { pin, latest } = request;
     const { compiler, wasm, assets } = this.options;
-    const manifest = latest && !snapshot ? await this.manifest(pin.name) : undefined;
+    const manifest = latest ? await this.manifest(pin.name) : undefined;
     const pkg = manifest ? { ...pin, version: manifest.version } : pin;
     const pinned = pinnedAsset(pin, compiler) + ".pack";
-    const key =
-      snapshot ??
-      (manifest
-        ? [
-            "v2",
-            compiler,
-            pkg.name + "@" + pkg.version,
-            encodeURIComponent(manifest.integrity),
-            encodeURIComponent(pkg.entry),
-          ].join("/") + ".pack"
-        : pinned);
+    const key = manifest
+      ? [
+          "v2",
+          compiler,
+          pkg.name + "@" + pkg.version,
+          encodeURIComponent(manifest.integrity),
+          encodeURIComponent(pkg.entry),
+        ].join("/") + ".pack"
+      : pinned;
     if (!this.store.has(key)) {
-      if (snapshot && snapshot !== pinned) throw Error("Unknown release");
       let bytes: Uint8Array<ArrayBuffer>;
       if (!manifest && assets) {
         const asset = await assets.fetch(new URL(pinned, "https://docs.invalid"));
@@ -129,25 +127,37 @@ export class PackageDatabase {
       } else bytes = await buildPack(wasm, pkg, manifest);
       if (!this.store.has(key)) this.store.import(key, bytes);
     }
-    return this.store.all(key, plan);
+    const { identity, metadata } = this.store.source(key);
+    return { key, identity, metadata };
   }
 }
 
-/** AQL builders stay in the server. Only their structured-cloneable plans cross RPC. */
-export function connectPackage(
-  database: { query(input: ReferenceQuery): Promise<unknown[]> },
-  pin: Pin,
-  latest: boolean,
-  snapshot?: string,
+/** One database for all catalog releases. Package aliases are resource paths. */
+export function connectDatabase(
+  site: { catalog: readonly Pin[]; pins: readonly Pin[] },
+  binding: (name: string) => { query(input: ReferenceQuery): Promise<Source | unknown[]> },
 ) {
-  return {
-    async get<Row>({ plan }: Statement<Row>): Promise<Row | undefined> {
-      if (plan.count === 0) return;
-      const result = await database.query({ pin, latest, snapshot, plan: { ...plan, count: 1 } });
-      return result[0] as Row | undefined;
-    },
-    async all<Row>({ plan }: Statement<Row>): Promise<Row[]> {
-      return (await database.query({ pin, latest, snapshot, plan })) as Row[];
-    },
-  };
+  const releases = [
+    ...site.catalog.map((pin) => ({
+      name: pin.name,
+      alias: "/npm/" + pin.name + "/latest",
+      pin,
+      latest: true,
+    })),
+    ...site.pins.map((pin) => ({
+      name: pin.name,
+      alias: "/npm/" + pin.name + "/" + pin.version,
+      pin,
+      latest: false,
+    })),
+  ];
+  return connectStorage(releases, async ({ pin, latest }) => {
+    const server = binding(pin.name);
+    const { key, identity, metadata } = (await server.query({ pin, latest })) as Source;
+    return {
+      identity,
+      metadata,
+      query: (plan, count) => server.query({ key, plan, count }) as Promise<unknown[]>,
+    };
+  });
 }
