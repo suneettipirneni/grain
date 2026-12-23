@@ -5,3 +5,4 @@ import { execute } from "./execute.mjs";
 export function connect() {
   return createConnection(execute);
 }
+export { createDatabase } from "./database.mjs";

@@ -310,3 +310,20 @@ for (const node of client?.walk() ?? []) {
 ```
 
 A string names one export, including literal dots. Use an array for nested paths. `resolve` follows an alias to its declaration and returns `undefined` when the selection is missing or ambiguous. Pass `{ kind: "method", overload: 2 }` to select a specific overload, or use `lookup(path)` to enumerate candidates. The node's `id`, `name`, `kind`, `parent` and `children` come from the index. Use `id` to compare nodes across separate lookups.
+
+## Query a catalog
+
+Use `createDatabase({ packages, ecosystem, language, releases, load })` from
+`@graindoc/crawler/aql` for a lazy catalog. Supply package names, their ecosystem
+and language, an async `releases(name)` returning rows with name, version and a
+globally unique alias, and an async `load(row)` returning the matching source.
+The caller owns any SQLite handles. Package-only queries skip index reads.
+
+```ts
+const current = select(Package).where(eq(Package.name, "discord.js"));
+const names = await db.all(select({ name: Method.name }).from(current));
+```
+
+Unscoped queries search every release. Use `db.get(statement)` for the first row
+or `db.batch(statements)` for the first row of each statement in input order.
+Both sides of a join and all statements in a batch share source reads.

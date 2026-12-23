@@ -444,9 +444,6 @@ importers:
         specifier: 5.9.3
         version: 5.9.3
     devDependencies:
-      '@tanstack/react-router':
-        specifier: 1.171.0
-        version: 1.171.0(@types/react@19.3.4)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
       '@types/node':
         specifier: 24.19.5
         version: 24.19.5

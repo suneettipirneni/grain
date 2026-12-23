@@ -11,3 +11,20 @@ export interface Connection {
   close(): void;
 }
 export function connect(): Connection;
+
+import type { PackageRow } from "@graindoc/aql";
+
+export interface Database {
+  all<Row>(query: Statement<Row>): Promise<Row[]>;
+  get<Row>(query: Statement<Row>): Promise<Row | undefined>;
+  /** Execute get for each statement in order, sharing discovery and source reads. */
+  batch<Row>(queries: readonly Statement<Row>[]): Promise<(Row | undefined)[]>;
+}
+
+export function createDatabase(catalog: {
+  packages: readonly string[];
+  ecosystem: PackageRow["ecosystem"];
+  language: string;
+  releases(name: string): Promise<readonly Pick<PackageRow, "name" | "version" | "alias">[]>;
+  load(release: PackageRow): Promise<PackageIndex | FragmentPackage | SQLiteSource>;
+}): Database;
