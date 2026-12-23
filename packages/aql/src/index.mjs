@@ -97,6 +97,16 @@ function predicate(column, value, negate) {
 }
 export const eq = (column, value) => predicate(column, value, false);
 export const ne = (column, value) => predicate(column, value, true);
+export function inArray(column, values) {
+  if (
+    !column?.indexed ||
+    ["path", "conditions", "hidden", "overload"].includes(column.key) ||
+    !Array.isArray(values) ||
+    values.some((value) => typeof value !== "string")
+  )
+    throw new TypeError("Expected an indexed text column and strings");
+  return { column, value: [...values], negate: false, inArray: true };
+}
 export const asc = (column) => ({ column, direction: 1 });
 export const desc = (column) => ({ column, direction: -1 });
 
@@ -113,6 +123,10 @@ function entity(kind) {
   return Object.freeze(Object.defineProperty({ ...symbols }, entityKind, { value: kind }));
 }
 
+// Navigation is an optional binary projection, never part of select(Package).
+Object.defineProperty(packageColumns, "navigation", {
+  value: Object.freeze({ key: "navigation", indexed: false, package: true }),
+});
 export const Package = Object.freeze(packageColumns);
 export const Namespace = entity(Kind.Namespace);
 export const TypeParameter = entity(Kind.TypeParameter);

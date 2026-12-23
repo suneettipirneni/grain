@@ -1,3 +1,4 @@
+import DataLoader from "dataloader";
 import { querySymbol } from "./query";
 import { parseSymbolChunk } from "@graindoc/model";
 import { createPackageView } from "@graindoc/crawler";
@@ -19,7 +20,9 @@ export type Snapshot = {
 export type Reference = { release: Release; details: Details; latestUntil?: number };
 
 export async function prepareIndex(input: unknown) {
-  const { meta, info } = packageIndex(input);
+  const { meta, info } = packageIndex(
+    input instanceof ArrayBuffer ? await inflate(new Uint8Array(input)) : input,
+  );
   const { id } = meta;
   const view = createPackageView(meta, () => {
     throw Error("Missing package block loader");
@@ -62,6 +65,33 @@ export function bindBlocks(
   };
   return stableReference(index, read);
 }
+/** Attach an exact-ID batch reader. The optional first row comes from the route lookup. */
+export function bindDeclarations(
+  index: Reference,
+  read: (ids: string[]) => Promise<string[]>,
+  { initial, decorate }: { initial?: string; decorate?: Decorate } = {},
+): Reference {
+  const loader = new DataLoader<string, import("@graindoc/model").Symbol>(
+    async (ids) => {
+      const bodies = await read([...ids]);
+      const rows = parseSymbolChunk(bodies.map((body) => JSON.parse(body)));
+      const byId = new Map(rows.map((row) => [row.id, row]));
+      return ids.map((id) => {
+        const row = byId.get(id);
+        if (!row) return Error("Unknown declaration");
+        decorate?.(index.release.id, row);
+        return row;
+      });
+    },
+    { maxBatchSize: 256, cache: false, batchScheduleFn: (run) => queueMicrotask(run) },
+  );
+  if (!initial) return stableReference(index, (id) => loader.load(id));
+  const [row] = parseSymbolChunk([JSON.parse(initial)]);
+  decorate?.(index.release.id, row);
+  const first = Object.assign(Promise.resolve(row), { status: "fulfilled", value: row });
+  return stableReference(index, (id) => (row.id === id ? first : loader.load(id)));
+}
+
 export function stableReference(index: Reference, read: Reference["release"]["view"]["symbol"]) {
   const view = { ...index.release.view };
   // React.use needs the same thenable on retries. Mark loader results as
@@ -99,7 +129,11 @@ export async function openSelection(ref: Reference, selected: Selection, key: st
   if (summary) await querySymbol(release.view, summary.id);
   const wire: Snapshot = { name: release.id.name, version: release.id.version, key };
   opened.set(wire, reference);
-  return { view: release.view, symbolId: summary?.id, data: { wire, found: !selected.path.length || !!summary } };
+  return {
+    view: release.view,
+    symbolId: summary?.id,
+    data: { wire, found: !selected.path.length || !!summary },
+  };
 }
 
 export function hydrateReference(

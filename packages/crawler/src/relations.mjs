@@ -74,7 +74,7 @@ export function tableRows(source, plan) {
     indexes.set(meta, index);
   }
   const { primary, bindings } = index;
-  const match = (key) => plan.filters.find((f) => f.column.key === key && !f.negate)?.value;
+  const match = (key) => plan.filters.find((f) => f.column.key === key && !f.negate && !f.inArray)?.value;
   const id = match("id");
   if (plan.table === "bindings") {
     if (id == null) return bindings.values();

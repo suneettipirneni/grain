@@ -4,9 +4,11 @@ export function execute(rows, { filters, order }, limit) {
   outer: for (const row of rows) {
     for (const filter of filters) {
       const value = row[filter.column.key];
-      const equal = Array.isArray(filter.value)
-        ? value.length === filter.value.length && value.every((part, i) => part === filter.value[i])
-        : value === filter.value;
+      const equal = filter.inArray
+        ? filter.value.includes(value)
+        : Array.isArray(filter.value)
+          ? value.length === filter.value.length && value.every((part, i) => part === filter.value[i])
+          : value === filter.value;
       if (filter.negate ? equal : !equal) continue outer;
     }
     matches.push(row);

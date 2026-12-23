@@ -146,3 +146,12 @@ select({ docs: Declaration.documentation }).from(Export);
 eq(Export.path, "Client.login");
 // @ts-expect-error use the source table's foreign key
 select(Declaration).where(eq(Export.symbolId, "id"));
+
+import { inArray, Declaration as D } from "@graindoc/crawler/aql";
+const byIds = select(D).where(inArray(D.id, ["a", "b"]));
+const nav = await db.get(select({ index: Package.navigation }).from(Package));
+const bytes: ArrayBuffer | undefined = nav?.index;
+// @ts-expect-error navigation can only be projected
+eq(Package.navigation, "x");
+// @ts-expect-error numeric columns are not text
+inArray(D.overload, ["1"]);

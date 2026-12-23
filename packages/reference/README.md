@@ -217,3 +217,22 @@ Use `adapter.generate` if you only need the normal loader data.
 Reference renders the inheritance tree inside its own Suspense boundary. Applications
 can preload the selected declaration using AQL. Ancestor signatures are queried as
 the tree renders, so no separate ancestry preload is required.
+
+## Query hosted SQLite
+
+Create one `PackageDatabase` per npm package in your SQLite-backed Durable Object. Give it the storage binding and the same compiler, WASM module and optional assets binding you use for pinned builds. Forward its `query` method through trusted server RPC only. Validate user input and build AQL statements on the server.
+
+```ts
+import { connectPackage } from "@graindoc/reference/sqlite";
+import { Declaration, Export, Package, eq, inArray, on, select } from "@graindoc/crawler/aql";
+
+const db = connectPackage(stub, pin, false);
+const binding = select(Export).where(eq(Export.path, ["Client", "login"]));
+const match = await db.get(binding.innerJoin(select(Declaration), on(Export.symbolId, Declaration.symbolId)));
+const related = await db.all(select(Declaration).where(inArray(Declaration.id, ids)));
+const pkg = await db.get(select({ key: Package.alias, index: Package.navigation }).from(Package));
+```
+
+Pass `true` as the third argument to resolve latest at runtime. To read the same snapshot during hydration, pass the returned package alias as the fourth argument. Use trusted catalog entries for pins. The first read imports the release and builds its relational indexes. Existing stored releases gain indexes on demand without another npm download.
+
+For React rendering, pass the index buffer to `prepareIndex` from `@graindoc/reference/release`. Call `bindDeclarations(index, read, { initial, decorate })` on the result. The reader takes up to 256 IDs and returns an array of JSON declaration strings in any order. Supply the selected declaration as `initial` in the same format to skip a duplicate read.

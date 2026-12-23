@@ -4,7 +4,7 @@ import { hashJoin, joinInput } from "./join.mjs";
 function candidates(source, { owner, filters }) {
   if (source.candidates) return source.candidates(owner, filters);
   if (!owner) {
-    const id = filters.find((f) => f.column.key === "id" && !f.negate);
+    const id = filters.find((f) => f.column.key === "id" && !f.negate && !f.inArray);
     if (!id || !source.summary) return source.meta.symbols;
     const row = source.summary(id.value);
     return row ? [row] : [];
@@ -15,7 +15,9 @@ function candidates(source, { owner, filters }) {
 
 function identity(source, alias) {
   const info = source.identity ?? { ...source.meta.id, language: source.meta.language };
-  return { ...info, alias };
+  const row = { ...info, alias };
+  if (source.navigation) Object.defineProperty(row, "navigation", { get: source.navigation });
+  return row;
 }
 
 function project(plan, row, pkg) {

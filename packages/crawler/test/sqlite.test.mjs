@@ -344,3 +344,26 @@ test("native SQLite joins keep input scopes, ordering and limits without scannin
   const missing = select(p.membersOf("Missing"));
   assert.equal((await db.get(methods.leftJoin(missing, on(s.name)))).right, null);
 });
+
+test("inArray selects the same IDs from fragments and SQLite", async (t) => {
+  const { inArray, Declaration } = await import("@graindoc/crawler/aql");
+  const dir = mkdtempSync(join(tmpdir(), "aql-ids-"));
+  const path = join(dir, "test.db");
+  const view = fixture("sdk", "1");
+  writeSQLite(view, path);
+  const sqlite = openSQLite(path);
+  t.after(() => {
+    sqlite.close();
+    rmSync(dir, { recursive: true, force: true });
+  });
+  for (const source of [view, sqlite]) {
+    const db = connect();
+    db.attach(source);
+    const names = select({ name: Declaration.name }).from(Declaration);
+    assert.deepEqual(await db.all(names.where(inArray(Declaration.id, ["logout", "login", "missing"]))), [
+      { name: "login" },
+      { name: "logout" },
+    ]);
+    assert.deepEqual(await db.all(names.where(inArray(Declaration.id, []))), []);
+  }
+});
