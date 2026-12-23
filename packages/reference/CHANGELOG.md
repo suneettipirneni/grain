@@ -1,5 +1,10 @@
 # @graindoc/reference
 
+## 2.1.0
+
+- Query hosted SQLite releases through AQL. Render from package, export and declaration rows, filter text columns with `inArray`, and reuse the selected declaration when rendering a reference page. Existing SQLite release data is indexed on first access.
+- Update @graindoc/crawler to 1.3.0.
+
 ## 2.0.1
 
 - Read member and ancestor declarations through AQL. Keep the article visible while the inheritance tree loads.

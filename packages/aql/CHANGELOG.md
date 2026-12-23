@@ -1,5 +1,9 @@
 # @graindoc/aql
 
+## 0.3.0
+
+- Query hosted SQLite releases through AQL. Render from package, export and declaration rows, filter text columns with `inArray`, and reuse the selected declaration when rendering a reference page. Existing SQLite release data is indexed on first access.
+
 ## 0.2.0
 
 - Query Symbol, Declaration and Export as separate tables. Join overloads, merged declarations and public aliases using symbolId. Rebuild existing SQLite snapshots with writeSQLite to enable the new tables.
