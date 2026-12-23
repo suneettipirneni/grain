@@ -51,9 +51,7 @@ For site-wide client routing, pass a link component and an optional navigation f
 </DocsProvider>
 ```
 
-Only the optional `/tanstack-start` entry needs TanStack Router. Its `docs.Navigation` supplies the link and navigation defaults. If you previously mounted standalone parts inside a TanStack router, wrap them in `docs.Navigation` to keep client-side navigation.
-
-The root export contains the documentation renderers. `@graindoc/reference/worker.wasm` exports a WASI module for server-side extraction. The build and Cloudflare entry points supply the WASI imports and create fresh linear memory for each extraction. The browser fallback uses `@graindoc/wasm` in a module worker.
+In v2, replace the removed `/tanstack-start` adapter with your own route loaders. Pass your router link and navigation callback to `DocsProvider`.
 
 ## Build pinned releases
 
@@ -91,25 +89,7 @@ Call `docs.generate(pin, selection, latest, requestUrl)` in the server loader. U
 
 Use the default TanStack Start server entry. Enable Workers Cache with `worker.cache.enabled` in the cf configuration. Replace the legacy `handle` wrapper with a GET handler on the package route. Omit the old `build`, `caches` and `waitUntil` options. R2 stores extracted packs by compiler, version and npm integrity. An unsuccessful write returns the pack inline.
 
-For public pages, set `streamAfterMs: false` on the Start adapter so headers can use the final lookup result. The default is private. Use the same headers callback on the home route.
-
-```tsx
-import { referenceHeaders } from "@graindoc/reference/tanstack-start";
-
-const headers = referenceHeaders({
-  latest: "public, max-age=0, s-maxage=300, stale-while-revalidate=300",
-  pinned: "public, max-age=0, s-maxage=31536000",
-});
-
-export const Route = createFileRoute("/npm/$")({
-  ...docs.routeOptions,
-  headers,
-  server: { handlers: { GET: async ({ request, next }) => (await serveOverview(request)) ?? next() } },
-  component: () => <docs.Page {...Route.useLoaderData()} />,
-});
-```
-
-The callback keeps pending, missing and inline results private. Use public policies only for pages that are identical for all visitors. The CDN owns HTML expiry and revalidation. Keep the default deployment-scoped cache so new bundles invalidate old HTML.
+Set Cache-Control in your route headers callback after the lookup completes. Keep missing, fallback, pending and personalized results private.
 
 ## Traverse members
 
@@ -218,51 +198,18 @@ const home = { name: "discord.js", version: "14.28.1", entry: ".", path: "Client
 export const site = createReferenceCatalog({ catalog: [home], home });
 ```
 
-Pass `...site` to `createCloudflareAdapter` alongside your bindings. Keep the server function in the application so Start can compile it. In this example `worker` is the adapter exported by your server-only module.
+Import `validateReferenceHref` from `@graindoc/reference/catalog` for the server function validator. Call `site.requireRelease(href)` on the server before opening a release. In the application route, call your server function directly.
 
 ```ts
-import { createServerFn } from "@tanstack/react-start";
-import { getRequestUrl } from "@tanstack/react-start/server";
-import { createTanStackStartAdapter, validateReferenceHref } from "@graindoc/reference/tanstack-start";
-import { site } from "./catalog";
-import { worker } from "./worker.server";
-
-const extract = createServerFn({ method: "GET" })
-  .validator(validateReferenceHref)
-  .handler(({ data }) => {
-    const { pkg, selected, latest } = site.requireRelease(data);
-    return worker.generate(pkg, selected, latest, getRequestUrl());
-  });
-
-export const docs = createTanStackStartAdapter({
-  site,
-  compiler: __EXTRACTOR__,
-  development: import.meta.env.DEV,
-  extract: href => extract({ data: href }),
-});
+loader: ({ location }) => getPage({ data: location.href })
 ```
 
-Use the compiler digest from `@graindoc/reference/build` for the Vite define. Pass the same optional `decorate` callback to the server and Start adapters to customize decoded declarations. Supply a `Page` component to replace the default layout.
-
-```tsx
-import { createFileRoute } from "@tanstack/react-router";
-import { docs } from "../docs";
-
-export const Route = createFileRoute("/npm/$")({
-  ...docs.routeOptions,
-  component: () => <docs.Page {...Route.useLoaderData()} />,
-});
-```
-
-Use `docs.homeOptions` in the index route. Spread `referenceSearch` from the Start entry point into `createRouter` to preserve repeated query keys. Wrap the shell and outlet in `<docs.Navigation>` to hold the current article during navigation. Inside that provider, `useActiveRelease(name)` gives search controls the matching hydrated release. For an `/open` route, use `ssr: false` and `beforeLoad: resolveRelease`.
-
-Server reads stream after 40 ms by default. Set `streamAfterMs` to change this threshold. The adapter shares one extraction promise with Suspense. Only catalog releases reach server generation. Other exact releases can open in the browser.
+For the home route pass `site.homeReference`. Own redirects, search serialization, response headers and page metadata in the application. Preserve repeated symbol and condition parameters.
 
 ### Query a selection during SSR
 
 Call `adapter.open(pin, selected, latest, url)` in a server function to reuse the
 request's package. Attach the returned `view` to an AQL connection and filter
 by `symbolId` to respect aliases and overloads. Overviews and unresolved paths
-have no symbol ID. Return only `data` and any serializable projections. Start
-uses an optional `description` on the result for the SSR meta description.
+have no symbol ID. Return only `data` and any serializable projections. Use the projected description in your route head.
 Use `adapter.generate` if you only need the normal loader data.

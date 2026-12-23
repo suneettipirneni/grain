@@ -4,7 +4,7 @@ import { readFileSync } from "node:fs";
 import { createHash } from "node:crypto";
 import { buildPack } from "./extract";
 import { type Pin, pinnedAsset } from "./paths";
-import { pinRoute } from "./start/catalog";
+import { pinRoute } from "./catalog";
 import { openPack } from "./pack";
 
 const bytes = readFileSync(createRequire(import.meta.url).resolve("@graindoc/reference/worker.wasm"));

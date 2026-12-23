@@ -1,5 +1,5 @@
-import type { Pin } from "../paths";
-import { npmTarget } from "../../../../apps/registry-docs/client/npm/target";
+import type { Pin } from "./paths";
+import { npmTarget } from "../../../apps/registry-docs/client/npm/target";
 
 export function pinRoute(pin: Pin) {
   return "/npm/" + pin.name + "/" + pin.version;

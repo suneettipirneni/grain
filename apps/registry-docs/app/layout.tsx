@@ -1,6 +1,7 @@
+import { RegistryHeader } from "./registry";
 import "@fontsource-variable/jetbrains-mono/wght.css";
 import "@fontsource-variable/inter/wght.css";
-import { LibraryProvider, SiteHeader } from "../components/library";
+import { LibraryProvider } from "../components/library";
 import { TooltipProvider } from "@grain/ui/components/tooltip";
 import "./global.css";
 
@@ -28,7 +29,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
         </a>
         <TooltipProvider delay={350}>
           <LibraryProvider>
-            <SiteHeader />
+            <RegistryHeader />
             {children}
           </LibraryProvider>
         </TooltipProvider>

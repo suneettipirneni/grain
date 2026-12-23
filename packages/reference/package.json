@@ -59,8 +59,7 @@
     "./publication": "./dist/packages/reference/src/publication.js",
     "./cloudflare": "./dist/packages/reference/src/cloudflare.js",
     "./manifest": "./dist/packages/reference/src/manifest.js",
-    "./catalog": "./dist/packages/reference/src/start/catalog.js",
-    "./tanstack-start": "./dist/packages/reference/src/start/index.js"
+    "./catalog": "./dist/packages/reference/src/catalog.js"
   },
   "scripts": {
     "prepack": "pnpm run build",
@@ -87,16 +86,11 @@
     "typescript": "5.9.3"
   },
   "peerDependencies": {
-    "@tanstack/react-router": "^1.171.0",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
     "tailwindcss": "^4.3.5"
   },
-  "peerDependenciesMeta": {
-    "@tanstack/react-router": { "optional": true }
-  },
   "devDependencies": {
-    "@tanstack/react-router": "1.171.0",
     "react": "19.3.1",
     "react-dom": "19.3.1",
     "tailwindcss": "4.3.5",

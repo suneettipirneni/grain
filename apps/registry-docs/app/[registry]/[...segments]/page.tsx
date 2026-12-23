@@ -11,7 +11,7 @@ import { ArrowRight, ArrowUpRight, FileQuestion } from "lucide-react";
 import { exactVersion, registryOf, fromSegments, packageHref, selection } from "../../../lib/address.ts";
 import { openRelease, RegistryError, releaseDetails, releaseFor } from "../../../lib/registry.ts";
 import { prepareTypeScript } from "../../../lib/highlighting.ts";
-import { ReferencePage } from "../../../components/reference-page";
+import { RegistryPage } from "../../registry";
 import { ReferenceSkeleton } from "../../../components/reference-skeleton";
 import { PackageHeading } from "../../../components/package-tools";
 import { Install } from "../../../components/docs-controls";
@@ -71,7 +71,7 @@ async function renderRelease(requested: PackageId, selected: Selection, cached: 
     const prepare =
       id.ecosystem === "npm" && (selected.id || selected.path.length) ? prepareTypeScript : undefined;
     const [release, details] = await Promise.all([openRelease(id, selected.entryPoint, prepare, after), info]);
-    return <ReferencePage release={release} selected={selected} details={details} />;
+    return <RegistryPage release={release} selected={selected} details={details} />;
   } catch (error) {
     if (!(error instanceof RegistryError)) throw error;
     if (cached) cacheLife({ stale: 0, revalidate: 0, expire: 0 });

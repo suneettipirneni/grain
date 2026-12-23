@@ -126,6 +126,9 @@ importers:
       '@graindoc/server':
         specifier: workspace:^
         version: link:../../packages/server
+      '@graindoc/wasm':
+        specifier: 0.1.0
+        version: 0.1.0
       '@shikijs/langs':
         specifier: ^4.6.1
         version: 4.6.1
@@ -135,6 +138,9 @@ importers:
       '@vscode/codicons':
         specifier: 0.0.46-24
         version: 0.0.46-24
+      cn:
+        specifier: 0.5.2
+        version: 0.5.2
       grain-typescript:
         specifier: npm:typescript@7.1.2
         version: typescript@7.1.2
@@ -150,6 +156,9 @@ importers:
       react-dom:
         specifier: ^19.3.1
         version: 19.3.1(react@19.3.1)
+      semver:
+        specifier: 7.7.4
+        version: 7.7.4
       shiki:
         specifier: ^4.6.1
         version: 4.6.1
@@ -169,6 +178,9 @@ importers:
       '@types/react-dom':
         specifier: ^19.3.0
         version: 19.3.0(@types/react@19.3.4)
+      '@types/semver':
+        specifier: 7.7.1
+        version: 7.7.1
       pnpm:
         specifier: 11.25.0
         version: 11.25.0
@@ -444,9 +456,6 @@ importers:
         specifier: 5.9.3
         version: 5.9.3
     devDependencies:
-      '@tanstack/react-router':
-        specifier: 1.171.0
-        version: 1.171.0(@types/react@19.3.4)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
       '@types/node':
         specifier: 24.19.5
         version: 24.19.5
