@@ -113,14 +113,13 @@ export function bindBlocks(
 /** Attach an exact-ID batch reader. The optional first row comes from the route lookup. */
 export function bindDeclarations(
   index: Reference,
-  read: (ids: string[]) => Promise<string[]>,
-  { initial, decorate }: { initial?: string; decorate?: Decorate } = {},
+  read: (ids: string[]) => Promise<import("@graindoc/model").Symbol[]>,
+  { initial, decorate }: { initial?: import("@graindoc/model").Symbol; decorate?: Decorate } = {},
 ): Reference {
   const loader = new DataLoader<string, import("@graindoc/model").Symbol>(
     async (ids) => {
-      const bodies = await read([...ids]);
-      const rows = parseSymbolChunk(bodies.map((body) => JSON.parse(body)));
-      const byId = new Map(rows.map((row) => [row.id, row]));
+      const declarations = await read([...ids]);
+      const byId = new Map(declarations.map((declaration) => [declaration.id, declaration]));
       return ids.map((id) => {
         const row = byId.get(id);
         if (!row) return Error("Unknown declaration");
@@ -131,10 +130,8 @@ export function bindDeclarations(
     { maxBatchSize: 256, cache: false, batchScheduleFn: (run) => queueMicrotask(run) },
   );
   if (!initial) return stableReference(index, (id) => loader.load(id));
-  const [row] = parseSymbolChunk([JSON.parse(initial)]);
-  decorate?.(index.release.id, row);
-  const first = Object.assign(Promise.resolve(row), { status: "fulfilled", value: row });
-  return stableReference(index, (id) => (row.id === id ? first : loader.load(id)));
+  const first = Object.assign(Promise.resolve(initial), { status: "fulfilled", value: initial });
+  return stableReference(index, (id) => (initial.id === id ? first : loader.load(id)));
 }
 
 export function stableReference(index: Reference, read: Reference["release"]["view"]["symbol"]) {

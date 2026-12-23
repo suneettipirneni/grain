@@ -138,11 +138,9 @@ test("hosted AQL joins aliases, scopes releases and reads only the requested pro
     data,
     async (ids) => {
       reads.push(ids);
-      return (await db.all(select(Declaration).where(inArray(Declaration.id, ids)))).map((row) =>
-        JSON.stringify(row),
-      );
+      return db.all(select(Declaration).where(inArray(Declaration.id, ids)));
     },
-    { initial: JSON.stringify(right) },
+    { initial: right },
   );
   const view = ref.release.view;
   assert.equal((await view.symbol("send2")).name, "send");
