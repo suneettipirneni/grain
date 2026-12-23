@@ -1,5 +1,10 @@
 # @graindoc/reference
 
+## 2.0.1
+
+- Read member and ancestor declarations through AQL. Keep the article visible while the inheritance tree loads.
+- Update @graindoc/crawler to 1.2.0.
+
 ## 2.0.0
 
 - Remove the TanStack Start adapter and router peer dependency. Define loaders, navigation and headers in your app. Import createReferenceCatalog and validateReferenceHref from @graindoc/reference/catalog and pass your link component to DocsProvider.

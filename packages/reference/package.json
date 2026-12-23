@@ -1,6 +1,6 @@
 {
   "name": "@graindoc/reference",
-  "version": "2.0.0",
+  "version": "2.0.1",
   "description": "Framework-neutral declaration readers, composable React primitives and a precompiled WASI extractor",
   "type": "module",
   "license": "MIT",

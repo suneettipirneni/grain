@@ -1,5 +1,10 @@
 # @graindoc/crawler
 
+## 1.2.0
+
+- Query Symbol, Declaration and Export as separate tables. Join overloads, merged declarations and public aliases using symbolId. Rebuild existing SQLite snapshots with writeSQLite to enable the new tables.
+- Update @graindoc/aql to 0.2.0.
+
 ## 1.1.0
 
 - Use createDatabase from @graindoc/crawler/aql to query a lazy catalog across package releases. Package predicates narrow discovery and batches share opened indexes.
