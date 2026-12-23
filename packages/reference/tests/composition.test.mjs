@@ -59,3 +59,13 @@ test("SSR defaults to real anchors and allows host links and local render overri
   assert.match(html, /local member-row|member-row local/);
   assert.match(html, /data-local="yes"/);
 });
+
+test("navigation and rendering share ancestry for the same AQL symbol across wrappers", async () => {
+  const { prepareAncestry } = await import("@graindoc/reference/components/type-ancestry");
+  const view = { meta: { language: "typescript" } };
+  const symbol = { id: "Guild", signature: {} };
+  const tree = prepareAncestry(view, { ...symbol, package: { name: "discord.js" } });
+  await tree.promise;
+  assert.equal(prepareAncestry(view, symbol), tree);
+  assert.notEqual(prepareAncestry({ ...view }, symbol), tree);
+});

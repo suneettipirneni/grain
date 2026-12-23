@@ -15,24 +15,24 @@ function baseReference({ type }: Heritage) {
 type Branch = { edge: Heritage; children?: Branch[] };
 type Ancestry = { negative?: boolean; receiver?: Heritage; parents: Branch[] };
 type View = ReferenceProps["view"];
-// Cache the hierarchy data, not JSX or the URL resolver. Rerenders and
-// navigation can then reuse it while links reflect the current entry point.
-const trees = new WeakMap<View, WeakMap<Symbol, { promise: Promise<Ancestry>; value?: Ancestry }>>();
+// AQL rows and the renderer can wrap the same declaration in different objects.
+// The ID is stable within one package view.
+const trees = new WeakMap<View, Map<string, { promise: Promise<Ancestry>; value?: Ancestry }>>();
 export function prepareAncestry(view: View, symbol: Symbol) {
   let bySymbol = trees.get(view);
   if (!bySymbol) {
-    bySymbol = new WeakMap();
+    bySymbol = new Map();
     trees.set(view, bySymbol);
   }
-  const cached = bySymbol.get(symbol);
+  const cached = bySymbol.get(symbol.id);
   if (cached) return cached;
   const tree: { promise: Promise<Ancestry>; value?: Ancestry } = { promise: loadAncestry(view, symbol) };
-  bySymbol.set(symbol, tree);
+  bySymbol.set(symbol.id, tree);
   tree.promise.then(
     (value) => {
       tree.value = value;
     },
-    () => bySymbol.delete(symbol),
+    () => bySymbol.delete(symbol.id),
   );
   return tree;
 }
