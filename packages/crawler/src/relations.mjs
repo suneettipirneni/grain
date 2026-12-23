@@ -44,11 +44,15 @@ export function relations(rows, read) {
 }
 
 // An overload list creates just one export for each public alias.
-export function* exportRows(view, primary) {
-  const paths = new Set(view.entryPoints({ minimumRelease: "internal" }).map((point) => point.path));
+export function* exportRows(view, primary, pathFilter, entryFilter) {
+  const paths = entryFilter
+    ? [entryFilter]
+    : new Set(view.entryPoints({ minimumRelease: "internal" }).map((point) => point.path));
   const seen = new Set();
   for (const entryPoint of paths) {
-    for (const item of view.walk({ minimumRelease: "internal", entryPoint: { path: entryPoint } })) {
+    const options = { minimumRelease: "internal", entryPoint: { path: entryPoint } };
+    const rows = pathFilter ? view.lookup(pathFilter, options) : view.walk(options);
+    for (const item of rows) {
       const symbolId = primary.get(item.symbol?.id);
       if (symbolId == null) continue;
       const { path, entry_point } = item.export;
@@ -77,6 +81,8 @@ export function tableRows(source, plan) {
     return bindings.has(id) ? [bindings.get(id)] : [];
   }
   if (plan.table === "exports") {
+    if (!index.paths && match("path") && source.lookup)
+      return exportRows(source, primary, match("path"), match("entryPoint"));
     if (!index.paths) {
       index.exports = [...exportRows(source, primary)];
       index.paths = Map.groupBy(index.exports, (row) => JSON.stringify(row.path));
@@ -88,10 +94,11 @@ export function tableRows(source, plan) {
     const row = source.summary(id);
     return row ? [{ ...row, symbolId: primary.get(id) }] : [];
   }
-  if (!index.declarations) {
-    index.declarations = meta.symbols.map((row) => ({ ...row, symbolId: primary.get(row.id) }));
-    index.bySymbol = Map.groupBy(index.declarations, (row) => row.symbolId);
-  }
   const symbolId = match("symbolId");
-  return symbolId == null ? index.declarations : (index.bySymbol.get(symbolId) ?? []);
+  if (symbolId != null) {
+    index.bySymbol ??= Map.groupBy(meta.symbols, (row) => primary.get(row.id));
+    return (index.bySymbol.get(symbolId) ?? []).map((row) => ({ ...row, symbolId }));
+  }
+  index.declarations ??= meta.symbols.map((row) => ({ ...row, symbolId: primary.get(row.id) }));
+  return index.declarations;
 }

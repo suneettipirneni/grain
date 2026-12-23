@@ -95,8 +95,23 @@ export function createConnection(execute) {
       if (!count) return [];
       const native = nativeJoin(plan, name, count);
       if (native) return native;
-      const [left, right] = await Promise.all([run(plan.left, name), run(plan.right, name)]);
-      return hashJoin(left, right, plan.outer, count);
+      const left = await run(plan.left, name);
+      if (!left.length) return [];
+      let right = plan.right;
+      const [column] = right.joinKeys;
+      // A single matching export or binding can probe the foreign key directly.
+      // Applying the predicate before a LIMIT would change which rows survive.
+      if (
+        left.length === 1 &&
+        right.joinKeys.length === 1 &&
+        right.count == null &&
+        right.table &&
+        !column.package &&
+        (column.key === "symbolId" || column.key === "id")
+      ) {
+        right = { ...right, filters: [...right.filters, { column, value: left[0].key }] };
+      }
+      return hashJoin(left, await run(right, name), plan.outer, count);
     }
     if (plan.packages) return catalog(plan, name, limit).map((row) => read(null, row, plan, row, false));
     const details = plan.entity

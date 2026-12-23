@@ -93,3 +93,20 @@ test("each binding has independent declarations and exports across pack and SQLi
   const scope = select(Package).where(eq(Package.alias, "index"));
   assert.equal((await db.all(select(Declaration).from(scope))).length, 6);
 });
+
+test("an exact export probes the index and respects a limited right side", async () => {
+  const view = fixture();
+  const db = connect();
+  db.attach({
+    ...view,
+    walk() {
+      assert.fail("unexpected full export scan");
+    },
+  });
+  const route = select(Export).where(eq(Export.path, ["signIn"]), eq(Export.entryPoint, "."));
+  const docs = select({ id: Declaration.id }).from(Declaration).where(eq(Declaration.overload, 2));
+  const key = on(Export.symbolId, Declaration.symbolId);
+  assert.equal((await db.get(route.innerJoin(docs, key))).right.id, "1");
+  assert.equal((await db.get(route.leftJoin(docs.limit(0), key))).right, null);
+  db.close();
+});
