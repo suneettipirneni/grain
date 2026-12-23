@@ -52,3 +52,9 @@ Filter `Export.path` with path segments and `Export.entryPoint` with a string.
 Scope each side with `.from(select(Package).where(...))` or join on
 `Package.alias` as an additional key when comparing multiple snapshots of one release.
 The older `symbols` collection remains a declaration-level view.
+
+### Membership and package metadata
+
+Use `select(Declaration).where(inArray(Declaration.id, ids))` for a set of text IDs. Results retain source order and repeated IDs do not duplicate rows. An empty list matches nothing.
+
+Use `select({ metadata: Package.metadata }).from(Package)` for package details, entry points, and dependency ranges. This projection is optional and returns `undefined` on sources that do not supply metadata. Query exports and declarations through their own tables.

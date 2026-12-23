@@ -4,7 +4,7 @@ import { hashJoin, joinInput } from "./join.mjs";
 function candidates(source, { owner, filters }) {
   if (source.candidates) return source.candidates(owner, filters);
   if (!owner) {
-    const id = filters.find((f) => f.column.key === "id" && !f.negate);
+    const id = filters.find((f) => f.column.key === "id" && !f.negate && !f.inArray);
     if (!id || !source.summary) return source.meta.symbols;
     const row = source.summary(id.value);
     return row ? [row] : [];
@@ -15,7 +15,9 @@ function candidates(source, { owner, filters }) {
 
 function identity(source, alias) {
   const info = source.identity ?? { ...source.meta.id, language: source.meta.language };
-  return { ...info, alias };
+  const row = { ...info, alias };
+  if (source.metadata) Object.defineProperty(row, "metadata", { value:source.metadata });
+  return row;
 }
 
 function project(plan, row, pkg) {
@@ -127,7 +129,7 @@ export function createConnection(execute) {
         if (!plan.order && hits.length === count) break;
         const source = sources.get(pkg.alias);
         const remaining = plan.order ? count : count - hits.length;
-        const rows = selectRows(source, plan, remaining);
+        const rows = await selectRows(source, plan, remaining);
         for (const row of rows) hits.push({ ...row, pkg });
       }
       // The first N per package contain the global top N, including stable ties.
@@ -140,7 +142,7 @@ export function createConnection(execute) {
     const source = sources.get(alias);
     if (!source) throw new Error(`Unknown AQL source: ${alias}`);
     const pkg = selected?.[0] ?? identity(source, alias);
-    const rows = selectRows(source, plan, count);
+    const rows = await selectRows(source, plan, count);
     const result = rows.map((row) => read(source, row, plan, pkg, details));
     return details && source.symbol ? Promise.all(result) : result;
   }

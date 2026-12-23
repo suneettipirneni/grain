@@ -146,6 +146,10 @@ type Input<C> = C extends IndexedField
       ? Value<K>
       : never;
 export function eq<C extends FilterColumn>(column: C, value: NoInfer<Input<C>>): Predicate<C>;
+export function inArray<C extends FilterColumn>(
+  column: C & (NonNullable<Input<C>> extends string ? unknown : never),
+  values: readonly string[],
+): Predicate<C>;
 export function ne<C extends FilterColumn>(column: C, value: NoInfer<Input<C>>): Predicate<C>;
 export function asc<C extends FilterColumn>(column: C): Order<C>;
 export function desc<C extends FilterColumn>(column: C): Order<C>;
@@ -163,6 +167,7 @@ export interface SelectionPlan {
     readonly column: PlanColumn;
     readonly value: string | readonly string[] | boolean | number | undefined;
     readonly negate: boolean;
+    readonly inArray?: boolean;
   }[];
   readonly order?: Order<PlanColumn>;
   readonly count?: number;
@@ -226,8 +231,20 @@ export interface PackageQuery extends Query<PackageRow, PackageColumn> {
 export const packages: PackageQuery & { readonly [K in keyof PackageRow]: PackageColumn<K> };
 
 export type Package = PackageRow;
+export interface PackageMetadata {
+  entry: string;
+  points: EntryPoint[];
+  dependencies: Record<string, string>;
+  details: { description?: string; license?: string; homepage?: string; repository?: string };
+}
+type MetadataColumn = {
+  readonly [column]: "metadata";
+  readonly key: "metadata";
+  readonly package: true;
+};
 export const Package: { readonly [K in keyof PackageRow]: PackageColumn<K> } & {
   readonly [entityKind]: "package";
+  readonly metadata: MetadataColumn;
 };
 
 declare const entityKind: unique symbol;
@@ -297,14 +314,16 @@ export const Union: Entity<Kind.Union>;
 export type Variant = KindDeclaration<Kind.Variant>;
 export const Variant: Entity<Kind.Variant>;
 
-type Selection = Record<string, Column<keyof ModelSymbol> | PackageColumn | AnyField>;
-type Output<C, Row extends ModelSymbol> = C extends AnyField
-  ? FieldValue<C>
-  : C extends PackageColumn<infer K>
-    ? PackageRow[K]
-    : C extends Column<infer K>
-      ? Row[K]
-      : never;
+type Selection = Record<string, Column<keyof ModelSymbol> | PackageColumn | MetadataColumn | AnyField>;
+type Output<C, Row extends ModelSymbol> = C extends MetadataColumn
+  ? PackageMetadata | undefined
+  : C extends AnyField
+    ? FieldValue<C>
+    : C extends PackageColumn<infer K>
+      ? PackageRow[K]
+      : C extends Column<infer K>
+        ? Row[K]
+        : never;
 type Selected<S, Row extends ModelSymbol = ModelSymbol> = { [K in keyof S]: Output<S[K], Row> };
 interface SelectCollection {
   <T extends TableName>(type: Table<T>): TableQuery<T>;
@@ -337,7 +356,9 @@ interface Select extends SelectCollection {
       source: Extract<S[keyof S], AnyField> extends never ? SymbolSource | Query<unknown> : never,
     ): Query<Selected<S>>;
     from(
-      source: S[keyof S] extends PackageColumn ? typeof Package | Query<unknown, PackageColumn> : never,
+      source: S[keyof S] extends PackageColumn | MetadataColumn
+        ? typeof Package | Query<unknown, PackageColumn>
+        : never,
     ): Query<Selected<S>, PackageColumn>;
   };
 }

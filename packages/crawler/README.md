@@ -337,3 +337,7 @@ group declarations. A summary-only view needs overload ordinals or merge edges
 to identify merged parts. A shared path alone does not establish identity.
 Rebuild older SQLite snapshots with writeSQLite before querying the new tables.
 Existing queries continue to work with the old snapshot format.
+
+### Hosted SQLite
+
+The `@graindoc/crawler/aql/storage` entry point backs the hosted database in `@graindoc/reference/sqlite`. It uses synchronous SQLite storage with `sql.exec` and `transactionSync`. The engine indexes bindings, declarations and exports separately for each release and reuses the stored relationships after restart. Its SQL compiler handles text membership with `inArray`. It reads the declaration payload only for queries that request detail fields. Use the Reference package to manage imports and the storage schema.

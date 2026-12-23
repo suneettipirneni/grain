@@ -16,7 +16,7 @@ export async function buildPin(pkg: Pin) {
   return { pack, index: gzipSync(gunzipSync(openPack(pack).index), { level: 9 }) };
 }
 
-export function referencePins(pins: readonly Pin[]) {
+export function referencePins(pins: readonly Pin[], { emitIndex = true } = {}) {
   return {
     name: "grain-pins",
     apply: "build" as const,
@@ -29,7 +29,7 @@ export function referencePins(pins: readonly Pin[]) {
         fileName: "_headers",
         source: pins
           .flatMap((pkg) =>
-            [".pack", ".index"].map(
+            (emitIndex ? [".pack", ".index"] : [".pack"]).map(
               (ext) =>
                 pinnedAsset(pkg, compiler) +
                 ext +
@@ -40,11 +40,12 @@ export function referencePins(pins: readonly Pin[]) {
       });
       for (const pkg of pins) {
         const { pack: source, index } = await buildPin(pkg);
-        this.emitFile({
-          type: "asset",
-          fileName: pinnedAsset(pkg, compiler).slice(1) + ".index",
-          source: index,
-        });
+        if (emitIndex)
+          this.emitFile({
+            type: "asset",
+            fileName: pinnedAsset(pkg, compiler).slice(1) + ".index",
+            source: index,
+          });
         this.emitFile({ type: "asset", fileName: pinnedAsset(pkg, compiler).slice(1) + ".pack", source });
       }
     },

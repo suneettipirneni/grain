@@ -1,3 +1,5 @@
+import DataLoader from "dataloader";
+import type { PackageMetadata, Export, Declaration } from "@graindoc/crawler/aql";
 import { querySymbol } from "./query";
 import { parseSymbolChunk } from "@graindoc/model";
 import { createPackageView } from "@graindoc/crawler";
@@ -18,8 +20,54 @@ export type Snapshot = {
 };
 export type Reference = { release: Release; details: Details; latestUntil?: number };
 
+/** The renderer needs summaries and export edges. Declaration bodies stay in the database. */
+export type ReferenceRows = {
+  pkg: PackageId & { metadata?: PackageMetadata };
+  exports: Pick<Export, "path" | "symbolId" | "entryPoint" | "conditions">[];
+  declarations: Pick<
+    Declaration,
+    | "symbolId"
+    | "id"
+    | "name"
+    | "path"
+    | "parent"
+    | "kind"
+    | "visibility"
+    | "release"
+    | "hidden"
+    | "overload"
+  >[];
+};
+
+export function fromRows({ pkg, exports, declarations }: ReferenceRows): Reference {
+  const { name, version, ecosystem, metadata } = pkg;
+  const id = { name, version, ecosystem };
+  const bindings = Map.groupBy(declarations, (row) => row.symbolId);
+  const meta = {
+    id,
+    language: "typescript",
+    chunks: ["chunks/0000000000000000-0.json"],
+    symbols: declarations.map((row) => ({ ...row, chunk: 0 })),
+    exports: exports.flatMap(({ path, symbolId, entryPoint, conditions }) =>
+      (bindings.get(symbolId) ?? []).map((row) => ({
+        path,
+        entry_point: { path: entryPoint, conditions },
+        target: { absolute: true, target: row.id, kind: row.kind, path: row.path, overload: row.overload },
+      })),
+    ),
+    extensions: { registry: { entry_points: metadata?.points ?? [{ path: "." }] } },
+  };
+  return reference(meta, metadata ?? { dependencies: {}, details: {} });
+}
+
 export async function prepareIndex(input: unknown) {
   const { meta, info } = packageIndex(input);
+  return reference(meta, info);
+}
+function reference(
+  meta: import("@graindoc/model").PackageMeta,
+  info: Pick<PackageMetadata, "dependencies" | "details">,
+) {
   const { id } = meta;
   const view = createPackageView(meta, () => {
     throw Error("Missing package block loader");
@@ -62,6 +110,30 @@ export function bindBlocks(
   };
   return stableReference(index, read);
 }
+/** Attach an exact-ID batch reader. The optional first row comes from the route lookup. */
+export function bindDeclarations(
+  index: Reference,
+  read: (ids: string[]) => Promise<import("@graindoc/model").Symbol[]>,
+  { initial, decorate }: { initial?: import("@graindoc/model").Symbol; decorate?: Decorate } = {},
+): Reference {
+  const loader = new DataLoader<string, import("@graindoc/model").Symbol>(
+    async (ids) => {
+      const declarations = await read([...ids]);
+      const byId = new Map(declarations.map((declaration) => [declaration.id, declaration]));
+      return ids.map((id) => {
+        const row = byId.get(id);
+        if (!row) return Error("Unknown declaration");
+        decorate?.(index.release.id, row);
+        return row;
+      });
+    },
+    { maxBatchSize: 256, cache: false, batchScheduleFn: (run) => queueMicrotask(run) },
+  );
+  if (!initial) return stableReference(index, (id) => loader.load(id));
+  const first = Object.assign(Promise.resolve(initial), { status: "fulfilled", value: initial });
+  return stableReference(index, (id) => (initial.id === id ? first : loader.load(id)));
+}
+
 export function stableReference(index: Reference, read: Reference["release"]["view"]["symbol"]) {
   const view = { ...index.release.view };
   // React.use needs the same thenable on retries. Mark loader results as
@@ -99,7 +171,11 @@ export async function openSelection(ref: Reference, selected: Selection, key: st
   if (summary) await querySymbol(release.view, summary.id);
   const wire: Snapshot = { name: release.id.name, version: release.id.version, key };
   opened.set(wire, reference);
-  return { view: release.view, symbolId: summary?.id, data: { wire, found: !selected.path.length || !!summary } };
+  return {
+    view: release.view,
+    symbolId: summary?.id,
+    data: { wire, found: !selected.path.length || !!summary },
+  };
 }
 
 export function hydrateReference(

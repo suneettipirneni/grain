@@ -44,15 +44,25 @@ function projection(plan) {
   return { fields, json, details: whole || details.length > 0 };
 }
 
-function compile(plan, sortKey) {
+function compile(plan, sortKey, snapshot) {
   const where = [],
     values = [];
   if (plan.owner) where.push("s.parent = ?");
+  if (snapshot !== undefined) {
+    where.push("s.snapshot = ?");
+    values.push(snapshot);
+  }
   for (const {
     column: { key },
     negate,
     value,
+    inArray,
   } of plan.filters) {
+    if (inArray) {
+      where.push(column(key) + " IN (SELECT value FROM json_each(?))");
+      values.push(JSON.stringify(value));
+      continue;
+    }
     where.push(column(key) + (negate ? " IS NOT ?" : " IS ?"));
     values.push(
       Array.isArray(value)
@@ -76,8 +86,16 @@ function compile(plan, sortKey) {
   const table =
     plan.table === "bindings" ? "bindings" : plan.table === "exports" ? "api_exports" : "symbols";
   const sql = [
-    "SELECT " + [...fields].join(", ") + " FROM " + table + " s",
-    details ? "JOIN declarations d ON d.pos=s.pos" : "",
+    "SELECT " +
+      [...fields].join(", ") +
+      " FROM " +
+      (snapshot === undefined ? table : "aql_" + table) +
+      " s",
+    details
+      ? snapshot === undefined
+        ? "JOIN declarations d ON d.pos=s.pos"
+        : "JOIN symbols d ON d.release=s.snapshot AND d.id=s.id"
+      : "",
     where.length ? "WHERE " + where.join(" AND ") : "",
     "ORDER BY " + order + " LIMIT ?",
   ].join(" ");
@@ -177,4 +195,13 @@ function compileJoin(db, plan, sortKey, ownerId) {
     args,
     split: (row) => [side(row, 0, left), side(row, left.width, right)],
   };
+}
+
+// Hosted databases share tables across immutable snapshots and expose exec instead of prepare.
+export function storageQuery(sql, snapshot, plan, count, parent) {
+  const input = compile(plan, column, snapshot);
+  const args = plan.owner ? [parent, ...input.values] : input.values;
+  const rows = sql.exec(input.sql, ...args, count === Infinity ? -1 : count).toArray();
+  for (const row of rows) decode(row, input.json);
+  return rows;
 }

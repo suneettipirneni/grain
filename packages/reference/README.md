@@ -217,3 +217,23 @@ Use `adapter.generate` if you only need the normal loader data.
 Reference renders the inheritance tree inside its own Suspense boundary. Applications
 can preload the selected declaration using AQL. Ancestor signatures are queried as
 the tree renders, so no separate ancestry preload is required.
+
+## Query hosted SQLite
+
+Create one `PackageDatabase` per npm package in your SQLite-backed Durable Object. Give it the storage binding and the same compiler, WASM module and optional assets binding you use for pinned builds. Forward its `query` method through trusted server RPC only. Validate user input and build AQL statements on the server.
+
+```ts
+import { connectDatabase } from "@graindoc/reference/sqlite";
+import { Declaration, Export, Package, eq, inArray, on, select } from "@graindoc/crawler/aql";
+
+const db = connectDatabase(site, name => namespace.getByName(name));
+const releaseQuery = select(Package).where(eq(Package.alias, "/npm/discord.js/latest"));
+const binding = select(Export).from(releaseQuery).where(eq(Export.path, ["Client", "login"]));
+const match = await db.get(binding.innerJoin(select(Declaration).from(releaseQuery), on(Export.symbolId, Declaration.symbolId)));
+const related = await db.all(select(Declaration).from(releaseQuery).where(inArray(Declaration.id, ids)));
+const pkg = await db.get(select({ key: Package.alias, metadata: Package.metadata }).from(releaseQuery));
+```
+
+Export the connection once from a server module. Pass a catalog and a function that resolves a SQLite-backed namespace binding by package name. AQL package aliases are canonical package URIs such as `/npm/discord.js/latest` and `/npm/@discordjs/rest/2.6.3`. Explicit name and alias filters prune unrelated releases before opening storage. The first read imports missing releases. Existing releases gain relational indexes on demand. Use `referencePins(pins, { emitIndex: false })` when all reads go through AQL.
+
+For rendering, call `fromRows({ pkg, exports, declarations })` from `@graindoc/reference/release` with the fields in `ReferenceRows`. Include the package name, version, ecosystem and metadata. Select the export paths and declaration summaries separately. Call `bindDeclarations(reference, read, { initial, decorate })` to attach a reader for up to 256 IDs. Return typed declaration objects directly from the reader in any order. Supply the selected declaration as `initial` after any decoration to skip a duplicate read.

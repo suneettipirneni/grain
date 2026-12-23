@@ -162,7 +162,7 @@ function jsReader(db, ownerId) {
   function candidates(owner, filters) {
     const parent = owner && ownerId(owner);
     if (owner && parent === undefined) return [];
-    const match = filters.find((f) => !f.negate && queries.has(f.column.key));
+    const match = filters.find((f) => !f.negate && !f.inArray && queries.has(f.column.key));
     const rows = owner
       ? queries.get("parent").all(parent)
       : match

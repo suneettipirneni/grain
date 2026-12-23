@@ -37,7 +37,11 @@ export function createDatabase(catalog) {
 
     // Metadata queries need no indexes. Both sides of a join share each opened source.
     const needed = new Set();
-    for (const scope of new Set(sides.map((side) => side.scope))) {
+    for (const scope of new Set(
+      sides.map((side) =>
+        side.packages && side.projection?.some(([, col]) => col.key === "metadata") ? side : side.scope,
+      ),
+    )) {
       if (!scope) continue;
       for (const row of execute(releases, scope, scope.count ?? Infinity)) needed.add(row);
     }

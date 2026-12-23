@@ -11,6 +11,10 @@
   "publishConfig": { "access": "public" },
   "type": "module",
   "exports": {
+    "./aql/storage": {
+      "types": "./src/storage.d.ts",
+      "default": "./src/storage.mjs"
+    },
     "./aql/sqlite": {
       "types": "./src/sqlite.d.ts",
       "default": "./src/sqlite.mjs"
