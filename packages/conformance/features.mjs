@@ -108,6 +108,7 @@ export const features = [
   ["sphinx-documentation-import", "grain", "Import Sphinx overloads, linked signatures, field lists, and version annotations"],
   ["consumer-parse", "grain", "Read a serialized model in the public JS consumer and reject incompatible input"],
   ["consumer-crawl", "grain", "Build API navigation and follow cross-language links using the public crawler package"],
+  ["aql-join", "grain", "Join projected AQL results across package versions and storage engines"],
   ["aql-select-collection", "grain", "Select whole collections or project typed columns without losing source constraints"],
   ["aql-select-type", "grain", "Select packages and complete declarations by type with source identity"],
   ["aql-native-sql", "grain", "Match native SQLite and JS execution for AQL projections, filters, ordering and limits"],

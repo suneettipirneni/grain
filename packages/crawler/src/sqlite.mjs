@@ -112,7 +112,7 @@ function reader(db, engine) {
   const reader =
     engine === "sqlite"
       ? {
-          query: sqliteQuery(db, ownerId, metadata.utf16),
+          ...sqliteQuery(db, ownerId, metadata.utf16),
           readRow: (row) => (row.body ? JSON.parse(row.body) : row),
         }
       : jsReader(db, ownerId);

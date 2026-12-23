@@ -15,6 +15,8 @@ function consumerCheck(env, file, name) {
 }
 
 export const checks = {
+  "aql-join": env => consumerCheck(env, "packages/crawler/test/sqlite.test.mjs",
+    "join projected rows across SQLite and packs by path and overload"),
   "aql-select-collection": env => consumerCheck(env, "packages/crawler/test/query.test.mjs",
     "select accepts collections and preserves query filters, limits and projections"),
   "aql-select-type": env => consumerCheck(env, "packages/crawler/test/sqlite.test.mjs",

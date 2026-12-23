@@ -6,6 +6,7 @@ import {
   select,
   symbols as s,
   eq,
+  on,
   ne,
   asc,
   desc,
@@ -185,12 +186,40 @@ test("exact ID queries use the summary index and still enforce other predicates"
   const { source } = fixture();
   const rows = source.meta.symbols;
   source.summary = (id) => rows[id];
-  Object.defineProperty(source.meta, "symbols", { get() { throw Error("full scan"); } });
+  Object.defineProperty(source.meta, "symbols", {
+    get() {
+      throw Error("full scan");
+    },
+  });
   const db = connect();
   db.attach(source);
   const byId = names.where(eq(s.id, 1));
   assert.deepEqual(await db.get(byId), { name: "b" });
   assert.equal(await db.get(names.where(eq(s.id, 1), eq(s.name, "z"))), undefined);
   assert.equal(await db.get(names.where(eq(s.id, 99))), undefined);
+  db.close();
+});
+
+test("joins preserve duplicate matches and limit before loading declarations", async () => {
+  const { source, reads } = fixture();
+  const db = connect();
+  db.attach(source);
+  const a = select({ id: s.id, signature: s.signature }).from(s).where(eq(s.name, "a"));
+  const pairs = a.innerJoin(a, on(s.name));
+  assert.equal((await db.get(pairs)).right.id, 2);
+  assert.deepEqual(reads, [2, 2]);
+  assert.deepEqual(
+    (await db.all(pairs)).map(({ left, right }) => [left.id, right.id]),
+    [
+      [2, 2],
+      [2, 3],
+      [3, 2],
+      [3, 3],
+    ],
+  );
+  assert.throws(() => a.innerJoin(a), /join keys/);
+  assert.throws(() => a.leftJoin(a, on(s.id, s.hidden)), /Incompatible/);
+  assert.throws(() => on(s.signature), /indexed/);
+  assert.throws(() => pairs.limit(-1), /limit/);
   db.close();
 });

@@ -15,6 +15,7 @@ import {
   packages as p,
   symbols as s,
   eq,
+  on,
   ne,
   asc,
   desc,
@@ -266,4 +267,80 @@ test("native selection can read snapshots without the new index or sort metadata
     .from(s)
     .where(eq({ key: "unknown", indexed: true }, 1));
   await assert.rejects(db.all(bad), /Invalid SQLite symbol column/);
+});
+
+test("join projected rows across SQLite and packs by path and overload", async (t) => {
+  const path = file(t);
+  writeSQLite(fixture("sdk", "1"), path);
+  for (const engine of ["sqlite", "js"]) {
+    const sqlite = openSQLite(path, { engine });
+    const db = connect();
+    t.after(() => {
+      db.close();
+      sqlite.close();
+    });
+    db.attach(sqlite, "old");
+    db.attach(fixture("sdk", "2"), "new");
+    const methods = (version) =>
+      select({ method: s.name, sig: s.signature })
+        .from(select(Method).from(p.where(eq(p.version, version))))
+        .orderBy(asc(s.name));
+    const current = methods("2");
+    const previous = methods("1").limit(1);
+    const keys = [on(s.path), on(s.overload)];
+    const inner = current.innerJoin(previous, ...keys);
+    const first = {
+      left: { method: "login", sig: { text: "2 login" } },
+      right: { method: "login", sig: { text: "1 login" } },
+    };
+    assert.deepEqual(await db.all(inner), [first]);
+    const outer = current.leftJoin(previous, ...keys);
+    assert.deepEqual(await db.get(outer), first);
+    assert.deepEqual(await db.all(outer.limit(0)), []);
+    assert.deepEqual(await db.all(outer), [
+      first,
+      { left: { method: "logout", sig: { text: "2 logout" } }, right: null },
+    ]);
+    const owners = methods("1").innerJoin(select(Class), on(s.parent, s.id), on(p.alias));
+    assert.deepEqual(
+      (await db.all(owners)).map(({ right }) => right.package.version),
+      ["1", "1"],
+    );
+    assert.deepEqual(
+      (await db.all(select(Package).innerJoin(current, on(p.version)))).map(({ left }) => left.alias),
+      ["new", "new"],
+    );
+  }
+});
+
+test("native SQLite joins keep input scopes, ordering and limits without scanning in JS", async (t) => {
+  const path = file(t);
+  writeSQLite(fixture("sdk", "1"), path);
+  const sqlite = openSQLite(path);
+  const db = connect();
+  t.after(() => {
+    db.close();
+    sqlite.close();
+  });
+  db.attach({
+    ...sqlite,
+    query() {
+      assert.fail("expected a single native join");
+    },
+  });
+  const methods = select({ method: s.name, path: s.path }).from(Method).orderBy(desc(s.name));
+  const owners = methods.innerJoin(select(Class), on(s.parent, s.id));
+  const result = await db.get(owners);
+  assert.equal(result.right.name, "Client");
+  assert.deepEqual(result.left, { method: "logout", path: ["Client", "logout"] });
+  const previous = select({ signature: s.signature }).from(Method).where(eq(s.name, "login"));
+  const compare = methods.leftJoin(previous, on(s.path), on(s.overload));
+  assert.deepEqual(await db.all(compare), [
+    { left: result.left, right: null },
+    { left: { method: "login", path: ["Client", "login"] }, right: { signature: { text: "1 login" } } },
+  ]);
+  assert.deepEqual(await db.all(compare.limit(1)), [await db.get(compare)]);
+  assert.deepEqual(await db.all(methods.innerJoin(previous.limit(0), on(s.id))), []);
+  const missing = select(p.membersOf("Missing"));
+  assert.equal((await db.get(methods.leftJoin(missing, on(s.name)))).right, null);
 });

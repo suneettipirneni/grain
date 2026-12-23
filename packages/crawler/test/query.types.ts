@@ -104,3 +104,23 @@ entry.kind;
 db.attach(openSQLite("sdk.db", { engine: "js" }), "comparison");
 // @ts-expect-error unknown execution engine
 openSQLite("sdk.db", { engine: "wasm" });
+
+import { on, Class } from "@graindoc/crawler/aql";
+const compared = methods.leftJoin(methods, on(s.path), on(s.overload));
+const pair = (await db.all(compared))[0];
+const before: string | undefined = pair.right?.label;
+const after: string = pair.left.label;
+// @ts-expect-error the previous method can be absent
+pair.right.label;
+// @ts-expect-error keys are not implicitly projected
+pair.left.path;
+const owners = select(Method).innerJoin(select(Class), on(Method.parent, Class.id));
+const ownerKind: Kind.Class = (await db.all(owners.limit(2)))[0].right.kind;
+// @ts-expect-error join keys must be comparable
+on(s.name, s.overload);
+// @ts-expect-error a signature needs a declaration read
+on(s.signature);
+// @ts-expect-error joins require a key
+methods.leftJoin(methods);
+// @ts-expect-error packages have no paths
+select(Package).innerJoin(methods, on(s.path));

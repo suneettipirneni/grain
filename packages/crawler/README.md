@@ -35,6 +35,33 @@ try {
 
 The [executor benchmark](bench/README.md) compares JS, the original Rust/Wasm bridge and two SQL transport experiments. The published crawler requires no Wasm compilation.
 
+### Join declarations
+
+Attach each version under its own alias. Select the input rows independently, then join on one or more indexed columns. The engine matches path segments directly, so a literal dot in an export name stays distinct from a nested member.
+
+```ts
+import { connect, eq, Method, on, Package, select, symbols as s } from "@graindoc/crawler/aql";
+
+const db = connect();
+db.attach(currentVersion, "current");
+db.attach(previousVersion, "previous");
+
+function methods(alias: string) {
+  const pkg = select(Package).where(eq(Package.alias, alias));
+  return select({ path: s.path, signature: s.signature }).from(select(Method).from(pkg));
+}
+
+const comparison = methods("current").leftJoin(methods("previous"), on(s.path), on(s.overload));
+const rows = await db.all(comparison);
+db.close();
+```
+
+Each row contains `left` and `right`. A left join returns `right: null` for missing matches. An inner join skips them. Use `on(Method.parent, Class.id)` for differently named keys and add `on(Package.alias)` to keep owners within the same package. The keys need not appear in the projection. Multiple keys must all match. Missing values compare equal, including two absent overload numbers.
+
+Both inputs retain their own filters, order and limits. Duplicate matches produce one pair per match, in left order then right order. Apply `.limit(n)` to the joined statement to cap pairs, or use `db.get` for the first pair. Joins currently combine two selections.
+
+For two symbol selections on one native SQLite snapshot with symbol keys, AQL submits one prepared SQL join. For separate snapshots, packs, package columns and remote views, the engine builds an in-memory hash index of the right input. Filter that side first when working with large packages.
+
 ### SQL-style selection
 
 AQL uses the row types already defined by Grain. Use `select().from(collection)` for complete rows or pass an object of columns to `select` for a typed projection. You can also write `select(collection)` for complete rows.

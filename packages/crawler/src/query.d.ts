@@ -104,7 +104,26 @@ declare const result: unique symbol;
 interface Statement<Row> {
   readonly [result]: Row;
 }
+type JoinColumn = Column<Scalar | "path"> | PackageColumn;
+type JoinValue<C> = C extends Column<infer K> ? NonNullable<Symbol[K]> : string;
+type Compatible<C> = JoinValue<C> extends string ? string : JoinValue<C>;
+declare const joinKey: unique symbol;
+interface JoinKey<L, R> {
+  readonly [joinKey]: [L, R];
+}
+export function on<L extends JoinColumn>(left: L): JoinKey<L, L>;
+export function on<L extends JoinColumn, R extends JoinColumn>(
+  left: L,
+  right: R & (Compatible<R> extends Compatible<L> ? unknown : never),
+): JoinKey<L, R>;
+type KeyFor<C> = C extends PackageColumn ? PackageColumn : JoinColumn;
+type Keys<C, D> = [JoinKey<KeyFor<C>, KeyFor<D>>, ...JoinKey<KeyFor<C>, KeyFor<D>>[]];
+export interface Joined<Left, Right> extends Statement<{ left: Left; right: Right }> {
+  limit(count: number): this;
+}
 export interface Query<Row, C = Column<Scalar>> extends Statement<Row> {
+  innerJoin<R, D>(right: Query<R, D>, ...keys: Keys<C, D>): Joined<Row, R>;
+  leftJoin<R, D>(right: Query<R, D>, ...keys: Keys<C, D>): Joined<Row, R | null>;
   where(...conditions: Predicate<C>[]): this;
   orderBy(order: Order<C>): this;
   limit(count: number): this;

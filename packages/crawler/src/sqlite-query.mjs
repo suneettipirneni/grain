@@ -36,7 +36,7 @@ function projection(plan) {
   return { fields, json, details: whole || details.length > 0 };
 }
 
-function compile(db, plan, sortKey) {
+function compile(plan, sortKey) {
   const where = [],
     values = [];
   if (plan.owner) where.push("s.parent = ?");
@@ -50,6 +50,7 @@ function compile(db, plan, sortKey) {
   }
 
   const { fields, json, details } = projection(plan);
+  for (const key of plan.joinKeys ?? []) if (!key.package) fields.add(column(key.key));
   let order = "s.pos";
   if (plan.order) {
     const key = column(plan.order.column.key);
@@ -57,14 +58,14 @@ function compile(db, plan, sortKey) {
     fields.add(key);
     order = sortKey(plan.order.column.key) + (plan.order.direction === -1 ? " DESC, " : " ASC, ") + order;
   }
-  if (!fields.size) fields.add("s.pos");
+  if (plan.joinKeys || !fields.size) fields.add("s.pos");
   const sql = [
     "SELECT " + [...fields].join(", ") + " FROM symbols s",
     details ? "JOIN declarations d ON d.pos=s.pos" : "",
     where.length ? "WHERE " + where.join(" AND ") : "",
     "ORDER BY " + order + " LIMIT ?",
   ].join(" ");
-  return { statement: db.prepare(sql), values, json };
+  return { sql, values, json, order, width: fields.size };
 }
 
 export function sqliteQuery(db, ownerId, utf16) {
@@ -81,21 +82,73 @@ export function sqliteQuery(db, ownerId, utf16) {
   function sortKey(key) {
     return exceptional.has(key) ? "utf16_key(" + column(key) + ")" : column(key);
   }
-  return function query(plan, limit) {
+  function query(plan, limit) {
     if (!limit) return [];
     const parent = plan.owner && ownerId(plan.owner);
     if (plan.owner && parent === undefined) return [];
-    if (!plans.has(plan)) plans.set(plan, compile(db, plan, sortKey));
+    if (!plans.has(plan)) {
+      const input = compile(plan, sortKey);
+      plans.set(plan, { ...input, statement: db.prepare(input.sql) });
+    }
     const { statement, values, json } = plans.get(plan);
     const args = plan.owner ? [parent, ...values] : values;
     const rows = statement.all(...args, limit === Infinity ? -1 : limit);
-    for (const row of rows) {
-      for (const key of json) row[key] = row[key] === null ? undefined : JSON.parse(row[key]);
-      if (row.path != null) row.path = JSON.parse(row.path);
-      if (row.parent === null) row.parent = undefined;
-      if (row.overload === null) row.overload = undefined;
-      if ("hidden" in row) row.hidden = row.hidden === null ? undefined : Boolean(row.hidden);
-    }
+    for (const row of rows) decode(row, json);
     return rows;
+  }
+
+  function join(plan, limit) {
+    if (!plans.has(plan)) plans.set(plan, compileJoin(db, plan, sortKey, ownerId));
+    const { statement, args, split } = plans.get(plan);
+    return statement.all(...args, limit === Infinity ? -1 : limit).map(split);
+  }
+  return { query, join };
+}
+
+function decode(row, json) {
+  for (const key of json) row[key] = row[key] === null ? undefined : JSON.parse(row[key]);
+  if (row.path != null) row.path = JSON.parse(row.path);
+  if (row.parent === null) row.parent = undefined;
+  if (row.overload === null) row.overload = undefined;
+  if ("hidden" in row) row.hidden = row.hidden === null ? undefined : Boolean(row.hidden);
+  return row;
+}
+
+// Each side retains its own filter, ordering and limit. SQLite can return two
+// columns with the same name, so split by position before applying AQL aliases.
+function compileJoin(db, plan, sortKey, ownerId) {
+  const args = [];
+  function input(side) {
+    const result = compile(side, sortKey);
+    if (side.owner) args.push(ownerId(side.owner) ?? null);
+    args.push(...result.values, side.count ?? -1);
+    return result;
+  }
+  const left = input(plan.left);
+  const right = input(plan.right);
+  const conditions = plan.left.joinKeys.map(({ key }, i) => {
+    const other = plan.right.joinKeys[i].key;
+    validate(key, true);
+    validate(other, true);
+    return `l.${key} IS r.${other}`;
+  });
+  const sql = [
+    `SELECT l.*, r.* FROM (${left.sql}) l`,
+    plan.outer ? "LEFT JOIN" : "INNER JOIN",
+    `(${right.sql}) r ON ${conditions.join(" AND ")}`,
+    `ORDER BY ${left.order.replaceAll("s.", "l.")}, ${right.order.replaceAll("s.", "r.")} LIMIT ?`,
+  ].join(" ");
+  const statement = db.prepare(sql);
+  statement.setReturnArrays(true);
+  const names = statement.columns().map(({ name }) => name);
+  function side(row, start, input) {
+    const values = {};
+    for (let i = start; i < start + input.width; i++) values[names[i]] = row[i];
+    return values.pos === null ? null : decode(values, input.json);
+  }
+  return {
+    statement,
+    args,
+    split: (row) => [side(row, 0, left), side(row, left.width, right)],
   };
 }

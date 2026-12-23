@@ -162,6 +162,43 @@ export function select(fields) {
   };
 }
 
+function domain(column) {
+  if (!column?.indexed || (column.package ? packageColumns : symbols)[column.key] !== column)
+    throw new TypeError("Join keys must be indexed AQL columns");
+  if (column.package) return "text";
+  return ["path", "hidden", "overload"].includes(column.key) ? column.key : "text";
+}
+
+export function on(left, right = left) {
+  if (domain(left) !== domain(right)) throw new TypeError("Incompatible join columns");
+  return Object.freeze({ left, right });
+}
+
+function join(left, right, keys, outer) {
+  if (!right?.plan || right.plan.join || !keys.length)
+    throw new TypeError("Expected a query and join keys");
+  for (const key of keys) {
+    if (!key?.right) throw new TypeError("Expected a join condition");
+    on(key.left, key.right);
+    if ((left.packages && !key.left.package) || (right.plan.packages && !key.right.package))
+      throw new TypeError("Expected a package join column");
+  }
+  const sides = {
+    left: { ...left, joinKeys: keys.map((key) => key.left) },
+    right: { ...right.plan, joinKeys: keys.map((key) => key.right) },
+  };
+  function build(count) {
+    return {
+      plan: { join: true, ...sides, outer, count },
+      limit(n) {
+        if (!Number.isSafeInteger(n) || n < 0) throw new RangeError("Invalid query limit");
+        return build(n);
+      },
+    };
+  }
+  return build();
+}
+
 function query(plan) {
   function check(column) {
     if (!column?.indexed || column === symbols.path || Boolean(column.package) !== Boolean(plan.packages))
@@ -170,6 +207,8 @@ function query(plan) {
   const builder = {
     [collection]: plan,
     plan,
+    innerJoin: (right, ...keys) => join(plan, right, keys, false),
+    leftJoin: (right, ...keys) => join(plan, right, keys, true),
     where(...conditions) {
       for (const condition of conditions) check(condition.column);
       return query({ ...plan, filters: [...plan.filters, ...conditions] });
