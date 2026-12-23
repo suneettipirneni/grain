@@ -3,4 +3,4 @@
 "@graindoc/crawler": minor
 ---
 
-Select an exported declaration with declarationAt(path, options) across package indexes and SQLite. Use projections to read only the selected fields and distinguish overloads, aliases and entry points.
+Query Symbol, Declaration and Export as separate tables. Join overloads, merged declarations and public aliases using symbolId. Rebuild existing SQLite snapshots with writeSQLite to enable the new tables.

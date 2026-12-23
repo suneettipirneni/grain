@@ -1,4 +1,4 @@
-import { declaration } from "./declaration.mjs";
+import { tableRows } from "./relations.mjs";
 import { hashJoin, joinInput } from "./join.mjs";
 
 function candidates(source, { owner, filters }) {
@@ -7,10 +7,6 @@ function candidates(source, { owner, filters }) {
     const id = filters.find((f) => f.column.key === "id" && !f.negate);
     if (!id || !source.summary) return source.meta.symbols;
     const row = source.summary(id.value);
-    return row ? [row] : [];
-  }
-  if (owner.self) {
-    const row = declaration(owner, (path) => source.lookup(path, owner.options).map((entry) => entry.symbol));
     return row ? [row] : [];
   }
   const parent = source.resolve(owner.path, owner.options);
@@ -23,7 +19,13 @@ function identity(source, alias) {
 }
 
 function project(plan, row, pkg) {
-  if (plan.entity) return { ...row, package: pkg };
+  if (plan.entity) {
+    if (plan.table) {
+      const { pos, ...fields } = row;
+      return { ...fields, package: pkg };
+    }
+    return { ...row, package: pkg };
+  }
   return Object.fromEntries(
     plan.projection.map(([alias, col]) => [alias, (col.package ? pkg : row)[col.key]]),
   );
@@ -38,9 +40,11 @@ function read(source, row, plan, pkg, details) {
 
 function materialize(source, row, plan, pkg, details) {
   if (!details) return project(plan, row, pkg);
-  if (source.readRow) return project(plan, source.readRow(row), pkg);
-  if (source.declaration) return project(plan, source.declaration(row.id), pkg);
-  return source.symbol(row.id).then((symbol) => project(plan, symbol, pkg));
+  const finish = (body) =>
+    project(plan, plan.table === "declarations" ? { ...body, symbolId: row.symbolId } : body, pkg);
+  if (source.readRow) return finish(source.readRow(row));
+  if (source.declaration) return finish(source.declaration(row.id));
+  return source.symbol(row.id).then(finish);
 }
 
 export function createConnection(execute) {
@@ -50,6 +54,8 @@ export function createConnection(execute) {
     if (closed) throw new Error("AQL connection is closed");
   }
   function selectRows(source, plan, count) {
+    if (plan.table && source.meta) return execute(tableRows(source, plan), plan, count);
+    if (plan.table && source.tableQuery) return source.tableQuery(plan, count);
     if (source.query) return source.query(plan, count);
     return execute(candidates(source, plan), plan, count);
   }
@@ -93,7 +99,9 @@ export function createConnection(execute) {
       return hashJoin(left, right, plan.outer, count);
     }
     if (plan.packages) return catalog(plan, name, limit).map((row) => read(null, row, plan, row, false));
-    const details = plan.entity || plan.projection.some(([, col]) => !col.indexed);
+    const details = plan.entity
+      ? !plan.table || plan.table === "declarations"
+      : plan.projection.some(([, col]) => !col.indexed);
     const selected = plan.scope && catalog(plan.scope, name, Infinity);
     if (selected?.length === 0) return [];
     if (selected?.length > 1) {

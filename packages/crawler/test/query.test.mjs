@@ -223,19 +223,3 @@ test("joins preserve duplicate matches and limit before loading declarations", a
   assert.throws(() => pairs.limit(-1), /limit/);
   db.close();
 });
-
-test("declarationAt resolves CommonJS overloads without reading unselected bodies", async () => {
-  const { remote, reads } = fixture();
-  const db = connect();
-  const rows = [1, 2].map((id) => ({ symbol: { id, overload: id, kind: "method" } }));
-  db.attach({ ...remote, lookup: (path) => path.join(".") === "export=.login" ? rows : [] });
-  const id = (options) => db.get(select({ id: s.id }).from(aql.declarationAt("login", options)));
-  assert.deepEqual(await id(), { id: 1 });
-  assert.deepEqual(await id({ overload: 2 }), { id: 2 });
-  assert.equal(await id({ overload: 3 }), undefined);
-  rows.push({ symbol: { id: 3, kind: "property" } });
-  assert.equal(await id(), undefined);
-  assert.deepEqual(await id({ kind: Kind.Property }), { id: 3 });
-  assert.deepEqual(reads, []);
-  db.close();
-});

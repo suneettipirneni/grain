@@ -1,8 +1,9 @@
-import { symbols } from "./query.mjs";
+import { symbols, Symbol as Binding, Export } from "./query.mjs";
 
 // Compile only known summary columns. AQL aliases are applied by the connection
 // after reading the result, so neither aliases nor values become SQL syntax.
 function validate(key, indexed) {
+  if (indexed && ["symbolId", "parentId", "entryPoint", "conditions"].includes(key)) return;
   if (typeof key !== "string" || !Object.hasOwn(symbols, key) || symbols[key].indexed !== indexed) {
     throw new TypeError("Invalid SQLite symbol column");
   }
@@ -15,6 +16,11 @@ function column(key) {
 
 function projection(plan) {
   const fields = new Set();
+  if (plan.entity && (plan.table === "bindings" || plan.table === "exports")) {
+    const table = plan.table === "bindings" ? Binding : Export;
+    for (const key of Object.keys(table)) fields.add(column(key));
+    return { fields, json: new Set(), details: false };
+  }
   const json = new Set();
   // Fetch a whole declaration once for wide selections. The summary can
   // normalize a missing "hidden" flag to false, so use the original value
@@ -23,8 +29,10 @@ function projection(plan) {
   const details = columns.filter((col) => !col.indexed);
   const whole =
     plan.entity || details.length > 1 || (details.length && columns.some((col) => col.key === "hidden"));
-  if (whole) fields.add("d.body");
-  else
+  if (whole) {
+    fields.add("d.body");
+    if (plan.table === "declarations") fields.add("s.symbolId");
+  } else
     for (const { key, indexed } of columns) {
       if (indexed) fields.add(column(key));
       else {
@@ -39,14 +47,20 @@ function projection(plan) {
 function compile(plan, sortKey) {
   const where = [],
     values = [];
-  if (plan.owner) where.push(plan.owner.self ? "s.id = ?" : "s.parent = ?");
+  if (plan.owner) where.push("s.parent = ?");
   for (const {
     column: { key },
     negate,
     value,
   } of plan.filters) {
     where.push(column(key) + (negate ? " IS NOT ?" : " IS ?"));
-    values.push(typeof value === "boolean" ? Number(value) : (value ?? null));
+    values.push(
+      Array.isArray(value)
+        ? JSON.stringify(value)
+        : typeof value === "boolean"
+          ? Number(value)
+          : (value ?? null),
+    );
   }
 
   const { fields, json, details } = projection(plan);
@@ -59,8 +73,10 @@ function compile(plan, sortKey) {
     order = sortKey(plan.order.column.key) + (plan.order.direction === -1 ? " DESC, " : " ASC, ") + order;
   }
   if (plan.joinKeys || !fields.size) fields.add("s.pos");
+  const table =
+    plan.table === "bindings" ? "bindings" : plan.table === "exports" ? "api_exports" : "symbols";
   const sql = [
-    "SELECT " + [...fields].join(", ") + " FROM symbols s",
+    "SELECT " + [...fields].join(", ") + " FROM " + table + " s",
     details ? "JOIN declarations d ON d.pos=s.pos" : "",
     where.length ? "WHERE " + where.join(" AND ") : "",
     "ORDER BY " + order + " LIMIT ?",
@@ -70,6 +86,11 @@ function compile(plan, sortKey) {
 
 export function sqliteQuery(db, ownerId, utf16) {
   const plans = new WeakMap();
+  const relational = !!db.prepare("SELECT 1 FROM sqlite_master WHERE name='bindings'").get();
+  function check(plan) {
+    if (plan.table && !relational)
+      throw Error("Rebuild this snapshot with writeSQLite to query relational tables");
+  }
   // SQLite BINARY sorts UTF-8, JS compares UTF-16 code units. These differ
   // only for supplementary characters relative to high BMP characters.
   // Older snapshots have no sort metadata. Use the conservative key there.
@@ -84,6 +105,7 @@ export function sqliteQuery(db, ownerId, utf16) {
   }
   function query(plan, limit) {
     if (!limit) return [];
+    check(plan);
     const parent = plan.owner && ownerId(plan.owner);
     if (plan.owner && parent === undefined) return [];
     if (!plans.has(plan)) {
@@ -98,6 +120,8 @@ export function sqliteQuery(db, ownerId, utf16) {
   }
 
   function join(plan, limit) {
+    check(plan.left);
+    check(plan.right);
     if (!plans.has(plan)) plans.set(plan, compileJoin(db, plan, sortKey, ownerId));
     const { statement, args, split } = plans.get(plan);
     return statement.all(...args, limit === Infinity ? -1 : limit).map(split);
@@ -108,6 +132,8 @@ export function sqliteQuery(db, ownerId, utf16) {
 function decode(row, json) {
   for (const key of json) row[key] = row[key] === null ? undefined : JSON.parse(row[key]);
   if (row.path != null) row.path = JSON.parse(row.path);
+  if (row.conditions != null) row.conditions = JSON.parse(row.conditions);
+  if (row.parentId === null) row.parentId = undefined;
   if (row.parent === null) row.parent = undefined;
   if (row.overload === null) row.overload = undefined;
   if ("hidden" in row) row.hidden = row.hidden === null ? undefined : Boolean(row.hidden);

@@ -26,13 +26,12 @@ test("the standalone AQL language builds plans without importing an engine", asy
   assert.equal(current.plan.joinKeys, undefined);
 });
 
-test("declarationAt composes with projections and scoped package queries", async () => {
-  const { declarationAt, select, Package, Class, symbols } = await import("@graindoc/aql");
-  const options = { entryPoint: { path: "./v10" }, overload: 2 };
-  const { plan } = select({ id: symbols.id }).from(declarationAt(["Client", "login"], options));
-  assert.deepEqual(plan.owner, { path: ["Client", "login"], options, self: true });
-  const pkg = select(Package).limit(1);
-  const scoped = select(Class).from(pkg.declarationAt("Client"));
-  assert.equal(scoped.plan.owner.self, true);
-  assert.equal(scoped.plan.scope, pkg.plan);
+test("the three tables compose through typed foreign keys", async () => {
+  const { Symbol, Declaration, Export, select, eq, on } = await import("@graindoc/aql");
+  const bindings = select(Symbol).where(eq(Symbol.path, ["Client", "login"]));
+  const docs = select({ docs: Declaration.documentation }).from(Declaration);
+  const joined = bindings.innerJoin(docs, on(Symbol.id, Declaration.symbolId));
+  assert.equal(structuredClone(joined.plan).right.table, "declarations");
+  assert.throws(() => select(Export).where(eq(Declaration.id, "x")), /selected table/);
+  assert.throws(() => select({ id: Symbol.id }).from(Declaration), /selected table/);
 });

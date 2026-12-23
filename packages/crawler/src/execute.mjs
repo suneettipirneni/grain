@@ -3,7 +3,10 @@ export function execute(rows, { filters, order }, limit) {
   if (!limit) return matches;
   outer: for (const row of rows) {
     for (const filter of filters) {
-      const equal = row[filter.column.key] === filter.value;
+      const value = row[filter.column.key];
+      const equal = Array.isArray(filter.value)
+        ? value.length === filter.value.length && value.every((part, i) => part === filter.value[i])
+        : value === filter.value;
       if (filter.negate ? equal : !equal) continue outer;
     }
     matches.push(row);

@@ -32,17 +32,23 @@ The statement exposes a data-only `plan` that can be inspected or structured-clo
 
 For Grain's reference implementation, install `@graindoc/crawler` separately. Import `connect` from `@graindoc/crawler/aql`, attach package views under the aliases used above, then pass the statement to `db.all(changes)` or `db.get(changes)`. See the [engine guide](https://github.com/suneettipirneni/grain/tree/main/packages/crawler#grain-aql-api-query-language).
 
-### Select an exported declaration
+## Symbols, declarations and exports
 
 ```ts
-import { declarationAt, select, symbols } from "@graindoc/aql";
+import { Symbol, Declaration, Export, select, eq, on } from "@graindoc/aql";
 
-const login = select({ docs: symbols.documentation })
-  .from(declarationAt(["Client", "login"], { overload: 2 }));
+const login = select(Symbol).where(eq(Symbol.path, ["Client", "login"]));
+const signatures = select({ signature: Declaration.signature }).from(Declaration);
+const overloads = login.innerJoin(signatures, on(Symbol.id, Declaration.symbolId));
+const aliases = login.innerJoin(select(Export), on(Symbol.id, Export.symbolId));
 ```
 
-Use `select(Package).where(...).declarationAt(path, options)` to scope the
-lookup. The Crawler 1.2 executor respects entry points, release visibility,
-aliases and CommonJS exports. An ID disambiguates matches within the selected
-path. An overload set defaults to its first declaration. Ambiguous declarations
-of different kinds require a kind or matching ID.
+One binding can have multiple declarations and multiple exported names. Query
+the two relationships independently to avoid multiplying overloads by aliases.
+`Symbol.parentId` points to the containing binding. `Declaration.parent` points
+to its exact containing declaration. Each declaration keeps its original model
+ID. Exports are unique per binding, entry point, condition set and path.
+Filter `Export.path` with path segments and `Export.entryPoint` with a string.
+Scope each side with `.from(select(Package).where(...))` or join on
+`Package.alias` as an additional key when comparing multiple snapshots of one release.
+The older `symbols` collection remains a declaration-level view.
