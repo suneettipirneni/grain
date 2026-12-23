@@ -1,7 +1,7 @@
 import type { FragmentExport, FragmentPackage } from "@graindoc/crawler";
 import type { SymbolSummary, EntryPoint } from "@graindoc/model";
 import type { NavigationRow, RouteHref } from "./types.ts";
-export { kindInfo, sortGroups } from "../../../packages/docs-ui/src/lib/kinds";
+export { kindInfo, sortGroups } from "../../../packages/docs-ui/src/lib/kinds.ts";
 // TypeScript's export assignment is a routing segment, not an identifier.
 export function publicPath(path: string[], name?: string) {
   if (path[0] !== "export=") return path;
