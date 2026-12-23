@@ -130,3 +130,19 @@ const language = standalone(Method).leftJoin(standalone(Class), on(Method.parent
 const portable: Plan = language.plan;
 const rowsFromLanguage: RowOf<typeof language>[] = await db.all(language);
 const portableLabel: string = rowsFromLanguage[0].left.name;
+
+import { Symbol as Binding, Declaration, Export } from "@graindoc/aql";
+const namesById = select({ name: Binding.name }).from(Binding);
+const docsById = select({ docs: Declaration.documentation }).from(Declaration);
+const aliases = select(Export).where(eq(Export.path, ["Client", "login"]));
+const bound = await db.get(namesById.innerJoin(docsById, on(Binding.id, Declaration.symbolId)));
+const summaryText: string | undefined = bound?.right.docs.summary;
+const ownersOfAliases = aliases.innerJoin(select(Binding), on(Export.symbolId, Binding.id));
+const scopedDeclarations = select(Declaration).from(select(Package).where(eq(Package.name, "sdk")));
+const fields = select({ id: Declaration.id }).from(scopedDeclarations);
+// @ts-expect-error declarations are not export rows
+select({ docs: Declaration.documentation }).from(Export);
+// @ts-expect-error paths use segments
+eq(Export.path, "Client.login");
+// @ts-expect-error use the source table's foreign key
+select(Declaration).where(eq(Export.symbolId, "id"));

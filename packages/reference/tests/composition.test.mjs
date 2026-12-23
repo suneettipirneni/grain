@@ -69,3 +69,19 @@ test("navigation and rendering share ancestry for the same AQL symbol across wra
   assert.equal(prepareAncestry(view, symbol), tree);
   assert.notEqual(prepareAncestry({ ...view }, symbol), tree);
 });
+
+test("ancestry reads only referenced local declaration signatures", async () => {
+  const { prepareAncestry } = await import("@graindoc/reference/components/type-ancestry");
+  const reads = [];
+  const view = {
+    meta: { language: "typescript", symbols: [{ id: "Base" }, { id: "Other" }] },
+    async symbol(id) {
+      reads.push(id);
+      return { id, signature: {} };
+    },
+  };
+  const edge = { type: { text: "Base", references: [{ span: [0, 4], reference: { target: "Base" } }] } };
+  const tree = prepareAncestry(view, { id: "Child", signature: { heritage: [edge] } });
+  await tree.promise;
+  assert.deepEqual(reads, ["Base"]);
+});

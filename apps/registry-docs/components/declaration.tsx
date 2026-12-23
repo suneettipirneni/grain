@@ -7,7 +7,7 @@ import type { Symbol } from "@graindoc/model";
 import type { ReferenceProps, RouteHref } from "../lib/types.ts";
 import { kindInfo } from "../lib/exports";
 import {ReferenceOptions} from "./reference-options";
-import { ViewTransition, useContext } from "react";
+import { Suspense, ViewTransition, useContext } from "react";
 import { Tag } from "lucide-react";
 import { signatureDocs } from "../lib/signature-docs.ts";
 import { SymbolName, Source, Signature, Documentation, DocumentContent } from "../../../packages/docs-ui/src/index";
@@ -109,7 +109,9 @@ export function Declaration({
         <Signature value={signature} />
       </TypeViews>
       <SignatureTables signature={signature} docs={docs} view={view} hrefFor={hrefFor} />
-      <TypeAncestry symbol={symbol} view={view} hrefFor={hrefFor} />
+      <Suspense fallback={null}>
+        <TypeAncestry symbol={symbol} view={view} hrefFor={hrefFor} />
+      </Suspense>
       {view.meta.language === "rust" && <RustParameters {...{ symbol, docs, view, hrefFor }} />}
       <EventsTable events={symbol.events} view={view} hrefFor={hrefFor} />
       {!MemberList && <InheritedTable members={symbol.inherited_members} view={view} hrefFor={hrefFor} />}

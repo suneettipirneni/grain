@@ -327,3 +327,13 @@ const names = await db.all(select({ name: Method.name }).from(current));
 Unscoped queries search every release. Use `db.get(statement)` for the first row
 or `db.batch(statements)` for the first row of each statement in input order.
 Both sides of a join and all statements in a batch share source reads.
+
+## Relational queries
+
+Use [Symbol, Declaration and Export](../aql/README.md#symbols-declarations-and-exports)
+on a lazy view or SQLite snapshot. Binding IDs use the first declaration's opaque ID.
+Numbered overloads in declaration order and explicit merged-declaration edges
+group declarations. A summary-only view needs overload ordinals or merge edges
+to identify merged parts. A shared path alone does not establish identity.
+Rebuild older SQLite snapshots with writeSQLite before querying the new tables.
+Existing queries continue to work with the old snapshot format.

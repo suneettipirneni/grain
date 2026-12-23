@@ -25,3 +25,13 @@ test("the standalone AQL language builds plans without importing an engine", asy
   assert.deepEqual(plan.left.joinKeys.map(({ key }) => key), ["path", "overload"]);
   assert.equal(current.plan.joinKeys, undefined);
 });
+
+test("the three tables compose through typed foreign keys", async () => {
+  const { Symbol, Declaration, Export, select, eq, on } = await import("@graindoc/aql");
+  const bindings = select(Symbol).where(eq(Symbol.path, ["Client", "login"]));
+  const docs = select({ docs: Declaration.documentation }).from(Declaration);
+  const joined = bindings.innerJoin(docs, on(Symbol.id, Declaration.symbolId));
+  assert.equal(structuredClone(joined.plan).right.table, "declarations");
+  assert.throws(() => select(Export).where(eq(Declaration.id, "x")), /selected table/);
+  assert.throws(() => select({ id: Symbol.id }).from(Declaration), /selected table/);
+});

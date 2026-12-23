@@ -1,3 +1,4 @@
+import { tableRows } from "./relations.mjs";
 import { hashJoin, joinInput } from "./join.mjs";
 
 function candidates(source, { owner, filters }) {
@@ -18,7 +19,13 @@ function identity(source, alias) {
 }
 
 function project(plan, row, pkg) {
-  if (plan.entity) return { ...row, package: pkg };
+  if (plan.entity) {
+    if (plan.table) {
+      const { pos, ...fields } = row;
+      return { ...fields, package: pkg };
+    }
+    return { ...row, package: pkg };
+  }
   return Object.fromEntries(
     plan.projection.map(([alias, col]) => [alias, (col.package ? pkg : row)[col.key]]),
   );
@@ -33,9 +40,11 @@ function read(source, row, plan, pkg, details) {
 
 function materialize(source, row, plan, pkg, details) {
   if (!details) return project(plan, row, pkg);
-  if (source.readRow) return project(plan, source.readRow(row), pkg);
-  if (source.declaration) return project(plan, source.declaration(row.id), pkg);
-  return source.symbol(row.id).then((symbol) => project(plan, symbol, pkg));
+  const finish = (body) =>
+    project(plan, plan.table === "declarations" ? { ...body, symbolId: row.symbolId } : body, pkg);
+  if (source.readRow) return finish(source.readRow(row));
+  if (source.declaration) return finish(source.declaration(row.id));
+  return source.symbol(row.id).then(finish);
 }
 
 export function createConnection(execute) {
@@ -45,6 +54,8 @@ export function createConnection(execute) {
     if (closed) throw new Error("AQL connection is closed");
   }
   function selectRows(source, plan, count) {
+    if (plan.table && source.meta) return execute(tableRows(source, plan), plan, count);
+    if (plan.table && source.tableQuery) return source.tableQuery(plan, count);
     if (source.query) return source.query(plan, count);
     return execute(candidates(source, plan), plan, count);
   }
@@ -84,11 +95,28 @@ export function createConnection(execute) {
       if (!count) return [];
       const native = nativeJoin(plan, name, count);
       if (native) return native;
-      const [left, right] = await Promise.all([run(plan.left, name), run(plan.right, name)]);
-      return hashJoin(left, right, plan.outer, count);
+      const left = await run(plan.left, name);
+      if (!left.length) return [];
+      let right = plan.right;
+      const [column] = right.joinKeys;
+      // A single matching export or binding can probe the foreign key directly.
+      // Applying the predicate before a LIMIT would change which rows survive.
+      if (
+        left.length === 1 &&
+        right.joinKeys.length === 1 &&
+        right.count == null &&
+        right.table &&
+        !column.package &&
+        (column.key === "symbolId" || column.key === "id")
+      ) {
+        right = { ...right, filters: [...right.filters, { column, value: left[0].key }] };
+      }
+      return hashJoin(left, await run(right, name), plan.outer, count);
     }
     if (plan.packages) return catalog(plan, name, limit).map((row) => read(null, row, plan, row, false));
-    const details = plan.entity || plan.projection.some(([, col]) => !col.indexed);
+    const details = plan.entity
+      ? !plan.table || plan.table === "declarations"
+      : plan.projection.some(([, col]) => !col.indexed);
     const selected = plan.scope && catalog(plan.scope, name, Infinity);
     if (selected?.length === 0) return [];
     if (selected?.length > 1) {

@@ -61,13 +61,38 @@ export const symbols = Object.freeze(
   ),
 );
 // Tag collections so column aliases such as "plan" and "path" remain valid.
-const collection = Symbol("AQL collection");
+const collection = globalThis.Symbol("AQL collection");
+function table(name, fields, body = []) {
+  return Object.freeze(
+    Object.fromEntries(
+      [...fields, ...body].map((key) => [
+        key,
+        Object.freeze({ key, indexed: fields.includes(key), table: name }),
+      ]),
+    ),
+  );
+}
+export const Symbol = table("bindings", ["id", "name", "path", "parentId"]);
+export const Declaration = table("declarations", [...indexed, "symbolId"], details);
+export const Export = table("exports", ["symbolId", "path", "entryPoint", "conditions", "release"]);
+const tables = new Map([
+  [Symbol, "bindings"],
+  [Declaration, "declarations"],
+  [Export, "exports"],
+]);
+const columns = new Set([Symbol, Declaration, Export].flatMap((descriptor) => Object.values(descriptor)));
+
 function symbolSource(scope, owner) {
   return { [collection]: { scope, owner, filters: [] } };
 }
 export const membersOf = (path, options) => symbolSource(undefined, { path, options });
 function predicate(column, value, negate) {
   if (!column?.indexed || column === symbols.path) throw new TypeError("Expected a scalar index column");
+  if (column.table && (column.key === "path" || column.key === "conditions")) {
+    if (!Array.isArray(value) || value.some((part) => typeof part !== "string"))
+      throw new TypeError("Expected an array of strings");
+    value = column.key === "conditions" ? [...new Set(value)].sort() : [...value];
+  }
   return { column, value, negate };
 }
 export const eq = (column, value) => predicate(column, value, false);
@@ -83,7 +108,7 @@ const packageColumns = Object.fromEntries(
 );
 
 // Descriptors share the same columns and add a kind filter to the source.
-const entityKind = Symbol("AQL declaration kind");
+const entityKind = globalThis.Symbol("AQL declaration kind");
 function entity(kind) {
   return Object.freeze(Object.defineProperty({ ...symbols }, entityKind, { value: kind }));
 }
@@ -120,6 +145,7 @@ export const Union = entity(Kind.Union);
 export const Variant = entity(Kind.Variant);
 
 function sourcePlan(source) {
+  if (tables.has(source)) return { table: tables.get(source), scope: packages.plan, filters: [] };
   if (source === Package) return packages.plan;
   if (source === symbols) return { filters: [] };
   const kind = source?.[entityKind];
@@ -141,13 +167,18 @@ export function select(fields) {
   const projection = Object.entries(fields);
   if (
     !projection.length ||
-    projection.some(([, col]) => !col || (symbols[col.key] !== col && packageColumns[col.key] !== col))
+    projection.some(
+      ([, col]) =>
+        !col || (!columns.has(col) && symbols[col.key] !== col && packageColumns[col.key] !== col),
+    )
   )
     throw new TypeError("Select one or more AQL columns");
   return {
     from(source) {
       const base = sourcePlan(source);
       if (!base) throw new TypeError("Expected an AQL collection");
+      if (projection.some(([, col]) => !col.package && col.table !== base.table))
+        throw new TypeError("Expected columns from the selected table");
       if (base.packages && projection.some(([, col]) => !col.package))
         throw new TypeError("Expected package columns");
       return query({ ...base, entity: false, projection });
@@ -156,10 +187,13 @@ export function select(fields) {
 }
 
 function domain(column) {
-  if (!column?.indexed || (column.package ? packageColumns : symbols)[column.key] !== column)
+  if (
+    !column?.indexed ||
+    (!columns.has(column) && (column.package ? packageColumns : symbols)[column.key] !== column)
+  )
     throw new TypeError("Join keys must be indexed AQL columns");
   if (column.package) return "text";
-  return ["path", "hidden", "overload"].includes(column.key) ? column.key : "text";
+  return ["path", "conditions", "hidden", "overload"].includes(column.key) ? column.key : "text";
 }
 
 export function on(left, right = left) {
@@ -173,6 +207,11 @@ function join(left, right, keys, outer) {
   for (const key of keys) {
     if (!key?.right) throw new TypeError("Expected a join condition");
     on(key.left, key.right);
+    if (
+      (!key.left.package && key.left.table !== left.table) ||
+      (!key.right.package && key.right.table !== right.plan.table)
+    )
+      throw new TypeError("Expected join keys from the selected tables");
     if ((left.packages && !key.left.package) || (right.plan.packages && !key.right.package))
       throw new TypeError("Expected a package join column");
   }
@@ -194,6 +233,7 @@ function join(left, right, keys, outer) {
 
 function query(plan) {
   function check(column) {
+    if (column?.table !== plan.table) throw new TypeError("Expected columns from the selected table");
     if (!column?.indexed || column === symbols.path || Boolean(column.package) !== Boolean(plan.packages))
       throw new TypeError(plan.packages ? "Expected a package column" : "Expected a scalar symbol column");
   }
@@ -219,6 +259,7 @@ function query(plan) {
     builder.from = (source) => {
       const base = sourcePlan(source);
       if (base?.packages) return query({ ...plan, scope: base, owner: undefined });
+      if (plan.table) throw new TypeError("Expected a package selection");
       if (source === symbols || (source?.[collection] && !source.plan))
         return query({ ...plan, scope: base.scope, owner: base.owner });
       throw new TypeError("Expected a package or symbol collection");
