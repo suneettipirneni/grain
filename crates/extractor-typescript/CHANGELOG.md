@@ -1,5 +1,12 @@
 # grain-extractor-typescript
 
+## 0.4.0
+
+- Add a WebAssembly reference extraction API that skips TypeScript diagnostics for documentation consumers that only need declarations and exports.
+  
+  Optionally enrich TypeScript declarations using mapped JavaScript documentation from the same package.
+- Update grain-core to 0.2.2.
+
 ## 0.3.0
 
 - Support package-local declaration maps, declaration rollups, and reusable extraction sessions with the in-process tsrs compiler. Native sessions verify the observed inputs before reusing a result and rebuild after edits.

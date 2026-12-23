@@ -1,5 +1,9 @@
 # @graindoc/client
 
+## 0.2.2
+
+- Update @graindoc/crawler to 1.0.0.
+
 ## 0.2.1
 
 - Publish the Graindoc SDK, framework adapters and CLI under `@graindoc`. Replace `@graindocs/` in dependencies and imports with `@graindoc/` and refresh your lockfile. Older releases remain available under the previous scope.

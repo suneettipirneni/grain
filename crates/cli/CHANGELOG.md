@@ -1,5 +1,11 @@
 # grain-cli
 
+## 0.6.1
+
+- Update grain-core to 0.2.2.
+- Update grain-extractor-typescript to 0.4.0.
+- Update grain-registry to 1.3.1.
+
 ## 0.6.0
 
 - Preview or create a side-by-side Graindoc configuration with `graindoc init --api-extractor api-extractor.json`. Import the declaration entry, tsconfig and bundled packages from JSONC files with local relative inheritance. Keep existing API reports and documentation outputs in place.

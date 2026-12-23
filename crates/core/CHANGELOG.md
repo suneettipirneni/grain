@@ -1,5 +1,9 @@
 # grain-core
 
+## 0.2.2
+
+- Resolve signature source paths in WASI archives without requiring symlink support.
+
 ## 0.2.1
 
 - Speed up linking, trimming and fragment publication for large packages. Add optional in-process TypeScript extraction with the tsrs Cargo feature and a built-in JSDoc parser. Update the registry compiler to TypeScript 7.1.2 and refresh the Fumadocs UI dependency.
