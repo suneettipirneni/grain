@@ -1,5 +1,10 @@
 # @graindoc/reference
 
+## 2.0.0
+
+- Remove the TanStack Start adapter and router peer dependency. Define loaders, navigation and headers in your app. Import createReferenceCatalog and validateReferenceHref from @graindoc/reference/catalog and pass your link component to DocsProvider.
+- Update @graindoc/crawler to 1.1.0.
+
 ## 1.0.0
 
 - Keep the selected declaration visible during navigation when AQL returns a fresh row for a previously prepared symbol.

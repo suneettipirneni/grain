@@ -1,5 +1,9 @@
 # @graindoc/crawler
 
+## 1.1.0
+
+- Use createDatabase from @graindoc/crawler/aql to query a lazy catalog across package releases. Package predicates narrow discovery and batches share opened indexes.
+
 ## 1.0.0
 
 - Run AQL queries through a client-owned connection. Import connect, select and typed columns from @graindoc/crawler/aql. Replace the preview query.run(view) with db.attach(view) followed by await db.all(query). Use db.get(query) for one row and db.close() when finished.
