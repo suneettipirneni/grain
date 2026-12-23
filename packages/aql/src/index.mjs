@@ -123,9 +123,9 @@ function entity(kind) {
   return Object.freeze(Object.defineProperty({ ...symbols }, entityKind, { value: kind }));
 }
 
-// Navigation is an optional binary projection, never part of select(Package).
-Object.defineProperty(packageColumns, "navigation", {
-  value: Object.freeze({ key: "navigation", indexed: false, package: true }),
+// Metadata is an optional projection, never part of select(Package).
+Object.defineProperty(packageColumns, "metadata", {
+  value: Object.freeze({ key: "metadata", indexed: false, package: true }),
 });
 export const Package = Object.freeze(packageColumns);
 export const Namespace = entity(Kind.Namespace);

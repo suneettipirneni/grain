@@ -230,9 +230,9 @@ const db = connectPackage(stub, pin, false);
 const binding = select(Export).where(eq(Export.path, ["Client", "login"]));
 const match = await db.get(binding.innerJoin(select(Declaration), on(Export.symbolId, Declaration.symbolId)));
 const related = await db.all(select(Declaration).where(inArray(Declaration.id, ids)));
-const pkg = await db.get(select({ key: Package.alias, index: Package.navigation }).from(Package));
+const pkg = await db.get(select({ key: Package.alias, metadata: Package.metadata }).from(Package));
 ```
 
 Pass `true` as the third argument to resolve latest at runtime. To read the same snapshot during hydration, pass the returned package alias as the fourth argument. Use trusted catalog entries for pins. The first read imports the release and builds its relational indexes. Existing stored releases gain indexes on demand without another npm download.
 
-For React rendering, pass the index buffer to `prepareIndex` from `@graindoc/reference/release`. Call `bindDeclarations(index, read, { initial, decorate })` on the result. The reader takes up to 256 IDs and returns an array of JSON declaration strings in any order. Supply the selected declaration as `initial` in the same format to skip a duplicate read.
+For rendering, call `fromRows({ pkg, exports, declarations })` from `@graindoc/reference/release` with the fields in `ReferenceRows`. Include the package name, version, ecosystem and metadata. Select the export paths and declaration summaries separately. Call `bindDeclarations(reference, read, { initial, decorate })` to attach a reader for up to 256 IDs. It returns an array of JSON declaration strings in any order. Supply the selected declaration as `initial` in the same format to skip a duplicate read.

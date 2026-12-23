@@ -8,7 +8,7 @@ function populate(storage, snapshot, view) {
   const { meta } = view;
   const { primary, bindings } = relations(meta.symbols, view.declaration?.bind(view));
   const symbols = meta.symbols.map((row) => ({ ...row, symbolId: primary.get(row.id) }));
-  const identity = { ...meta.id, language: meta.language };
+  const identity = { ...meta.id, language: meta.language, metadata:view.metadata };
   storage.transactionSync(() => {
     sql.exec(`CREATE TABLE IF NOT EXISTS aql_bindings(snapshot INTEGER, pos INTEGER, id TEXT, name TEXT,path TEXT,parentId TEXT,PRIMARY KEY(snapshot,id));
       CREATE TABLE IF NOT EXISTS aql_api_exports(snapshot INTEGER,pos INTEGER,symbolId TEXT,path TEXT,entryPoint TEXT,conditions TEXT,release TEXT,PRIMARY KEY(snapshot,pos));
@@ -51,10 +51,10 @@ export function openStorage(storage, key, view) {
       key,
     )
     .one();
-  const identity = stored ? JSON.parse(stored) : populate(storage, snapshot, view());
+  const {metadata,...identity} = stored ? JSON.parse(stored) : populate(storage, snapshot, view());
   return {
     identity,
-    navigation: () => sql.exec("SELECT navigation FROM releases WHERE id=?", snapshot).one().navigation,
+    metadata,
     query(plan, count) {
       const owner = plan.owner;
       const parent = owner && view().resolve(owner.path, owner.options);

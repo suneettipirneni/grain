@@ -16,7 +16,7 @@ function candidates(source, { owner, filters }) {
 function identity(source, alias) {
   const info = source.identity ?? { ...source.meta.id, language: source.meta.language };
   const row = { ...info, alias };
-  if (source.navigation) Object.defineProperty(row, "navigation", { get: source.navigation });
+  if (source.metadata) Object.defineProperty(row, "metadata", { value:source.metadata });
   return row;
 }
 

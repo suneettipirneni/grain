@@ -231,14 +231,20 @@ export interface PackageQuery extends Query<PackageRow, PackageColumn> {
 export const packages: PackageQuery & { readonly [K in keyof PackageRow]: PackageColumn<K> };
 
 export type Package = PackageRow;
-type NavigationColumn = {
-  readonly [column]: "navigation";
-  readonly key: "navigation";
+export interface PackageMetadata {
+  entry: string;
+  points: EntryPoint[];
+  dependencies: Record<string, string>;
+  details: { description?: string; license?: string; homepage?: string; repository?: string };
+}
+type MetadataColumn = {
+  readonly [column]: "metadata";
+  readonly key: "metadata";
   readonly package: true;
 };
 export const Package: { readonly [K in keyof PackageRow]: PackageColumn<K> } & {
   readonly [entityKind]: "package";
-  readonly navigation: NavigationColumn;
+  readonly metadata: MetadataColumn;
 };
 
 declare const entityKind: unique symbol;
@@ -308,9 +314,9 @@ export const Union: Entity<Kind.Union>;
 export type Variant = KindDeclaration<Kind.Variant>;
 export const Variant: Entity<Kind.Variant>;
 
-type Selection = Record<string, Column<keyof ModelSymbol> | PackageColumn | NavigationColumn | AnyField>;
-type Output<C, Row extends ModelSymbol> = C extends NavigationColumn
-  ? ArrayBuffer | undefined
+type Selection = Record<string, Column<keyof ModelSymbol> | PackageColumn | MetadataColumn | AnyField>;
+type Output<C, Row extends ModelSymbol> = C extends MetadataColumn
+  ? PackageMetadata | undefined
   : C extends AnyField
     ? FieldValue<C>
     : C extends PackageColumn<infer K>
@@ -350,7 +356,7 @@ interface Select extends SelectCollection {
       source: Extract<S[keyof S], AnyField> extends never ? SymbolSource | Query<unknown> : never,
     ): Query<Selected<S>>;
     from(
-      source: S[keyof S] extends PackageColumn | NavigationColumn
+      source: S[keyof S] extends PackageColumn | MetadataColumn
         ? typeof Package | Query<unknown, PackageColumn>
         : never,
     ): Query<Selected<S>, PackageColumn>;

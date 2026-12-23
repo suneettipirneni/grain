@@ -149,9 +149,9 @@ select(Declaration).where(eq(Export.symbolId, "id"));
 
 import { inArray, Declaration as D } from "@graindoc/crawler/aql";
 const byIds = select(D).where(inArray(D.id, ["a", "b"]));
-const nav = await db.get(select({ index: Package.navigation }).from(Package));
-const bytes: ArrayBuffer | undefined = nav?.index;
-// @ts-expect-error navigation can only be projected
-eq(Package.navigation, "x");
+const nav = await db.get(select({ index: Package.metadata }).from(Package));
+const packageEntry: string | undefined = nav?.index?.entry;
+// @ts-expect-error metadata can only be projected
+eq(Package.metadata, "x");
 // @ts-expect-error numeric columns are not text
 inArray(D.overload, ["1"]);

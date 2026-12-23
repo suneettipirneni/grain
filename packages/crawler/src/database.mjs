@@ -39,7 +39,7 @@ export function createDatabase(catalog) {
     const needed = new Set();
     for (const scope of new Set(
       sides.map((side) =>
-        side.packages && side.projection?.some(([, col]) => col.key === "navigation") ? side : side.scope,
+        side.packages && side.projection?.some(([, col]) => col.key === "metadata") ? side : side.scope,
       ),
     )) {
       if (!scope) continue;

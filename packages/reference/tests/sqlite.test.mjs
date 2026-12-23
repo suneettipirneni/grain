@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { DatabaseSync } from "node:sqlite";
 import { gzipSync } from "node:zlib";
 import { connectPackage, PackageDatabase } from "@graindoc/reference/sqlite";
-import { bindDeclarations, prepareIndex } from "@graindoc/reference/release";
+import { bindDeclarations, fromRows } from "@graindoc/reference/release";
 import { select, eq, on, inArray, Package, Export, Declaration, Symbol } from "@graindoc/crawler/aql";
 
 function fixture(version) {
@@ -116,8 +116,24 @@ test("hosted AQL joins aliases, scopes releases and reads only the requested pro
     [{ id: "send2" }],
   );
   assert.ok(!log.some((q) => /SELECT navigation|INSERT INTO/.test(q)));
-  const { index } = await db.get(select({ index: Package.navigation }).from(Package));
-  const data = await prepareIndex(index);
+  const pkg = await db.get(
+    select({
+      name: Package.name,
+      version: Package.version,
+      ecosystem: Package.ecosystem,
+      metadata: Package.metadata,
+    }).from(Package),
+  );
+  assert.equal(pkg.metadata.entry, ".");
+  const data = fromRows({
+    pkg,
+    exports: await db.all(select(Export)),
+    declarations: await db.all(select(Declaration)),
+  });
+  assert.deepEqual(
+    data.release.view.lookup(["post"]).map((x) => x.symbol.id),
+    ["send1", "send2"],
+  );
   const reads = [];
   const ref = bindDeclarations(
     data,

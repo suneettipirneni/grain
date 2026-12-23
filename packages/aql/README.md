@@ -53,8 +53,8 @@ Scope each side with `.from(select(Package).where(...))` or join on
 `Package.alias` as an additional key when comparing multiple snapshots of one release.
 The older `symbols` collection remains a declaration-level view.
 
-### Membership and navigation
+### Membership and package metadata
 
 Use `select(Declaration).where(inArray(Declaration.id, ids))` for a set of text IDs. Results retain source order and repeated IDs do not duplicate rows. An empty list matches nothing.
 
-Hosted reference sources make their compressed navigation index available through `select({ index: Package.navigation }).from(Package)`. This optional binary field is projection-only. Ordinary package queries omit it. Sources without a navigation index return `undefined` for this field.
+Use `select({ metadata: Package.metadata }).from(Package)` for package details, entry points, and dependency ranges. This projection is optional and returns `undefined` on sources that do not supply metadata. Query exports and declarations through their own tables.

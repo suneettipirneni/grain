@@ -65,10 +65,13 @@ class ReferenceStore {
   async all(key: string, plan: Plan) {
     const db = connect();
     const source = openStorage(this.storage, key, () => {
-      const { meta } = packageIndex(JSON.parse(gunzipSync(new Uint8Array(this.index(key)!)).toString()));
-      return createPackageView(meta, () => {
+      const { meta, info } = packageIndex(
+        JSON.parse(gunzipSync(new Uint8Array(this.index(key)!)).toString()),
+      );
+      const view = createPackageView(meta, () => {
         throw Error("Use AQL to read declarations");
       });
+      return { ...view, metadata: info };
     });
     db.attach(source, key);
     return db.all({ plan } as Statement<unknown>, key);

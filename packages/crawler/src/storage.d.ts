@@ -1,3 +1,4 @@
+import type { PackageMetadata } from "@graindoc/aql";
 import type { FragmentPackage, PackageIndex } from "@graindoc/crawler";
 import type { SQLiteSource } from "@graindoc/crawler/aql/sqlite";
 
@@ -20,5 +21,5 @@ export interface Storage {
 export function openStorage(
   storage: Storage,
   key: string,
-  view: () => FragmentPackage | PackageIndex,
+  view: () => (FragmentPackage | PackageIndex) & { metadata?: PackageMetadata },
 ): SQLiteSource;
