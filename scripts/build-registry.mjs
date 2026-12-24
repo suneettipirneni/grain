@@ -6,12 +6,16 @@ import {
   rmSync,
   writeFileSync,
 } from "node:fs";
+import { pathToFileURL } from "node:url";
 import { dirname, join, resolve } from "node:path";
 import { execFileSync } from "node:child_process";
 import { createRequire } from "node:module";
-import manifest from "./package.json" with { type: "json" };
 
-const require = createRequire(import.meta.url);
+
+const require = createRequire(resolve("package.json"));
+const manifest = require("./package.json");
+if (!["@graindoc/server", "@graindoc/reference"].includes(manifest.name))
+  throw Error("Run this script from the server or reference package");
 // Stage only the public entry points and their transitive imports. The staging
 // directory resolves against this package's dependencies, independent of each app.
 for (const dir of [".build", "dist"])
@@ -44,6 +48,7 @@ function stage(path) {
   if (path.endsWith(".json")) cpSync(file, join(".build", path));
 }
 for (const entry of Object.values(manifest.exports)) {
+  if (typeof entry !== "string" || !entry.startsWith("./dist/")) continue;
   const path = entry.slice("./dist/".length);
   if (path.endsWith(".wasm")) continue;
   const source = path.replace(/\.js$/, ".ts");
@@ -61,3 +66,8 @@ cpSync(
   ),
   "dist/worker.wasm",
 );
+
+if (manifest.name === "@graindoc/server") {
+  const { compiler } = await import(pathToFileURL(resolve(manifest.exports["./build"])));
+  writeFileSync("dist/compiler.js", `export const compiler = ${JSON.stringify(compiler)};\n`);
+}

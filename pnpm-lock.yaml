@@ -483,6 +483,9 @@ importers:
 
   packages/server:
     dependencies:
+      '@graindoc/crawler':
+        specifier: workspace:^
+        version: link:../crawler
       '@graindoc/model':
         specifier: workspace:^
         version: link:../model
@@ -490,9 +493,15 @@ importers:
       '@graindoc/client':
         specifier: workspace:*
         version: link:../client
+      '@types/node':
+        specifier: 24.19.5
+        version: 24.19.5
       hono:
         specifier: ^4.13.27
         version: 4.13.27
+      typescript:
+        specifier: 5.9.3
+        version: 5.9.3
 
   packages/ui:
     dependencies:

@@ -64,7 +64,7 @@
   },
   "scripts": {
     "prepack": "pnpm run build",
-    "build": "cargo build --locked --release --target wasm32-wasip1 -p grain-registry-worker && node build.mjs",
+    "build": "cargo build --locked --release --target wasm32-wasip1 -p grain-registry-worker && node ../../scripts/build-registry.mjs",
     "test": "node --test test.mjs tests/*.test.mjs"
   },
   "dependencies": {

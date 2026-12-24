@@ -10,6 +10,15 @@
   "publishConfig": { "access": "public" },
   "type": "module",
   "exports": {
+    "./build": "./dist/packages/server/registry/build.js",
+    "./catalog": "./dist/packages/server/registry/catalog.js",
+    "./paths": "./dist/packages/server/registry/paths.js",
+    "./sqlite": "./dist/packages/server/registry/sqlite.js",
+    "./worker": {
+      "types": "./src/worker.d.ts",
+      "default": "./src/worker.mjs"
+    },
+    "./worker.wasm": "./dist/worker.wasm",
     ".": {
       "types": "./src/index.d.ts",
       "default": "./src/index.mjs"
@@ -40,17 +49,23 @@
     }
   },
   "files": [
+    "dist",
     "src"
   ],
   "sideEffects": false,
   "scripts": {
+    "build": "cargo build --locked --release --target wasm32-wasip1 -p grain-registry-worker && node ../../scripts/build-registry.mjs",
+    "prepack": "pnpm run build",
     "test": "node --test"
   },
   "dependencies": {
+    "@graindoc/crawler": "workspace:^",
     "@graindoc/model": "workspace:^"
   },
   "devDependencies": {
     "@graindoc/client": "workspace:*",
-    "hono": "^4.13.27"
+    "@types/node": "24.19.5",
+    "hono": "^4.13.27",
+    "typescript": "5.9.3"
   }
 }
