@@ -1,5 +1,9 @@
 # @graindoc/server
 
+## 0.3.0
+
+- Open a catalog as an AQL database with `openDatabase` and re-export the SQLite-backed `PackageDatabase` Worker class. The server package now includes the npm build plugin and precompiled extractor, so applications can host packages without installing React, Rust or the reference UI.
+
 ## 0.2.1
 
 - Publish the Graindoc SDK, framework adapters and CLI under `@graindoc`. Replace `@graindocs/` in dependencies and imports with `@graindoc/` and refresh your lockfile. Older releases remain available under the previous scope.
