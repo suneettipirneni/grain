@@ -1,8 +1,14 @@
-import type { PackageId, EntryPoint } from "@graindoc/model";
-import { npmAddress, exactVersion, npmDependencies } from "./address.js";
+import type { PackageId, EntryPoint, PackageMeta } from "@graindoc/model";
+import { npmAddress, exactVersion } from "./address.js";
 import { choose } from "./entries.js";
-import type { NpmResult } from "./protocol.js";
+import type { NpmMetadata } from "./database.js";
 import { source } from "./source.js";
+
+export interface Snapshot {
+  metadata: NpmMetadata;
+  meta: PackageMeta;
+  chunks: string[];
+}
 
 export let exhausted = false;
 // Keep one source tree for switching subpaths, never a complete history of archives.
@@ -11,7 +17,7 @@ function safeLink(value?: string) {
   return typeof value === "string" && /^https?:\/\//i.test(value) ? value : undefined;
 }
 
-export async function extractNpm(id: PackageId, point?: EntryPoint): Promise<NpmResult> {
+export async function extractNpm(id: PackageId, point?: EntryPoint): Promise<Snapshot> {
   if (!npmAddress(id.name, id.version, id.ecosystem) || !exactVersion(id.version))
     throw Error("Expected an exact npm release.");
   if (!last || last.name !== id.name || last.version !== id.version) {
@@ -31,18 +37,28 @@ export async function extractNpm(id: PackageId, point?: EntryPoint): Promise<Npm
       typeof repo === "string" ? repo.replace(/^git\+/, "").replace(/\.git$/, "") : undefined,
     ),
   };
-  const graph = { dependencies: npmDependencies(id, { ...provider.dependencies, ...pkg.dependencies }) };
   const selected = choose(list, point);
-  if (!selected)
+  const metadata: NpmMetadata = {
+    details,
+    dependencies: { ...provider.dependencies, ...pkg.dependencies },
+    entry: selected?.point.path ?? point?.path ?? ".",
+    points: list.map((item) => item.point),
+    declarations: provider === pkg ? undefined : { name: provider.name, version: provider.version },
+  };
+  function empty(message: string): Snapshot {
     return {
-      details,
-      graph,
-      message: point
+      metadata: { ...metadata, message },
+      chunks: [],
+      meta: { id, language: "typescript", symbols: [], exports: [], chunks: [] },
+    };
+  }
+  if (!selected)
+    return empty(
+      point
         ? "This declaration entry is unavailable."
         : "This package has no supported TypeScript declarations.",
-    };
+    );
   let pkgModel;
-  let simplified = false;
 
   if (!exhausted) {
     try {
@@ -62,15 +78,9 @@ export async function extractNpm(id: PackageId, point?: EntryPoint): Promise<Npm
   if (!pkgModel?.exports.length) {
     const { fallback } = await import("./typescript-fallback.js");
     pkgModel = fallback(id, selected.file, files);
-    simplified = true;
+    metadata.simplified = true;
   }
-  if (!pkgModel?.exports.length)
-    return { details, graph, message: "No public declarations were found for this entry." };
-  const registry = {
-    simplified,
-    entry_points: list.map((x) => x.point),
-    declarations: provider === pkg ? undefined : { name: provider.name, version: provider.version },
-  };
+  if (!pkgModel?.exports.length) return empty("No public declarations were found for this entry.");
   // Keep serialized declaration bodies off the render path. The browser
   // crawler parses only the blocks required for the current symbol.
   const chunks: string[] = [];
@@ -87,8 +97,7 @@ export async function extractNpm(id: PackageId, point?: EntryPoint): Promise<Npm
   );
   for (const item of pkgModel.exports) item.entry_point = selected.point;
   return {
-    details,
-    graph,
+    metadata,
     chunks,
     meta: {
       id,
@@ -96,7 +105,7 @@ export async function extractNpm(id: PackageId, point?: EntryPoint): Promise<Npm
       exports: pkgModel.exports,
       symbols,
       chunks: names,
-      extensions: { ...pkgModel.extensions, registry },
+      extensions: pkgModel.extensions,
     },
   };
 }

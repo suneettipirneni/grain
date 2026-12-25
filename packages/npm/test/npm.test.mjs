@@ -2,9 +2,12 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { createHash } from "node:crypto";
 import { gzipSync } from "node:zlib";
-import { parsePackageMeta, parseSymbolChunk } from "@graindoc/model";
-import { createNpmClient, resolveNpmRelease, npmAddress } from "@graindoc/npm";
-import { extractNpm } from "@graindoc/npm/extract";
+import { DatabaseSync } from "node:sqlite";
+import { Package, Declaration, Export, Method, select, eq, on } from "@graindoc/aql";
+import { createNpmDatabase } from "@graindoc/npm";
+import { createNpmWorker } from "@graindoc/npm/browser";
+import { npmAddress } from "@graindoc/npm/address";
+import { openNpmDatabase, saveNpmPackages } from "@graindoc/npm/sqlite";
 import { fallback } from "../dist/typescript-fallback.js";
 import { bounded, declarations } from "../dist/archive.js";
 import { choose, entries } from "../dist/entries.js";
@@ -73,13 +76,15 @@ test("tag resolution checks identity and skips the network for exact versions", 
     assert.equal(url, registry + "%40example%2Flib/latest");
     return Response.json(id);
   });
-  assert.deepEqual(await resolveNpmRelease(id), id);
-  await assert.rejects(extractNpm({ ...id, version: "latest" }), /exact npm/);
-  await assert.rejects(resolveNpmRelease({ ...id, name: "../bad" }), /Invalid npm/);
+  const version = select({ version: Package.version }).from(Package);
+  assert.deepEqual(await createNpmDatabase([id]).get(version), { version: id.version });
+  assert.throws(() => createNpmDatabase([{ name: "../bad" }]), /Invalid npm/);
+  assert.throws(() => createNpmDatabase([id, id]), /unique npm alias/);
   assert.equal(fetch.mock.callCount(), 0);
-  assert.deepEqual(await resolveNpmRelease({ ...id, version: "latest" }), id);
+  const tags = [{ name: id.name }];
+  assert.deepEqual(await createNpmDatabase(tags).get(version), { version: id.version });
   fetch.mock.mockImplementation(async () => Response.json({ ...id, name: "other" }));
-  await assert.rejects(resolveNpmRelease({ ...id, version: "latest" }), /Unexpected/);
+  await assert.rejects(createNpmDatabase(tags).get(version), /Unexpected/);
 });
 
 test("failed downloads are retried and only verified registry tarballs are read", async (t) => {
@@ -90,10 +95,11 @@ test("failed downloads are retried and only verified registry tarballs are read"
     if (String(url) === file.dist.tarball) return new Response(file.body);
     return Response.json({ ...pkg, dist });
   });
-  await assert.rejects(extractNpm(pkg), /Unsupported npm archive host/);
+  const db = createNpmDatabase([pkg]);
+  await assert.rejects(db.all(select(Declaration)), /Unsupported npm archive host/);
   assert.equal(fetch.mock.callCount(), 1);
   dist = { ...file.dist, integrity: "sha512-wrong" };
-  await assert.rejects(extractNpm(pkg), /integrity mismatch/);
+  await assert.rejects(db.all(select(Declaration)), /integrity mismatch/);
 });
 
 test("scoped @types fallback shares downloads and preserves the requested package in Grain fragments", async (t) => {
@@ -127,22 +133,72 @@ test("scoped @types fallback shares downloads and preserves the requested packag
         assert.fail(String(url));
     }
   });
-  const [root, sub] = await Promise.all([extractNpm(id), extractNpm(id, { path: "./sub" })]);
+  const db = createNpmDatabase([
+    { ...id, alias: "root" },
+    { ...id, entryPoint: { path: "./sub" }, alias: "sub" },
+  ]);
+  const info = select({ metadata: Package.metadata }).from(Package);
+  const [packages, exports] = await Promise.all([db.all(info), db.all(select(Export))]);
   assert.equal(fetch.mock.callCount(), 4);
+  const root = packages[0].metadata;
   assert.equal(root.details.homepage, undefined);
-  assert.deepEqual(
-    root.graph.dependencies.map((x) => x.to.version),
-    ["latest", "3.0.0"],
+  assert.deepEqual(root.dependencies, { a: "^1.0.0", b: "3.0.0" });
+  assert.deepEqual(root.declarations, { name: provider.name, version: provider.version });
+  assert.ok(!root.simplified);
+  const answer = await db.get(select(Declaration).where(eq(Declaration.name, "answer")));
+  assert.equal(answer.package.name, id.name);
+  assert.equal(answer.package.alias, "root");
+  assert.ok(exports.some((row) => row.entryPoint === "./sub" && row.package.alias === "sub"));
+  const missing = createNpmDatabase([{ ...id, entryPoint: { path: "./nope" } }]);
+  assert.match((await missing.get(info)).metadata.message, /unavailable/);
+  assert.deepEqual(await missing.all(select(Declaration)), []);
+});
+
+test("existing SQLite databases persist multiple AQL releases and roll back conflicts", async (t) => {
+  const sql = new DatabaseSync(":memory:");
+  t.after(() => sql.close());
+  sql.exec(
+    "PRAGMA user_version=42; CREATE TABLE packages(id INTEGER); BEGIN; INSERT INTO packages VALUES (1)",
   );
-  assert.deepEqual(root.meta.extensions.registry.declarations, {
-    name: provider.name,
-    version: provider.version,
-  });
-  assert.equal(root.meta.extensions.registry.simplified, false);
-  assert.deepEqual(parsePackageMeta(root.meta).id, id);
-  assert.ok(parseSymbolChunk(root.chunks[0]).some((symbol) => symbol.name === "answer"));
-  assert.equal(sub.meta.exports[0].entry_point.path, "./sub");
-  assert.match((await extractNpm(id, { path: "./nope" })).message, /unavailable/);
+  const file = archive(
+    "sdk.tgz",
+    member("package/index.d.ts", "export declare class Client { login(): void; }"),
+  );
+  const fetch = t.mock.method(globalThis, "fetch", async (url) =>
+    String(url) === file.dist.tarball
+      ? new Response(file.body)
+      : Response.json({ name: "sdk", version: url.split("/").at(-1), dist: file.dist }),
+  );
+  const releases = [
+    { name: "sdk", version: "1.0.0", alias: "previous" },
+    { name: "sdk", version: "2.0.0", alias: "current" },
+  ];
+  const db = createNpmDatabase(releases);
+  const current = select(Package).where(eq(Package.alias, "current"));
+  const methods = select(Method).from(current.membersOf("Client"));
+  const query = select(Export)
+    .from(current)
+    .innerJoin(select(Declaration).from(current), on(Export.symbolId, Declaration.symbolId));
+  const expected = await db.all(methods);
+  assert.equal(expected[0].name, "login");
+  assert.equal(fetch.mock.callCount(), 2);
+  await saveNpmPackages(sql, releases);
+  await assert.rejects(saveNpmPackages(sql, [{ ...releases[0], alias: "temporary" }, releases[1]]), /UNIQUE/);
+  assert.equal(sql.isTransaction, true);
+  sql.exec("COMMIT");
+  assert.equal(sql.prepare("SELECT id FROM packages").get().id, 1);
+  assert.equal(sql.prepare("PRAGMA user_version").get().user_version, 42);
+  const joined = await db.all(query);
+  assert.ok(joined.length);
+  fetch.mock.mockImplementation(() => assert.fail("must be offline"));
+  const saved = openNpmDatabase(sql);
+  assert.deepEqual(
+    (await saved.all(select(Package))).map((p) => p.alias),
+    ["previous", "current"],
+  );
+  assert.deepEqual(await saved.all(methods), expected);
+  assert.deepEqual(await saved.all(query), joined);
+  assert.deepEqual(await saved.batch([methods, methods]), [expected[0], expected[0]]);
 });
 
 test("the TypeScript fallback follows local reexports and excludes private members", () => {
@@ -158,7 +214,7 @@ test("the TypeScript fallback follows local reexports and excludes private membe
 
 test("worker replies can arrive out of order and a reset waits for outstanding jobs", async (t) => {
   const workers = [];
-  const client = createNpmClient(() => {
+  const client = createNpmWorker(() => {
     const worker = {
       postMessage(job) {
         this.job = job;
@@ -172,17 +228,18 @@ test("worker replies can arrive out of order and a reset waits for outstanding j
   });
   t.after(client.stop);
   assert.equal(workers.length, 0);
-  const a = client.generate(id);
+  const db = client.database([id]);
+  const a = db.get(select(Package));
   const worker = workers[0];
   const first = worker.job;
-  const b = client.generate(id, { path: "./sub" });
+  const b = db.get(select(Declaration));
   worker.onmessage({ data: { key: worker.job.key, value: { message: "sub" }, reset: true } });
   assert.equal((await b).message, "sub");
   assert.ok(!worker.stopped);
   worker.onmessage({ data: { key: first.key, error: "no root" } });
   await assert.rejects(a, /no root/);
   assert.ok(worker.stopped);
-  const retry = client.generate(id);
+  const retry = db.get(select(Package));
   workers[1].onerror();
   await assert.rejects(retry, /stopped/);
 });

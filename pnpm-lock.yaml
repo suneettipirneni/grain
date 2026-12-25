@@ -385,6 +385,12 @@ importers:
 
   packages/npm:
     dependencies:
+      '@graindoc/aql':
+        specifier: workspace:^
+        version: link:../aql
+      '@graindoc/crawler':
+        specifier: workspace:^
+        version: link:../crawler
       '@graindoc/model':
         specifier: workspace:^
         version: link:../model

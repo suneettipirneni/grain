@@ -1,7 +1,7 @@
 {
   "name": "@graindoc/npm",
   "version": "0.1.0",
-  "description": "Download npm declarations and generate Grain package metadata and symbol chunks in a browser worker",
+  "description": "Query npm declarations with Grain AQL in Node, browser workers and SQLite",
   "license": "MIT",
   "repository": {
     "type": "git",
@@ -13,7 +13,9 @@
   "files": ["dist"],
   "exports": {
     ".": "./dist/index.js",
-    "./extract": "./dist/extract.js",
+    "./browser": "./dist/browser.js",
+    "./sqlite": "./dist/sqlite.js",
+    "./address": "./dist/address.js",
     "./worker": "./dist/worker.js"
   },
   "scripts": {
@@ -22,6 +24,8 @@
     "test": "pnpm run build && node --test test/*.test.mjs"
   },
   "dependencies": {
+    "@graindoc/aql": "workspace:^",
+    "@graindoc/crawler": "workspace:^",
     "@graindoc/model": "workspace:^",
     "@graindoc/wasm": "0.1.0",
     "semver": "7.7.4",

@@ -2,4 +2,4 @@
 "@graindoc/npm": none
 ---
 
-Resolve public npm releases and extract TypeScript declarations into Grain package metadata and lazy symbol chunks, directly or in a browser worker.
+Query npm packages, exports, declarations and members through AQL in Node or a browser worker. Save releases in an existing SQLite database for offline queries.
