@@ -6,6 +6,16 @@ Query public npm releases with [Grain AQL](../aql). You control which packages t
 pnpm add @graindoc/npm @graindoc/aql
 ```
 
+## Resolve a tag
+
+```ts
+import { resolveNpmRelease } from "@graindoc/npm";
+
+const id = await resolveNpmRelease({ ecosystem: "npm", name: "discord.js", version: "latest" });
+```
+
+Tags use one metadata request. Exact versions return immediately. This operation skips archive downloads, extraction and storage.
+
 ## Query a release
 
 ```ts

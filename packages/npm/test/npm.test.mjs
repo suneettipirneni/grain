@@ -4,7 +4,7 @@ import { createHash } from "node:crypto";
 import { gzipSync } from "node:zlib";
 import { DatabaseSync } from "node:sqlite";
 import { Package, Declaration, Export, Method, select, eq, on } from "@graindoc/aql";
-import { createNpmDatabase } from "@graindoc/npm";
+import { createNpmDatabase, resolveNpmRelease } from "@graindoc/npm";
 import { createNpmWorker } from "@graindoc/npm/browser";
 import { npmAddress } from "@graindoc/npm/address";
 import { openNpmDatabase, saveNpmPackages } from "@graindoc/npm/sqlite";
@@ -81,10 +81,17 @@ test("tag resolution checks identity and skips the network for exact versions", 
   assert.throws(() => createNpmDatabase([{ name: "../bad" }]), /Invalid npm/);
   assert.throws(() => createNpmDatabase([id, id]), /unique npm alias/);
   assert.equal(fetch.mock.callCount(), 0);
+  assert.deepEqual(await resolveNpmRelease(id), id);
+  assert.equal(fetch.mock.callCount(), 0);
+  const tag = { ...id, version: "latest" };
+  assert.deepEqual(await resolveNpmRelease(tag), id);
+  assert.equal(fetch.mock.callCount(), 1);
   const tags = [{ name: id.name }];
   assert.deepEqual(await createNpmDatabase(tags).get(version), { version: id.version });
   fetch.mock.mockImplementation(async () => Response.json({ ...id, name: "other" }));
   await assert.rejects(createNpmDatabase(tags).get(version), /Unexpected/);
+  await assert.rejects(resolveNpmRelease(tag), /Unexpected/);
+  await assert.rejects(resolveNpmRelease({ ...tag, ecosystem: "cargo" }), /Invalid npm/);
 });
 
 test("failed downloads are retried and only verified registry tarballs are read", async (t) => {
