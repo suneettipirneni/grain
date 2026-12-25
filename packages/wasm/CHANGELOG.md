@@ -1,5 +1,11 @@
 # @graindoc/wasm
 
+## 0.3.0
+
+- Add `extract(input)` to the WASM package for linked models without TypeScript compiler diagnostics or Markdown rendering. Existing `generate(input)` behavior is unchanged.
+  
+  Use this mode for npm extraction to avoid browser stack exhaustion and preserve overloads and signature links in large packages such as discord.js. Re-extract previously simplified snapshots to recover missing declarations.
+
 ## 0.2.0
 
 - Expand and simplify linked TypeScript declarations on demand in browser workers using typeView. Share the bounded traversal of linked symbols with the native TypeScript view without modifying the stored declaration.

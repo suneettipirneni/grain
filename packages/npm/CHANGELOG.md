@@ -1,5 +1,12 @@
 # @graindoc/npm
 
+## 0.2.1
+
+- Add `extract(input)` to the WASM package for linked models without TypeScript compiler diagnostics or Markdown rendering. Existing `generate(input)` behavior is unchanged.
+  
+  Use this mode for npm extraction to avoid browser stack exhaustion and preserve overloads and signature links in large packages such as discord.js. Re-extract previously simplified snapshots to recover missing declarations.
+- Update @graindoc/wasm to 0.3.0.
+
 ## 0.2.0
 
 - Extract npm declarations explicitly into the portable API model. Save models in SQLite from Node or a browser worker and query stored releases using typed nested selections. Pin releases in named snapshots, validate guide references with grain-check, and reuse server selections with a request-scoped React Suspense session. Existing database and reader entry points remain available.
