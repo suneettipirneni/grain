@@ -5,7 +5,7 @@
     "---Document your library---", "your-package", "installation", "migration", "typescript", "rust", "first-reference", "python", "registries",
     "---Generate documentation---", "extraction", "comments", "configuration", "markdown-site",
     "---Other site setups---", "hosting", "nextjs", "tanstack-start", "fumadocs", "react", "react-client",
-    "---Work with API data---", "model", "autocomplete", "artifacts", "client", "fragments", "wasm",
+    "---Work with API data---", "model", "local-database", "autocomplete", "artifacts", "client", "fragments", "wasm",
     "---Extend the Vite reader---", "quickstart", "vite-hono", "writing-guides", "search", "host-reader",
     "---Link multiple packages---", "polyglot", "linking", "releases",
     "---Test and release---", "review", "testing", "github-actions",

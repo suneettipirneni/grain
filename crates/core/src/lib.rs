@@ -29,7 +29,7 @@ pub use markdown::render_markdown;
 pub use messages::{MessageLevel, MessageRule, MessageSettings};
 pub use report::{ReportOptions, render_report, review_report};
 pub use surface::{trim, trim_owned};
-pub use typescript::{TypeView, typescript_signature};
+pub use typescript::{DisplaySymbol, TypeView, typescript_signature, typescript_view_symbols};
 pub use universal_reference::render_universal_reference;
 
 #[derive(Debug, Clone, Default, serde::Serialize, serde::Deserialize)]

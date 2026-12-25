@@ -28,3 +28,10 @@ export function generateMany(
     threads?: "auto" | number;
   },
 ): Promise<GenerationResult[]>;
+
+/** Compute an on-demand display view inside a worker without editing the stored model. */
+export function typeView(
+  model: ApiModel,
+  id: string,
+  options?: { mode?: "expand" | "simplify"; depth?: number }
+): Promise<import("@graindoc/model").TypeExpression & { canExpand: boolean; limited?: boolean }>;

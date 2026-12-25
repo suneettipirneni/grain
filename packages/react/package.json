@@ -10,6 +10,11 @@
   "publishConfig": { "access": "public" },
   "type": "module",
   "exports": {
+    "./query": {
+      "types": "./src/aql.d.ts",
+      "default": "./src/aql.mjs"
+    },
+
     ".": {
       "types": "./src/index.d.ts",
       "default": "./src/index.mjs"

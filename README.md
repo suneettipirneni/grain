@@ -191,3 +191,7 @@ Already using API Extractor? [Preview your current inputs in Graindoc](apps/docs
 `pnpm conformance -- --profile api-extractor` exercises the API Extractor profile. Run `pnpm conformance` for all profiles. Each entry stays in the denominator and receives credit only when its executable check passes.
 
 The [conformance guide](packages/conformance/README.md) describes the catalog, JSON output, and CI thresholds. The catalog uses Microsoft’s [API Extractor overview](https://api-extractor.com/pages/overview/intro/) and [configuration reference](https://api-extractor.com/pages/configs/api-extractor_json/) as its baseline. See the [fidelity comparison](docs/fidelity.md) for examples drawn from the Discord.js, Sphinx, and rustdoc reference sites.
+
+## Query saved releases
+
+Start with the [local database guide](apps/docs/content/docs/local-database.mdx) or the [browser playground](apps/playground/README.md). The [product roadmap](docs/product-roadmap.md) describes the current implementation, production migration checks and remaining work.

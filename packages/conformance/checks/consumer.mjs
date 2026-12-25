@@ -1,8 +1,24 @@
+import { sqlite } from "@graindoc/client/sqlite";
 import assert from "node:assert/strict";
 import { createCrawler } from "@graindoc/crawler";
 import { parseApiModel } from "@graindoc/model";
 
 export const checks = {
+  "stored-aql": async env => {
+    const db = await sqlite(":memory:");
+    try {
+      await db.save(env.combined());
+      const symbol = (spec, path) => db.package(spec).exports.where({ path }).select({
+        declarations: { name: true, signature: { text: true } },
+      });
+      const rust = await db.all(symbol("cargo:grain-fixture@1.2.3", ["Public"]));
+      assert.equal(rust[0].declarations[0].name, "Inner");
+      const ts = await db.all(symbol("@grain/widget@2.3.4", ["make"]));
+      assert.equal(ts.flatMap(row => row.declarations).length, 2);
+    } finally {
+      db.close();
+    }
+  },
   "consumer-parse": env => {
     env.combined();
     const model = parseApiModel(env.read("combined.json"));

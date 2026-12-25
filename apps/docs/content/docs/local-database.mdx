@@ -1,0 +1,117 @@
+---
+title: Query saved packages
+description: Extract a package once, save it in SQLite and reuse a typed selection offline.
+---
+
+## Store a release
+
+Install the client and npm adapter together. This example uses Node 24. You can also pass an existing `DatabaseSync` connection to `sqlite`. The application retains ownership of that connection.
+
+```ts
+import { extract } from "@graindoc/npm"
+import { sqlite } from "@graindoc/client/sqlite"
+
+const db = await sqlite("grain.sqlite")
+try {
+  const model = await extract("npm:discord.js@14.28.1")
+  await db.save(model)
+} finally {
+  db.close()
+}
+```
+
+Only extraction needs the registry. The result is a normal Grain model. You can inspect it, discard it, or save a local model created by other extractors. Save validates all packages and commits them together. Repeating a save with identical data reuses the stored release. Different data for the same coordinate and entry set produces a conflict.
+
+## Read exactly the fields you need
+
+Run this second program with networking disabled.
+
+```ts
+import { sqlite } from "@graindoc/client/sqlite"
+
+const db = await sqlite("grain.sqlite", { readOnly: true })
+const query = db.package("discord.js@14.28.1").exports
+  .where({ path: ["Client", "login"] })
+  .select({
+    symbolId: true,
+    declarations: {
+      kind: true,
+      signature: { text: true },
+    },
+  })
+
+const rows = await db.all(query)
+for (const row of rows) {
+  for (const item of row.declarations) console.log(item.signature.text)
+}
+db.close()
+```
+
+Try `["Client", "on"]`. A public path can refer to multiple bindings. Each row groups the declarations for a binding within its path, entry and conditions. Preserve the choices in your UI. Use `where({ parent: ["Client"] })` to list immediate children. Pass the entry as the second argument to `db.package`, for example `"./v10"` or `{ path: ".", conditions: ["import"] }`.
+
+The shorthand above assumes npm. Use a full coordinate such as `cargo:grain-fixture@1.2.3` for another ecosystem. Existing relational selections still work. They expose the underlying model, including potentially non-public rows. Only register intended public selections on a network endpoint.
+
+## Keep a release
+
+```ts
+await db.pin("published", ["discord.js@14.28.1"])
+const published = db.snapshot("published")
+const rows = await published.all(query)
+```
+
+The file stores each release once. Pins block removal. Unpinning leaves data in place. Use `db.remove` only when you want to remove all stored entries for that release. Keep a backup if the file matters.
+
+## Open the same API in a browser worker
+
+```ts
+import initSqlJs from "sql.js"
+import { sqlite } from "@graindoc/client/browser"
+
+const SQL = await initSqlJs({ locateFile: () => "/sql-wasm.wasm" })
+const db = await sqlite("grain.sqlite", SQL)
+```
+
+Serve the WASM file matching your sql.js installation. The client persists the SQLite image in IndexedDB. Keep the worker alive across navigation. Save and pin operations are asynchronous. Use `db.export()` for a downloadable copy. A browser may clear site storage.
+
+## Expand a stored declaration
+
+Pass a linked model and declaration ID to a worker. The playground obtains a bounded subset of the stored declarations through AQL on demand.
+
+```ts
+import { typeView } from "@graindoc/wasm"
+
+const view = await typeView(model, id, { mode: "expand", depth: 2 })
+console.log(view.text)
+```
+
+The WASI binding walks linked symbols. The browser runs the same TypeScript display transform as the native CLI. Choose `"simplify"` for a simplified view. Neither operation edits the stored signature.
+
+## Reuse the query in React
+
+Create a session per server request. Preload the same selection the component reads. Send only settled, authorized results to the browser using your router’s serialization mechanism.
+
+```tsx
+import { createSession } from "@graindoc/client/session"
+import { QueryProvider, useQuery } from "@graindoc/react/query"
+import { Suspense } from "react"
+
+const session = createSession(db)
+await session.preload(query)
+
+function Signature() {
+  const rows = useQuery(query)
+  return rows.map(row => (
+    <section key={row.symbolId}>
+      {row.declarations.map((item, i) => <pre key={i}>{item.signature.text}</pre>)}
+    </section>
+  ))
+}
+
+const page = (
+  <QueryProvider session={session}>
+    <Suspense fallback="Loading…"><Signature /></Suspense>
+  </QueryProvider>
+)
+```
+
+Hydrate with `createSession(reader, state)` using `session.dehydrate()` from the server. Create a new session when switching databases, access scopes or snapshots.

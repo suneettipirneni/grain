@@ -10,6 +10,10 @@
     "build": {
       "cache": false
     },
+    "@grain/playground#build": {
+      "dependsOn": ["@graindoc/wasm#build", "@graindoc/npm#build"],
+      "cache": false
+    },
     "@grain/conformance#build": {
       "dependsOn": ["@graindoc/wasm#build"],
       "cache": false

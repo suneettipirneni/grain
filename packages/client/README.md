@@ -88,3 +88,11 @@ Use `await grain.openRoute(packageId, ["Client"])` when the public path is known
 A scoped view contains the declaration family and its reference summaries. Use `openPackage` for complete navigation or diagnostics. `grain.symbol` and the global reference resolvers retain their full-package behavior. See [page index semantics](../../docs/fragments.md#page-indexes).
 
 For a root sidebar, `await grain.openOverview(packageId)` returns the same `{ package, scoped }` shape. Its navigation preserves root exports, entry-point conditions and release filtering. Use it alongside `openRoute` so rendering a sidebar does not reopen the full index. Traverse it with `children()` or `walk({ maxDepth: 1 })`.
+
+## Saved releases and nested AQL selections
+
+See the [SQLite walkthrough](../../apps/docs/content/docs/local-database.mdx) for Node, browser workers, pins and React. Pass a file or an open Node SQLite connection to `sqlite` from `@graindoc/client/sqlite`. A caller-owned connection stays open. Browser applications pass the initialized sql.js module to `sqlite` from `@graindoc/client/browser`.
+
+Use `serveQueries(db, { login })` from `@graindoc/client/remote` to create a Fetch handler for an explicit set of query objects. The browser uses `remote(url, { login })` with the same registry. Share a source module defining the selections with `packageQuery(spec).exports` from `@graindoc/client/database`. Only a registered name is sent. The host must enforce authorization. Keep registries versioned with the client.
+
+The installed `grain-check grain.sqlite releases.json guide.mdx` command reads a saved database without downloading packages. A config such as `{"candidate":{"djs":"discord.js@14.28.1"}}` maps guide aliases to releases. Add a `baseline` map to report the previous status on failures. The scanner supports single-line literal `<ApiLink to="djs:Client.login" />`, `<ApiSignature>` and literal package/symbol attributes outside fenced examples. It does not evaluate expressions. Unresolved references exit with code 1. A malformed invocation or a guide set without recognized references exits with code 2.

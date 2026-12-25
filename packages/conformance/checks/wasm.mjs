@@ -3,6 +3,16 @@ import { mkdirSync, writeFileSync } from "node:fs";
 import { parseApiModel } from "@graindoc/model";
 
 export const checks = {
+  "wasm-type-view": async () => {
+    const {generate,typeView}=await import("../../wasm/src/index.mjs");
+    const {model}=await generate({name:"types",version:"1.0.0",files:{
+      "index.d.ts":"export type Key = string | number; export type Row = Record<'id', Key>;"
+    }});
+    const row=model.packages[0].symbols.find(s=>s.name==="Row");
+    const source=row.signature.text;
+    assert.match((await typeView(model,row.id)).text,/string \| number/);
+    assert.equal(row.signature.text,source);
+  },
   "wasm-declaration-generation": async env => {
     const { generate } = await import("../../wasm/src/index.mjs");
     const input = {

@@ -46,3 +46,7 @@ console.log(catalog.model, checkout.markdown);
 Omit the options for automatic sizing. The pool uses the browser’s reported hardware concurrency, up to four workers and at most one per package. If the browser omits this hint, it uses one. Each worker loads a separate compiler and reuses it for the rest of the batch. Workers stop when the batch completes or a package fails.
 
 Use `{ threads: 2 }` to cap the batch at two workers or `{ threads: 1 }` to minimize memory. A positive integer overrides the automatic cap. One large declaration tree stays on a single worker. The browser must support module workers and your site must allow worker scripts.
+
+## On-demand type views
+
+In a module worker, call `await typeView(model, declaration.id, { mode: "expand", depth: 2 })` from `@graindoc/wasm`. The WASI module traverses linked TypeScript declarations with the native 2,048-symbol limit. The browser loads the TypeScript parser for display transforms. Use `"simplify"` for a simplified view. Depth ranges from 1 to 6. The returned text and reference offsets are specific to the view. Keep the authored signature for the original view. Source models may contain internal declarations, so scope inputs to data the reader can access.

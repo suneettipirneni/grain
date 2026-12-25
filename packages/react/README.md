@@ -275,3 +275,7 @@ export function SignaturePage({ model, packageId }: { model: ApiModel; packageId
 - For documentation, render the `content` tree with your own node components. Use `documentation.markdown` if a producer only supplies Markdown. Treat raw HTML nodes as text unless your renderer sanitizes them.
 - For a reference with a URL, the hooks use that URL when your route callback supplies no usable destination. Unresolved and ambiguous references remain in the result, so a renderer can show plain text or offer a choice of targets.
 - Use `@graindoc/crawler` directly for route generation and model traversal outside React, including in React Server Components.
+
+## Stored selections
+
+Use `QueryProvider` and `useQuery` from `@graindoc/react/query` with a request-scoped `createSession` from `@graindoc/client/session`. The hook suspends on the first read, shares an in-flight loader promise and throws failures to the nearest error boundary. Call `session.clear()` before retrying failed reads or use a new session. See the [complete example](../../apps/docs/content/docs/local-database.mdx).

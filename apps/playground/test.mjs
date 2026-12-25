@@ -1,0 +1,91 @@
+import { chromium } from "playwright";
+import assert from "node:assert/strict";
+import { createHash } from "node:crypto";
+import { gzipSync } from "node:zlib";
+import { readFile } from "node:fs/promises";
+import { DatabaseSync } from "node:sqlite";
+
+// Exercise the actual browser importer with a tiny inert, deterministic registry fixture.
+const source = "export interface User { name: string; id: number } export type UserId = string | number;";
+const header = Buffer.alloc(512);
+header.write("package/index.d.ts");
+header.write(source.length.toString(8).padStart(11, "0"), 124);
+const archive = gzipSync(Buffer.concat([header, Buffer.from(source), Buffer.alloc(1536 - source.length)]));
+const registry = "https://registry.npmjs.org";
+const tarball = registry + "/sample/-/sample-1.0.0.tgz";
+const dist = { tarball, integrity: "sha512-" + createHash("sha512").update(archive).digest("base64") };
+const browser = await chromium.launch();
+try {
+  const page = await browser.newPage();
+  const requests = [],
+    errors = [];
+  page.on("pageerror", (e) => errors.push(e.message));
+  await page.route("https://**/*", (route) => {
+    const url = route.request().url();
+    requests.push(url);
+    const headers = { "Access-Control-Allow-Origin": "*" };
+    if (url === tarball) return route.fulfill({ body: archive, headers });
+    if (url === registry + "/sample/1.0.0")
+      return route.fulfill({
+        json: { name: "sample", version: "1.0.0", types: "index.d.ts", dist },
+        headers,
+      });
+    return route.abort();
+  });
+  await page.goto(new URL("dist/index.html", import.meta.url).href);
+  await page.click("#start");
+  await page.fill("#spec", "sample@1.0.0");
+  assert.deepEqual(requests, []);
+  await page.click("#extract");
+  await page.waitForSelector("#saveModel", { timeout: 12000 });
+  assert.deepEqual(requests, [registry + "/sample/1.0.0", tarball]);
+  assert.equal(await page.evaluate(() => libraryState.packages.length), 0);
+  await page.context().setOffline(true);
+  await page.click("#saveModel");
+  await page.waitForSelector(".hit");
+  await page.click("[data-view=pins]");
+  await page.fill("#snapshot", "first");
+  await page.click("#savePin");
+  await page.waitForSelector("[data-unpin]");
+  await page.reload();
+  await page.waitForFunction(() => libraryState?.packages.length === 1);
+  await page.click("#packages");
+  await page.selectOption("#scope", { index: 1 });
+  assert(await page.locator("#remove").isHidden());
+  await page.fill("#term", "User");
+  await page.locator(".hit").first().click();
+  await page.click("[data-view-mode=expand]");
+  await page.waitForFunction(
+    () => document.querySelector(".viewTools small")?.textContent === "Expanded",
+    {},
+    { timeout: 12000 },
+  );
+  assert.match(await page.innerText(".sig"), /name: string/);
+  await page.click("[data-view-mode=simplify]");
+  await page.waitForFunction(() =>
+    /Simplified|Unchanged/.test(document.querySelector(".viewTools small")?.textContent),
+  );
+  await page.click("[data-original]");
+  assert.match(await page.innerText(".sig"), /interface User/);
+  await page.click("#packages");
+  const download = page.waitForEvent("download");
+  await page.click("#download");
+  const path = await (await download).path();
+  assert.equal((await readFile(path)).subarray(0, 15).toString(), "SQLite format 3");
+  const sql = new DatabaseSync(path, { readOnly: true });
+  assert.equal(sql.prepare("SELECT count(*) n FROM grain_v1_pins").get().n, 1);
+  sql.close();
+  await page.click("[data-view=pins]");
+  await page.click("[data-unpin]");
+  await page.waitForSelector("[data-unpin]", { state: "detached" });
+  await page.click("[data-view=local]");
+  await page.selectOption("#scope", { index: 1 });
+  await page.click("#remove");
+  await page.click("#remove");
+  await page.waitForFunction(() => libraryState.packages.length === 0);
+  assert.equal(requests.length, 2);
+  assert.deepEqual(errors, []);
+  console.log("Explicit extraction, offline save, reload, WASM views, pins, export and eviction passed.");
+} finally {
+  await browser.close();
+}
