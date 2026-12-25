@@ -1,5 +1,9 @@
 # @graindoc/server
 
+## 0.4.1
+
+- Update @graindoc/client to 0.7.0.
+
 ## 0.4.0
 
 - Select a minimum release per AQL query while keeping public defaults and excluding hidden or inaccessible declarations. Query across saved entries, project binding IDs and export releases, or load bounded collections of complete model symbols. The registry SQLite reader accepts the same selections and preserves conditional entry points.

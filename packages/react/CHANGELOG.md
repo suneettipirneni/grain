@@ -1,5 +1,9 @@
 # @graindoc/react
 
+## 0.5.4
+
+- Update @graindoc/client to 0.7.0.
+
 ## 0.5.3
 
 - Update @graindoc/client to 0.6.0.
