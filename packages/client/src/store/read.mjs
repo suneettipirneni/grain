@@ -1,43 +1,5 @@
 import { project, validateQuery } from "./selection.mjs";
-
-function declarationProjection(fields) {
-  // Walk only validated field names. Indexed fields need no JSON. A leaf like signature.text
-  // can be read directly, even when the full signature has thousands of linked references.
-  const columns = [];
-  const decode = [];
-  for (const [key, selection] of Object.entries(fields ?? {})) {
-    if (["id", "kind", "name", "overload"].includes(key)) {
-      columns.push("d." + key);
-      decode.push((row, out) => {
-        if (row[key] != null) out[key] = row[key];
-      });
-    } else if (selection === true) {
-      columns.push("d.body -> '$." + key + "' AS c" + decode.length);
-      const name = "c" + decode.length;
-      decode.push((row, out) => {
-        if (row[name] != null) out[key] = JSON.parse(row[name]);
-      });
-    } else {
-      for (const child of Object.keys(selection)) {
-        const name = "c" + decode.length;
-        columns.push("d.body -> '$." + key + "." + child + "' AS " + name);
-        decode.push((row, out) => {
-          if (row[name] != null) (out[key] ??= {})[child] = JSON.parse(row[name]);
-        });
-      }
-    }
-  }
-  return {
-    columns,
-    decode(row) {
-      const item = {};
-      if (fields.signature) item.signature = {};
-      if (fields.documentation) item.documentation = {};
-      for (const assign of decode) assign(row, item);
-      return item;
-    },
-  };
-}
+import { declarationProjection, owned, route, publicChild, decodeDeclarations } from "./projection.mjs";
 
 export function read(sql, statement, snapshot, indexed) {
   const q = validateQuery(statement);
@@ -82,8 +44,9 @@ export function read(sql, statement, snapshot, indexed) {
     WHERE ${where.join(" AND ")} ORDER BY p.id,+e.pos`,
     )
     .all(...params);
+  const items = fields ? decodeDeclarations(sql, q, rows, projection) : [];
   const groups = new Map();
-  for (const row of rows) {
+  for (const [index, row] of rows.entries()) {
     const key = JSON.stringify([row.pkg, row.entry, row.conditions, row.path, row.binding]);
     if (!groups.has(key))
       groups.set(key, {
@@ -93,7 +56,7 @@ export function read(sql, statement, snapshot, indexed) {
         symbolId: row.binding,
         declarations: [],
       });
-    if (fields) groups.get(key).declarations.push(projection.decode(row));
+    if (fields) groups.get(key).declarations.push(items[index]);
   }
   return Array.from(groups.values(), (group) => project(group, q.fields));
 }
@@ -102,11 +65,11 @@ export function read(sql, statement, snapshot, indexed) {
 // its own. Stop at the nearest exported declaration so a conditional child
 // cannot borrow a different entry from its parent. UNION breaks parent cycles.
 function readDeclarations(sql, q, projection, snapshot) {
-  const { ids, parent } = q.declarations;
+  const { ids, parent, name } = q.declarations;
   const requested = ids ?? parent;
-  if (!requested.length) return [];
+  if (requested?.length === 0) return [];
   const params = [
-    JSON.stringify([...new Set(requested)]),
+    name ?? JSON.stringify([...new Set(requested)]),
     q.coordinate,
     q.entryPoint,
     q.conditions ? JSON.stringify(q.conditions) : null,
@@ -114,18 +77,18 @@ function readDeclarations(sql, q, projection, snapshot) {
   const pin = snapshot ? "AND p.id IN (SELECT package FROM grain_v1_pins WHERE name=?5)" : "";
   if (snapshot) params.push(snapshot);
   const matches = "e.entry=?3 AND (?4 IS NULL OR e.conditions=?4)";
-  const owned = `json_extract(d.body,'$.visibility')='public'
-    AND json_extract(d.body,'$.release')='public'
-    AND NOT coalesce(json_extract(d.body,'$.hidden'),0)`;
-  const route = "e.package=d.package AND e.declaration=d.id";
   // A single-entry model can also contain public roots with no export path.
   // Its identity stores the resolved [path, conditions] independently of navigation.
   const soleEntry = `json_array_length(p.identity,'$[1]')=1
     AND json_extract(json_extract(p.identity,'$[1][0]'),'$[0]')=?3
     AND (?4 IS NULL OR json_extract(json_extract(p.identity,'$[1][0]'),'$[1]')=?4)`;
+  const candidates = name
+    ? "JOIN grain_v1_declarations candidate ON candidate.package=p.id AND candidate.name=?1"
+    : "CROSS JOIN json_each(?1)";
+  const id = name ? "candidate.id" : "value";
   const query = `WITH RECURSIVE owners(pkg, requested, current, sole) AS (
-    SELECT p.id, value, value, ${soleEntry}
-    FROM grain_v1_packages p CROSS JOIN json_each(?1) WHERE p.coordinate=?2 ${pin}
+    SELECT p.id, ${id}, ${id}, ${soleEntry}
+    FROM grain_v1_packages p ${candidates} WHERE p.coordinate=?2 ${pin}
     UNION
     SELECT o.pkg, o.requested, json_extract(d.body,'$.parent'), o.sole
     FROM owners o JOIN grain_v1_declarations d ON d.package=o.pkg AND d.id=o.current
@@ -137,12 +100,8 @@ function readDeclarations(sql, q, projection, snapshot) {
        OR EXISTS (SELECT 1 FROM grain_v1_exports e
          WHERE e.package=o.pkg AND e.declaration=o.current AND ${matches})
   )`;
-  const key = ids ? "d.id" : "json_extract(d.body,'$.parent')";
-  const filter = ids
-    ? ""
-    : `AND ${owned} AND (
-      NOT EXISTS (SELECT 1 FROM grain_v1_exports e WHERE ${route})
-      OR EXISTS (SELECT 1 FROM grain_v1_exports e WHERE ${route} AND ${matches}))`;
+  const key = parent ? "json_extract(d.body,'$.parent')" : "d.id";
+  const filter = parent ? "AND " + publicChild(matches) : "";
   // Sorting the small result explicitly keeps SQLite from preferring a scan
   // of (package,pos) over the much more selective parent expression index.
   const rows = sql
@@ -153,16 +112,17 @@ function readDeclarations(sql, q, projection, snapshot) {
     ${filter} ORDER BY v.pkg, +d.pos`,
     )
     .all(...params);
+  const items = decodeDeclarations(sql, q, rows, projection);
   const packages = new Map();
   const values = new Map();
   const result = [];
-  for (const row of rows) {
+  for (const [index, row] of rows.entries()) {
     if (packages.has(row.requested) && packages.get(row.requested) !== row.pkg)
       throw Error("Ambiguous declaration ID. Specify a unique entry and conditions.");
     packages.set(row.requested, row.pkg);
     // An owner with zero children still counts when checking for ambiguity.
     if (row.pos == null) continue;
-    const item = project(projection.decode(row), q.fields.declarations);
+    const item = project(items[index], q.fields.declarations);
     if (ids) values.set(row.requested, item);
     else result.push(item);
   }

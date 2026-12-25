@@ -4,9 +4,8 @@ import { extractNpm } from "./compiler.js";
 import { resolveNpmRelease } from "./registry.js";
 
 /** Resolve a public npm source once and return an ordinary, portable Grain model. */
-export async function extract(source: `npm:${string}`, entry?: string | EntryPoint): Promise<ApiModel> {
-  if (!source.startsWith("npm:")) throw Error("Expected an npm: source.");
-  const spec = source.slice(4);
+export async function extract(source: string, entry?: string | EntryPoint): Promise<ApiModel> {
+  const spec = source.startsWith("npm:") ? source.slice(4) : source;
   const split = spec.lastIndexOf("@");
   const request =
     split > 0 ? npmAddress(spec.slice(0, split), spec.slice(split + 1)) : npmAddress(spec, "latest");

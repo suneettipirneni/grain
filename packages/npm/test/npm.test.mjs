@@ -256,6 +256,8 @@ test("explicit extraction returns a reusable model, including scoped package ide
     ? new Response(file.body)
     : Response.json({name:"@example/saved",version:"1.0.0",types:"index.d.ts",dist:file.dist}));
   const model=await extract("npm:@example/saved@1.0.0");
+  assert.deepEqual(await extract("@example/saved@1.0.0"), model);
+  await assert.rejects(extract("cargo:demo@1.0.0"), /Invalid/);
   assert.equal(model.format_version,1);
   assert.equal(model.packages[0].id.name,"@example/saved");
   assert.ok(model.packages[0].symbols.some(s=>s.name==="Saved"));

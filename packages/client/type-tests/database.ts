@@ -47,3 +47,28 @@ pkg.declarations.where({ ids: ["x"], parent: "y" });
 pkg.declarations.where({ ids: [] }).select({ signature: { text: true, typo: true } });
 // @ts-expect-error package fields do not include the full navigation blob
 pkg.select({ entries: true, navigation: true });
+
+const named = pkg.declarations.where({ name: "Client" }).select({
+  id: true,
+  name: true,
+  signature: { text: true, references: true },
+  children: { id: true, name: true, kind: true, children: { name: true } },
+});
+const [client] = await db.all(named);
+const reference: string | undefined = client.signature.references?.[0].target;
+const childName: string = client.children[0].children[0].name;
+// @ts-expect-error owner fields do not leak into descendants
+client.children[0].children[0].id;
+// @ts-expect-error reference targets do not carry excerpt positions
+client.signature.references?.[0].span;
+// @ts-expect-error typo in a nested projection
+pkg.declarations.where({ name: "Client" }).select({ children: { naem: true } });
+// @ts-expect-error name and ID filters have different result cardinality
+pkg.declarations.where({ name: "Client", ids: [] });
+const aliased = pkg.exports.where({ path: ["Renamed"] }).select({
+  declarations: { children: { signature: { excerpt_references: true } } },
+});
+const endpoint = remote("https://test.example/", { aliased });
+const [alias] = await createSession(endpoint).preload(aliased);
+const spelling: string | undefined =
+  alias.declarations[0].children[0].signature.excerpt_references?.[0].spelling;
