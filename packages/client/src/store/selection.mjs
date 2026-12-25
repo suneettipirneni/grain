@@ -5,10 +5,17 @@ const declaration = {
   kind: true,
   path: true,
   parent: true,
+  visibility: true,
+  release: true,
   overload: true,
   signature: {
     text: true,
     result: true,
+    result_type: true,
+    declared_type: true,
+    heritage: true,
+    generics: true,
+    constraints: true,
     type_parameters: true,
     parameters: { name: true, type_text: true, optional: true, variadic: true },
     excerpt_references: true,
@@ -20,6 +27,7 @@ const declaration = {
   inherited_members: true,
   events: true,
 };
+const packageFields = { id: true, language: true, entries: true, metadata: true };
 const schema = { symbolId: true, entryPoint: true, conditions: true, path: true, declarations: declaration };
 
 function validate(fields, shape, prefix = "") {
@@ -45,10 +53,11 @@ export function coordinate(spec) {
   return spec.includes(":") ? spec : "npm:" + spec;
 }
 
-export function packageQuery(spec, entry = ".") {
-  const point = typeof entry === "string" ? { path: entry } : entry;
+export function packageQuery(spec, entry) {
+  const point = typeof entry === "string" ? { path: entry } : (entry ?? { path: "." });
   if (
-    !point?.path ||
+    entry === null ||
+    !point.path ||
     typeof point.path !== "string" ||
     (point.conditions !== undefined && !strings(point.conditions))
   )
@@ -64,32 +73,76 @@ export function packageQuery(spec, entry = ".") {
     };
   }
   return {
+    select(fields) {
+      validate(fields, packageFields, "package.");
+      return structuredClone({
+        selection: true,
+        ...target,
+        allEntries: entry === undefined,
+        fields: { package: fields },
+      });
+    },
+    declarations: {
+      where(filter) {
+        const keys = Object.keys(filter ?? {});
+        const [key] = keys;
+        if (keys.length !== 1 || !["ids", "parent"].includes(key)) throw TypeError("Expected ids or parent");
+        const values = filter[key];
+        const ids = key === "parent" && typeof values === "string" ? [values] : values;
+        if (!strings(ids) || ids.some((id) => !id)) throw TypeError("Expected declaration IDs");
+        return {
+          select(fields) {
+            validate(fields, declaration, "declarations.");
+            return structuredClone({
+              selection: true,
+              ...target,
+              declarations: { [key]: ids },
+              fields: { declarations: fields },
+            });
+          },
+        };
+      },
+    },
     exports: {
       ...selection({}),
       where(filter) {
         if (
           !filter ||
           !Object.keys(filter).length ||
-          Object.keys(filter).some((k) => !["path", "symbolId", "parent"].includes(k)) ||
+          Object.keys(filter).some((k) => !["path", "symbolId", "parent", "ids"].includes(k)) ||
+          (Object.hasOwn(filter, "ids") && (!strings(filter.ids) || filter.ids.some((id) => !id))) ||
           (Object.hasOwn(filter, "path") && !strings(filter.path)) ||
           (Object.hasOwn(filter, "parent") && !strings(filter.parent)) ||
           (Object.hasOwn(filter, "symbolId") && typeof filter.symbolId !== "string")
         )
-          throw TypeError("Expected path or parent segments, or a symbolId");
+          throw TypeError("Expected path or parent segments, declaration IDs, or a symbolId");
         return selection(filter);
       },
     },
   };
 }
 function strings(value) {
-  return Array.isArray(value) && value.every((item) => typeof item === "string");
+  return Array.isArray(value) && Array.from(value).every((item) => typeof item === "string");
 }
 
 export function validateQuery(query) {
   const { coordinate, entryPoint, conditions, fields } = query;
-  const source = packageQuery(coordinate, { path: entryPoint, conditions }).exports;
-  const filters = Object.fromEntries(
-    ["path", "parent", "symbolId"].filter((key) => Object.hasOwn(query, key)).map((key) => [key, query[key]]),
-  );
-  return (Object.keys(filters).length ? source.where(filters) : source).select(fields);
+  const pkg = packageQuery(coordinate, { path: entryPoint, conditions });
+  const keys = ["path", "parent", "symbolId", "ids"].filter((key) => Object.hasOwn(query, key));
+  if (Object.hasOwn(fields, "package")) {
+    if (
+      keys.length ||
+      query.declarations ||
+      Object.keys(fields).length !== 1 ||
+      typeof query.allEntries !== "boolean"
+    )
+      throw TypeError("Invalid package selection");
+    return (query.allEntries ? packageQuery(coordinate) : pkg).select(fields.package);
+  }
+  if (Object.hasOwn(query, "declarations")) {
+    if (keys.length || Object.keys(fields).length !== 1) throw TypeError("Invalid declaration selection");
+    return pkg.declarations.where(query.declarations).select(fields.declarations);
+  }
+  const filters = Object.fromEntries(keys.map((key) => [key, query[key]]));
+  return (keys.length ? pkg.exports.where(filters) : pkg.exports).select(fields);
 }

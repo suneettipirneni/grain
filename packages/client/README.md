@@ -96,3 +96,30 @@ See the [SQLite walkthrough](../../apps/docs/content/docs/local-database.mdx) fo
 Use `serveQueries(db, { login })` from `@graindoc/client/remote` to create a Fetch handler for an explicit set of query objects. The browser uses `remote(url, { login })` with the same registry. Share a source module defining the selections with `packageQuery(spec).exports` from `@graindoc/client/database`. Only a registered name is sent. The host must enforce authorization. Keep registries versioned with the client.
 
 The installed `grain-check grain.sqlite releases.json guide.mdx` command reads a saved database without downloading packages. A config such as `{"candidate":{"djs":"discord.js@14.28.1"}}` maps guide aliases to releases. Add a `baseline` map to report the previous status on failures. The scanner supports single-line literal `<ApiLink to="djs:Client.login" />`, `<ApiSignature>` and literal package/symbol attributes outside fenced examples. It does not evaluate expressions. Unresolved references exit with code 1. A malformed invocation or a guide set without recognized references exits with code 2.
+
+### Read a pinned package without loading navigation
+
+```ts
+const reader = db.snapshot("published")
+const pkg = reader.package("discord.js@14.28.1")
+const linked = { text: true, excerpt_references: true } as const
+
+const members = await reader.all(
+  pkg.declarations.where({ parent: ownerId }).select({ id: true, kind: true })
+)
+const ids = members.slice(0, 48).map(member => member.id)
+const previews = await reader.all(
+  pkg.declarations.where({ ids }).select({ id: true, signature: linked })
+)
+const aliases = await reader.all(
+  pkg.exports.where({ ids }).select({
+    path: true, entryPoint: true, conditions: true, symbolId: true, declarations: { id: true }
+  })
+)
+```
+
+Use `all` for collections. ID selections preserve input order and repetitions, returning `null` for missing or inaccessible declarations. Parent selections take one owner ID or a list, returning immediate owned declarations once in model order. Export selections return public paths and matching declarations, so one ID can have many aliases or none. A path under `exports.where({ parent: ["Client"] })` is independent of declaration ownership.
+
+**Migrating from relational AQL.** A filter on `Declaration.visibility` alone can include a public symbol marked `release: "internal"`. Package selections require both public visibility and public release, and exclude hidden declarations. A public signature still contains the original spelling, span and target ID. An internal target returns `null` by ID and is absent from child and export results. Render its spelling as plain text when no public path exists. Keep a relational query if your tool intentionally inspects internal declarations.
+
+Use `reader.all(pkg.select({ entries: true, metadata: true }))` to discover the stored entry points and optional npm metadata. Without an explicit entry this package selection lists all stored variants. Declaration and export selections default to the root entry. Pass a resolved entry to `reader.package(spec, entry)` when you need an exact branch. See the [walkthrough](../../apps/docs/content/docs/local-database.mdx) for visibility, legacy databases and conditional copies.

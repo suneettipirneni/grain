@@ -91,9 +91,8 @@ try {
   await page.click("#download");
   const path = await (await download).path();
   assert.equal((await readFile(path)).subarray(0, 15).toString(), "SQLite format 3");
-  const sql = new DatabaseSync(path, { readOnly: true });
-  assert.equal(sql.prepare("SELECT count(*) n FROM grain_v1_pins").get().n, 1);
-  sql.close();
+  await reopenLegacyImage(page, path);
+  await page.click("#packages");
   await page.click("[data-view=pins]");
   await page.click("[data-unpin]");
   await page.waitForSelector("[data-unpin]", { state: "detached" });
@@ -107,4 +106,36 @@ try {
   console.log("Explicit extraction, offline save, reload, WASM views, pins, export and eviction passed.");
 } finally {
   await browser.close();
+}
+
+async function reopenLegacyImage(page, path) {
+  const sql = new DatabaseSync(path);
+  assert.equal(sql.prepare("SELECT count(*) n FROM grain_v1_pins").get().n, 1);
+  // Simulate an older saved image. Opening it must not rebuild indexes on every read.
+  sql.exec(`
+    DROP INDEX grain_v1_owners;
+    DROP INDEX grain_v1_summaries;
+    DROP INDEX grain_v1_declaration_routes;
+    DROP INDEX grain_v1_package_info;
+  `);
+  sql.close();
+  const legacy = await readFile(path);
+  await page.evaluate(async (bytes) => {
+    const request = indexedDB.open("graindoc-sqlite");
+    await new Promise((resolve, reject) => {
+      request.onerror = () => reject(request.error);
+      request.onsuccess = () => {
+        const db = request.result;
+        const tx = db.transaction("files", "readwrite");
+        tx.objectStore("files").put(new Uint8Array(bytes), "grain.sqlite");
+        tx.oncomplete = resolve;
+        tx.onabort = () => reject(tx.error);
+        db.close();
+      };
+    });
+  }, [...legacy]);
+  await page.reload();
+  await page.waitForFunction(() => libraryState?.packages.length === 1);
+  const reopened = await page.evaluate(async () => Array.from(await send({ op: "export" })));
+  assert.deepEqual(Buffer.from(reopened), legacy);
 }

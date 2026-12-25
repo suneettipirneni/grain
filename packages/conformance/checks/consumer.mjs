@@ -4,6 +4,33 @@ import { createCrawler } from "@graindoc/crawler";
 import { parseApiModel } from "@graindoc/model";
 
 export const checks = {
+  "stored-declarations": async env => {
+    const db = await sqlite(":memory:");
+    try {
+      const spec = "cargo:grain-fixture@1.2.3";
+      await db.save(env.combined());
+      db.pin("guide", [spec]);
+      const snapshot = db.snapshot("guide");
+      const pkg = snapshot.package(spec);
+      const [binding] = await snapshot.all(pkg.exports.where({ path: ["Public"] }).select({ declarations: { id: true } }));
+      const id = binding.declarations[0].id;
+      const ids = [id, "missing", id];
+      const rows = await snapshot.all(pkg.declarations.where({ ids }).select({ name: true }));
+      assert.deepEqual(rows, [{ name: "Inner" }, null, { name: "Inner" }]);
+      const paths = await snapshot.all(pkg.exports.where({ ids }).select({ path: true }));
+      assert(paths.some(row => row.path.join(".") === "Public"));
+      const children = await snapshot.all(pkg.declarations.where({ parent: id }).select({ name: true, kind: true }));
+      assert(children.some(row => row.kind === "field"));
+      // Rust associates the method with an impl block, but exports it under Public.
+      assert(!children.some(row => row.name === "into_inner"));
+      const routes = await snapshot.all(pkg.exports.where({ parent: ["Public"] }).select({ path: true }));
+      assert(routes.some(row => row.path[1] === "into_inner"));
+      const outside = snapshot.package("@grain/widget@2.3.4");
+      assert.deepEqual(await snapshot.all(outside.select({ entries: true })), []);
+    } finally {
+      db.close();
+    }
+  },
   "stored-aql": async env => {
     const db = await sqlite(":memory:");
     try {
