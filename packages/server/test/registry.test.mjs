@@ -57,12 +57,14 @@ test("registry SQLite runs the same conditional selections as a saved local mode
     local.close();
   });
   const plansUsed = [];
+  let entryScans = 0;
   const storage = {
     transactionSync: (fn) => fn(),
     sql: {
       exec(text, ...values) {
         if (text.startsWith("CREATE")) return sql.exec(text);
-        if (text.includes("owners(")) {
+        if (text.startsWith("SELECT DISTINCT entryPoint")) entryScans++;
+        if (text.includes("grain_v1_packages AS")) {
           const plan = sql.prepare("EXPLAIN QUERY PLAN " + text).all(...values);
           plansUsed.push(plan.map(row => row.detail).join("\n"));
         }
@@ -155,6 +157,7 @@ test("registry SQLite runs the same conditional selections as a saved local mode
   const plans = [
     hosted.package(spec).select({ id: true, entries: true, language: true }),
     nav.exports.where({ minimumRelease }).select(fields),
+    api.exports.where({path:["Alias"]}).select({declarations:{id:true}}),
     api.exports.select({ ...fields, declarations: { id: true, children: { id: true } } }),
     nav.declarations.where({ minimumRelease }).select({ id: true, symbolId: true, release: true }),
     api.declarations.where({ ids: ["preview", "hidden", "other", "preview"], minimumRelease }).select(),
@@ -171,6 +174,8 @@ test("registry SQLite runs the same conditional selections as a saved local mode
     assert.deepEqual(await hosted.all(structuredClone(plan)), expected);
   }
   assert.equal(imports, 1);
+  assert.equal(entryScans,1);
+  assert.match(plansUsed.join("\n"), /aql_paths.*path=\?/);
   assert.match(plansUsed.join("\n"), /aql_routes/);
   assert.doesNotMatch(plansUsed.join("\n"), /MATERIALIZE grain_v1_declarations/);
   assert.deepEqual(await hosted.all(hosted.package("unknown@1.0.0").exports.select(fields)), []);

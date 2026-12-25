@@ -1,6 +1,6 @@
 import { gunzipSync } from "node:zlib";
 import { packageQuery, type Query, type Reader } from "@graindoc/client/database";
-import { readHosted } from "@graindoc/client/hosted";
+import { hostedReader } from "@graindoc/client/hosted";
 import type { Statement, SelectionPlan, PackageMetadata, PackageRow } from "@graindoc/crawler/aql";
 import { connectStorage, openStorage, type Storage } from "@graindoc/crawler/aql/storage";
 import { createPackageView } from "@graindoc/crawler";
@@ -13,8 +13,10 @@ import { buildPack } from "./extract";
 /** One SQLite database can hold multiple immutable releases. Keys belong to the host. */
 class ReferenceStore {
   private sql: Storage["sql"];
+  readonly select: ReturnType<typeof hostedReader>;
   constructor(private storage: Storage) {
     this.sql = storage.sql;
+    this.select = hostedReader(storage);
     this.sql.exec(`CREATE TABLE IF NOT EXISTS releases (
       id INTEGER PRIMARY KEY, key TEXT NOT NULL UNIQUE, navigation BLOB NOT NULL
     );
@@ -61,13 +63,6 @@ class ReferenceStore {
           throw Error("Invalid declaration block");
       }
     });
-  }
-
-  select(key: string, selection: Query<unknown>) {
-    this.sql.exec(
-      "CREATE INDEX IF NOT EXISTS aql_routes ON aql_api_exports(snapshot,symbolId,entryPoint,conditions)",
-    );
-    return readHosted(this.storage, key, selection);
   }
 
   source(key: string) {

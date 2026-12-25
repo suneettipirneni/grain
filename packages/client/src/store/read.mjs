@@ -60,10 +60,11 @@ export async function read(source, statement, snapshot) {
     "e.conditions",
     ...projection.columns,
   ];
+  // Keep path and binding lookups ahead of declaration hydration.
   const rows = sql.all(
     `SELECT ${columns.join(",")} FROM grain_v1_packages p
     JOIN ${sql.extended ? sql.routes : "grain_v1_exports"} e ${routes} ON p.id=e.package
-    ${fields ? `JOIN grain_v1_declarations d ${index} ON d.package=p.id AND d.id=e.declaration` : ""}
+    ${fields ? `CROSS JOIN grain_v1_declarations d ${index} ON d.package=p.id AND d.id=e.declaration` : ""}
     WHERE ${where.join(" AND ")} ORDER BY p.id,+e.pos${sql.routeOrder ?? ""}`,
     params,
   );
