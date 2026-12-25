@@ -13,6 +13,7 @@
   "files": ["dist"],
   "exports": {
     ".": "./dist/index.js",
+    "./store": "./dist/store.js",
     "./browser": "./dist/browser.js",
     "./sqlite": "./dist/sqlite.js",
     "./address": "./dist/address.js",
@@ -25,11 +26,12 @@
   },
   "dependencies": {
     "@graindoc/aql": "workspace:^",
+    "@graindoc/client": "workspace:^",
     "@graindoc/crawler": "workspace:^",
     "@graindoc/model": "workspace:^",
     "@graindoc/wasm": "workspace:^",
     "semver": "7.7.4",
     "typescript": "5.9.3"
   },
-  "devDependencies": { "@types/semver": "7.7.1" }
+  "devDependencies": { "@types/semver": "7.7.1", "fake-indexeddb": "6.2.4", "sql.js": "1.13.0" }
 }

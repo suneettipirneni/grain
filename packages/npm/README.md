@@ -16,6 +16,36 @@ const id = await resolveNpmRelease({ ecosystem: "npm", name: "discord.js", versi
 
 Tags use one metadata request. Exact versions return immediately. This operation skips archive downloads, extraction and storage.
 
+## Save npm releases in a browser worker
+
+Install `sql.js` and serve its matching WASM file. Use an exact version for offline storage. Resolve tags with `resolveNpmRelease` before importing.
+
+```ts
+import { createNpmStore } from "@graindoc/npm/store"
+import initSqlJs from "sql.js"
+
+const store = createNpmStore({
+  name: "docs",
+  loadSQL: () => initSqlJs({ locateFile: () => "/sql-wasm.wasm" }),
+})
+const source = { id: { ecosystem: "npm", name: "mitt", version: "3.0.1" } }
+
+// In the import action
+const saved = await store.import(source)
+
+// On a later visit, even offline
+const release = await store.find(source)
+if (release) {
+  const matches = await store.read(release, reader => reader.findExports(["Emitter"]))
+}
+```
+
+Only `store.import` downloads a package. It reuses an existing import. Pass `{ retry: true }` to retry a simplified result in a fresh worker. A successful retry gives new readers the complete model. Existing readers can keep using the original, structured-cloneable release until they refresh.
+
+Each exact request has separate SQLite files for simplified and complete results in IndexedDB. A request can include `entryPoint: { path: "./v10", conditions: ["import"] }`. Omitting conditions allows a saved default, while `[]` requires an unconditional match. Web Locks coordinate same-source imports across tabs when available. Without Web Locks, serialize imports for a source in your application.
+
+The reader is valid for the duration of the callback. Return the rows you need before the store closes the connection. For navigation across the entire saved model, use `store.read(release, reader => reader.getPackageIndex(), { allEntries: true })`. Set `minimumRelease` on the store to include internal declarations where appropriate. Public export lookups stay public.
+
 ## Query a release
 
 ```ts

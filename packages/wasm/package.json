@@ -23,6 +23,10 @@
       "types": "./src/index.d.ts",
       "default": "./src/index.mjs"
     },
+    "./stored": {
+      "types": "./src/stored.d.ts",
+      "default": "./src/stored.mjs"
+    },
     "./grain.wasm": "./dist/grain.wasm32-wasip1.wasm"
   },
   "napi": {
