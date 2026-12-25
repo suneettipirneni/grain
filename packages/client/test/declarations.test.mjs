@@ -78,13 +78,11 @@ test("ID selections preserve slots and linked spelling while aliases remain a se
     "c1",
     "module",
   ];
-  const query = api.declarations
-    .where({ ids })
-    .select({
-      id: true,
-      signature: { text: true, excerpt_references: true, result_type: true },
-      source: { start: true },
-    });
+  const query = api.declarations.where({ ids }).select({
+    id: true,
+    signature: { text: true, excerpt_references: true, result_type: true },
+    source: { start: true },
+  });
   ids.reverse();
   const rows = await rd.all(query);
   assert.deepEqual(
@@ -141,7 +139,7 @@ test("ID selections preserve slots and linked spelling while aliases remain a se
   const endpoint = remote("https://test.invalid/", { preview: query }, (url) => serve(new Request(url)));
   const session = createSession(endpoint);
   assert.deepEqual(await session.preload(query), JSON.parse(JSON.stringify(rows)));
-  assert.throws(() => api.declarations.where({ ids: ["x"], parent: "y" }), /ids or parent/);
+  assert.throws(() => api.declarations.where({ ids: ["x"], parent: "y" }), /one declaration filter/);
   assert.throws(() => api.declarations.where({ ids: [1] }), /declaration IDs/);
   assert.throws(() => api.declarations.where({ ids: ["x"] }).select({ body: true }), /Unknown/);
   await assert.rejects(
@@ -185,13 +183,16 @@ test("pins isolate conditional copies, missing slots do not hide ambiguity", asy
   db.pin("first", [spec]);
   const second = { path: point.path, conditions: ["require"] };
   const variant = model(second);
-  variant.packages[0].symbols = variant.packages[0].symbols.filter(row => row.parent !== "unlisted");
+  variant.packages[0].symbols = variant.packages[0].symbols.filter((row) => row.parent !== "unlisted");
   await db.save(variant);
   await assert.rejects(
     db.all(db.package(spec, point.path).declarations.where({ parent: "unlisted" }).select({ id: true })),
     /Ambiguous/,
   );
   const release = db.package(spec, point.path);
+  const byName = release.declarations.where({ name: "Owner" }).select({ children: { id: true } });
+  await assert.rejects(db.all(byName), /Ambiguous/);
+  assert.deepEqual(await db.snapshot("first").all(byName), [{ children: [{ id: "first" }, { id: "other" }] }]);
   const q = release.declarations.where({ ids: ["first"] }).select({ name: true });
   await assert.rejects(db.all(q), /Ambiguous/);
   await assert.rejects(
@@ -304,10 +305,152 @@ test("indexed reads avoid navigation, handle large ID sets and accept old read-o
   assert.match(plans.at(-1), /grain_v1_package_info/);
   db.close();
   sql.exec(
-    "DROP INDEX grain_v1_owners; DROP INDEX grain_v1_declaration_routes; DROP INDEX grain_v1_summaries; DROP INDEX grain_v1_package_info",
+    "DROP INDEX grain_v1_names; DROP INDEX grain_v1_owners; DROP INDEX grain_v1_declaration_routes; DROP INDEX grain_v1_summaries; DROP INDEX grain_v1_package_info",
   );
   const legacy = await sqlite(sql, { readOnly: true });
   assert.deepEqual(await legacy.all(byParent), rows);
+  const byName = api.declarations.where({ name: "Owner" }).select({ children: { id: true } });
+  assert.deepEqual(await legacy.all(byName), [{ children: rows }]);
   assert.equal((await legacy.all(routes)).length, 2);
   legacy.close();
+});
+
+test("selecting children by name returns only requested fields across snapshots and remote reads", async (t) => {
+  const db = await sqlite(":memory:");
+  t.after(() => db.close());
+  const input = model();
+  const symbols = input.packages[0].symbols;
+  symbols.find((row) => row.id === "Owner").signature.references = [{ target: "first" }];
+  for (const row of symbols) {
+    if (["first", "other", "internal", "hidden"].includes(row.id)) row.name = "repeat";
+  }
+  await db.save(input);
+  db.pin("release", [spec]);
+  const reader = db.snapshot("release");
+  const api = reader.package(spec, point);
+  const query = api.declarations.where({ name: "Owner" }).select({
+    name: true,
+    signature: { text: true, references: true },
+    children: { id: true, children: { kind: true } },
+  });
+  const expected = [
+    {
+      name: "Owner",
+      signature: { text: "Owner", references: [{ target: "first" }] },
+      children: [
+        { id: "first", children: [] },
+        { id: "other", children: [] },
+      ],
+    },
+  ];
+  assert.deepEqual(await reader.all(query), expected);
+  const server = serveQueries(reader, { query });
+  let calls = 0;
+  const endpoint = remote("https://test.invalid/", { query }, (url) => {
+    calls++;
+    return server(new Request(url));
+  });
+  const session = createSession(endpoint);
+  assert.deepEqual(await session.preload(query), expected);
+  assert.deepEqual(createSession(endpoint, session.dehydrate()).read(query), expected);
+  const wider = api.declarations.where({ name: "Owner" }).select({ children: { signature: { text: true } } });
+  await assert.rejects(endpoint.all(wider), /Unregistered/);
+  assert.equal(calls, 1);
+
+  for (const name of ["Alias", "owner", "missing", "inside", "c1"])
+    assert.deepEqual(await reader.all(api.declarations.where({ name }).select({ id: true })), []);
+  assert.deepEqual(await reader.all(api.declarations.where({ name: "repeat" }).select({ id: true })), [
+    { id: "first" },
+    { id: "other" },
+  ]);
+  const roots = api.declarations.where({ ids: ["unlisted", "missing", "unlisted"] });
+  const tree = { children: [{ name: "computed" }] };
+  assert.deepEqual(await reader.all(roots.select({ children: { name: true } })), [tree, null, tree]);
+  const named = api.declarations.where({ name: "Owner" });
+  assert.throws(() => named.select({ children: true }), /Select at least/);
+  assert.throws(() => named.select({ children: { invalid: true } }), /Unknown field/);
+  assert.throws(() => api.declarations.where({ name: "" }), /declaration name/);
+  assert.throws(() => api.declarations.where({ name: "Owner", ids: [] }), /Expected/);
+  const cycle = {};
+  cycle.children = cycle;
+  assert.throws(() => named.select(cycle), /Cyclic/);
+});
+
+test("nested children follow their export's branch, including explicit empty conditions", async (t) => {
+  const db = await sqlite(":memory:");
+  t.after(() => db.close());
+  const input = model();
+  const routes = input.packages[0].exports;
+  const bare = { path: point.path, conditions: [] };
+  routes.push(
+    { path: ["Public"], entry_point: bare, target: { target: "Owner" } },
+    { path: ["Other"], entry_point: bare, target: { target: "other" } },
+    { path: ["First"], entry_point: point, target: { target: "first" } },
+  );
+  await db.save(input);
+  const api = db.package(spec, point.path);
+  const children = { id: true };
+  const rows = await db.all(
+    api.exports.where({ path: ["Public"] }).select({
+      conditions: true,
+      declarations: { children },
+    }),
+  );
+  assert.deepEqual(rows, [
+    { conditions: ["import", "node"], declarations: [{ children: [{ id: "first" }] }] },
+    { conditions: [], declarations: [{ children: [{ id: "other" }] }] },
+  ]);
+  const byName = (entry) =>
+    db.all(db.package(spec, entry).declarations.where({ name: "Owner" }).select({ children }));
+  assert.deepEqual(await byName(bare), rows[1].declarations);
+  assert.deepEqual(await byName(point), rows[0].declarations);
+  assert.deepEqual(await byName("."), []);
+});
+
+test("each selected level uses one indexed statement for every owner together", async (t) => {
+  const sql = new DatabaseSync(":memory:");
+  t.after(() => sql.close());
+  const db = await sqlite(sql);
+  const input = model();
+  const symbols = input.packages[0].symbols;
+  for (let i = 0; i < 48; i++) {
+    const id = "group-" + i;
+    symbols.push(
+      { ...symbols[2], id, name: "group", parent: "Owner" },
+      { ...symbols[2], id: "child-" + i, parent: id },
+      { ...symbols[2], id: "leaf-" + i, parent: "child-" + i },
+    );
+  }
+  await db.save(input);
+  sql.exec("UPDATE grain_v1_packages SET navigation='{}'");
+  const plans = [];
+  const prepare = sql.prepare.bind(sql);
+  t.mock.method(sql, "prepare", (text) => {
+    const stmt = prepare(text);
+    return {
+      all(...params) {
+        plans.push(
+          prepare("EXPLAIN QUERY PLAN " + text)
+            .all(...params)
+            .map((row) => row.detail)
+            .join("\n"),
+        );
+        return stmt.all(...params);
+      },
+    };
+  });
+  const named = db.package(spec, point).declarations.where({ name: "group" });
+  const rows = await db.all(named.select({ children: { children: { id: true } } }));
+  assert.deepEqual(
+    rows,
+    Array.from({ length: 48 }, (_, i) => ({
+      children: [{ children: [{ id: "leaf-" + i }] }],
+    })),
+  );
+  assert.equal(plans.length, 3);
+  assert.match(plans[0], /grain_v1_names/);
+  for (const plan of plans.slice(1)) assert.match(plan, /grain_v1_owners.*<expr>=/);
+  await db.all(named.select({ name: true }));
+  assert.equal(plans.length, 4);
+  db.close();
 });

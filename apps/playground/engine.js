@@ -85,12 +85,13 @@ async function search({ alias, term, limit }) {
 }
 async function execute(statement, method) {
   if (statement?.selection) {
-    if (method !== "all") throw Error("Use db.all to preserve every matching export.");
+    if (method !== "all") throw Error("Use db.all to preserve every matching row.");
     const pkg = library.packages.find(
       (p) => p.coordinate === statement.coordinate && p.entry === statement.entryPoint,
     );
     if (!pkg) throw Error("Package unavailable. Open Packages and save the release first.");
-    if (!statement.path) throw Error("Use an exact export path in the playground.");
+    if (statement.declarations) return { kind: "rows", rows: await database.all(statement) };
+    if (!statement.path) throw Error("Use an exact export path or a declaration filter.");
     const rows = await database.all(statement);
     return {
       kind: "selection",

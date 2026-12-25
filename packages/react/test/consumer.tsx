@@ -1,3 +1,5 @@
+import { packageQuery } from "@graindoc/client/database";
+import { useQuery } from "@graindoc/react/query";
 import { Suspense } from "react";
 import {
   GrainProvider, createGrainClient, useApiLookup, type GrainClient, useApiPackages, useApiPackage, useApiDeclaration,
@@ -58,3 +60,12 @@ export const page = <ApiStream query={byPath}>{(view, render) => render(view?.do
 loadApiQuery(client, { package: "npm:sample@1", declaration: true });
 // @ts-expect-error Choose either a symbol ID or a declaration.
 loadApiQuery(client, { package: "npm:sample@1", symbol: "target", path, declaration: true });
+
+const children = packageQuery("discord.js@14.28.1").declarations
+  .where({ name: "Client" })
+  .select({ children: { id: true, name: true } });
+
+export function MemberList() {
+  const owners = useQuery(children);
+  return owners.flatMap(owner => owner.children.map(child => <li key={child.id}>{child.name}</li>));
+}

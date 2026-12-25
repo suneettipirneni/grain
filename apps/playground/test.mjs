@@ -68,6 +68,14 @@ try {
   await page.waitForSelector("[data-unpin]");
   await page.reload();
   await page.waitForFunction(() => libraryState?.packages.length === 1);
+  const children = await page.evaluate(async () => {
+    const code = samples["Client children"].replace("discord.js@14.28.1", "sample@1.0.0").replace('"Client"', '"User"');
+    return (await send({ code })).rows;
+  });
+  assert.equal(children.length, 1);
+  assert.equal(children[0].name, "User");
+  assert.deepEqual(children[0].children.map((child) => child.name).sort(), ["id", "name"]);
+  assert.deepEqual(Object.keys(children[0].children[0]).sort(), ["id", "kind", "name"]);
   await page.click("#packages");
   await page.selectOption("#scope", { index: 1 });
   assert(await page.locator("#remove").isHidden());
@@ -113,6 +121,7 @@ async function reopenLegacyImage(page, path) {
   assert.equal(sql.prepare("SELECT count(*) n FROM grain_v1_pins").get().n, 1);
   // Simulate an older saved image. Opening it must not rebuild indexes on every read.
   sql.exec(`
+    DROP INDEX grain_v1_names;
     DROP INDEX grain_v1_owners;
     DROP INDEX grain_v1_summaries;
     DROP INDEX grain_v1_declaration_routes;

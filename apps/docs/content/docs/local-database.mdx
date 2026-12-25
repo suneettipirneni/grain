@@ -13,7 +13,7 @@ import { sqlite } from "@graindoc/client/sqlite"
 
 const db = await sqlite("grain.sqlite")
 try {
-  const model = await extract("npm:discord.js@14.28.1")
+  const model = await extract("discord.js@14.28.1")
   await db.save(model)
 } finally {
   db.close()
@@ -24,12 +24,39 @@ Only extraction needs the registry. The result is a normal Grain model. You can 
 
 ## Read exactly the fields you need
 
-Run this second program with networking disabled.
+Open a saved database with networking disabled.
 
 ```ts
 import { sqlite } from "@graindoc/client/sqlite"
 
 const db = await sqlite("grain.sqlite", { readOnly: true })
+```
+
+### Select declarations and their children
+
+```ts
+const api = db.package("discord.js@14.28.1")
+const declarations = await db.all(
+  api.declarations.where({ name: "Client" }).select({
+    id: true,
+    name: true,
+    signature: { text: true, references: true },
+    children: { id: true, name: true, kind: true },
+  }),
+)
+```
+
+The name is exact and case-sensitive. You get every matching public declaration in model order. Use `api.exports.where({ path: ["Client"] })` to look up a public spelling that might be an alias.
+
+Each `children` selection follows one level of declaration ownership. A child can lack an export. Inherited members and names exported under a path are separate relationships. Select `children` again inside the child fields to follow another level. Each level batches all its owners in one SQLite statement. A missing child list is an empty array.
+
+Select `signature.references` for reference targets. To link portions of a signature, select `signature: { text: true, excerpt_references: true }` instead. The excerpt references carry spelling and optional UTF-8 byte spans in that text.
+
+### Select an export by path
+
+Keep the same connection open for this query.
+
+```ts
 const query = db.package("discord.js@14.28.1").exports
   .where({ path: ["Client", "login"] })
   .select({

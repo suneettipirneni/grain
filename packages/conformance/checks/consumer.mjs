@@ -4,6 +4,25 @@ import { createCrawler } from "@graindoc/crawler";
 import { parseApiModel } from "@graindoc/model";
 
 export const checks = {
+  "stored-children": async env => {
+    const db = await sqlite(":memory:");
+    try {
+      const spec = "cargo:grain-fixture@1.2.3";
+      await db.save(env.combined());
+      db.pin("release", [spec]);
+      const reader = db.snapshot("release");
+      const api = reader.package(spec);
+      const fields = { id: true, children: { name: true, kind: true } };
+      const aliases = await reader.all(api.exports.where({ path: ["Public"] }).select({ declarations: fields }));
+      const [owner] = aliases[0].declarations;
+      const matches = await reader.all(api.declarations.where({ name: "Inner" }).select(fields));
+      assert.deepEqual(matches.find(row => row.id === owner.id), owner);
+      assert(owner.children.some(row => row.kind === "field"));
+      assert(!owner.children.some(row => row.name === "into_inner"));
+    } finally {
+      db.close();
+    }
+  },
   "stored-declarations": async env => {
     const db = await sqlite(":memory:");
     try {

@@ -18,6 +18,7 @@ const declaration = {
     constraints: true,
     type_parameters: true,
     parameters: { name: true, type_text: true, optional: true, variadic: true },
+    references: true,
     excerpt_references: true,
   },
   documentation: { summary: true, markdown: true, content: true },
@@ -27,18 +28,22 @@ const declaration = {
   inherited_members: true,
   events: true,
 };
+declaration.children = declaration;
 const packageFields = { id: true, language: true, entries: true, metadata: true };
 const schema = { symbolId: true, entryPoint: true, conditions: true, path: true, declarations: declaration };
 
-function validate(fields, shape, prefix = "") {
+function validate(fields, shape, prefix = "", ancestors = new Set()) {
   if (!fields || typeof fields !== "object" || Array.isArray(fields) || !Object.keys(fields).length)
     throw TypeError("Select at least one field under " + (prefix || "exports"));
+  if (ancestors.has(fields)) throw TypeError("Cyclic field selection");
+  ancestors.add(fields);
   for (const [name, value] of Object.entries(fields)) {
     if (!Object.hasOwn(shape, name)) throw TypeError("Unknown field " + prefix + name);
     if (shape[name] === true) {
       if (value !== true) throw TypeError("Expected true for " + prefix + name);
-    } else validate(value, shape[name], prefix + name + ".");
+    } else validate(value, shape[name], prefix + name + ".", ancestors);
   }
+  ancestors.delete(fields);
 }
 
 export function project(value, fields) {
@@ -86,17 +91,22 @@ export function packageQuery(spec, entry) {
       where(filter) {
         const keys = Object.keys(filter ?? {});
         const [key] = keys;
-        if (keys.length !== 1 || !["ids", "parent"].includes(key)) throw TypeError("Expected ids or parent");
-        const values = filter[key];
-        const ids = key === "parent" && typeof values === "string" ? [values] : values;
-        if (!strings(ids) || ids.some((id) => !id)) throw TypeError("Expected declaration IDs");
+        if (keys.length !== 1 || !["ids", "parent", "name"].includes(key))
+          throw TypeError("Expected one declaration filter (ids, parent or name)");
+        let value = filter[key];
+        if (key === "name") {
+          if (typeof value !== "string" || !value) throw TypeError("Expected a declaration name");
+        } else {
+          if (key === "parent" && typeof value === "string") value = [value];
+          if (!strings(value) || value.some((id) => !id)) throw TypeError("Expected declaration IDs");
+        }
         return {
           select(fields) {
             validate(fields, declaration, "declarations.");
             return structuredClone({
               selection: true,
               ...target,
-              declarations: { [key]: ids },
+              declarations: { [key]: value },
               fields: { declarations: fields },
             });
           },

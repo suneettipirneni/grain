@@ -3,7 +3,7 @@ import { extract } from "@graindoc/npm";
 
 // Run once to populate the database.
 const db = await sqlite("grain.sqlite");
-const model = await extract("npm:discord.js@14.28.1");
+const model = await extract("discord.js@14.28.1");
 await db.save(model);
 
 // These reads also work offline after reopening the database.

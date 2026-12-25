@@ -97,6 +97,26 @@ Use `serveQueries(db, { login })` from `@graindoc/client/remote` to create a Fet
 
 The installed `grain-check grain.sqlite releases.json guide.mdx` command reads a saved database without downloading packages. A config such as `{"candidate":{"djs":"discord.js@14.28.1"}}` maps guide aliases to releases. Add a `baseline` map to report the previous status on failures. The scanner supports single-line literal `<ApiLink to="djs:Client.login" />`, `<ApiSignature>` and literal package/symbol attributes outside fenced examples. It does not evaluate expressions. Unresolved references exit with code 1. A malformed invocation or a guide set without recognized references exits with code 2.
 
+### Select declarations and their children
+
+```ts
+const api = db.package("discord.js@14.28.1")
+const declarations = await db.all(
+  api.declarations.where({ name: "Client" }).select({
+    id: true,
+    name: true,
+    signature: { text: true, references: true },
+    children: { id: true, name: true, kind: true },
+  }),
+)
+```
+
+The name is exact and case-sensitive. You get every matching public declaration in model order. Use `api.exports.where({ path: ["Client"] })` to look up a public spelling that might be an alias.
+
+Each `children` selection follows one level of declaration ownership. A child can lack an export. Inherited members and names exported under a path are separate relationships. Select `children` again inside the child fields to follow another level. Each level batches all its owners in one SQLite statement. A missing child list is an empty array.
+
+Select `signature.references` for reference targets. To link portions of a signature, select `signature: { text: true, excerpt_references: true }` instead. The excerpt references carry spelling and optional UTF-8 byte spans in that text.
+
 ### Read a pinned package without loading navigation
 
 ```ts

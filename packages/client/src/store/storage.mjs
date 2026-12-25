@@ -18,6 +18,7 @@ CREATE TABLE IF NOT EXISTS grain_v1_declarations (
   package INTEGER, id TEXT, pos INTEGER, name TEXT, kind TEXT, overload INTEGER, body TEXT,
   PRIMARY KEY(package,id), UNIQUE(package,pos)
 );
+CREATE INDEX IF NOT EXISTS grain_v1_names ON grain_v1_declarations(package,name,id);
 CREATE TABLE IF NOT EXISTS grain_v1_exports (
   package INTEGER, path TEXT, parent TEXT, entry TEXT, conditions TEXT,
   binding TEXT, declaration TEXT, pos INTEGER, PRIMARY KEY(package,pos)

@@ -75,6 +75,7 @@ const requests = new Map();
 const samples = {};
 for (const name of ["login", "on", "fetchStickerPacks", "isReady", "destroy", "signIn"])
   samples["Client." + name] = queryText(["Client", name]);
+samples["Client children"] = files["children.ts"];
 samples.APIUser = queryText(["APIUser"], "types");
 samples["Index only"] = queryText(["Client", "login"], "djs", "index");
 samples["Signature text"] = queryText(["Client", "login"], "djs", "text");
@@ -299,6 +300,7 @@ function rowView(rows) {
 function preview(r) {
   if (r.kind !== "selection") {
     if (!r.rows.length) return "<h2>No matches</h2>";
+    if (r.rows.includes(null)) return rowView(r.rows);
     const cols = Object.keys(r.rows[0]);
     if (cols.length > 4 || r.rows.some((row) => Object.values(row).some((v) => typeof v === "object")))
       return rowView(r.rows);
@@ -491,7 +493,7 @@ function showFiles(help = false) {
     Playground: ["client.js", "engine.js", "view-input.js", "NOTICE.txt"],
   };
   $("#filelist").innerHTML = help
-    ? '<p>Choose an example above the preview. Edit the query and press ⌘ or Ctrl + Enter to run it locally.</p><h3>TypeScript selection</h3><p><code>db.package("discord.js@14.28.1").exports</code> uses discord.js 14.28.1. Use <code>db.package("discord-api-types@0.38.63", "./v10")</code> for discord-api-types 0.38.63 at ./v10. The editor supports an exact public path and a subset of declaration fields.</p><h3>Existing AQL</h3><p>Try the Client methods example. Use const declarations and one db.all or db.get call. Relational results display up to 100 rows. The editor only accepts supported expressions.</p><h3>Try a query</h3>' +
+    ? '<p>Choose an example above the preview. Edit the query and press ⌘ or Ctrl + Enter to run it locally.</p><h3>TypeScript selection</h3><p><code>db.package("discord.js@14.28.1").exports</code> uses discord.js 14.28.1. Use <code>db.package("discord-api-types@0.38.63", "./v10")</code> for discord-api-types 0.38.63 at ./v10. Use <code>api.declarations.where({ name: "Client" })</code> to find a declaration by name. Select <code>children: { name: true }</code> for its immediate members.</p><h3>Existing AQL</h3><p>Try the Client methods example. Use const declarations and one db.all or db.get call. Relational results display up to 100 rows. The editor only accepts supported expressions.</p><h3>Try a query</h3>' +
       ["Index only", "Signature text", "Client methods", "Packages"]
         .map((n) => '<button class="text" data-pick="' + n + '">' + n + "</button>")
         .join("")

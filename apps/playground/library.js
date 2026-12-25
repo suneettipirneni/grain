@@ -248,7 +248,7 @@ function addPackage(body) {
   const snippet = () =>
     ($("#snippet").innerHTML = highlight(
       "const model = await extract(\n  " +
-        JSON.stringify("npm:" + (spec.value.trim() || "nanoid@5.1.5")) +
+        JSON.stringify(spec.value.trim() || "nanoid@5.1.5") +
         (entry.value.trim() ? ", " + JSON.stringify(entry.value.trim()) : "") +
         "\n)",
     ));
@@ -290,7 +290,7 @@ function addPackage(body) {
     $("#extract").disabled = true;
     $("#status").textContent = "Downloading declarations and extracting in the browser…";
     try {
-      pending = await extract("npm:" + name, entry.value.trim() || undefined);
+      pending = await extract(name, entry.value.trim() || undefined);
       if ($("#spec")) review();
       else notice = "Extraction ready. Open Add from npm to review.";
     } catch (error) {

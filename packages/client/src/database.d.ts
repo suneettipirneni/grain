@@ -32,6 +32,7 @@ type Detail = Pick<
     | "text"
     | "result"
     | "type_parameters"
+    | "references"
     | "excerpt_references"
     | "result_type"
     | "declared_type"
@@ -53,7 +54,10 @@ export interface ExportRow {
   symbolId: string;
   declarations: Detail[];
 }
-type Branch = "declarations" | "signature" | "parameters" | "documentation" | "source" | "deprecation";
+type WithChildren = Detail & { children: WithChildren[] };
+type ExportSelection = Omit<ExportRow, "declarations"> & { declarations: WithChildren[] };
+type Branch =
+  "children" | "declarations" | "signature" | "parameters" | "documentation" | "source" | "deprecation";
 type Item<T> = T extends readonly (infer R)[] ? R : T;
 type Fields<T> = { [K in keyof T]?: K extends Branch ? Fields<Item<NonNullable<T[K]>>> : true };
 type Exact<T, S> = {
@@ -76,8 +80,8 @@ export interface StoredPackage {
   entries: { path: string; conditions: string[] }[];
   metadata?: PackageMetadata;
 }
-export type Selection = Fields<ExportRow>;
-export type DeclarationSelection = Fields<Detail>;
+export type Selection = Fields<ExportSelection>;
+export type DeclarationSelection = Fields<WithChildren>;
 declare const row: unique symbol;
 export interface Query<Row> {
   readonly selection: true;
@@ -87,12 +91,14 @@ export interface Query<Row> {
   readonly [row]: Row;
 }
 interface Select {
-  select<const S extends Selection>(fields: S & Exact<ExportRow, S>): Query<Project<ExportRow, S>>;
+  select<const S extends Selection>(
+    fields: S & Exact<ExportSelection, S>,
+  ): Query<Project<ExportSelection, S>>;
 }
 interface SelectDeclarations<Missing = never> {
   select<const S extends DeclarationSelection>(
-    fields: S & Exact<Detail, S>,
-  ): Query<Project<Detail, S> | Missing>;
+    fields: S & Exact<WithChildren, S>,
+  ): Query<Project<WithChildren, S> | Missing>;
 }
 export function packageQuery(
   spec: string,
@@ -104,9 +110,11 @@ export function packageQuery(
   ): Query<Project<StoredPackage, S>>;
   declarations: {
     /** One slot per requested ID, in order. Missing and inaccessible IDs produce null. */
-    where(filter: { ids: readonly string[]; parent?: never }): SelectDeclarations<null>;
+    where(filter: { ids: readonly string[]; parent?: never; name?: never }): SelectDeclarations<null>;
     /** Immediate owned declarations in model order, independent of public export paths. */
-    where(filter: { parent: string | readonly string[]; ids?: never }): SelectDeclarations;
+    where(filter: { parent: string | readonly string[]; ids?: never; name?: never }): SelectDeclarations;
+    /** All public declarations with this exact declared name, including overloads. */
+    where(filter: { name: string; ids?: never; parent?: never }): SelectDeclarations;
   };
   exports: Select & {
     where(filter: {
