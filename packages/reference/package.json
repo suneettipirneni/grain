@@ -69,6 +69,7 @@
   },
   "dependencies": {
     "@base-ui/react": "1.10.0",
+    "@graindoc/client": "workspace:^",
     "@graindoc/crawler": "workspace:^",
     "@graindoc/model": "workspace:^",
     "@graindoc/react": "workspace:^",
