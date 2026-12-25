@@ -23,11 +23,15 @@ pub enum TypeView {
 // directly, while the native crate keeps its self-contained packaged path.
 #[cfg(target_os = "wasi")]
 macro_rules! signature_source {
-    () => { include_str!("../../../packages/model/src/typescript.mjs") };
+    () => {
+        include_str!("../../../packages/model/src/typescript.mjs")
+    };
 }
 #[cfg(not(target_os = "wasi"))]
 macro_rules! signature_source {
-    () => { include_str!("typescript.mjs") };
+    () => {
+        include_str!("typescript.mjs")
+    };
 }
 
 const RUNNER: &str = concat!(
@@ -61,6 +65,36 @@ pub fn typescript_signature(
             "expected type depth from 1 through 6"
         );
     }
+    let rows = typescript_view_symbols(model, id)?;
+    let mut child = Command::new("node")
+        .args(["--input-type=module", "-e", RUNNER])
+        .arg(
+            compiler
+                .canonicalize()
+                .context("find TypeScript compiler API")?,
+        )
+        .stdin(Stdio::piped())
+        .stdout(Stdio::piped())
+        .stderr(Stdio::piped())
+        .spawn()
+        .context("start TypeScript view")?;
+    let written = serde_json::to_writer(child.stdin.take().unwrap(), &(id, mode, rows));
+    let output = child.wait_with_output()?;
+    ensure!(
+        output.status.success(),
+        "TypeScript view failed: {}",
+        String::from_utf8_lossy(&output.stderr)
+    );
+    written?;
+    Ok(serde_json::from_slice(&output.stdout)?)
+}
+
+/// Collect just the reachable linked TypeScript declarations for an on-demand view.
+/// Both the native compiler bridge and WASI use the same traversal limits.
+pub fn typescript_view_symbols<'a>(
+    model: &'a ApiModel,
+    id: &SymbolId,
+) -> Result<Vec<DisplaySymbol<'a>>> {
     let mut index = HashMap::new();
     let mut children: HashMap<_, Vec<_>> = HashMap::new();
     for item in model
@@ -102,31 +136,11 @@ pub fn typescript_signature(
                 .map(|key| (key, depth + 1)),
         );
     }
-    let mut child = Command::new("node")
-        .args(["--input-type=module", "-e", RUNNER])
-        .arg(
-            compiler
-                .canonicalize()
-                .context("find TypeScript compiler API")?,
-        )
-        .stdin(Stdio::piped())
-        .stdout(Stdio::piped())
-        .stderr(Stdio::piped())
-        .spawn()
-        .context("start TypeScript view")?;
-    let written = serde_json::to_writer(child.stdin.take().unwrap(), &(id, mode, rows));
-    let output = child.wait_with_output()?;
-    ensure!(
-        output.status.success(),
-        "TypeScript view failed: {}",
-        String::from_utf8_lossy(&output.stderr)
-    );
-    written?;
-    Ok(serde_json::from_slice(&output.stdout)?)
+    Ok(rows)
 }
 
 #[derive(Serialize)]
-struct DisplaySymbol<'a> {
+pub struct DisplaySymbol<'a> {
     id: &'a SymbolId,
     parent: Option<&'a SymbolId>,
     name: &'a str,

@@ -1,3 +1,4 @@
+import {storedReact} from "./stored-react.mjs";
 import assert from "node:assert/strict";
 import { pathToFileURL } from "node:url";
 import { Writable } from "node:stream";
@@ -17,6 +18,7 @@ import { createNextHandlers } from "@graindoc/server/next";
 import { extractedSurface } from "./api-surface.mjs";
 
 export const checks = {
+  "react-stored-query":storedReact,
   "react-suspense-declaration": async env => {
     const { GET, packageData: { id } } = surfaceArtifacts(env);
     const server = createGrainServerClient(GET, { basePath: "/grain" });

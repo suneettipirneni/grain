@@ -1,0 +1,41 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline' 'wasm-unsafe-eval'; worker-src blob:; style-src 'unsafe-inline'; font-src data:; connect-src https://registry.npmjs.org; base-uri 'none'; form-action 'none'">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Grain / discord.js · AQL playground</title>
+<style>__STYLE__</style>
+</head>
+<body>
+<header>
+  <h1><span data-icon="wheat"></span>Grain <span class="slash">/</span><button id="browse" aria-label="Explore packages"><span id="pkgLabel">discord.js</span><span data-icon="chevron-down"></span></button></h1>
+  <span class="subtitle">AQL playground</span>
+  <div class="actions"><button id="packages">Packages</button><button id="map">Product map</button><button id="copy" aria-label="Copy code"><span data-icon="copy"></span><span id="copyLabel">Copy code</span></button><button id="files" aria-label="Files"><span data-icon="folder"></span><span>Files</span></button></div>
+</header>
+<main>
+<section class="left" aria-label="Code">
+  <nav id="steps" aria-label="App walkthrough"></nav>
+  <div class="pane">
+   <div class="toolbar"><span class="ts">TS</span><span id="filename"></span><div id="tools"><button id="reset" title="Reset example" aria-label="Reset example"><span data-icon="rotate-ccw"></span></button><button id="run" title="Run query (⌘ or Ctrl + Enter)"><span data-icon="play"></span>Run<span class="runextra"> query</span></button></div></div>
+   <div class="editor"><pre id="paint" aria-hidden="true"></pre><textarea wrap="off" autocomplete="off" autocapitalize="off" spellcheck="false" aria-label="AQL query editor" id="code"></textarea></div>
+   <div id="guide"></div>
+  </div>
+</section>
+<section class="right" aria-label="Result">
+  <nav><button id="preview" aria-pressed="true">Preview</button><button id="rows" aria-pressed="false">AQL rows</button>
+   <button id="cost">Reads</button><label class="examples"><select aria-label="Query examples" id="examples"></select><span data-icon="chevron-down"></span></label>
+  </nav>
+  <div id="result" tabindex="-1"></div>
+  <div class="sr" id="live" aria-live="polite"></div>
+</section>
+</main>
+<dialog><div class="top"><h2>Files</h2><button id="close" aria-label="Close"><span data-icon="x"></span></button></div><div id="filelist"></div></dialog>
+<div id="mapView" hidden></div>
+<dialog id="library" aria-label="Package explorer"></dialog>
+<script>
+const files=__FILES__, icons=__ICONS__
+const sqlWasm='__sqlite.wasm__',importer='__importer.gz__'
+const packed='__catalog.gz__', workerCode='__worker.js__'
+__CLIENT__
+</script></body></html>

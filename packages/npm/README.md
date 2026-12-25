@@ -69,3 +69,7 @@ try {
 Save once, then call `openNpmDatabase` on later runs, including on a read-only connection. It discovers saved aliases when opened and loads declaration chunks on demand. AQL evaluates queries in JavaScript. SQLite stores the index and declaration bodies in `grain_npm_packages` and `grain_npm_chunks`.
 
 Imports fetch the requested releases before opening a savepoint. An unavailable declaration entry or a duplicate alias fails the whole import. Existing snapshots stay intact. Use a new alias for a newer release. The importer preserves the application's schema version and any enclosing transaction.
+
+## Explicit extraction
+
+`await extract("npm:discord.js@14.28.1")` from `@graindoc/npm` returns a portable Grain model in memory. An optional second argument selects a subpath or entry point. For a separate persistence step call `await db.save(model)` on the [SQLite client](../client/README.md). This workflow keeps registry access out of AQL reads. The existing lazy catalog APIs retain their behavior.

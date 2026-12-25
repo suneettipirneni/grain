@@ -248,3 +248,17 @@ test("a trapped compiler keeps the fallback catalog for subsequent AQL reads", a
   workers[1].onerror();
   await assert.rejects(retry, /stopped/);
 });
+
+test("explicit extraction returns a reusable model, including scoped package identity", async t => {
+  const {extract}=await import("@graindoc/npm");
+  const file=archive("saved.tgz",member("package/index.d.ts","export interface Saved { id: number }"));
+  t.mock.method(globalThis,"fetch",async url=> String(url)===file.dist.tarball
+    ? new Response(file.body)
+    : Response.json({name:"@example/saved",version:"1.0.0",types:"index.d.ts",dist:file.dist}));
+  const model=await extract("npm:@example/saved@1.0.0");
+  assert.equal(model.format_version,1);
+  assert.equal(model.packages[0].id.name,"@example/saved");
+  assert.ok(model.packages[0].symbols.some(s=>s.name==="Saved"));
+  await assert.rejects(extract("npm:../bad"),/Invalid/);
+  await assert.rejects(extract("npm:@example/saved@1.0.0","./missing"),/unavailable/);
+});

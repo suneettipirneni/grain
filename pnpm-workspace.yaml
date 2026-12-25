@@ -2,6 +2,8 @@ packages:
   - "packages/*"
   - "apps/*"
   - "examples/fumadocs"
+allowBuilds:
+  esbuild: false
 minimumReleaseAgeExclude:
   - '@next/env@16.5.2'
   - '@next/swc-darwin-arm64@16.5.2'

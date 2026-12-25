@@ -43,3 +43,17 @@ pub fn generate(input: String) -> Result<String> {
     serde_json::to_string(&Output { model, markdown })
         .map_err(|error| Error::from_reason(error.to_string()))
 }
+
+/// Expand the linked graph in WASI. The host performs the final syntax transform
+/// with the same TypeScript parser used by the native CLI.
+#[napi]
+pub fn type_view(model: String, id: String) -> Result<String> {
+    let model: grain_model::ApiModel =
+        serde_json::from_str(&model).map_err(|error| Error::from_reason(error.to_string()))?;
+    if model.format_version != grain_model::FORMAT_VERSION {
+        return Err(Error::from_reason("Unsupported Grain format"));
+    }
+    let rows = grain_core::typescript_view_symbols(&model, &grain_model::SymbolId(id))
+        .map_err(|error| Error::from_reason(error.to_string()))?;
+    serde_json::to_string(&rows).map_err(|error| Error::from_reason(error.to_string()))
+}

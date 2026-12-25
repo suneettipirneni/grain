@@ -10,6 +10,32 @@
   "publishConfig": { "access": "public" },
   "type": "module",
   "exports": {
+    "./browser": {
+      "types": "./src/browser.d.ts",
+      "default": "./src/browser.mjs"
+    },
+    "./check": {
+      "types": "./src/check.d.ts",
+      "default": "./src/check.mjs"
+    },
+
+    "./remote": {
+      "types": "./src/remote.d.ts",
+      "default": "./src/remote.mjs"
+    },
+    "./database": {
+      "types": "./src/database.d.ts",
+      "default": "./src/database.mjs"
+    },
+    "./sqlite": {
+      "types": "./src/sqlite.d.ts",
+      "default": "./src/sqlite.mjs"
+    },
+    "./session": {
+      "types": "./src/session.d.ts",
+      "default": "./src/session.mjs"
+    },
+
     ".": {
       "types": "./src/index.d.ts",
       "default": "./src/index.mjs"
@@ -27,14 +53,14 @@
       "default": "./src/publish.mjs"
     }
   },
-  "bin": { "grain-push": "./bin/grain-push.mjs" },
+  "bin": { "grain-check": "./bin/grain-check.mjs", "grain-push": "./bin/grain-push.mjs" },
   "files": [
     "src",
     "bin"
   ],
   "sideEffects": false,
   "scripts": {
-    "test": "node --test"
+    "test": "node --test && tsc --strict --noEmit --target esnext --module nodenext type-tests/database.ts"
   },
   "dependencies": {
     "@graindoc/crawler": "workspace:^",
