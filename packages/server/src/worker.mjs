@@ -14,7 +14,7 @@ export class PackageDatabase extends DurableObject {
   });
 
   query(request) {
-    if ("plan" in request) return this.#database.query(request);
+    if ("key" in request) return this.#database.query(request);
     // Serialize first imports so concurrent page loaders share one extraction.
     return this.ctx.blockConcurrencyWhile(() => this.#database.query(request));
   }

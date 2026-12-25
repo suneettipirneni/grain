@@ -44,7 +44,7 @@ export function packageIndex(input: unknown) {
     language: "typescript",
     symbols,
     chunks,
-    exports: exports.map((e) => ({ ...e, entry_point: { path: info.entry } })),
+    exports: exports.map((e) => ({ ...e, entry_point: e.entry_point ?? { path: info.entry } })),
     extensions: { registry: { entry_points: info.points } },
   };
   return { meta, info };

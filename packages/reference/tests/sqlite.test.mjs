@@ -97,6 +97,16 @@ test("hosted AQL joins aliases, scopes releases and reads only the requested pro
       on(Export.symbolId, Declaration.symbolId),
     );
   const { right } = await db.get(statement);
+  const api = db.package("sdk@1.0.0");
+  const post = api.exports.where({ path: ["post"] }).select({
+    declarations: { id: true, symbolId: true, overload: true },
+  });
+  assert.deepEqual(await db.all(post), [{
+    declarations: [
+      { id: "send1", symbolId: "send1", overload: 1 },
+      { id: "send2", symbolId: "send1", overload: 2 },
+    ],
+  }]);
   assert.equal(right.id, "send2");
   assert.equal(right.documentation.summary, "1.0.0");
   assert.equal((await connection("2.0.0").get(statement)).right.documentation.summary, "2.0.0");

@@ -140,6 +140,24 @@ const aliases = await reader.all(
 
 Use `all` for collections. ID selections preserve input order and repetitions, returning `null` for missing or inaccessible declarations. Parent selections take one owner ID or a list, returning immediate owned declarations once in model order. Export selections return public paths and matching declarations, so one ID can have many aliases or none. A path under `exports.where({ parent: ["Client"] })` is independent of declaration ownership.
 
-**Migrating from relational AQL.** A filter on `Declaration.visibility` alone can include a public symbol marked `release: "internal"`. Package selections require both public visibility and public release, and exclude hidden declarations. A public signature still contains the original spelling, span and target ID. An internal target returns `null` by ID and is absent from child and export results. Render its spelling as plain text when no public path exists. Keep a relational query if your tool intentionally inspects internal declarations.
+### Read an internal reference without publishing a route
+
+A public signature can mention a declaration marked `release: "internal"`. Keep the signature’s original text and spans. For a preview, opt into that release on the declaration query alone. Continue looking up links with the default public policy.
+
+```ts
+const api = db.package("discord.js@14.28.1");
+const previews = await db.all(
+  api.declarations.where({ ids, minimumRelease: "internal" })
+    .select({ id: true, signature: { text: true, excerpt_references: true } })
+);
+const links = await db.all(api.exports.where({ ids }).select({ path: true, symbolId: true }));
+```
+
+The threshold includes the chosen level and higher levels in the order `internal`, `alpha`, `beta`, `public`. Each selection defaults to `public`. Nested declarations and children inherit the threshold. Every level excludes hidden, private and protected declarations. Export queries also check the route’s release. Register each remote operation explicitly on the server.
+
+Use `api.declarations.where({ parent: ownerId, limit: 48 }).select()` to read up to 48 complete model symbols in model order. Project fields for summaries. Ordered ID slots cannot be truncated. Use `api.declarations.select({ id: true, symbolId: true })` to list declarations for an entry.
+
+For a release-wide index, use `db.package(spec, { allEntries: true })`. This also lets you inspect declarations in a model with no exports, whose stored entries are empty. Enumerating several saved variants may return the same ID more than once. Narrow to one variant for ID lookups. Older saved databases derive missing release and binding information from their saved navigation on first use. No network request or rewrite is required.
+
 
 Use `reader.all(pkg.select({ entries: true, metadata: true }))` to discover the stored entry points and optional npm metadata. Without an explicit entry this package selection lists all stored variants. Declaration and export selections default to the root entry. Pass a resolved entry to `reader.package(spec, entry)` when you need an exact branch. See the [walkthrough](../../apps/docs/content/docs/local-database.mdx) for visibility, legacy databases and conditional copies.

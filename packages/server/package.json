@@ -59,11 +59,11 @@
     "test": "node --test"
   },
   "dependencies": {
+    "@graindoc/client": "workspace:^",
     "@graindoc/crawler": "workspace:^",
     "@graindoc/model": "workspace:^"
   },
   "devDependencies": {
-    "@graindoc/client": "workspace:*",
     "@types/node": "24.19.5",
     "hono": "^4.13.27",
     "typescript": "5.9.3"

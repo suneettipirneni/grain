@@ -454,3 +454,132 @@ test("each selected level uses one indexed statement for every owner together", 
   assert.equal(plans.length, 4);
   db.close();
 });
+
+test("release filters apply to individual selections, never hidden or inaccessible owners", async (t) => {
+  const db = await sqlite(":memory:");
+  t.after(() => db.close());
+  const input = model();
+  const pkg = input.packages[0];
+  const sample = pkg.symbols.find((s) => s.id === "internal");
+  for (const release of ["alpha", "beta"]) {
+    pkg.symbols.push({ ...sample, id: release, name: release, path: ["Owner", release], release });
+  }
+  for (const target of ["internal", "alpha", "beta"]) {
+    pkg.exports.push({ path: [target], entry_point: point, target: { target } });
+  }
+  await db.save(input);
+  db.pin("snapshot", [spec]);
+  const reader = db.snapshot("snapshot");
+  const api = reader.package(spec, point);
+  const ids = ["internal", "inside", "protected", "private", "hidden", "internal"];
+  const minimumRelease = "internal";
+  const narrow = api.declarations.where({ ids }).select({ id: true });
+  const wider = api.declarations.where({ ids, minimumRelease }).select({ id: true });
+  const full = api.declarations.where({ ids, minimumRelease }).select();
+  assert.deepEqual(
+    await reader.all(narrow),
+    ids.map(() => null),
+  );
+  assert.deepEqual(await reader.all(structuredClone(full)), [sample, null, null, null, null, sample]);
+  assert.deepEqual(await reader.all(wider), [{ id: "internal" }, null, null, null, null, { id: "internal" }]);
+  const all = reader.package(spec, { allEntries: true });
+  for (const [level, extras] of [
+    ["public", []],
+    ["beta", ["beta"]],
+    ["alpha", ["alpha", "beta"]],
+    ["internal", ["internal", "alpha", "beta"]],
+  ]) {
+    const policy = { minimumRelease: level };
+    const routes = await reader.all(all.exports.where(policy).select({ path: true, release: true }));
+    assert.deepEqual(
+      routes.slice(2),
+      extras.map((release) => ({ path: [release], release })),
+    );
+    const [owner] = await reader.all(
+      api.exports
+        .where({ ...policy, path: ["Alias"] })
+        .select({ declarations: { symbolId: true, children: { id: true } } }),
+    );
+    const children = ["first", "other", ...extras].map((id) => ({ id }));
+    assert.deepEqual(owner.declarations, [{ symbolId: "Owner", children }]);
+    assert.deepEqual(
+      await reader.all(api.declarations.where({ ...policy, parent: "Owner" }).select({ id: true })),
+      children,
+    );
+  }
+  assert.equal((await reader.all(api.exports.select({ release: true }))).length, 2);
+  assert.deepEqual(
+    await reader.all(api.declarations.where({ parent: "Owner", minimumRelease, limit: 1 }).select()),
+    [pkg.symbols[2]],
+  );
+  assert.deepEqual(await reader.all(api.declarations.where({ limit: 0 }).select()), []);
+  assert.throws(() => api.declarations.where({ ids, limit: 1 }), /limit/);
+  assert.throws(() => api.declarations.where({ minimumRelease: "private" }), /minimumRelease/);
+  assert.throws(() => api.exports.where({ minimumRelease: null }), /minimumRelease/);
+  await assert.rejects(
+    reader.all({ ...wider, declarations: { ids, minimumRelease: "invalid" } }),
+    /minimumRelease/,
+  );
+  const serve = serveQueries(reader, { preview: narrow });
+  const endpoint = remote("https://test.invalid/", { preview: narrow }, (url) => serve(new Request(url)));
+  await assert.rejects(endpoint.all(wider), /Unregistered/);
+  assert.deepEqual(
+    await (await serve(new Request("https://test.invalid/?query=preview&minimumRelease=internal"))).json(),
+    ids.map(() => null),
+  );
+});
+
+test("allEntries preserves ID-only models and ambiguity checks precede limits", async (t) => {
+  const db = await sqlite(":memory:");
+  t.after(() => db.close());
+  const empty = model();
+  empty.packages[0].exports = [];
+  await db.save(empty);
+  const all = db.package(spec, { allEntries: true });
+  assert.deepEqual(await db.get(all.select({ entries: true })), { entries: [] });
+  assert.deepEqual(
+    await db.all(all.declarations.where({ ids: ["computed", "inside"] }).select({ symbolId: true })),
+    [{ symbolId: "computed" }, null],
+  );
+  assert.deepEqual(await db.all(db.package(spec).declarations.select({ id: true })), []);
+  await db.save(model());
+  assert.equal(
+    (await db.all(all.declarations.select({ id: true }))).filter((r) => r.id === "computed").length,
+    2,
+  );
+  await assert.rejects(
+    db.all(all.declarations.where({ parent: "unlisted", limit: 1 }).select()),
+    /Ambiguous/,
+  );
+});
+
+test("read-only older saves recover supplemental routes in order without changing the public index", async (t) => {
+  const sql = new DatabaseSync(":memory:");
+  t.after(() => sql.close());
+  const db = await sqlite(sql);
+  const input = model();
+  input.packages[0].exports.splice(1, 0, {
+    path: ["Preview"],
+    target: { target: "internal" },
+    entry_point: point,
+  });
+  await db.save(input);
+  const api = db.package(spec, point);
+  const policy = { minimumRelease: "internal" };
+  const paths = api.exports.where(policy).select({ path: true, release: true });
+  const actual = await db.all(paths);
+  assert.equal(actual.length, 3);
+  db.close();
+  sql.exec(
+    "DROP TABLE grain_v1_surface; DROP TABLE grain_v1_bindings; DROP TABLE grain_v1_additional_exports; UPDATE grain_v1_exports SET pos=1 WHERE pos=2; PRAGMA query_only=ON",
+  );
+  const legacy = await sqlite(sql, { readOnly: true });
+  assert.deepEqual(await legacy.all(paths), actual);
+  assert.equal((await legacy.all(api.exports.select({ path: true }))).length, 2);
+  assert.deepEqual(
+    await legacy.all(api.declarations.where({ ...policy, ids: ["internal"] }).select({ symbolId: true })),
+    [{ symbolId: "internal" }],
+  );
+  assert.deepEqual(await legacy.all(api.declarations.where({ ids: ["internal"] }).select()), [null]);
+  legacy.close();
+});

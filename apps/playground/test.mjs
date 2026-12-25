@@ -126,6 +126,9 @@ async function reopenLegacyImage(page, path) {
     DROP INDEX grain_v1_summaries;
     DROP INDEX grain_v1_declaration_routes;
     DROP INDEX grain_v1_package_info;
+    DROP TABLE grain_v1_surface;
+    DROP TABLE grain_v1_additional_exports;
+    DROP TABLE grain_v1_bindings;
   `);
   sql.close();
   const legacy = await readFile(path);
@@ -145,6 +148,12 @@ async function reopenLegacyImage(page, path) {
   }, [...legacy]);
   await page.reload();
   await page.waitForFunction(() => libraryState?.packages.length === 1);
+  const rows = await page.evaluate(async () => {
+    const code = `const api = db.package("sample@1.0.0", { allEntries: true })
+      await db.all(api.exports.where({ minimumRelease: "internal" }).select({ path: true, release: true }))`;
+    return (await send({code})).rows;
+  });
+  assert(rows.some(row => row.path[0] === "User" && row.release === "public"));
   const reopened = await page.evaluate(async () => Array.from(await send({ op: "export" })));
   assert.deepEqual(Buffer.from(reopened), legacy);
 }

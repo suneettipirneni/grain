@@ -1,5 +1,6 @@
 // Fields describe data only. Application-specific layout, labels and URLs stay outside AQL.
 const declaration = {
+  symbolId: true,
   id: true,
   name: true,
   kind: true,
@@ -30,7 +31,14 @@ const declaration = {
 };
 declaration.children = declaration;
 const packageFields = { id: true, language: true, entries: true, metadata: true };
-const schema = { symbolId: true, entryPoint: true, conditions: true, path: true, declarations: declaration };
+const schema = {
+  release: true,
+  symbolId: true,
+  entryPoint: true,
+  conditions: true,
+  path: true,
+  declarations: declaration,
+};
 
 function validate(fields, shape, prefix = "", ancestors = new Set()) {
   if (!fields || typeof fields !== "object" || Array.isArray(fields) || !Object.keys(fields).length)
@@ -58,8 +66,58 @@ export function coordinate(spec) {
   return spec.includes(":") ? spec : "npm:" + spec;
 }
 
+export const levels = ["internal", "alpha", "beta", "public"];
+
+function checkRelease(filter) {
+  if (Object.hasOwn(filter, "minimumRelease") && !levels.includes(filter.minimumRelease))
+    throw TypeError("Unknown minimumRelease");
+}
+
+function declarations(target, filter) {
+  return {
+    select(fields) {
+      if (arguments.length) validate(fields, declaration, "declarations.");
+      return structuredClone({
+        selection: true,
+        ...target,
+        declarations: filter,
+        fields: { declarations: fields ?? true },
+      });
+    },
+  };
+}
+
+function declarationFilter(filter) {
+  const keys = Object.keys(filter ?? {});
+  const criteria = keys.filter((key) => key !== "minimumRelease" && key !== "limit");
+  if (!keys.length || criteria.length > 1 || criteria.some((key) => !["ids", "parent", "name"].includes(key)))
+    throw TypeError("Expected one declaration filter (ids, parent or name)");
+  checkRelease(filter);
+  if (
+    keys.includes("limit") &&
+    (keys.includes("ids") || !Number.isSafeInteger(filter.limit) || filter.limit < 0)
+  )
+    throw TypeError("Expected a nonnegative limit on a declaration collection");
+  const [key] = criteria;
+  if (!key) return { ...filter };
+  const value = filter[key];
+  if (key === "name") {
+    if (typeof value !== "string" || !value) throw TypeError("Expected a declaration name");
+    return { ...filter };
+  }
+  const ids = key === "parent" && typeof value === "string" ? [value] : value;
+  if (!strings(ids) || ids.some((id) => !id)) throw TypeError("Expected declaration IDs");
+  return { ...filter, [key]: ids };
+}
+
 export function packageQuery(spec, entry) {
-  const point = typeof entry === "string" ? { path: entry } : (entry ?? { path: "." });
+  const allEntries = entry?.allEntries === true;
+  if (allEntries && Object.keys(entry).length !== 1) throw TypeError("Invalid entry point");
+  const point = allEntries
+    ? { path: "." }
+    : typeof entry === "string"
+      ? { path: entry }
+      : (entry ?? { path: "." });
   if (
     entry === null ||
     !point.path ||
@@ -68,6 +126,7 @@ export function packageQuery(spec, entry) {
   )
     throw TypeError("Invalid entry point");
   const target = { coordinate: coordinate(spec), entryPoint: point.path };
+  if (allEntries) target.allEntries = true;
   if (point.conditions) target.conditions = [...new Set(point.conditions)].sort();
   function selection(filter) {
     return {
@@ -83,34 +142,14 @@ export function packageQuery(spec, entry) {
       return structuredClone({
         selection: true,
         ...target,
-        allEntries: entry === undefined,
+        allEntries: allEntries || entry === undefined,
         fields: { package: fields },
       });
     },
     declarations: {
+      ...declarations(target, {}),
       where(filter) {
-        const keys = Object.keys(filter ?? {});
-        const [key] = keys;
-        if (keys.length !== 1 || !["ids", "parent", "name"].includes(key))
-          throw TypeError("Expected one declaration filter (ids, parent or name)");
-        let value = filter[key];
-        if (key === "name") {
-          if (typeof value !== "string" || !value) throw TypeError("Expected a declaration name");
-        } else {
-          if (key === "parent" && typeof value === "string") value = [value];
-          if (!strings(value) || value.some((id) => !id)) throw TypeError("Expected declaration IDs");
-        }
-        return {
-          select(fields) {
-            validate(fields, declaration, "declarations.");
-            return structuredClone({
-              selection: true,
-              ...target,
-              declarations: { [key]: value },
-              fields: { declarations: fields },
-            });
-          },
-        };
+        return declarations(target, declarationFilter(filter));
       },
     },
     exports: {
@@ -119,13 +158,16 @@ export function packageQuery(spec, entry) {
         if (
           !filter ||
           !Object.keys(filter).length ||
-          Object.keys(filter).some((k) => !["path", "symbolId", "parent", "ids"].includes(k)) ||
+          Object.keys(filter).some(
+            (k) => !["path", "symbolId", "parent", "ids", "minimumRelease"].includes(k),
+          ) ||
           (Object.hasOwn(filter, "ids") && (!strings(filter.ids) || filter.ids.some((id) => !id))) ||
           (Object.hasOwn(filter, "path") && !strings(filter.path)) ||
           (Object.hasOwn(filter, "parent") && !strings(filter.parent)) ||
           (Object.hasOwn(filter, "symbolId") && typeof filter.symbolId !== "string")
         )
           throw TypeError("Expected path or parent segments, declaration IDs, or a symbolId");
+        checkRelease(filter);
         return selection(filter);
       },
     },
@@ -137,8 +179,14 @@ function strings(value) {
 
 export function validateQuery(query) {
   const { coordinate, entryPoint, conditions, fields } = query;
-  const pkg = packageQuery(coordinate, { path: entryPoint, conditions });
-  const keys = ["path", "parent", "symbolId", "ids"].filter((key) => Object.hasOwn(query, key));
+  if (query.allEntries && conditions !== undefined) throw TypeError("Invalid entry point");
+  const pkg = packageQuery(
+    coordinate,
+    query.allEntries ? { allEntries: true } : { path: entryPoint, conditions },
+  );
+  const keys = ["path", "parent", "symbolId", "ids", "minimumRelease"].filter((key) =>
+    Object.hasOwn(query, key),
+  );
   if (Object.hasOwn(fields, "package")) {
     if (
       keys.length ||
@@ -151,7 +199,12 @@ export function validateQuery(query) {
   }
   if (Object.hasOwn(query, "declarations")) {
     if (keys.length || Object.keys(fields).length !== 1) throw TypeError("Invalid declaration selection");
-    return pkg.declarations.where(query.declarations).select(fields.declarations);
+    const source = Object.keys(query.declarations).length
+      ? pkg.declarations.where(query.declarations)
+      : pkg.declarations;
+    if (!Object.hasOwn(fields, "declarations") || fields.declarations === undefined)
+      throw TypeError("Invalid declaration selection");
+    return fields.declarations === true ? source.select() : source.select(fields.declarations);
   }
   const filters = Object.fromEntries(keys.map((key) => [key, query[key]]));
   return (keys.length ? pkg.exports.where(filters) : pkg.exports).select(fields);

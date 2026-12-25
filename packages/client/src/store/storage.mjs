@@ -2,10 +2,11 @@ import { indexPackage } from "@graindoc/crawler";
 import { createDatabase } from "@graindoc/crawler/aql";
 import { prepareModel } from "./prepare.mjs";
 import { coordinate, packageQuery } from "./selection.mjs";
+import { supplementalSchema, saveSurface, localSource } from "./surface.mjs";
 import { read } from "./read.mjs";
 
 // Only Grain-owned tables are touched. No PRAGMA changes, implicit migrations or connection ownership.
-const schema = `
+const schema = `${supplementalSchema}
 CREATE TABLE IF NOT EXISTS grain_v1_packages (
   id INTEGER PRIMARY KEY, coordinate TEXT NOT NULL, identity TEXT NOT NULL UNIQUE,
   fingerprint TEXT NOT NULL, language TEXT NOT NULL, navigation TEXT NOT NULL, size INTEGER NOT NULL
@@ -47,7 +48,7 @@ function atomic(sql, write) {
 }
 
 function put(sql, input) {
-  const { key, alias, pkg, navigation, fingerprint, bodies, rows, symbols, size } = input;
+  const { key, alias, pkg, navigation, fingerprint, bodies, index, symbols, size } = input;
   const found = sql.prepare("SELECT fingerprint FROM grain_v1_packages WHERE identity=?").get(key);
   if (found) {
     if (found.fingerprint !== fingerprint) throw Error("Different content already stored for " + alias);
@@ -63,19 +64,7 @@ function put(sql, input) {
   symbols.forEach((row, i) =>
     declaration.run(id, row.id, i, row.name, row.kind, row.overload ?? null, bodies[i]),
   );
-  const route = sql.prepare("INSERT INTO grain_v1_exports VALUES(?,?,?,?,?,?,?,?)");
-  rows.forEach(({ left, right }, i) =>
-    route.run(
-      id,
-      JSON.stringify(left.path),
-      left.path.length ? JSON.stringify(left.path.slice(0, -1)) : null,
-      left.entryPoint,
-      JSON.stringify(left.conditions),
-      left.symbolId,
-      right.id,
-      i,
-    ),
-  );
+  saveSurface(sql, id, index);
 }
 
 function catalog(sql, snapshot) {
@@ -121,6 +110,7 @@ export function database(sql, { owned = false, readOnly = false } = {}) {
   const indexed =
     !readOnly ||
     !!sql.prepare("SELECT 1 FROM sqlite_schema WHERE type='index' AND name='grain_v1_summaries'").get();
+  const source = localSource(sql, indexed, readOnly);
   let closed = false;
   function check(write = false) {
     if (closed) throw Error("Database closed");
@@ -129,9 +119,7 @@ export function database(sql, { owned = false, readOnly = false } = {}) {
   function reader(snapshot) {
     async function all(statement) {
       check();
-      return statement?.selection
-        ? read(sql, statement, snapshot, indexed)
-        : catalog(sql, snapshot).all(statement);
+      return statement?.selection ? read(source, statement, snapshot) : catalog(sql, snapshot).all(statement);
     }
     return {
       package: packageQuery,
@@ -195,7 +183,13 @@ export function database(sql, { owned = false, readOnly = false } = {}) {
         const ids = "SELECT id FROM grain_v1_packages WHERE coordinate=?";
         if (sql.prepare("SELECT 1 FROM grain_v1_pins WHERE package IN (" + ids + ")").get(key))
           throw Error("Package is pinned by a snapshot");
-        for (const table of ["grain_v1_exports", "grain_v1_declarations"])
+        for (const table of [
+          "grain_v1_surface",
+          "grain_v1_bindings",
+          "grain_v1_additional_exports",
+          "grain_v1_exports",
+          "grain_v1_declarations",
+        ])
           sql.prepare("DELETE FROM " + table + " WHERE package IN (" + ids + ")").run(key);
         sql.prepare("DELETE FROM grain_v1_packages WHERE coordinate=?").run(key);
       });

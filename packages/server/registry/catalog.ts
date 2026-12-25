@@ -47,6 +47,8 @@ export function createReferenceCatalog({
       url.searchParams.set("entry", pkg.entry);
     }
     const { id, selected } = npmTarget(url);
+    if (selected.entryPoint && !url.searchParams.has("condition"))
+      selected.entryPoint = { path: selected.entryPoint.path };
     if (pkg && !selected.entryPoint && pkg.entry !== ".") selected.entryPoint = { path: pkg.entry };
     const server =
       pkg &&
