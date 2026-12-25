@@ -1,5 +1,10 @@
 # @graindoc/fumadocs
 
+## 0.1.6
+
+- Update @graindoc/crawler to 1.3.1.
+- Update @graindoc/model to 0.3.0.
+
 ## 0.1.5
 
 - Update @graindoc/crawler to 1.0.0.

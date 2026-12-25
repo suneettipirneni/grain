@@ -1,5 +1,9 @@
 # @graindoc/wasm
 
+## 0.3.1
+
+- Update @graindoc/model to 0.3.0.
+
 ## 0.3.0
 
 - Add `extract(input)` to the WASM package for linked models without TypeScript compiler diagnostics or Markdown rendering. Existing `generate(input)` behavior is unchanged.

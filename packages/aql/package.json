@@ -1,7 +1,7 @@
 {
   "name": "@graindoc/aql",
   "description": "Typed API Query Language for SDK packages, declarations and members",
-  "version": "0.3.0",
+  "version": "0.3.1",
   "license": "MIT",
   "repository": {
     "type": "git",

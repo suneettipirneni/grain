@@ -1,5 +1,10 @@
 # @graindoc/client
 
+## 0.7.1
+
+- Update @graindoc/crawler to 1.3.1.
+- Update @graindoc/model to 0.3.0.
+
 ## 0.7.0
 
 - Add packageReader in @graindoc/client/helpers for metadata, navigation, export candidates, ordered declaration reads, lexical owners, children and linked signature targets. Reuse the same AQL reader and projections across local and hosted storage. Correct NodeNext type resolution for the hosted reader.

@@ -1,5 +1,12 @@
 # @graindoc/npm
 
+## 0.4.1
+
+- Update @graindoc/aql to 0.3.1.
+- Update @graindoc/crawler to 1.3.1.
+- Update @graindoc/model to 0.3.0.
+- Update @graindoc/wasm to 0.3.1.
+
 ## 0.4.0
 
 - Export resolveNpmRelease to resolve a tag using registry metadata. Exact versions require no network request.

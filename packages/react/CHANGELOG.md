@@ -1,5 +1,11 @@
 # @graindoc/react
 
+## 0.5.5
+
+- Update @graindoc/crawler to 1.3.1.
+- Update @graindoc/model to 0.3.0.
+- Update @graindoc/client to 0.7.1.
+
 ## 0.5.4
 
 - Update @graindoc/client to 0.7.0.
