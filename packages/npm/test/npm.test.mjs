@@ -1,0 +1,250 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { createHash } from "node:crypto";
+import { gzipSync } from "node:zlib";
+import { DatabaseSync } from "node:sqlite";
+import { Package, Declaration, Export, Method, select, eq, on } from "@graindoc/aql";
+import { createNpmDatabase } from "@graindoc/npm";
+import { createNpmWorker } from "@graindoc/npm/browser";
+import { npmAddress } from "@graindoc/npm/address";
+import { openNpmDatabase, saveNpmPackages } from "@graindoc/npm/sqlite";
+import { fallback } from "../dist/typescript-fallback.js";
+import { bounded, declarations } from "../dist/archive.js";
+import { choose, entries } from "../dist/entries.js";
+
+function member(name, content, type = "0") {
+  const body = Buffer.from(content);
+  const data = Buffer.alloc(512 + Math.ceil(body.length / 512) * 512);
+  data.write(name);
+  data.write(body.length.toString(8).padStart(11, "0"), 124);
+  data.write(type, 156);
+  body.copy(data, 512);
+  return data;
+}
+
+test("the npm worker keeps only inert declaration files under their archive root", () => {
+  const input = Buffer.concat([
+    member("react/index.d.ts", "export type A = string;"),
+    member("react/dist/index.d.mts", "ESM"),
+    member("react/dist/index.d.cts", "CJS"),
+    member("react/scripts.js", "throw 1"),
+    member("react/../invalid.d.ts", "outside"),
+    member("react/link.d.ts", "symbolic link", "2"),
+    member("react/test.d.ts.map", "{}"),
+  ]);
+  assert.deepEqual(
+    { ...declarations(input) },
+    { "index.d.ts": "export type A = string;", "dist/index.d.mts": "ESM", "dist/index.d.cts": "CJS" },
+  );
+  assert.throws(() => declarations(input.subarray(0, 514)), /Invalid npm/);
+});
+
+test("browser download limits also apply to streams without a content length", async () => {
+  await assert.rejects(bounded(new Blob(["large"]).stream(), 4), /exceeds/);
+});
+
+test("browser entry resolution preserves nested import and require targets and wildcards", () => {
+  const files = { "index.d.ts": "", "foo.d.mts": "", "foo.d.cts": "", "lib/a.d.ts": "", "lib/b.d.ts": "" };
+  const list = entries(
+    {
+      types: "./index.d.ts",
+      exports: {
+        "./foo": { import: { types: "./foo.d.mts" }, require: { types: "./foo.d.cts" } },
+        "./lib/*": "./lib/*.js",
+      },
+    },
+    files,
+  );
+  assert.equal(choose(list)?.file, "index.d.ts");
+  assert.equal(choose(list, { path: "./foo", conditions: ["import"] })?.file, "foo.d.mts");
+  assert.equal(choose(list, { path: "./foo", conditions: ["require"] })?.file, "foo.d.cts");
+  assert.equal(choose(list, { path: "./lib/b" })?.file, "lib/b.d.ts");
+  assert.equal(choose(list, { path: "./missing" }), undefined);
+});
+
+const registry = "https://registry.npmjs.org/";
+const id = npmAddress("@example/lib", "1.2.3");
+
+function archive(path, ...items) {
+  const body = gzipSync(Buffer.concat(items));
+  const integrity = "sha512-" + createHash("sha512").update(body).digest("base64");
+  return { body, dist: { tarball: registry + path, integrity } };
+}
+
+test("tag resolution checks identity and skips the network for exact versions", async (t) => {
+  const fetch = t.mock.method(globalThis, "fetch", async (url) => {
+    assert.equal(url, registry + "%40example%2Flib/latest");
+    return Response.json(id);
+  });
+  const version = select({ version: Package.version }).from(Package);
+  assert.deepEqual(await createNpmDatabase([id]).get(version), { version: id.version });
+  assert.throws(() => createNpmDatabase([{ name: "../bad" }]), /Invalid npm/);
+  assert.throws(() => createNpmDatabase([id, id]), /unique npm alias/);
+  assert.equal(fetch.mock.callCount(), 0);
+  const tags = [{ name: id.name }];
+  assert.deepEqual(await createNpmDatabase(tags).get(version), { version: id.version });
+  fetch.mock.mockImplementation(async () => Response.json({ ...id, name: "other" }));
+  await assert.rejects(createNpmDatabase(tags).get(version), /Unexpected/);
+});
+
+test("failed downloads are retried and only verified registry tarballs are read", async (t) => {
+  const pkg = npmAddress("bad", "2.0.0");
+  const file = archive("bad.tgz", member("package/index.d.ts", "export type A = string;"));
+  let dist = { tarball: "https://example.com/bad.tgz" };
+  const fetch = t.mock.method(globalThis, "fetch", async (url) => {
+    if (String(url) === file.dist.tarball) return new Response(file.body);
+    return Response.json({ ...pkg, dist });
+  });
+  const db = createNpmDatabase([pkg]);
+  await assert.rejects(db.all(select(Declaration)), /Unsupported npm archive host/);
+  assert.equal(fetch.mock.callCount(), 1);
+  dist = { ...file.dist, integrity: "sha512-wrong" };
+  await assert.rejects(db.all(select(Declaration)), /integrity mismatch/);
+});
+
+test("scoped @types fallback shares downloads and preserves the requested package in Grain fragments", async (t) => {
+  const js = archive("a.tgz", member("package/index.js", "throw Error()"));
+  const types = archive(
+    "b.tgz",
+    member("example__lib/index.d.ts", "export declare const answer: number;"),
+    member("example__lib/sub.d.ts", "export type Sub = string;"),
+  );
+  const provider = { name: "@types/example__lib", version: "1.2.9", dist: types.dist };
+  const fetch = t.mock.method(globalThis, "fetch", async (url, options) => {
+    assert.equal(options.redirect, "error");
+    assert.equal(options.credentials, "omit");
+    switch (String(url).slice(registry.length)) {
+      case "%40example%2Flib/1.2.3":
+        return Response.json({
+          ...id,
+          dependencies: { a: "^1.0.0", b: "3.0.0" },
+          dist: js.dist,
+          homepage: "javascript:bad",
+        });
+      case "%40types%2Fexample__lib":
+        return Response.json({
+          versions: { "1.2.9": provider, "1.3.0": { ...provider, version: "1.3.0", dist: {} } },
+        });
+      case "a.tgz":
+        return new Response(js.body);
+      case "b.tgz":
+        return new Response(types.body);
+      default:
+        assert.fail(String(url));
+    }
+  });
+  const db = createNpmDatabase([
+    { ...id, alias: "root" },
+    { ...id, entryPoint: { path: "./sub" }, alias: "sub" },
+  ]);
+  const info = select({ metadata: Package.metadata }).from(Package);
+  const [packages, exports] = await Promise.all([db.all(info), db.all(select(Export))]);
+  assert.equal(fetch.mock.callCount(), 4);
+  const root = packages[0].metadata;
+  assert.equal(root.details.homepage, undefined);
+  assert.deepEqual(root.dependencies, { a: "^1.0.0", b: "3.0.0" });
+  assert.deepEqual(root.declarations, { name: provider.name, version: provider.version });
+  assert.ok(!root.simplified);
+  const answer = await db.get(select(Declaration).where(eq(Declaration.name, "answer")));
+  assert.equal(answer.package.name, id.name);
+  assert.equal(answer.package.alias, "root");
+  assert.ok(exports.some((row) => row.entryPoint === "./sub" && row.package.alias === "sub"));
+  const missing = createNpmDatabase([{ ...id, entryPoint: { path: "./nope" } }]);
+  assert.match((await missing.get(info)).metadata.message, /unavailable/);
+  assert.deepEqual(await missing.all(select(Declaration)), []);
+});
+
+test("existing SQLite databases persist multiple AQL releases and roll back conflicts", async (t) => {
+  const sql = new DatabaseSync(":memory:");
+  t.after(() => sql.close());
+  sql.exec(
+    "PRAGMA user_version=42; CREATE TABLE packages(id INTEGER); BEGIN; INSERT INTO packages VALUES (1)",
+  );
+  const file = archive(
+    "sdk.tgz",
+    member("package/index.d.ts", "export declare class Client { login(): void; }"),
+  );
+  const fetch = t.mock.method(globalThis, "fetch", async (url) =>
+    String(url) === file.dist.tarball
+      ? new Response(file.body)
+      : Response.json({ name: "sdk", version: url.split("/").at(-1), dist: file.dist }),
+  );
+  const releases = [
+    { name: "sdk", version: "1.0.0", alias: "previous" },
+    { name: "sdk", version: "2.0.0", alias: "current" },
+  ];
+  const db = createNpmDatabase(releases);
+  const current = select(Package).where(eq(Package.alias, "current"));
+  const methods = select(Method).from(current.membersOf("Client"));
+  const query = select(Export)
+    .from(current)
+    .innerJoin(select(Declaration).from(current), on(Export.symbolId, Declaration.symbolId));
+  const expected = await db.all(methods);
+  assert.equal(expected[0].name, "login");
+  assert.equal(fetch.mock.callCount(), 2);
+  await saveNpmPackages(sql, releases);
+  await assert.rejects(saveNpmPackages(sql, [{ ...releases[0], alias: "temporary" }, releases[1]]), /UNIQUE/);
+  assert.equal(sql.isTransaction, true);
+  sql.exec("COMMIT");
+  assert.equal(sql.prepare("SELECT id FROM packages").get().id, 1);
+  assert.equal(sql.prepare("PRAGMA user_version").get().user_version, 42);
+  const joined = await db.all(query);
+  assert.ok(joined.length);
+  fetch.mock.mockImplementation(() => assert.fail("must be offline"));
+  const saved = openNpmDatabase(sql);
+  assert.deepEqual(
+    (await saved.all(select(Package))).map((p) => p.alias),
+    ["previous", "current"],
+  );
+  assert.deepEqual(await saved.all(methods), expected);
+  assert.deepEqual(await saved.all(query), joined);
+  assert.deepEqual(await saved.batch([methods, methods]), [expected[0], expected[0]]);
+});
+
+test("the TypeScript fallback follows local reexports and excludes private members", () => {
+  const pkg = fallback(id, "index.d.ts", {
+    "index.d.ts": "export { Client } from './lib';",
+    "lib.d.ts": "export declare class Client { private token: string; login(): void; }",
+  });
+  assert.deepEqual(
+    pkg.symbols.map((x) => x.name),
+    ["Client", "login"],
+  );
+});
+
+test("a trapped compiler keeps the fallback catalog for subsequent AQL reads", async (t) => {
+  const workers = [];
+  const client = createNpmWorker(() => {
+    const worker = {
+      postMessage(job) {
+        this.job = job;
+      },
+      terminate() {
+        this.stopped = true;
+      },
+    };
+    workers.push(worker);
+    return worker;
+  });
+  t.after(client.stop);
+  assert.equal(workers.length, 0);
+  const db = client.database([id]);
+  const a = db.get(select(Package));
+  const worker = workers[0];
+  const first = worker.job;
+  const b = db.get(select(Declaration));
+  worker.onmessage({ data: { key: worker.job.key, value: { message: "sub" }, reset: true } });
+  assert.equal((await b).message, "sub");
+  assert.ok(!worker.stopped);
+  worker.onmessage({ data: { key: first.key, error: "no root" } });
+  await assert.rejects(a, /no root/);
+  const lookup = db.get(select(Declaration));
+  assert.equal(workers.length, 1);
+  worker.onmessage({ data: { key: worker.job.key, value: undefined } });
+  assert.equal(await lookup, undefined);
+  const next = client.database([{ name: "next" }]);
+  const retry = next.get(select(Package));
+  assert.ok(worker.stopped);
+  workers[1].onerror();
+  await assert.rejects(retry, /stopped/);
+});

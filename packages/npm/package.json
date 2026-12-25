@@ -1,0 +1,35 @@
+{
+  "name": "@graindoc/npm",
+  "version": "0.1.0",
+  "description": "Query npm declarations with Grain AQL in Node, browser workers and SQLite",
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/suneettipirneni/grain.git",
+    "directory": "packages/npm"
+  },
+  "publishConfig": { "access": "public" },
+  "type": "module",
+  "files": ["dist"],
+  "exports": {
+    ".": "./dist/index.js",
+    "./browser": "./dist/browser.js",
+    "./sqlite": "./dist/sqlite.js",
+    "./address": "./dist/address.js",
+    "./worker": "./dist/worker.js"
+  },
+  "scripts": {
+    "build": "tsc",
+    "prepack": "pnpm run build",
+    "test": "pnpm run build && node --test test/*.test.mjs"
+  },
+  "dependencies": {
+    "@graindoc/aql": "workspace:^",
+    "@graindoc/crawler": "workspace:^",
+    "@graindoc/model": "workspace:^",
+    "@graindoc/wasm": "0.1.0",
+    "semver": "7.7.4",
+    "typescript": "5.9.3"
+  },
+  "devDependencies": { "@types/semver": "7.7.1" }
+}
