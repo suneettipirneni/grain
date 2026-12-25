@@ -1,0 +1,284 @@
+import assert from "node:assert/strict";
+import { DatabaseSync } from "node:sqlite";
+import test from "node:test";
+import { sqlite } from "@graindoc/client/sqlite";
+import { serveQueries, remote } from "@graindoc/client/remote";
+import { createSession } from "@graindoc/client/session";
+
+const spec = "cargo:demo@1.0.0";
+const point = { path: "./features", conditions: ["node", "import"] };
+const model = (entry = point) => {
+  function row(id, parent, extra = {}) {
+    return {
+      id,
+      parent,
+      path: parent ? [parent, id] : [id],
+      name: id,
+      kind: parent ? "method" : "struct",
+      visibility: "public",
+      release: "public",
+      signature: { text: id },
+      documentation: { summary: "summary", markdown: "markdown" },
+      ...extra,
+    };
+  }
+  const symbols = [
+    row("module", undefined, { visibility: "private" }),
+    row("Owner", "module"),
+    row("first", "Owner", {
+      source: { file: "src/lib.rs", start: [12, 1], end: [12, 16] },
+      signature: {
+        text: "é → Owner",
+        excerpt_references: [{ spelling: "Owner", span: [7, 12], reference: { target: "Owner" } }],
+        result_type: { text: "Owner" },
+      },
+    }),
+    row("other", "Owner"),
+    row("private", "Owner", { visibility: "private" }),
+    row("hidden", "Owner", { hidden: true }),
+    row("inside", "hidden"),
+    row("internal", "Owner", { release: "internal" }),
+    row("protected", "Owner", { visibility: "protected" }),
+    row("unlisted"),
+    row("computed", "unlisted"),
+    row("c1", "c2"),
+    row("c2", "c1"),
+  ];
+  const exports = ["Public", "Alias"].map((name) => ({
+    path: [name],
+    entry_point: entry,
+    target: { target: "Owner" },
+  }));
+  return {
+    format_version: 1,
+    packages: [
+      { id: { ecosystem: "cargo", name: "demo", version: "1.0.0" }, language: "rust", symbols, exports },
+    ],
+  };
+};
+
+test("ID selections preserve slots and linked spelling while aliases remain a set", async (t) => {
+  const db = await sqlite(":memory:");
+  t.after(() => db.close());
+  await db.save(model());
+  db.pin("release", [spec]);
+  const rd = db.snapshot("release");
+  const api = rd.package(spec, point);
+  const ids = [
+    "first",
+    "missing",
+    "Owner",
+    "first",
+    "private",
+    "hidden",
+    "inside",
+    "internal",
+    "protected",
+    "c1",
+    "module",
+  ];
+  const query = api.declarations
+    .where({ ids })
+    .select({
+      id: true,
+      signature: { text: true, excerpt_references: true, result_type: true },
+      source: { start: true },
+    });
+  ids.reverse();
+  const rows = await rd.all(query);
+  assert.deepEqual(
+    rows.map((row) => row?.id ?? null),
+    ["first", null, "Owner", "first", null, null, null, null, null, null, null],
+  );
+  const { signature, source } = rows[0];
+  const [ref] = signature.excerpt_references;
+  assert.equal(
+    Buffer.from(signature.text)
+      .subarray(...ref.span)
+      .toString(),
+    "Owner",
+  );
+  assert.deepEqual(signature.result_type, { text: "Owner" });
+  assert.deepEqual(source, { start: [12, 1] });
+  assert.deepEqual(
+    await rd.all(
+      api.exports
+        .where({ ids: ["Owner", "Owner", "first"] })
+        .select({ path: true, conditions: true, declarations: { id: true } }),
+    ),
+    ["Public", "Alias"].map((name) => ({
+      path: [name],
+      conditions: ["import", "node"],
+      declarations: [{ id: "Owner" }],
+    })),
+  );
+  assert.deepEqual(
+    await rd.all(
+      api.declarations.where({ parent: ["Owner", "Owner", "unlisted", "hidden"] }).select({ id: true }),
+    ),
+    [{ id: "first" }, { id: "other" }, { id: "computed" }],
+  );
+  for (const filter of [{ ids: [] }, { parent: [] }])
+    assert.deepEqual(await rd.all(api.declarations.where(filter).select({ id: true })), []);
+  assert.deepEqual(await rd.all(api.exports.where({ ids: [] }).select({ path: true })), []);
+  assert.deepEqual(
+    await rd.all(
+      rd
+        .package(spec)
+        .declarations.where({ ids: ["Owner", "computed"] })
+        .select({ id: true }),
+    ),
+    [null, null],
+  );
+  const wrong = rd.package(spec, { path: point.path, conditions: [] });
+  assert.deepEqual(await rd.all(wrong.declarations.where({ parent: "Owner" }).select({ id: true })), []);
+  assert.deepEqual(
+    await rd.all(wrong.declarations.where({ ids: ["first", "computed"] }).select({ id: true })),
+    [null, null],
+  );
+  const serve = serveQueries(rd, { preview: query });
+  const endpoint = remote("https://test.invalid/", { preview: query }, (url) => serve(new Request(url)));
+  const session = createSession(endpoint);
+  assert.deepEqual(await session.preload(query), JSON.parse(JSON.stringify(rows)));
+  assert.throws(() => api.declarations.where({ ids: ["x"], parent: "y" }), /ids or parent/);
+  assert.throws(() => api.declarations.where({ ids: [1] }), /declaration IDs/);
+  assert.throws(() => api.declarations.where({ ids: ["x"] }).select({ body: true }), /Unknown/);
+  await assert.rejects(
+    rd.all({ ...query, fields: { declarations: { signature: { bad: true } } } }),
+    /Unknown/,
+  );
+});
+
+test("pins isolate conditional copies, missing slots do not hide ambiguity", async (t) => {
+  const db = await sqlite(":memory:");
+  t.after(() => db.close());
+  await db.save(model());
+  db.pin("first", [spec]);
+  const second = { path: point.path, conditions: ["require"] };
+  const variant = model(second);
+  variant.packages[0].symbols = variant.packages[0].symbols.filter(row => row.parent !== "unlisted");
+  await db.save(variant);
+  await assert.rejects(
+    db.all(db.package(spec, point.path).declarations.where({ parent: "unlisted" }).select({ id: true })),
+    /Ambiguous/,
+  );
+  const release = db.package(spec, point.path);
+  const q = release.declarations.where({ ids: ["first"] }).select({ name: true });
+  await assert.rejects(db.all(q), /Ambiguous/);
+  await assert.rejects(
+    db.all(release.declarations.where({ parent: "Owner" }).select({ id: true })),
+    /Ambiguous/,
+  );
+  assert.deepEqual(await db.snapshot("first").all(q), [{ name: "first" }]);
+  assert.deepEqual(
+    await db.all(
+      db
+        .package(spec, second)
+        .declarations.where({ ids: ["first"] })
+        .select({ name: true }),
+    ),
+    [{ name: "first" }],
+  );
+  assert.deepEqual(await db.snapshot("first").all(db.package(spec).select({ entries: true })), [
+    { entries: [{ path: point.path, conditions: ["import", "node"] }] },
+  ]);
+  assert.deepEqual(
+    await db.all(db.package(spec, { path: point.path, conditions: [] }).select({ entries: true })),
+    [],
+  );
+});
+
+test("an explicit child route cannot borrow its owner's conditions", async (t) => {
+  const db = await sqlite(":memory:");
+  t.after(() => db.close());
+  const input = model();
+  input.packages[0].exports.push({
+    path: ["Second"],
+    entry_point: { path: "." },
+    target: { target: "other" },
+  });
+  await db.save(input);
+  const api = db.package(spec, point);
+  assert.deepEqual(await db.all(api.declarations.where({ parent: "Owner" }).select({ id: true })), [
+    { id: "first" },
+  ]);
+  assert.deepEqual(
+    await db.all(api.declarations.where({ ids: ["other", "first", "computed"] }).select({ id: true })),
+    [null, { id: "first" }, null],
+  );
+  assert.deepEqual(
+    await db.all(
+      db
+        .package(spec)
+        .declarations.where({ ids: ["other"] })
+        .select({ id: true }),
+    ),
+    [{ id: "other" }],
+  );
+});
+
+test("indexed reads avoid navigation, handle large ID sets and accept old read-only files", async (t) => {
+  const sql = new DatabaseSync(":memory:");
+  t.after(() => sql.close());
+  const plans = [];
+  const db = await sqlite({
+    exec: (text) => sql.exec(text),
+    prepare(text) {
+      const stmt = sql.prepare(text);
+      return {
+        run: stmt.run.bind(stmt),
+        get: stmt.get.bind(stmt),
+        all(...args) {
+          plans.push(
+            sql
+              .prepare("EXPLAIN QUERY PLAN " + text)
+              .all(...args)
+              .map((row) => row.detail)
+              .join("\n"),
+          );
+          return stmt.all(...args);
+        },
+      };
+    },
+  });
+  const input = model();
+  input.packages[0].extensions = {
+    "grain.npm": { entry: "./features", points: [{ path: "." }], dependencies: {}, details: {} },
+  };
+  await db.save(input);
+  const info = await db.all(db.package(spec).select({ id: true, entries: true, metadata: true }));
+  assert.deepEqual(info[0].id, input.packages[0].id);
+  assert.deepEqual(info[0].entries, [{ path: point.path, conditions: ["import", "node"] }]);
+  assert.deepEqual(info[0].metadata, input.packages[0].extensions["grain.npm"]);
+  assert.match(plans.at(-1), /grain_v1_package_info/);
+  // The projection must still work when no navigation is available to the crawler.
+  sql.exec("UPDATE grain_v1_packages SET navigation='{}'");
+  const api = db.package(spec, point);
+  const byParent = api.declarations.where({ parent: "Owner" }).select({ id: true });
+  const rows = await db.all(byParent);
+  assert.equal(rows.length, 2);
+  assert.match(plans.at(-1), /grain_v1_owners.*<expr>=/);
+  const ids = Array.from({ length: 2048 }, (_, i) => (i === 2 ? "Owner" : "missing" + i));
+  const result = await db.all(api.declarations.where({ ids }).select({ id: true }));
+  assert.equal(result.length, 2048);
+  assert.equal(result[2].id, "Owner");
+  assert.match(plans.at(-1), /grain_v1_declaration_routes/);
+  const routes = api.exports
+    .where({ ids })
+    .select({ path: true, declarations: { path: true, parent: true } });
+  assert.equal((await db.all(routes)).length, 2);
+  assert.match(plans.at(-1), /grain_v1_summaries/);
+  assert.match(plans.at(-1), /grain_v1_declaration_routes.*declaration=/);
+  assert.deepEqual(await db.all(api.select({ entries: true, language: true })), [
+    { entries: [{ path: point.path, conditions: ["import", "node"] }], language: "rust" },
+  ]);
+  assert.match(plans.at(-1), /grain_v1_package_info/);
+  db.close();
+  sql.exec(
+    "DROP INDEX grain_v1_owners; DROP INDEX grain_v1_declaration_routes; DROP INDEX grain_v1_summaries; DROP INDEX grain_v1_package_info",
+  );
+  const legacy = await sqlite(sql, { readOnly: true });
+  assert.deepEqual(await legacy.all(byParent), rows);
+  assert.equal((await legacy.all(routes)).length, 2);
+  legacy.close();
+});

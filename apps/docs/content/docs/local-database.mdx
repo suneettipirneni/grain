@@ -61,6 +61,47 @@ const rows = await published.all(query)
 
 The file stores each release once. Pins block removal. Unpinning leaves data in place. Use `db.remove` only when you want to remove all stored entries for that release. Keep a backup if the file matters.
 
+## Project declarations and links
+
+Suppose an editor already has a list of declaration IDs. Use one selection for the list, even when a declaration has no exported path of its own.
+
+```ts
+import type { Reader } from "@graindoc/client/database"
+
+export async function preview(reader: Reader, ids: readonly string[]) {
+  const api = reader.package("discord.js@14.28.1")
+  const query = api.declarations.where({ ids }).select({
+    id: true,
+    signature: { text: true, excerpt_references: true },
+    source: { start: true },
+  })
+  return reader.all(query)
+}
+```
+
+Results retain the input order and duplicates. A missing or inaccessible declaration occupies a `null` slot, including across JSON and Suspense hydration. A selection for an empty list returns an empty list. Use `all` for these reads. The existing `get` and `batch` methods return only the first row of each statement.
+
+Use these distinct relationships when building a reference.
+
+| Selection before calling select | Returned data |
+| --- | --- |
+| `api.declarations.where({ parent: ownerId })` | Immediate public declarations owned by that declaration, including unexported computed properties. A list of owner IDs returns the union in model order. |
+| `api.exports.where({ parent: ["Client"] })` | Immediate public paths under an exported name. |
+| `api.exports.where({ ids })` | Matching public export bindings and aliases. Select `declarations: { id: true }` to map paths back to the requested IDs. |
+| `api.select({ entries: true, metadata: true })` | One row per stored package model. The entries reflect what was saved. The optional npm metadata may advertise other entries. |
+
+Use the ID from a declaration, including its overload suffix. A binding's `symbolId` can represent several declarations. Keep signature text with its references. An excerpt span gives a half-open UTF-8 byte range in that exact text. Let the renderer choose a URL from the matching export paths.
+
+### Resolve the stored entry
+
+For package discovery, omit the entry argument to include every stored variant. For an export or declaration read the default entry is `.`. Pass the exact saved `{ path, conditions }` to select a branch. Omitting conditions permits all variants of that path. An empty array matches only the unconditional variant. When two stored copies can answer for the same declaration ID, narrow the entry, conditions or snapshot. The reader rejects ambiguous ID lookups.
+
+A public declaration without its own public route follows its owners up to a public binding. Hidden, private or non-public declarations cannot provide that fallback. A single-entry model can also contain unexported public roots. In a multi-entry model the reader cannot infer a branch for an unbound root. A public re-export can still expose a declaration from a private module.
+
+### Existing files
+
+A writable open adds SQLite indexes over the existing data. It does not re-extract packages. Existing read-only files work without new indexes and can be slower. For sql.js the indexes persist with the next successful write of the SQLite image. Indexes consume space and increase import cost. Querying a pin keeps the selection within its stored releases.
+
 ## Open the same API in a browser worker
 
 ```ts

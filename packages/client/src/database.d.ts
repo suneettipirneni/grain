@@ -1,5 +1,5 @@
-import type { ApiModel, EntryPoint, Symbol as Declaration } from "@graindoc/model";
-import type { Statement } from "@graindoc/crawler/aql";
+import type { ApiModel, EntryPoint, PackageId, Symbol as Declaration } from "@graindoc/model";
+import type { PackageMetadata, Statement } from "@graindoc/crawler/aql";
 
 type Value = string | number | null;
 /** Common subset used by the node:sqlite and browser adapters. */
@@ -18,6 +18,8 @@ type Detail = Pick<
   | "kind"
   | "path"
   | "parent"
+  | "visibility"
+  | "release"
   | "overload"
   | "deprecation"
   | "source"
@@ -25,7 +27,18 @@ type Detail = Pick<
   | "relations"
   | "inherited_members"
 > & {
-  signature: Pick<Declaration["signature"], "text" | "result" | "type_parameters" | "excerpt_references"> & {
+  signature: Pick<
+    Declaration["signature"],
+    | "text"
+    | "result"
+    | "type_parameters"
+    | "excerpt_references"
+    | "result_type"
+    | "declared_type"
+    | "heritage"
+    | "generics"
+    | "constraints"
+  > & {
     parameters?: Pick<
       NonNullable<Declaration["signature"]["parameters"]>[number],
       "name" | "type_text" | "optional" | "variadic"
@@ -57,24 +70,51 @@ type Project<T, S> = S extends true
     : T extends object
       ? { [K in keyof T as K extends keyof S ? K : never]: Project<T[K], S[K & keyof S]> }
       : T;
+export interface StoredPackage {
+  id: PackageId;
+  language: string;
+  entries: { path: string; conditions: string[] }[];
+  metadata?: PackageMetadata;
+}
 export type Selection = Fields<ExportRow>;
+export type DeclarationSelection = Fields<Detail>;
 declare const row: unique symbol;
 export interface Query<Row> {
   readonly selection: true;
   readonly coordinate: string;
   readonly entryPoint: string;
-  readonly fields: Selection;
+  readonly fields: Selection & { package?: Fields<StoredPackage> };
   readonly [row]: Row;
 }
 interface Select {
   select<const S extends Selection>(fields: S & Exact<ExportRow, S>): Query<Project<ExportRow, S>>;
 }
+interface SelectDeclarations<Missing = never> {
+  select<const S extends DeclarationSelection>(
+    fields: S & Exact<Detail, S>,
+  ): Query<Project<Detail, S> | Missing>;
+}
 export function packageQuery(
   spec: string,
   entry?: string | EntryPoint,
 ): {
+  /** Stored package identities. Omit entry to discover every saved variant. */
+  select<const S extends Fields<StoredPackage>>(
+    fields: S & Exact<StoredPackage, S>,
+  ): Query<Project<StoredPackage, S>>;
+  declarations: {
+    /** One slot per requested ID, in order. Missing and inaccessible IDs produce null. */
+    where(filter: { ids: readonly string[]; parent?: never }): SelectDeclarations<null>;
+    /** Immediate owned declarations in model order, independent of public export paths. */
+    where(filter: { parent: string | readonly string[]; ids?: never }): SelectDeclarations;
+  };
   exports: Select & {
-    where(filter: { path?: readonly string[]; parent?: readonly string[]; symbolId?: string }): Select;
+    where(filter: {
+      path?: readonly string[];
+      parent?: readonly string[];
+      symbolId?: string;
+      ids?: readonly string[];
+    }): Select;
   };
 };
 export interface Reader {

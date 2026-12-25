@@ -1,7 +1,8 @@
 import { indexPackage } from "@graindoc/crawler";
 import { createDatabase } from "@graindoc/crawler/aql";
 import { prepareModel } from "./prepare.mjs";
-import { coordinate, packageQuery, project, validateQuery } from "./selection.mjs";
+import { coordinate, packageQuery } from "./selection.mjs";
+import { read } from "./read.mjs";
 
 // Only Grain-owned tables are touched. No PRAGMA changes, implicit migrations or connection ownership.
 const schema = `
@@ -10,6 +11,9 @@ CREATE TABLE IF NOT EXISTS grain_v1_packages (
   fingerprint TEXT NOT NULL, language TEXT NOT NULL, navigation TEXT NOT NULL, size INTEGER NOT NULL
 );
 CREATE INDEX IF NOT EXISTS grain_v1_coordinates ON grain_v1_packages(coordinate);
+CREATE INDEX IF NOT EXISTS grain_v1_package_info ON grain_v1_packages(
+  coordinate,identity,language,navigation -> '$.extensions."grain.npm"'
+);
 CREATE TABLE IF NOT EXISTS grain_v1_declarations (
   package INTEGER, id TEXT, pos INTEGER, name TEXT, kind TEXT, overload INTEGER, body TEXT,
   PRIMARY KEY(package,id), UNIQUE(package,pos)
@@ -20,6 +24,11 @@ CREATE TABLE IF NOT EXISTS grain_v1_exports (
 );
 CREATE INDEX IF NOT EXISTS grain_v1_paths ON grain_v1_exports(package,entry,path);
 CREATE INDEX IF NOT EXISTS grain_v1_parents ON grain_v1_exports(package,entry,parent);
+CREATE INDEX IF NOT EXISTS grain_v1_declaration_routes ON grain_v1_exports(package,declaration,entry,conditions);
+CREATE INDEX IF NOT EXISTS grain_v1_owners ON grain_v1_declarations(package,json_extract(body,'$.parent'),pos);
+CREATE INDEX IF NOT EXISTS grain_v1_summaries ON grain_v1_declarations(
+  package,id,name,kind,overload,body -> '$.path',body -> '$.parent',body -> '$.visibility',body -> '$.release'
+);
 CREATE TABLE IF NOT EXISTS grain_v1_pins (
   name TEXT NOT NULL, package INTEGER NOT NULL, PRIMARY KEY(name,package)
 );`;
@@ -68,79 +77,6 @@ function put(sql, input) {
   );
 }
 
-function read(sql, statement, snapshot) {
-  const q = validateQuery(statement);
-  const where = ["p.coordinate=?", "e.entry=?"];
-  const params = [q.coordinate, q.entryPoint];
-  if (snapshot) {
-    where.push("p.id IN (SELECT package FROM grain_v1_pins WHERE name=?)");
-    params.push(snapshot);
-  }
-  for (const key of ["path", "conditions", "parent"]) {
-    if (q[key] !== undefined) {
-      where.push("e." + key + "=?");
-      params.push(JSON.stringify(q[key]));
-    }
-  }
-  if (q.symbolId !== undefined) {
-    where.push("e.binding=?");
-    params.push(q.symbolId);
-  }
-  // Walk only validated field names. Indexed fields need no JSON. A leaf like signature.text
-  // can be read directly, even when the full signature has thousands of linked references.
-  const fields = q.fields.declarations;
-  const columns = ["p.id AS pkg", "e.path", "e.binding", "e.entry", "e.conditions"];
-  const decode = [];
-  for (const [key, selection] of Object.entries(fields ?? {})) {
-    if (["id", "kind", "name", "overload"].includes(key)) {
-      columns.push("d." + key);
-      decode.push((row, out) => {
-        if (row[key] != null) out[key] = row[key];
-      });
-    } else if (selection === true) {
-      columns.push("d.body -> '$." + key + "' AS c" + decode.length);
-      const name = "c" + decode.length;
-      decode.push((row, out) => {
-        if (row[name] != null) out[key] = JSON.parse(row[name]);
-      });
-    } else {
-      for (const child of Object.keys(selection)) {
-        const name = "c" + decode.length;
-        columns.push("d.body -> '$." + key + "." + child + "' AS " + name);
-        decode.push((row, out) => {
-          if (row[name] != null) (out[key] ??= {})[child] = JSON.parse(row[name]);
-        });
-      }
-    }
-  }
-  const rows = sql
-    .prepare(
-      `SELECT ${columns.join(",")} FROM grain_v1_packages p
-    JOIN grain_v1_exports e ON p.id=e.package
-    ${fields ? "JOIN grain_v1_declarations d ON d.package=p.id AND d.id=e.declaration" : ""}
-    WHERE ${where.join(" AND ")} ORDER BY p.id,e.pos`,
-    )
-    .all(...params);
-  const groups = new Map();
-  for (const row of rows) {
-    const key = JSON.stringify([row.pkg, row.entry, row.conditions, row.path, row.binding]);
-    if (!groups.has(key))
-      groups.set(key, {
-        path: JSON.parse(row.path),
-        entryPoint: row.entry,
-        conditions: JSON.parse(row.conditions),
-        symbolId: row.binding,
-        declarations: [],
-      });
-    if (fields) {
-      const item = {};
-      for (const assign of decode) assign(row, item);
-      groups.get(key).declarations.push(item);
-    }
-  }
-  return Array.from(groups.values(), (group) => project(group, q.fields));
-}
-
 function catalog(sql, snapshot) {
   const records = sql
     .prepare(
@@ -180,6 +116,10 @@ function catalog(sql, snapshot) {
 
 export function database(sql, { owned = false, readOnly = false } = {}) {
   if (!readOnly) atomic(sql, () => sql.exec(schema));
+  // A read-only database created before these indexes shipped is still usable.
+  const indexed =
+    !readOnly ||
+    !!sql.prepare("SELECT 1 FROM sqlite_schema WHERE type='index' AND name='grain_v1_summaries'").get();
   let closed = false;
   function check(write = false) {
     if (closed) throw Error("Database closed");
@@ -188,7 +128,9 @@ export function database(sql, { owned = false, readOnly = false } = {}) {
   function reader(snapshot) {
     async function all(statement) {
       check();
-      return statement?.selection ? read(sql, statement, snapshot) : catalog(sql, snapshot).all(statement);
+      return statement?.selection
+        ? read(sql, statement, snapshot, indexed)
+        : catalog(sql, snapshot).all(statement);
     }
     return {
       package: packageQuery,
