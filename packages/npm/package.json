@@ -1,6 +1,6 @@
 {
   "name": "@graindoc/npm",
-  "version": "0.4.1",
+  "version": "0.5.0",
   "description": "Query npm declarations with Grain AQL in Node, browser workers and SQLite",
   "license": "MIT",
   "repository": {

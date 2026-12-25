@@ -1,5 +1,10 @@
 # @graindoc/npm
 
+## 0.5.0
+
+- Add `@graindoc/npm/store` with automatic SQLite storage for Node and browser workers and an on-demand `store.typeView()` method. Look up saved releases offline, read them with package helpers and retry a simplified import while existing readers keep their original revision.
+- Update @graindoc/wasm to 0.4.0.
+
 ## 0.4.1
 
 - Update @graindoc/aql to 0.3.1.
