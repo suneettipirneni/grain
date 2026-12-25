@@ -1,5 +1,9 @@
 # @graindoc/npm
 
+## 0.3.0
+
+- Pass an npm package specifier directly to `extract("discord.js@14.28.1")`. The existing `npm:` prefix remains supported.
+
 ## 0.2.1
 
 - Add `extract(input)` to the WASM package for linked models without TypeScript compiler diagnostics or Markdown rendering. Existing `generate(input)` behavior is unchanged.

@@ -1,5 +1,9 @@
 # @graindoc/client
 
+## 0.5.0
+
+- Find stored declarations by exact name and select nested children, including through export and ID queries. Select signature references alongside text. Each selected level reads all owners together, with the same public visibility, entry and snapshot rules as direct reads.
+
 ## 0.4.0
 
 - Select public declarations by ordered IDs or immediate owner IDs in SQLite and browser snapshots. Resolve public export paths for a set of declaration IDs, and select linked signatures, source locations, and declaration summaries without loading the navigation document. Browser readers open earlier files unchanged and add indexes on the next successful write.
