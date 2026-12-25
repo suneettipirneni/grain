@@ -61,17 +61,13 @@ export async function sqlite(name, SQL) {
   let file;
   let db;
   let closed = false;
-  async function reload() {
-    const bytes = await transfer(store, name);
-    const next = new SQL.Database(bytes);
-    const connection = database(adapter(next));
-    file?.close();
-    file = next;
-    db = connection;
-  }
   try {
-    await reload();
+    const bytes = await transfer(store, name);
+    file = new SQL.Database(bytes);
+    // Old images are readable as-is. Build new indexes only on a committing write.
+    db = database(adapter(file), { readOnly: !!bytes });
   } catch (error) {
+    file?.close();
     store.close();
     throw error;
   }
@@ -82,9 +78,8 @@ export async function sqlite(name, SQL) {
     const result = tail.then(() =>
       lock(async () => {
         if (closed) throw Error("Database closed");
-        await reload();
-        // Publish the new reader only after IndexedDB has committed the new SQLite image.
-        const temp = new SQL.Database(file.export());
+        // Read the latest image under the lock. Keep serving the current one until commit.
+        const temp = new SQL.Database(await transfer(store, name));
         try {
           const writer = database(adapter(temp));
           await writer[method](...args);

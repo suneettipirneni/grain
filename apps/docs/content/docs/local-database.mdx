@@ -92,6 +92,8 @@ Use these distinct relationships when building a reference.
 
 Use the ID from a declaration, including its overload suffix. A binding's `symbolId` can represent several declarations. Keep signature text with its references. An excerpt span gives a half-open UTF-8 byte range in that exact text. Let the renderer choose a URL from the matching export paths.
 
+**Migrating from relational AQL.** A filter on `Declaration.visibility` alone can include a public symbol marked `release: "internal"`. Package selections require both public visibility and public release, and exclude hidden declarations. A public signature still contains the original spelling, span and target ID. An internal target returns `null` by ID and is absent from child and export results. Render its spelling as plain text when no public path exists. Keep a relational query if your tool intentionally inspects internal declarations.
+
 ### Resolve the stored entry
 
 For package discovery, omit the entry argument to include every stored variant. For an export or declaration read the default entry is `.`. Pass the exact saved `{ path, conditions }` to select a branch. Omitting conditions permits all variants of that path. An empty array matches only the unconditional variant. When two stored copies can answer for the same declaration ID, narrow the entry, conditions or snapshot. The reader rejects ambiguous ID lookups.
@@ -100,7 +102,7 @@ A public declaration without its own public route follows its owners up to a pub
 
 ### Existing files
 
-A writable open adds SQLite indexes over the existing data. It does not re-extract packages. Existing read-only files work without new indexes and can be slower. For sql.js the indexes persist with the next successful write of the SQLite image. Indexes consume space and increase import cost. Querying a pin keeps the selection within its stored releases.
+A writable Node open adds SQLite indexes over the existing data. It does not re-extract packages. Existing read-only files work without new indexes and can be slower. The browser reads an existing image as saved. The next successful write adds and persists the indexes. If the write fails, the previous image remains available. Indexes consume space and increase import cost. Querying a pin keeps the selection within its stored releases.
 
 ## Open the same API in a browser worker
 

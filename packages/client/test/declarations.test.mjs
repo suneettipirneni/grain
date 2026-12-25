@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { DatabaseSync } from "node:sqlite";
 import test from "node:test";
+import { Declaration, Visibility, eq, select } from "@graindoc/crawler/aql";
 import { sqlite } from "@graindoc/client/sqlite";
 import { serveQueries, remote } from "@graindoc/client/remote";
 import { createSession } from "@graindoc/client/session";
@@ -147,6 +148,34 @@ test("ID selections preserve slots and linked spelling while aliases remain a se
     rd.all({ ...query, fields: { declarations: { signature: { bad: true } } } }),
     /Unknown/,
   );
+});
+
+test("a public signature keeps its internal reference without making the target public", async (t) => {
+  const db = await sqlite(":memory:");
+  t.after(() => db.close());
+  const input = model();
+  const pkg = input.packages[0];
+  pkg.exports.push({ path: ["Internal"], entry_point: point, target: { target: "internal" } });
+  const signature = {
+    text: "Internal",
+    excerpt_references: [{ spelling: "Internal", span: [0, 8], reference: { target: "internal" } }],
+  };
+  pkg.symbols.find((row) => row.id === "first").signature = signature;
+  await db.save(input);
+  const visible = select(Declaration).where(eq(Declaration.visibility, Visibility.Public));
+  const rows = await db.all(visible);
+  assert.equal(rows.find((row) => row.id === "internal").release, "internal");
+
+  const api = db.package(spec, point);
+  const linked = { text: true, excerpt_references: true };
+  const ids = ["first", "internal"];
+  assert.deepEqual(await db.all(api.declarations.where({ ids }).select({ signature: linked })), [
+    { signature },
+    null,
+  ]);
+  assert.deepEqual(await db.all(api.exports.where({ ids }).select({ path: true })), []);
+  const children = await db.all(api.declarations.where({ parent: "Owner" }).select({ id: true }));
+  assert.deepEqual(children, [{ id: "first" }, { id: "other" }]);
 });
 
 test("pins isolate conditional copies, missing slots do not hide ambiguity", async (t) => {
