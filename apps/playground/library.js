@@ -316,7 +316,7 @@ function review() {
     "</b><p>" +
     meta.symbols.length.toLocaleString() +
     " declarations · in memory" +
-    (pkg.metadata.simplified ? " · simplified reader" : "") +
+    (pkg.metadata.simplified ? " · simplified reader, links and overloads may be missing. Discard to retry." : "") +
     '</p><pre class="raw">' +
     highlight('const db = await sqlite("grain.sqlite")\nawait db.save(model)') +
     '</pre><div class="links"><button class="primary" id="saveModel">Save to SQLite</button><button id="discard">Discard</button></div></div>';

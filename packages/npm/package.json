@@ -27,7 +27,7 @@
     "@graindoc/aql": "workspace:^",
     "@graindoc/crawler": "workspace:^",
     "@graindoc/model": "workspace:^",
-    "@graindoc/wasm": "0.1.0",
+    "@graindoc/wasm": "workspace:^",
     "semver": "7.7.4",
     "typescript": "5.9.3"
   },

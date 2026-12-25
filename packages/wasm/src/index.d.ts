@@ -17,6 +17,9 @@ export interface GenerationResult {
   markdown: Record<string, string>;
 }
 
+/** Extract a linked model without compiler diagnostics or Markdown rendering. */
+export function extract(input: GenerationInput): Promise<ApiModel>;
+
 /** Lazily load the WASI compiler. Call in a module worker for responsive UIs. */
 export function generate(input: GenerationInput): Promise<GenerationResult>;
 

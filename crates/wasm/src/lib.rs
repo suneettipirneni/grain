@@ -21,24 +21,44 @@ struct Output {
     markdown: BTreeMap<String, String>,
 }
 
-#[napi]
-pub fn generate(input: String) -> Result<String> {
+fn linked_model(input: &str, diagnostics: bool) -> Result<grain_model::ApiModel> {
     let Input {
         name,
         version,
         entry,
         files,
-    } = serde_json::from_str(&input).map_err(|error| Error::from_reason(error.to_string()))?;
-    let package = grain_extractor_typescript::extract_virtual(
-        &name,
-        &version,
-        entry.as_deref().unwrap_or("index.d.ts"),
-        files,
-    )
+    } = serde_json::from_str(input).map_err(|error| Error::from_reason(error.to_string()))?;
+    let entry = entry.as_deref().unwrap_or("index.d.ts");
+    // Checking a whole declaration tree can exhaust the browser stack.
+    // Registry readers only need the linked declarations.
+    let package = if diagnostics {
+        grain_extractor_typescript::extract_virtual(&name, &version, entry, files)
+    } else {
+        grain_extractor_typescript::extract_virtual_reference(
+            &name,
+            &version,
+            entry,
+            files,
+            BTreeMap::new(),
+            false,
+        )
+    }
     .map_err(|error| Error::from_reason(format!("{error:#}")))?;
     let mut model = grain_core::model(vec![package]);
     grain_core::link(&mut model, &Default::default(), &Default::default())
         .map_err(|error| Error::from_reason(error.to_string()))?;
+    Ok(model)
+}
+
+#[napi]
+pub fn extract(input: String) -> Result<String> {
+    let model = linked_model(&input, false)?;
+    serde_json::to_string(&model).map_err(|error| Error::from_reason(error.to_string()))
+}
+
+#[napi]
+pub fn generate(input: String) -> Result<String> {
+    let model = linked_model(&input, true)?;
     let markdown = grain_core::render_markdown(&model, Default::default());
     serde_json::to_string(&Output { model, markdown })
         .map_err(|error| Error::from_reason(error.to_string()))
