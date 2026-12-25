@@ -13,6 +13,29 @@ export const checks = {
     assert.match((await typeView(model,row.id)).text,/string \| number/);
     assert.equal(row.signature.text,source);
   },
+  "wasm-reference-extraction": async () => {
+    const { extract, generate } = await import("../../wasm/src/index.mjs");
+    const input = {
+      name: "catalog", version: "1.0.0",
+      files: {
+        "index.d.ts": `
+          export * from "./missing.js";
+          export interface Book { title: string }
+          export declare function find(id: number): Book;
+          export declare function find(title: string): Book;
+        `,
+      },
+    };
+    const full = await generate(input);
+    const reference = await extract(input);
+    const [checked] = parseApiModel(full.model).packages;
+    const [pkg] = parseApiModel(reference).packages;
+    assert(checked.diagnostics.some(d => d.code === "ts2307"));
+    assert.deepEqual(pkg.diagnostics, checked.diagnostics.filter(d => !/^ts[0-9]+$/.test(d.code)));
+    assert.deepEqual(pkg.symbols, checked.symbols);
+    assert.deepEqual(pkg.exports, checked.exports);
+    assert.equal(Object.hasOwn(reference, "markdown"), false);
+  },
   "wasm-declaration-generation": async env => {
     const { generate } = await import("../../wasm/src/index.mjs");
     const input = {

@@ -262,3 +262,31 @@ test("explicit extraction returns a reusable model, including scoped package ide
   await assert.rejects(extract("npm:../bad"),/Invalid/);
   await assert.rejects(extract("npm:@example/saved@1.0.0","./missing"),/unavailable/);
 });
+
+test("npm extraction keeps overloads and linked signatures across sequential imports", async t => {
+  const { extract } = await import("@graindoc/npm");
+  const source = `
+    export interface Result { value: number }
+    export declare class Client {
+      find(id: string): Result;
+      find(id: number): Result;
+    }
+  `;
+  const file = archive("overloads.tgz", member("package/index.d.ts", source));
+  t.mock.method(globalThis, "fetch", async url => {
+    if (String(url) === file.dist.tarball) return new Response(file.body);
+    const name = new URL(url).pathname.split("/")[1];
+    return Response.json({ name, version: "1.0.0", types: "index.d.ts", dist: file.dist });
+  });
+  for (const name of ["first-client", "second-client"]) {
+    const [pkg] = (await extract("npm:" + name + "@1.0.0")).packages;
+    assert(!pkg.extensions["grain.npm"].simplified);
+    const result = pkg.symbols.find(s => s.name === "Result");
+    const methods = pkg.symbols.filter(s => s.name === "find");
+    assert.equal(methods.length, 2);
+    for (const method of methods) {
+      const link = method.signature.excerpt_references.find(r => r.reference.target === result.id);
+      assert.equal(Buffer.from(method.signature.text).subarray(...link.span).toString(), "Result");
+    }
+  }
+});

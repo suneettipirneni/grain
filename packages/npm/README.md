@@ -73,3 +73,7 @@ Imports fetch the requested releases before opening a savepoint. An unavailable 
 ## Explicit extraction
 
 `await extract("npm:discord.js@14.28.1")` from `@graindoc/npm` returns a portable Grain model in memory. An optional second argument selects a subpath or entry point. For a separate persistence step call `await db.save(model)` on the [SQLite client](../client/README.md). This workflow keeps registry access out of AQL reads. The existing lazy catalog APIs retain their behavior.
+
+The npm importer skips TypeScript compiler diagnostics to avoid exhausting the browser stack on large packages. If the compiler cannot read a package, check `model.packages[0].extensions?.["grain.npm"]?.simplified` before saving. A simplified result can lack overloads and reference spans. Keep any complete snapshot until a new extraction succeeds.
+
+After a WASM trap, run the next import in a fresh worker. The trapped compiler instance cannot safely be reused. For workspace development, build `@graindoc/wasm` before running the npm package tests.

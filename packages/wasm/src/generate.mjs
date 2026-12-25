@@ -5,3 +5,9 @@ export async function generate(input) {
   const { default: binding } = await import("#binding");
   return JSON.parse(binding.generate(source));
 }
+
+export async function extract(input) {
+  const source = JSON.stringify(input);
+  const { default: binding } = await import("#binding");
+  return JSON.parse(binding.extract(source));
+}

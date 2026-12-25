@@ -36,6 +36,25 @@ try {
   await page.click("#start");
   await page.fill("#spec", "sample@1.0.0");
   assert.deepEqual(requests, []);
+  // Simulate a trapped compiler returning simplified data. Discarding it
+  // must leave SQLite untouched and the next request must use a real worker.
+  await page.evaluate(() => {
+    compiler = {
+      postMessage() {
+        const pkg = {
+          id: { ecosystem: "npm", name: "sample", version: "1.0.0" },
+          exports: [], symbols: [], extensions: { "grain.npm": { simplified: true } },
+        };
+        this.onmessage({ data: { result: { packages: [pkg] } } });
+      },
+      terminate() {},
+    };
+  });
+  await page.click("#extract");
+  await page.waitForSelector("#discard");
+  assert.match(await page.innerText("#status"), /links and overloads may be missing/);
+  await page.click("#discard");
+  assert.deepEqual(requests, []);
   await page.click("#extract");
   await page.waitForSelector("#saveModel", { timeout: 12000 });
   assert.deepEqual(requests, [registry + "/sample/1.0.0", tarball]);

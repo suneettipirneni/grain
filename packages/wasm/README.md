@@ -15,6 +15,8 @@ console.log(model.packages[0].diagnostics ?? [], markdown["index.md"]);
 
 Use a module worker for interactive apps. The first call loads a WASM asset. Later calls reuse the compiler module and start with fresh, case-sensitive files. Supply all referenced declarations under relative paths and use `entry` to override `index.d.ts`. Review diagnostics before sharing results. The full model may contain internal declarations.
 
+Use `const model = await extract(input)` from `@graindoc/wasm` when you only need the linked model. It accepts the same declaration files as `generate` and skips Markdown rendering and TypeScript compiler diagnostics. This avoids a full semantic check that can overflow the browser stack on deeply nested types. Grain can still report documentation and linking issues. Invalid file paths and missing entries still reject the request. Use `generate` when you need compiler errors or Markdown.
+
 See the [handbook](https://grain-handbook.vercel.app/wasm) and the [Vite example](./example). From the repository root with Node 24 and the pinned Rust toolchain:
 
 ```sh

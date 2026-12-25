@@ -27,17 +27,23 @@ async function compile(data) {
     URL.revokeObjectURL(url);
   }
   return new Promise((resolve, reject) => {
-    function failed(message) {
+    function stopCompiler() {
       clearTimeout(timer);
       compiler.terminate();
       compiler = null;
+    }
+    function failed(message) {
+      stopCompiler();
       reject(Error(message));
     }
     const timer = setTimeout(() => failed("Compiler timed out. Try a smaller entry point."), 90000);
     compiler.onmessage = ({ data }) => {
       clearTimeout(timer);
-      if (data.error) reject(Error(data.error));
-      else resolve(data.result);
+      if (data.error) return failed(data.error);
+      // A fallback may follow a WASI trap. Keep the result for review, but
+      // start the next job in a fresh worker without touching SQLite.
+      if (data.result.packages?.[0]?.extensions?.["grain.npm"]?.simplified) stopCompiler();
+      resolve(data.result);
     };
     compiler.onerror = (event) => failed(event.message || "Could not start the compiler.");
     compiler.postMessage(data);

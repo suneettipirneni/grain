@@ -62,8 +62,8 @@ export async function extractNpm(id: PackageId, point?: EntryPoint): Promise<Sna
 
   if (!exhausted) {
     try {
-      const { generate } = await import("@graindoc/wasm");
-      const { model } = await generate({
+      const { extract } = await import("@graindoc/wasm");
+      const model = await extract({
         name: id.name,
         version: id.version,
         files,
