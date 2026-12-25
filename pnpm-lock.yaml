@@ -383,6 +383,25 @@ importers:
 
   packages/model: {}
 
+  packages/npm:
+    dependencies:
+      '@graindoc/model':
+        specifier: workspace:^
+        version: link:../model
+      '@graindoc/wasm':
+        specifier: 0.1.0
+        version: 0.1.0
+      semver:
+        specifier: 7.7.4
+        version: 7.7.4
+      typescript:
+        specifier: 5.9.3
+        version: 5.9.3
+    devDependencies:
+      '@types/semver':
+        specifier: 7.7.1
+        version: 7.7.1
+
   packages/react:
     dependencies:
       '@graindoc/client':
