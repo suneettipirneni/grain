@@ -21,6 +21,41 @@ The exact coordinate selects one release. A link such as `{@link npm:@example/ca
 No. The comment explicitly asks for 1.0.0. Leave out the version when the link should follow the version selected by the project.
 </Checkpoint>
 
+## Inspect a reference before looking it up
+
+Use the `Reference` class for an authored selector. Pass the text inside the link, without the label. The constructor throws on malformed syntax. For an editor or input field, `Reference.parse` returns `null` instead.
+
+```ts
+import { Reference } from "@graindoc/model/reference";
+
+const ref = Reference.parse("npm:@example/catalog@1.0.0#Book.(find:2)");
+if (ref) {
+  ref.path;                        // ["Book", "find"]
+  ref.overload;                    // 2
+  ref.parent?.child("a.b").path;   // ["Book", "a.b"]
+  ref.toReference();               // portable model data
+}
+```
+
+A literal child stays one name even when it contains punctuation. To parse several names relative to a base, use `new Reference("Book.find", "npm:@example/catalog@1.0.0#")`. A package-qualified input replaces the base. In Grain, `Client#login` names package `Client` and path `login`. Write `Client.login` for a local member.
+
+When the package is already saved, pass the parsed path to a reader. Preserve every matching alias and overload until the caller can choose one.
+
+```ts
+import { packageReader } from "@graindoc/client/helpers";
+
+const books = packageReader(db, "npm:@example/catalog@1.0.0");
+const method = new Reference("Book.(find:2)");
+const groups = await books.findExports(method.path);
+const candidates = groups.flatMap(binding =>
+  binding.declarations
+    .filter(item => item.overload === method.overload)
+    .map(declaration => ({ binding, declaration }))
+);
+```
+
+The parser never downloads a package. Keep opaque declaration IDs and external URLs separate. For a specific entry, pass its path and conditions to the reader or to `ref.toReference({ path: "./v10" })`.
+
 ## Link using the lockfile
 
 Suppose the repository contains versions 1 and 2 of a library. A link from an older app should open the version that app installed, even if the website also documents version 2. Start the lookup from the package containing the comment. Its dependency graph tells you which version to follow.
