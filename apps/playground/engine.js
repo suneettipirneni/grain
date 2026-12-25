@@ -87,11 +87,16 @@ async function execute(statement, method) {
   if (statement?.selection) {
     if (method !== "all") throw Error("Use db.all to preserve every matching row.");
     const pkg = library.packages.find(
-      (p) => p.coordinate === statement.coordinate && p.entry === statement.entryPoint,
+      (p) => p.coordinate === statement.coordinate && (statement.allEntries || p.entry === statement.entryPoint),
     );
     if (!pkg) throw Error("Package unavailable. Open Packages and save the release first.");
-    if (statement.declarations) return { kind: "rows", rows: await database.all(statement) };
-    if (!statement.path) throw Error("Use an exact export path or a declaration filter.");
+    // The table displays 100 rows. Bound body reads before sending results
+    // to the UI, while keeping ID slots and exact binding groups intact.
+    const filter = statement.declarations;
+    if (filter && !filter.ids && (filter.limit === undefined || filter.limit > 101))
+      statement = { ...statement, declarations: { ...filter, limit: 101 } };
+    if (!statement.path || statement.allEntries)
+      return { kind: "rows", rows: await database.all(statement) };
     const rows = await database.all(statement);
     return {
       kind: "selection",

@@ -47,3 +47,17 @@ at runtime. Run AQL through the database from trusted server functions only.
 The Worker entry point uses Cloudflare loopback exports and needs the
 `nodejs_compat` compatibility flag. Other hosts can use `connectDatabase`
 and `PackageDatabase` from `@graindoc/server/sqlite` with their own storage.
+
+## Query registry SQLite
+
+The readers returned by `connectDatabase(site, binding)` in `@graindoc/server/sqlite` and `openDatabase(site)` in `@graindoc/server/worker` accept [the same package selections](../client/README.md) as local SQLite. Use the catalog name with `@latest` or an exact pin. The first query can import a missing registry snapshot. Local saved databases only read what you saved.
+
+```ts
+const api = db.package("discord-api-types@0.38.63", { path: "./v10" });
+const members = await db.all(
+  api.declarations.where({ parent: ownerId, minimumRelease: "internal", limit: 48 })
+    .select({ id: true, name: true, kind: true })
+);
+```
+
+Omitted conditions match all variants of the path. Pass `conditions: []` for the unconditional variant. Only execute trusted plans in the worker. Expose named, registered queries over HTTP.

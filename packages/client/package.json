@@ -23,6 +23,10 @@
       "types": "./src/remote.d.ts",
       "default": "./src/remote.mjs"
     },
+    "./hosted": {
+      "types": "./src/hosted.d.ts",
+      "default": "./src/hosted.mjs"
+    },
     "./database": {
       "types": "./src/database.d.ts",
       "default": "./src/database.mjs"

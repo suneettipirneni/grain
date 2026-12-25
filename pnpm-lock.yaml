@@ -545,6 +545,9 @@ importers:
 
   packages/server:
     dependencies:
+      '@graindoc/client':
+        specifier: workspace:^
+        version: link:../client
       '@graindoc/crawler':
         specifier: workspace:^
         version: link:../crawler
@@ -552,9 +555,6 @@ importers:
         specifier: workspace:^
         version: link:../model
     devDependencies:
-      '@graindoc/client':
-        specifier: workspace:*
-        version: link:../client
       '@types/node':
         specifier: 24.19.5
         version: 24.19.5

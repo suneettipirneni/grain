@@ -72,3 +72,22 @@ const endpoint = remote("https://test.example/", { aliased });
 const [alias] = await createSession(endpoint).preload(aliased);
 const spelling: string | undefined =
   alias.declarations[0].children[0].signature.excerpt_references?.[0].spelling;
+
+const nav = db.package("demo@1.0.0", { allEntries: true });
+const [exported] = await db.all(
+  nav.exports.where({ minimumRelease: "internal" }).select({ release: true, symbolId: true }),
+);
+const level: import("@graindoc/model").Release = exported.release;
+const [item] = await db.all(
+  nav.declarations.where({ parent: "x", limit: 2, minimumRelease: "beta" }).select(),
+);
+const complete: import("@graindoc/model").Symbol = item;
+const [slot] = await db.all(nav.declarations.where({ ids: ["x"] }).select());
+// @ts-expect-error full ID requests still preserve missing slots
+slot.signature;
+const [summary] = await db.all(nav.declarations.select({ symbolId: true }));
+const primary: string = summary.symbolId;
+// @ts-expect-error limits cannot truncate ordered slots
+nav.declarations.where({ ids: ["x"], limit: 1 });
+// @ts-expect-error visibility and release levels are separate
+nav.exports.where({ minimumRelease: "private" });

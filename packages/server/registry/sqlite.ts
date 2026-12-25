@@ -1,5 +1,7 @@
 import { gunzipSync } from "node:zlib";
-import type { SelectionPlan, PackageMetadata, PackageRow } from "@graindoc/crawler/aql";
+import { packageQuery, type Query, type Reader } from "@graindoc/client/database";
+import { readHosted } from "@graindoc/client/hosted";
+import type { Statement, SelectionPlan, PackageMetadata, PackageRow } from "@graindoc/crawler/aql";
 import { connectStorage, openStorage, type Storage } from "@graindoc/crawler/aql/storage";
 import { createPackageView } from "@graindoc/crawler";
 import { packageIndex } from "./package-index";
@@ -37,8 +39,7 @@ class ReferenceStore {
   import(key: string, bytes: Uint8Array<ArrayBuffer>) {
     const pack = openPack(bytes);
     const [, , summaries, width] = JSON.parse(gunzipSync(pack.index).toString());
-    if (!Array.isArray(summaries) || !Number.isSafeInteger(width) || width < 1)
-      throw Error("Invalid index");
+    if (!Array.isArray(summaries) || !Number.isSafeInteger(width) || width < 1) throw Error("Invalid index");
     this.storage.transactionSync(() => {
       const { id } = this.sql
         .exec<{ id: number }>(
@@ -62,6 +63,13 @@ class ReferenceStore {
     });
   }
 
+  select(key: string, selection: Query<unknown>) {
+    this.sql.exec(
+      "CREATE INDEX IF NOT EXISTS aql_routes ON aql_api_exports(snapshot,symbolId,entryPoint,conditions)",
+    );
+    return readHosted(this.storage, key, selection);
+  }
+
   source(key: string) {
     return openStorage(this.storage, key, () => {
       const { meta, info } = packageIndex(
@@ -76,7 +84,9 @@ class ReferenceStore {
 }
 
 export type ReferenceQuery =
-  { pin: Pin; latest: boolean } | { key: string; plan: SelectionPlan; count: number };
+  | { pin: Pin; latest: boolean }
+  | { key: string; selection: Query<unknown> }
+  | { key: string; plan: SelectionPlan; count: number };
 type Source = { identity: Omit<PackageRow, "alias">; metadata?: PackageMetadata; key: string };
 
 type Options = {
@@ -103,6 +113,7 @@ export class PackageDatabase {
     return manifest;
   }
   async query(request: ReferenceQuery): Promise<Source | unknown[]> {
+    if ("selection" in request) return this.store.select(request.key, request.selection);
     if ("plan" in request) return this.store.source(request.key).query(request.plan, request.count);
     const { pin, latest } = request;
     const { compiler, wasm, assets } = this.options;
@@ -136,7 +147,7 @@ export class PackageDatabase {
 export function connectDatabase(
   site: { catalog: readonly Pin[]; pins: readonly Pin[] },
   binding: (name: string) => { query(input: ReferenceQuery): Promise<Source | unknown[]> },
-) {
+): Reader {
   const releases = [
     ...site.catalog.map((pin) => ({
       name: pin.name,
@@ -151,7 +162,7 @@ export function connectDatabase(
       latest: false,
     })),
   ];
-  return connectStorage(releases, async ({ pin, latest }) => {
+  const relational = connectStorage(releases, async ({ pin, latest }) => {
     const server = binding(pin.name);
     const { key, identity, metadata } = (await server.query({ pin, latest })) as Source;
     return {
@@ -160,4 +171,28 @@ export function connectDatabase(
       query: (plan, count) => server.query({ key, plan, count }) as Promise<unknown[]>,
     };
   });
+
+  async function all<Row>(query: Query<Row> | Statement<Row>): Promise<Row[]> {
+    if (!("selection" in query)) return relational.all(query);
+    const release = releases.find(
+      ({ pin, latest }) => query.coordinate === "npm:" + pin.name + "@" + (latest ? "latest" : pin.version),
+    );
+    if (!release) return [];
+    const { pin, latest } = release;
+    const server = binding(pin.name);
+    const { key } = (await server.query({ pin, latest })) as Source;
+    return server.query({ key, selection: query }) as Promise<Row[]>;
+  }
+  async function get<Row>(query: Query<Row> | Statement<Row>) {
+    return "selection" in query ? (await all(query))[0] : relational.get(query);
+  }
+  return {
+    package: packageQuery,
+    all,
+    get,
+    batch(queries) {
+      if (queries.every((query) => "plan" in query)) return relational.batch(queries);
+      return Promise.all(queries.map((query) => get(query)));
+    },
+  };
 }
