@@ -10,6 +10,10 @@
   "publishConfig": { "access": "public" },
   "type": "module",
   "exports": {
+    "./reference": {
+      "types": "./src/reference.d.ts",
+      "default": "./src/reference.mjs"
+    },
     "./typescript": {
       "types": "./src/typescript.d.ts",
       "default": "./src/typescript.mjs"
@@ -26,5 +30,8 @@
     "schema-v1.json",
     "schema-fragments-v1.json"
   ],
+  "scripts": {
+    "test": "node --test test/*.test.mjs && tsc --strict --noEmit --target esnext --module nodenext test/reference.types.ts"
+  },
   "sideEffects": false
 }

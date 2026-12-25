@@ -1,3 +1,4 @@
+import { Reference } from "@graindoc/model/reference";
 import { packageReader } from "@graindoc/client/helpers";
 import { sqlite } from "@graindoc/client/sqlite";
 import assert from "node:assert/strict";
@@ -5,6 +6,22 @@ import { createCrawler } from "@graindoc/crawler";
 import { parseApiModel } from "@graindoc/model";
 
 export const checks = {
+  "reference-parser": async env => {
+    const db = await sqlite(":memory:");
+    try {
+      await db.save(env.combined());
+      const ref = new Reference("npm:@grain/widget@2.3.4#(make:2)");
+      const reader = packageReader(db, ref.package);
+      const groups = await reader.findExports(ref.path);
+      const choices = groups.flatMap(group => group.declarations);
+      assert.equal(choices.length, 2);
+      assert.equal(choices.filter(item => item.overload === ref.overload).length, 1);
+      assert.deepEqual(ref.parent.child("make.2").path, ["make.2"]);
+      assert.equal(Reference.parse("make..2"), null);
+    } finally {
+      db.close();
+    }
+  },
   "stored-traversal": async env => {
     const db = await sqlite(":memory:");
     try {

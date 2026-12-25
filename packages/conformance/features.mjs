@@ -109,6 +109,7 @@ export const features = [
   ["sphinx-documentation-import", "grain", "Import Sphinx overloads, linked signatures, field lists, and version annotations"],
   ["react-stored-query", "grain", "Reuse preloaded AQL selections across React Suspense and hydration"],
   ["wasm-type-view", "grain", "Expand linked TypeScript aliases in the WASI package without changing the model"],
+  ["reference-parser", "grain", "Parse authored selectors, preserve literal members and select an overload from stored exports"],
   ["stored-traversal", "grain", "Traverse Rust export candidates and child summaries through the optional package reader"],
   ["stored-release-policy", "grain", "Read internal references without widening public export queries"],
   ["stored-children", "grain", "Select nested owned declarations by declared name in a pinned Rust package"],
