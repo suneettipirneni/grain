@@ -89,6 +89,41 @@ A scoped view contains the declaration family and its reference summaries. Use `
 
 For a root sidebar, `await grain.openOverview(packageId)` returns the same `{ package, scoped }` shape. Its navigation preserves root exports, entry-point conditions and release filtering. Use it alongside `openRoute` so rendering a sidebar does not reopen the full index. Traverse it with `children()` or `walk({ maxDepth: 1 })`.
 
+## Traverse a saved package
+
+Use `packageReader` for common lookups. Pass the database or a pinned reader and a coordinate or `PackageId`. Creating the reader does no I/O. It shares the database you already own and has no separate cache or close step.
+
+```ts
+import { packageReader } from "@graindoc/client/helpers"
+
+const pkg = packageReader(db, "discord.js@14.28.1")
+const matches = await pkg.findExports(["Client"])
+const choices = matches.flatMap(group => group.declarations)
+
+if (choices.length === 1) {
+  const owner = await pkg.getDeclaration(choices[0].id)
+  const members = await pkg.getChildren(choices[0].id, { limit: 48 })
+  if (owner) {
+    const targets = await pkg.getSignatureTargets(owner.signature)
+    console.log(owner.name, members.length, targets.length)
+  }
+}
+```
+
+Keep all candidates when several bindings or overloads match. A missing declaration returns `undefined`. Use `getDeclarations(ids)` for one summary per requested ID, preserving duplicates and `null` slots. Both batch and child reads accept `{ select: { id: true, signature: { text: true } } }` for specific fields or `{ select: true }` for complete model symbols.
+
+| Operation | What it reads |
+| --- | --- |
+| `getPackage()` | Metadata, language, resolved identity and saved entries. |
+| `getPackageIndex()` | Metadata plus all export routes and declaration summaries in scope, suitable for navigation. No bodies or chunk manifest. |
+| `findExports(path)` and `getExportPaths(ids)` | Public binding candidates or public paths and aliases, with entry conditions. |
+| `getChildren(id)` and `getAncestors(id)` | Immediate owned declarations or lexical owners, nearest first. Ancestors follow parent IDs one lookup at a time and stop at a cycle, an inaccessible parent or `maxDepth` (default 32). Class inheritance is a separate relationship. |
+| `getSignatureTargets(signature)` | One batch of distinct, accessible local declaration IDs from excerpt and signature references. External links and unresolved spellings stay on the signature. |
+
+All helper methods cover every saved entry by default, including models without exports. If several saved models match, pass an explicit `entryPoint` to disambiguate. Use `{ entryPoint: "." }` for the root alone or `{ entryPoint: { path: "./v10", conditions: [] } }` for one unconditional entry. The equivalent release-wide AQL scope is `db.package(spec, { allEntries: true })`. Use exact versions or a pinned reader when a series of reads must observe the same release.
+
+Set `minimumRelease: "internal"` on the reader to include internal declarations and index rows. The two public path lookups stay public. Use AQL directly for other policies, custom joins or filters on the same database. Remote readers still require each underlying query to be registered explicitly.
+
 ## Saved releases and nested AQL selections
 
 See the [SQLite walkthrough](../../apps/docs/content/docs/local-database.mdx) for Node, browser workers, pins and React. Pass a file or an open Node SQLite connection to `sqlite` from `@graindoc/client/sqlite`. A caller-owned connection stays open. Browser applications pass the initialized sql.js module to `sqlite` from `@graindoc/client/browser`.
