@@ -212,7 +212,7 @@ test("the TypeScript fallback follows local reexports and excludes private membe
   );
 });
 
-test("worker replies can arrive out of order and a reset waits for outstanding jobs", async (t) => {
+test("a trapped compiler keeps the fallback catalog for subsequent AQL reads", async (t) => {
   const workers = [];
   const client = createNpmWorker(() => {
     const worker = {
@@ -238,8 +238,13 @@ test("worker replies can arrive out of order and a reset waits for outstanding j
   assert.ok(!worker.stopped);
   worker.onmessage({ data: { key: first.key, error: "no root" } });
   await assert.rejects(a, /no root/);
+  const lookup = db.get(select(Declaration));
+  assert.equal(workers.length, 1);
+  worker.onmessage({ data: { key: worker.job.key, value: undefined } });
+  assert.equal(await lookup, undefined);
+  const next = client.database([{ name: "next" }]);
+  const retry = next.get(select(Package));
   assert.ok(worker.stopped);
-  const retry = db.get(select(Package));
   workers[1].onerror();
   await assert.rejects(retry, /stopped/);
 });

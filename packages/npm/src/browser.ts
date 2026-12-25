@@ -9,6 +9,7 @@ export function createNpmWorker(start: () => Worker) {
   let idle: ReturnType<typeof setTimeout> | undefined;
   let serial = 0;
   let reset = false;
+  let active: readonly NpmPackage[] | undefined;
   const jobs = new Map<
     string,
     {
@@ -23,6 +24,7 @@ export function createNpmWorker(start: () => Worker) {
     worker?.terminate();
     worker = undefined;
     reset = false;
+    active = undefined;
     for (const job of jobs.values()) {
       clearTimeout(job.timer);
       job.reject(Error("The browser compiler stopped. Retry the package to restart it."));
@@ -43,12 +45,8 @@ export function createNpmWorker(start: () => Worker) {
       jobs.delete(data.key);
       if (data.error !== undefined) job.reject(Error(data.error));
       else job.resolve(data.value);
-      // A trapped WASI instance must be replaced after outstanding jobs drain.
       reset ||= !!data.reset;
-      if (!jobs.size) {
-        if (reset) stop();
-        else idle = setTimeout(stop, 180000);
-      }
+      if (!jobs.size) idle = setTimeout(stop, 180000);
     };
     worker = instance;
     return instance;
@@ -61,6 +59,10 @@ export function createNpmWorker(start: () => Worker) {
   ) {
     return new Promise<unknown>((resolve, reject) => {
       const plans = queries.map((query) => query.plan);
+      // A trapped WASI instance cannot compile again, but its fallback database
+      // is still usable. Restart only when switching catalogs, never per row.
+      if (reset && !jobs.size && active !== packages) stop();
+      active = packages;
       const instance = connect();
       const key = String(++serial);
       instance.postMessage({ key, packages, method, plans } satisfies Job);
