@@ -1,5 +1,9 @@
 # @graindoc/reference
 
+## 2.1.1
+
+- Update @graindoc/react to 0.5.0.
+
 ## 2.1.0
 
 - Query hosted SQLite releases through AQL. Render from package, export and declaration rows, filter text columns with `inArray`, and reuse the selected declaration when rendering a reference page. Existing SQLite release data is indexed on first access.

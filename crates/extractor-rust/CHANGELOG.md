@@ -1,5 +1,10 @@
 # grain-extractor-rust
 
+## 0.1.2
+
+- Update grain-core to 0.3.0.
+- Update grain-resolver to 0.1.2.
+
 ## 0.1.1
 
 - Update grain-core to 0.2.0.

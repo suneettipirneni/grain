@@ -1,5 +1,9 @@
 # grain-extractor-typescript
 
+## 0.4.1
+
+- Update grain-core to 0.3.0.
+
 ## 0.4.0
 
 - Add a WebAssembly reference extraction API that skips TypeScript diagnostics for documentation consumers that only need declarations and exports.

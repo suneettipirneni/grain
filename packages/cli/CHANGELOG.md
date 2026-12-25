@@ -1,5 +1,15 @@
 # @graindoc/cli
 
+## 0.6.2
+
+- Update grain-core to 0.3.0.
+- Update grain-extractor-python to 0.1.2.
+- Update grain-extractor-rust to 0.1.2.
+- Update grain-resolver to 0.1.2.
+- Update grain-extractor-typescript to 0.4.1.
+- Update grain-registry to 1.3.2.
+- Update grain-site to 0.1.2.
+
 ## 0.6.1
 
 - Update grain-core to 0.2.2.
