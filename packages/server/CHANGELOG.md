@@ -1,5 +1,10 @@
 # @graindoc/server
 
+## 0.4.0
+
+- Select a minimum release per AQL query while keeping public defaults and excluding hidden or inaccessible declarations. Query across saved entries, project binding IDs and export releases, or load bounded collections of complete model symbols. The registry SQLite reader accepts the same selections and preserves conditional entry points.
+- Update @graindoc/client to 0.6.0.
+
 ## 0.3.0
 
 - Open a catalog as an AQL database with `openDatabase` and re-export the SQLite-backed `PackageDatabase` Worker class. The server package now includes the npm build plugin and precompiled extractor, so applications can host packages without installing React, Rust or the reference UI.

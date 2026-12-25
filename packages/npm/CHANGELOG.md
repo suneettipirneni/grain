@@ -1,5 +1,9 @@
 # @graindoc/npm
 
+## 0.4.0
+
+- Export resolveNpmRelease to resolve a tag using registry metadata. Exact versions require no network request.
+
 ## 0.3.0
 
 - Pass an npm package specifier directly to `extract("discord.js@14.28.1")`. The existing `npm:` prefix remains supported.

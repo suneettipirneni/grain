@@ -1,5 +1,9 @@
 # @graindoc/client
 
+## 0.6.0
+
+- Select a minimum release per AQL query while keeping public defaults and excluding hidden or inaccessible declarations. Query across saved entries, project binding IDs and export releases, or load bounded collections of complete model symbols. The registry SQLite reader accepts the same selections and preserves conditional entry points.
+
 ## 0.5.0
 
 - Find stored declarations by exact name and select nested children, including through export and ID queries. Select signature references alongside text. Each selected level reads all owners together, with the same public visibility, entry and snapshot rules as direct reads.
