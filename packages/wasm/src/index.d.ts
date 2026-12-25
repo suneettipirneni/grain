@@ -38,3 +38,5 @@ export function typeView(
   id: string,
   options?: { mode?: "expand" | "simplify"; depth?: number }
 ): Promise<import("@graindoc/model").TypeExpression & { canExpand: boolean; limited?: boolean }>;
+
+export { storedTypeView, type StoredReader } from "./stored.js";

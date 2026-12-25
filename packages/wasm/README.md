@@ -52,3 +52,16 @@ Use `{ threads: 2 }` to cap the batch at two workers or `{ threads: 1 }` to mini
 ## On-demand type views
 
 In a module worker, call `await typeView(model, declaration.id, { mode: "expand", depth: 2 })` from `@graindoc/wasm`. The WASI module traverses linked TypeScript declarations with the native 2,048-symbol limit. The browser loads the TypeScript parser for display transforms. Use `"simplify"` for a simplified view. Depth ranges from 1 to 6. The returned text and reference offsets are specific to the view. Keep the authored signature for the original view. Source models may contain internal declarations, so scope inputs to data the reader can access.
+
+## Expand a stored declaration
+
+Use a scoped [package reader](../client) in a worker. Pass the declaration ID from a selected binding. The transform reads local linked types and interface members on demand.
+
+```ts
+import { storedTypeView } from "@graindoc/wasm"
+
+const view = await storedTypeView(reader, id, { mode: "expand", depth: 2 })
+console.log(view.text, view.references)
+```
+
+Use `mode: "simplify"` for a simplified signature. Render the returned references against the returned text. The reader must identify one saved TypeScript model. The operation follows up to eight edges within that scope, rejects oversized reads beyond 2,048 declarations and checks an optional abort signal between batches. It never imports dependencies. When you already have a model, call `typeView(model, id, options)` directly.

@@ -16,6 +16,39 @@ const id = await resolveNpmRelease({ ecosystem: "npm", name: "discord.js", versi
 
 Tags use one metadata request. Exact versions return immediately. This operation skips archive downloads, extraction and storage.
 
+## Use one npm store in Node and browser workers
+
+`@graindoc/npm/store` selects the backing database through package conditions. Node 24 uses native SQLite files in the directory you name. A browser worker uses that name as its IndexedDB namespace and loads the bundled sql.js WASM asset on demand. A bundler that handles `new URL(..., import.meta.url)` needs no custom asset setup. Use the optional `loadSQL` callback to supply your own browser engine.
+
+```ts
+import { createNpmStore } from "@graindoc/npm/store"
+
+const store = createNpmStore({ name: "docs-cache" })
+const source = { id: { ecosystem: "npm", name: "mitt", version: "3.0.1" } }
+
+// In the import action
+const saved = await store.import(source)
+
+// On a later visit, even offline
+const release = await store.find(source)
+if (release) {
+  const matches = await store.read(release, reader => reader.findExports(["Emitter"]))
+  const id = matches[0]?.declarations[0]?.id
+  if (id) {
+    const view = await store.typeView(release, id, { mode: "expand", depth: 2 })
+    console.log(view.text, view.references)
+  }
+}
+```
+
+Resolve tags with `resolveNpmRelease` before importing. Only `store.import` downloads a package. It reuses an existing import. Pass `{ retry: true }` to retry a simplified result in a fresh worker. A successful retry gives new readers the complete model. Existing readers can keep using the original, structured-cloneable release until they refresh.
+
+Each exact request has separate SQLite files for simplified and complete results. A request can include `entryPoint: { path: "./v10", conditions: ["import"] }`. Omitting conditions allows a saved default, while `[]` requires an unconditional match. Web Locks coordinate same-source imports across tabs where available. Without Web Locks, serialize imports for a source in your application.
+
+The reader is valid for the duration of the callback. Return the rows you need before the store closes the connection. For navigation across the entire saved model, use `store.read(release, reader => reader.getPackageIndex(), { allEntries: true })`. Set `minimumRelease` on the store to include internal declarations where appropriate. Public export lookups stay public.
+
+Already have a SQLite connection? Keep using `db.save(await extract(spec))` and `packageReader(db, id)`. Import `storedTypeView` from `@graindoc/npm/store` to expand a declaration on that reader. No new store or transfer of connection ownership is required.
+
 ## Query a release
 
 ```ts
