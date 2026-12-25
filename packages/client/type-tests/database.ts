@@ -1,3 +1,5 @@
+import { packageReader } from "@graindoc/client/helpers";
+import type { hostedReader } from "@graindoc/client/hosted";
 import { sqlite } from "@graindoc/client/sqlite";
 import { createSession } from "@graindoc/client/session";
 import { remote } from "@graindoc/client/remote";
@@ -91,3 +93,21 @@ const primary: string = summary.symbolId;
 nav.declarations.where({ ids: ["x"], limit: 1 });
 // @ts-expect-error visibility and release levels are separate
 nav.exports.where({ minimumRelease: "private" });
+
+const traversal = packageReader(db, "demo@1.0.0", { minimumRelease: "internal" });
+const [brief] = await traversal.getChildren("owner", { select: { signature: { text: true } }, limit: 48 });
+const spellingOnly: string = brief.signature.text;
+// @ts-expect-error projected traversal cannot silently read unselected fields
+brief.id;
+const [entry] = await traversal.getDeclarations(["id"], { select: { id: true } });
+const maybeId: string | undefined = entry?.id;
+// @ts-expect-error ID slots may be null
+entry.id;
+// @ts-expect-error invalid projection
+traversal.getChildren("owner", { select: { signature: { texxt: true } } });
+packageReader(endpoint, "demo@1.0.0").getPackage();
+
+const [fullChild] = await traversal.getChildren(["owner"], { select: true, limit: 1 });
+const typedChild: import("@graindoc/model").Symbol = fullChild;
+const [fullSlot] = await traversal.getDeclarations(["id"], { select: true });
+const typedSlot: import("@graindoc/model").Symbol | null = fullSlot;

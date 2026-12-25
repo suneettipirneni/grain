@@ -82,6 +82,8 @@ export interface StoredPackage {
 }
 export type Selection = Fields<ExportSelection>;
 export type DeclarationSelection = Fields<WithChildren>;
+export type DeclarationProjection<S extends DeclarationSelection> = Project<WithChildren, S>;
+export type ExactDeclarationSelection<S extends DeclarationSelection> = S & Exact<WithChildren, S>;
 declare const row: unique symbol;
 export interface Query<Row> {
   readonly selection: true;
@@ -101,8 +103,8 @@ interface SelectDeclarations<Missing = never> {
   /** The complete stored model symbol. Pass a selection for a narrower result. */
   select(): Query<Declaration | Missing>;
   select<const S extends DeclarationSelection>(
-    fields: S & Exact<WithChildren, S>,
-  ): Query<Project<WithChildren, S> | Missing>;
+    fields: ExactDeclarationSelection<S>,
+  ): Query<DeclarationProjection<S> | Missing>;
 }
 export function packageQuery(
   spec: string,

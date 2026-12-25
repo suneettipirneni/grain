@@ -23,6 +23,10 @@
       "types": "./src/remote.d.ts",
       "default": "./src/remote.mjs"
     },
+    "./helpers": {
+      "types": "./src/helpers.d.ts",
+      "default": "./src/helpers.mjs"
+    },
     "./hosted": {
       "types": "./src/hosted.d.ts",
       "default": "./src/hosted.mjs"

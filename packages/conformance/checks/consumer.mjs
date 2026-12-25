@@ -1,9 +1,27 @@
+import { packageReader } from "@graindoc/client/helpers";
 import { sqlite } from "@graindoc/client/sqlite";
 import assert from "node:assert/strict";
 import { createCrawler } from "@graindoc/crawler";
 import { parseApiModel } from "@graindoc/model";
 
 export const checks = {
+  "stored-traversal": async env => {
+    const db = await sqlite(":memory:");
+    try {
+      await db.save(env.combined());
+      const spec = "cargo:grain-fixture@1.2.3";
+      const pkg = packageReader(db, spec);
+      const groups = await pkg.findExports(["Public"]);
+      const ids = groups.flatMap(group => group.declarations.map(item => item.id));
+      assert(ids.length);
+      const fields = { id: true, name: true, kind: true };
+      const children = await pkg.getChildren(ids, { select: fields });
+      assert(children.some(row => row.kind === "field"));
+      assert.deepEqual(children, await db.all(db.package(spec).declarations.where({ parent: ids }).select(fields)));
+    } finally {
+      db.close();
+    }
+  },
   "stored-release-policy": async env => {
     const db = await sqlite(":memory:");
     try {
