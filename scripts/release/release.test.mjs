@@ -25,9 +25,9 @@ test("only public modules are eligible, in dependency order", () => {
   assert.deepEqual(plan(modules, []), []);
 });
 
-test("a compatible update rebuilds embedded code and skips unrelated libraries", () => {
+test("model patches rebuild the CLI and client majors update both runtime consumers", () => {
   const batch = plan(modules, [note("grain-model", "patch"), note("@graindoc/client", "major")]);
-  assert.deepEqual(batch.map(pkg => pkg.name), ["grain-model", "grain-cli", "@graindoc/cli", "@graindoc/client", "@graindoc/react"]);
+  assert.deepEqual(batch.map(pkg => pkg.name), ["grain-model", "grain-cli", "@graindoc/cli", "@graindoc/client", "@graindoc/react", "@graindoc/server"]);
 });
 
 test("highest bump wins and dependency bumps respect pre-1.0 compatibility", () => {
