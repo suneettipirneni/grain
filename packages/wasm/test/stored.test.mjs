@@ -1,7 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { extract, typeView } from "@graindoc/wasm";
-import { storedTypeView } from "@graindoc/wasm/stored";
+import { extract, storedTypeView, typeView } from "@graindoc/wasm";
 
 test("a stored view keeps linked member types and stops at cycles", async () => {
   const model = await extract({

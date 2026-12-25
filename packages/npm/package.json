@@ -19,8 +19,14 @@
     "./address": "./dist/address.js",
     "./worker": "./dist/worker.js"
   },
+  "imports": {
+    "#store-backend": {
+      "node": "./dist/store-node.js",
+      "default": "./dist/store-browser.js"
+    }
+  },
   "scripts": {
-    "build": "tsc",
+    "build": "tsc && node bundle-sqlite.mjs",
     "prepack": "pnpm run build",
     "test": "pnpm run build && node --test test/*.test.mjs"
   },
@@ -31,7 +37,13 @@
     "@graindoc/model": "workspace:^",
     "@graindoc/wasm": "workspace:^",
     "semver": "7.7.4",
+    "sql.js": "1.13.0",
     "typescript": "5.9.3"
   },
-  "devDependencies": { "@types/semver": "7.7.1", "fake-indexeddb": "6.2.4", "sql.js": "1.13.0" }
+  "devDependencies": {
+    "@types/node": "24.19.5",
+    "@types/semver": "7.7.1",
+    "@types/sql.js": "1.4.9",
+    "fake-indexeddb": "6.2.4"
+  }
 }

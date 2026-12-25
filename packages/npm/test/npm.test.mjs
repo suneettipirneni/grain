@@ -365,3 +365,43 @@ test("browser store imports explicitly and pins existing readers through a retry
   assert.equal(starts, 2);
   assert.equal(fetch.mock.callCount(), calls);
 });
+
+test("the store selects native SQLite in Node and expands an offline release", async t => {
+  const { mkdtempSync, readdirSync, rmSync } = await import("node:fs");
+  const { tmpdir } = await import("node:os");
+  const { join } = await import("node:path");
+  const { createNpmStore, storedTypeView } = await import("@graindoc/npm/store");
+  const { packageReader } = await import("@graindoc/client/helpers");
+  const { sqlite } = await import("@graindoc/client/sqlite");
+  const name = mkdtempSync(join(tmpdir(), "npm-store-"));
+  t.after(() => rmSync(name, { recursive: true, force: true }));
+  const id = npmAddress("@example/native", "1.0.0");
+  const store = createNpmStore({ name });
+  const tar = archive("native.tgz", member("package/index.d.ts",
+    "export type Id = string | number; export type Names = Record<'name', Id>;"));
+  const fetch = t.mock.method(globalThis, "fetch", async url => String(url) === tar.dist.tarball
+    ? new Response(tar.body)
+    : Response.json({ ...id, types: "index.d.ts", dist: tar.dist }));
+  assert.equal(await store.find({ id }), undefined);
+  assert.deepEqual(readdirSync(name), []);
+  assert.equal(fetch.mock.callCount(), 0);
+  const saved = await store.import({ id });
+  assert.equal(saved.simplified, false);
+  const calls = fetch.mock.callCount();
+  fetch.mock.mockImplementation(async () => { throw Error("offline"); });
+  const reopened = createNpmStore({ name });
+  assert.deepEqual(await reopened.find({ id }), saved);
+  const [binding] = await reopened.read(saved, reader => reader.findExports(["Names"]));
+  const key = binding.declarations[0].id;
+  const view = await reopened.typeView(saved, key, { depth: 2 });
+  assert.match(view.text, /string \| number/);
+  assert.equal(fetch.mock.callCount(), calls);
+  const [file] = readdirSync(name);
+  assert.match(file, /^[a-f0-9]{64}\.sqlite$/);
+  const connection = new DatabaseSync(join(name, file));
+  t.after(() => connection.close());
+  const db = await sqlite(connection);
+  assert.deepEqual(await storedTypeView(packageReader(db, id), key, { depth: 2 }), view);
+  db.close();
+  assert.equal(connection.prepare("SELECT 1 AS n").get().n, 1);
+});

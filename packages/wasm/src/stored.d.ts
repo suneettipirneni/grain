@@ -1,5 +1,5 @@
 import type { PackageId, Symbol as Declaration } from "@graindoc/model";
-import type { typeView } from "@graindoc/wasm";
+import type { typeView } from "./index.js";
 
 /** A single saved package, already scoped to the caller's entry and release policy. */
 export interface StoredReader {

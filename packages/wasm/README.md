@@ -58,7 +58,7 @@ In a module worker, call `await typeView(model, declaration.id, { mode: "expand"
 Use a scoped [package reader](../client) in a worker. Pass the declaration ID from a selected binding. The transform reads local linked types and interface members on demand.
 
 ```ts
-import { storedTypeView } from "@graindoc/wasm/stored"
+import { storedTypeView } from "@graindoc/wasm"
 
 const view = await storedTypeView(reader, id, { mode: "expand", depth: 2 })
 console.log(view.text, view.references)

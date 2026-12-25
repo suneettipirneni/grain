@@ -6,6 +6,7 @@
     "types": [],
     "strict": true,
     "declaration": true,
+    "rootDir": "src",
     "outDir": "dist",
     "noEmitOnError": true
   },

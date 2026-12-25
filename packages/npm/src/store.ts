@@ -1,4 +1,5 @@
-import { sqlite, type BrowserDatabase } from "@graindoc/client/browser";
+import type { sqlite, BrowserDatabase } from "@graindoc/client/browser";
+import type { Database } from "@graindoc/client/database";
 import { packageReader, type PackageReader } from "@graindoc/client/helpers";
 import type { EntryPoint, PackageId, Release } from "@graindoc/model";
 import { exactVersion, npmAddress, validEntry } from "./address.js";
@@ -19,6 +20,13 @@ export interface StoredNpmRelease {
 }
 
 type SQL = Parameters<typeof sqlite>[1];
+type ViewOptions = Parameters<typeof import("@graindoc/wasm").storedTypeView>[2];
+
+/** For an existing SQLite connection, pass its scoped packageReader directly. */
+export async function storedTypeView(reader: PackageReader, id: string, options?: ViewOptions) {
+  const wasm = await import("@graindoc/wasm");
+  return wasm.storedTypeView(reader, id, options);
+}
 
 function key({ id, entryPoint }: NpmSource) {
   const conditions = entryPoint?.conditions;
@@ -60,24 +68,34 @@ export function createNpmStore({
   minimumRelease,
 }: {
   name: string;
-  loadSQL: () => Promise<SQL>;
+  /** Override the bundled browser SQL engine, for example to serve a custom WASM URL. */
+  loadSQL?: () => Promise<SQL>;
   minimumRelease?: Release;
 }) {
   if (!name) throw TypeError("Expected a store name");
   let engine: Promise<SQL> | undefined;
-
-  async function withFile<T>(
-    source: NpmSource,
-    simplified: boolean,
-    run: (db: BrowserDatabase) => Promise<T>,
-  ) {
-    validate(source);
+  async function open(slot: string, write: boolean) {
+    if (!loadSQL) {
+      const backend = await import("#store-backend");
+      return backend.open(name, slot, write);
+    }
     engine ??= loadSQL().catch((error) => {
       engine = undefined;
       throw error;
     });
-    const file = name + ":" + (simplified ? "basic:" : "") + key(source);
-    const db = await sqlite(file, await engine);
+    const sql = await engine;
+    const browser = await import("./store-browser.js");
+    return browser.open(name, slot, write, sql);
+  }
+
+  async function withFile<T>(
+    source: NpmSource,
+    simplified: boolean,
+    run: (db: BrowserDatabase | Database) => Promise<T>,
+    write = false,
+  ) {
+    validate(source);
+    const db = await open((simplified ? "basic:" : "") + key(source), write);
     try {
       return await run(db);
     } finally {
@@ -111,15 +129,20 @@ export function createNpmStore({
       if (simplified && saved) return saved;
 
       // Never replace a revision that a reader may still have pinned.
-      return withFile(source, simplified, async (db) => {
-        const reader = packageReader(db, id);
-        const existing = await reader.getPackage();
-        if (existing) return pin(source, simplified, existing.entries);
-        await db.save(model);
-        const info = await reader.getPackage();
-        if (!info) throw Error("Could not read the saved npm release");
-        return pin(source, simplified, info.entries);
-      });
+      return withFile(
+        source,
+        simplified,
+        async (db) => {
+          const reader = packageReader(db, id);
+          const existing = await reader.getPackage();
+          if (existing) return pin(source, simplified, existing.entries);
+          await db.save(model);
+          const info = await reader.getPackage();
+          if (!info) throw Error("Could not read the saved npm release");
+          return pin(source, simplified, info.entries);
+        },
+        true,
+      );
     }
     // Recheck storage after acquiring the lock, including imports from other tabs.
     return globalThis.navigator?.locks
@@ -143,5 +166,9 @@ export function createNpmStore({
     );
   }
 
-  return { find, import: importRelease, read };
+  function typeView(release: StoredNpmRelease, id: string, options?: ViewOptions) {
+    return read(release, (reader) => storedTypeView(reader, id, options));
+  }
+
+  return { find, import: importRelease, read, typeView };
 }
