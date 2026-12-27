@@ -31,9 +31,6 @@ export function bindCatalog(client, catalog) {
     client,
     catalog,
     openPackage: name => client.openPackage(id(name)),
-    openOverview: name => client.openOverview(id(name)),
-    openRoute: (name, path) => client.openRoute(id(name), catalogPath(path)),
-    prefetch: (name, path) => client.prefetch(id(name), catalogPath(path)),
     openDeclaration: (name, path, options) => client.openDeclaration(id(name), catalogPath(path), options),
     lookupDeclaration: (name, path, options) => client.lookupDeclaration(id(name), catalogPath(path), options),
   };

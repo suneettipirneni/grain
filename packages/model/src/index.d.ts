@@ -197,36 +197,15 @@ export interface ApiModel {
   packages: Package[];
 }
 
-export interface FragmentManifest {
-  fragment_version: 1;
-  format_version: 1;
-  packages: Array<{
-    id: PackageId;
-    meta: string;
-    index?: string;
-    prefetch?: { chunks: string[]; routes: Record<string, number[]> };
-    /** Optional page indexes keyed by JSON-encoded, ASCII-folded public paths. */
-    routes?: Record<string, string>;
-    /** Root navigation and entry points, without member summaries or diagnostics. */
-    overview?: string;
-  }>;
-}
-
-export type SymbolSummary = Pick<Symbol, "id" | "name" | "kind" | "path" | "parent" | "visibility" | "release" | "hidden" | "overload"> & {
-  chunk: number;
-};
+export type SymbolSummary = Pick<Symbol, "id" | "name" | "kind" | "path" | "parent" | "visibility" | "release" | "hidden" | "overload">;
 
 export interface PackageMeta extends Omit<Package, "symbols"> {
   symbols: SymbolSummary[];
-  chunks: string[];
 }
 
 export const formatVersion: 1;
 export function parseApiModel(input: unknown): ApiModel;
-export function parseFragmentManifest(input: unknown): FragmentManifest;
-export function isFragmentPath(path: unknown): path is string;
 export function parsePackageMeta(input: unknown): PackageMeta;
-export function parseSymbolChunk(input: unknown): Symbol[];
 export function packageCoordinate(id: PackageId): string;
 export function createSymbolLinkResolver(rules?: readonly SymbolLinkRule[], context?: SymbolLinkContext):
   (reference: Reference, symbol?: Pick<Symbol, "id" | "kind">) => string | undefined;

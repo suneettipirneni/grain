@@ -31,7 +31,7 @@ const grain = resolve(binary);
 const native = !["bridge", "node"].includes(process.env.GRAIN_TYPESCRIPT_BACKEND);
 function runGrain(sample) {
   const config = join(results, "graindoc.json");
-  const fragments = join(results, "fragments", String(sample));
+  const model = join(results, "models", String(sample), "model.json");
   writeFileSync(config, JSON.stringify({
     input: {
       language: "typescript", manifest: join(project, "package.json"), entry: join(project, "typings/index.d.ts"),
@@ -48,7 +48,7 @@ function runGrain(sample) {
       options: { package: `npm:${manifest.name}@${manifest.version}`, source: join(project, "src"), typescript: "node_modules/grain-typescript" },
     }],
     messages: { compiler: { default: { severity: "warning" } } },
-    outputs: { fragments: { path: fragments, minimum: "beta", include_referenced: true } },
+    outputs: { model: { path: model, minimum: "beta", include_referenced: true } },
   }));
   return { total: timed(grain, ["run", "--config", config], join(results, `grain-${sample}.log`)) };
 }

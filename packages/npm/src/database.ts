@@ -1,5 +1,6 @@
+import { once } from "./once.js";
 import type { PackageMetadata } from "@graindoc/aql";
-import { createPackageView, type FragmentPackage } from "@graindoc/crawler";
+import { createPackageView, type PackageView } from "@graindoc/crawler";
 import { createDatabase, type Database } from "@graindoc/crawler/aql";
 import type { EntryPoint, PackageId } from "@graindoc/model";
 import { npmAddress, validEntry } from "./address.js";
@@ -17,16 +18,6 @@ export interface NpmMetadata extends PackageMetadata {
   declarations?: Pick<PackageId, "name" | "version">;
   simplified?: boolean;
   message?: string;
-}
-
-// Share in-flight reads and retain successful results for the life of this catalog.
-function once<T>(load: () => Promise<T>) {
-  let pending: Promise<T> | undefined;
-  return () =>
-    (pending ??= load().catch((error) => {
-      pending = undefined;
-      throw error;
-    }));
 }
 
 export function catalog(packages: readonly NpmPackage[]) {
@@ -49,7 +40,7 @@ export function catalog(packages: readonly NpmPackage[]) {
 /** AQL resolves only matching package names and opens archives on demand. */
 export function createNpmDatabase(packages: readonly NpmPackage[]): Database {
   const entries = catalog(packages);
-  const views = new Map<string, FragmentPackage & { metadata: NpmMetadata }>();
+  const views = new Map<string, PackageView & { metadata: NpmMetadata }>();
   return createDatabase({
     ecosystem: "npm",
     language: "typescript",
@@ -59,10 +50,11 @@ export function createNpmDatabase(packages: readonly NpmPackage[]): Database {
       return Promise.all(matches.map(async ([alias, item]) => ({ ...(await item.resolve()), alias })));
     },
     async load({ alias }) {
-      const { meta, metadata, chunks } = await entries.get(alias)!.read();
+      const { pkg, metadata } = await entries.get(alias)!.read();
       let view = views.get(alias);
       if (!view) {
-        view = { ...createPackageView(meta, (index) => chunks[index]), metadata };
+        const rows = new Map(pkg.symbols.map(row => [row.id, row]));
+        view = { ...createPackageView(pkg, id => rows.get(id)), metadata };
         views.set(alias, view);
       }
       return view;

@@ -37,7 +37,7 @@ From the package directory, run `graindoc init --api-extractor api-extractor.jso
 
 ## Inspect generated declarations
 
-Start with the package list. Select a package by name or copy its exact coordinate when several versions are present. For the [sample catalog](https://github.com/suneettipirneni/grain/blob/main/examples/fumadocs/catalog.api.json), try these commands after generating fragments.
+Start with the package list. Select a package by name or copy its exact coordinate when several versions are present. For the [sample catalog](https://github.com/suneettipirneni/grain/blob/main/examples/fumadocs/catalog.api.json), try these commands after generating the model.
 
 ```sh
 graindoc inspect
@@ -46,13 +46,13 @@ graindoc inspect --symbol Book.title
 graindoc inspect --symbol findBook --overload 2 --json
 ```
 
-The default input is `dist/api`. Pass a different fragment directory or a model file as the first argument, for example `graindoc inspect catalog.api.json --symbol findBook`. Omit `--overload` to see all matching signatures. With `--json`, the result is an array of coordinates or export records. Copy a record’s `package`, `path` and optional `overload` into a client lookup. Only linked targets present in the dataset are shown. The default release filter is public. Use `--minimum beta` to include beta declarations if the input contains them.
+The default input is `dist/api/model.json`. Pass a different model file as the first argument, for example `graindoc inspect catalog.api.json --symbol findBook`. Omit `--overload` to see all matching signatures. With `--json`, the result is an array of coordinates or export records. Copy a record’s `package`, `path` and optional `overload` into a client lookup. Only linked targets present in the dataset are shown. The default release filter is public. Use `--minimum beta` to include beta declarations if the input contains them.
 
 ## Generate TypeScript autocomplete
 
 ```sh
-graindoc typegen dist/api -o src/grain.gen.ts
-graindoc typegen dist/api -o src/grain.gen.ts --check
+graindoc typegen dist/api/model.json -o src/grain.gen.ts
+graindoc typegen dist/api/model.json -o src/grain.gen.ts --check
 ```
 
-Omitting the arguments reads `dist/api` and writes `grain.gen.ts`. A saved model also works as the input. The catalog contains public linked exports. Unique package names resolve to exact coordinates. The generated module exports `catalog` for `bindCatalog` and `createApiHooks`. Add `"types": "src/grain.gen.ts"` to your project’s `outputs` to regenerate it on every build. Check a committed file against fresh inputs with `--check` before regeneration.
+Omitting the arguments reads `dist/api/model.json` and writes `grain.gen.ts`. A saved model also works as the input. The catalog contains public linked exports. Unique package names resolve to exact coordinates. The generated module exports `catalog` for `bindCatalog` and `createApiHooks`. Add `"types": "src/grain.gen.ts"` to your project’s `outputs` to regenerate it on every build. Check a committed file against fresh inputs with `--check` before regeneration.

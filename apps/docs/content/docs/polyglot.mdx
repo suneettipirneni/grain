@@ -68,9 +68,9 @@ The root `projects` list separates the two builds. Inside the bookshop, one `inp
   ],
   "scopes": ["cargo:shop-core@1.0.0=npm:@shop/web@1.0.0"],
   "outputs": {
-    "model": { "path": ".grain/shop.json", "minimum": "public" },
+
     "markdown": { "path": ".grain/reference" },
-    "fragments": { "path": ".grain/api", "minimum": "public" }
+    "model": { "path": ".grain/api/model.json", "minimum": "public" }
   }
 }
 ```
@@ -116,4 +116,4 @@ For a release of `shop-core` itself, update its Cargo lockfile, the scope origin
 
 ## Document a smaller repository
 
-For a single SDK and a Python CLI, use two explicit inputs as in the [catalog configuration](/configuration#combine-languages). When the SDK splits into multiple npm packages, switch its input to `typescript-workspace` and include the CLI in the same `inputs` array. Keep the resulting `shop.json` outside the public directory when you only need [rendered pages](/writing-guides).
+For a single SDK and a Python CLI, use two explicit inputs as in the [catalog configuration](/configuration#combine-languages). When the SDK splits into multiple npm packages, switch its input to `typescript-workspace` and include the CLI in the same `inputs` array. Keep the resulting `api/model.json` outside the public directory when you only need [rendered pages](/writing-guides).

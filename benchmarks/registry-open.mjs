@@ -3,8 +3,8 @@ import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 import { join } from "node:path";
 import { execFileSync } from "node:child_process";
-import { createFragmentCrawler } from "../packages/crawler/src/index.mjs";
-import { createNativeFragmentCrawler } from "../packages/crawler/src/native.mjs";
+import { packageReader, packageView } from "../packages/client/src/helpers.mjs";
+import { sqlite } from "../packages/client/src/sqlite.mjs";
 
 const [before, after, round] = process.argv.slice(2);
 if (!after || !global.gc) throw new Error("Usage: node --expose-gc benchmarks/registry-open.mjs BEFORE_DIR AFTER_DIR");
@@ -14,12 +14,11 @@ async function sample(label, directory, round) {
   global.gc();
   const initial = process.memoryUsage();
   const start = performance.now();
-  const manifest = await load("manifest.json");
-  const addon = label === "after" && process.env.BENCH_NATIVE;
-  const crawler = addon
-    ? createNativeFragmentCrawler(manifest, file => readFile(join(directory, file)), addon)
-    : createFragmentCrawler(manifest, load);
-  const view = await crawler.openPackage(manifest.packages[0].id);
+  const model = await load("model.json");
+  const db = await sqlite(":memory:");
+  await db.save(model);
+  const reader = packageReader(db, model.packages[0].id);
+  const view = packageView(await reader.getPackageIndex(), { getDeclaration: reader.getDeclaration });
   const opened = performance.now();
   const entryPoint = view.entryPoints().find(p => p.path === "./v10");
   assert(entryPoint);
@@ -30,7 +29,7 @@ async function sample(label, directory, round) {
   const ready = performance.now();
   assert(declaration.signature.text.includes(name));
   let sidebarMs, roots;
-  if (process.env.BENCH_NATIVE) {
+  {
     const sidebar = performance.now();
     roots = view.children([], { entryPoint }).length;
     sidebarMs = performance.now() - sidebar;
@@ -44,7 +43,8 @@ async function sample(label, directory, round) {
   const warm = performance.now();
   for (let i = 0; i < 100; i++) await view.symbol(view.lookup([name], { entryPoint })[0].symbol.id);
   const repeated = (performance.now() - warm) / 100;
-  console.log(JSON.stringify({ round, label, index: opened - start, nav: routed - opened, chunk: ready - routed,
+  db.close();
+  console.log(JSON.stringify({ round, label, index: opened - start, nav: routed - opened, declaration: ready - routed,
     total: ready - start, heap, rss, peak, sidebarMs, roots, repeated }));
 }
 

@@ -162,17 +162,18 @@ function PreviewPackage({ request }: { request: PreviewRequest }) {
 
 function PreviewContent({ href, request }: { href: string; request: PreviewRequest }) {
   const initial = use(request.first);
-  const [{ data, failed }, append, pending] = useActionState(
-    async (previous: { data: PreviewData | null; failed: boolean }, offset: number) => {
+  type Page = { data: PreviewData | null; status: "ready" | "failed" };
+  const [{ data, status }, append, pending] = useActionState<Page, number>(
+    async (previous, offset): Promise<Page> => {
       if (!previous.data || offset !== previous.data.members.length) return previous;
       const page = await previewPage(href, offset, request.signal);
-      if (!page?.members.length) return { ...previous, failed: true };
+      if (!page?.members.length) return { ...previous, status: "failed" };
       return {
         data: { ...previous.data, members: [...previous.data.members, ...page.members] },
-        failed: false,
+        status: "ready",
       };
     },
-    { data: initial, failed: false },
+    { data: initial, status: "ready" },
   );
   if (!data) return <p role="status">Preview unavailable</p>;
   const loadMore = () => startTransition(() => append(data.members.length));
@@ -203,7 +204,7 @@ function PreviewContent({ href, request }: { href: string; request: PreviewReque
           onScrollCapture={(event) => {
             const list = event.target as HTMLElement;
             if (
-              !failed &&
+              status === "ready" &&
               !pending &&
               data.members.length < data.memberCount &&
               list.scrollHeight - list.scrollTop - list.clientHeight < 150
@@ -228,7 +229,7 @@ function PreviewContent({ href, request }: { href: string; request: PreviewReque
               </DocsLink>
             )}
           </ScrollList>
-          {failed && (
+          {status === "failed" && (
             <p role="status">
               Couldn’t load more members.{" "}
               <button disabled={pending} onClick={loadMore}>

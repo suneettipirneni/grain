@@ -15,9 +15,8 @@ writeFileSync(
   JSON.stringify({
     extends: relative(stage, join(root, "graindoc.json")),
     outputs: {
-      model: { path: "./shop.json" },
+      model: { path: "./api/model.json" },
       markdown: { path: "./reference" },
-      fragments: { path: "./api" },
     },
   }),
 );

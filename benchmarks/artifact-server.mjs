@@ -36,11 +36,8 @@ if (builds[0] === "--proxy") {
 
 async function benchmark() {
   const load = file => readFile(join(directory, file));
-  const [pkg] = JSON.parse(await load("manifest.json")).packages;
-  const meta = JSON.parse(await load(pkg.meta));
-  const symbol = meta.symbols.find(item => item.name === "RESTPutAPIApplicationCommandsResult");
-  assert(symbol && pkg.index, "Expected discord-api-types local-fragments with a compact index");
-  const files = ["manifest.json", meta.chunks[symbol.chunk], pkg.index];
+  const files = ["model.json"];
+  assert(JSON.parse(await load(files[0])).packages.length);
   const sizes = await Promise.all(files.map(async file => (await load(file)).length));
   const node = mode => [process.execPath, process.argv[1], directory, mode];
   const servers = [

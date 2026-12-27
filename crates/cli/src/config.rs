@@ -106,7 +106,6 @@ pub(super) fn site_config_inputs(path: &Path) -> Result<Vec<PathBuf>> {
 #[serde(default, deny_unknown_fields)]
 struct Outputs {
     model: Option<ModelOutput>,
-    fragments: Option<ModelOutput>,
     types: Option<PathBuf>,
     graph: Option<PathBuf>,
     markdown: Option<DocumentOutput>,
@@ -226,23 +225,6 @@ fn run_project(path: &Path, config: Config, update: bool, print_model: bool) -> 
         } else {
             write_json(Some(&output.path), &model)?;
         }
-    }
-    if let Some(output) = config.outputs.fragments {
-        // Keep the untrimmed model only when another consumer still needs it.
-        let needs_full = config.outputs.types.is_some()
-            || config.outputs.markdown.is_some()
-            || config.outputs.yaml.is_some()
-            || !config.outputs.reports.is_empty();
-        let mut copy = None;
-        if let Some(minimum) = output.minimum {
-            let _phase = grain_core::profile::phase("trim");
-            if needs_full {
-                copy = Some(grain_core::trim(&model, minimum, output.include_referenced));
-            } else {
-                model = grain_core::trim_owned(model, minimum, output.include_referenced);
-            }
-        }
-        grain_core::write_fragments(copy.as_ref().unwrap_or(&model), &output.path)?;
     }
     if let Some(path) = config.outputs.types {
         crate::inspect::typegen::publish(&model, &path)?;

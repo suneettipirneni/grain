@@ -66,7 +66,7 @@ The number is the input. `Book` is the returned type. Try `pnpm exec graindoc in
 | --- | --- | --- |
 | `pnpm run build` | TypeScript compiled the library | `dist/index.js` runs the code. `dist/index.d.ts` describes what callers can import. |
 | `pnpm exec graindoc init` | Graindoc detected a TypeScript package | `graindoc.json` is the project file you keep. Run initialization once. |
-| `pnpm run docs` | pnpm ran the build again, then Graindoc read the declarations | `dist/api/manifest.json` lists the package. Smaller JSON files hold its documentation. |
+| `pnpm run docs` | pnpm ran the build again, then Graindoc read the declarations | `dist/api/model.json` lists the package. Smaller JSON files hold its documentation. |
 | `pnpm exec graindoc inspect` | Graindoc read the generated files | The terminal shows the package, signature and comment. |
 
 The first build lets you run the package before documenting it. On later edits, `pnpm run docs` handles both steps. The default output is data. [The reader lesson](/reader) will serve that data through Hono and display it in a Vite app.

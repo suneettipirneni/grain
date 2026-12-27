@@ -1,6 +1,6 @@
 # @graindoc/client
 
-Open a hosted Graindoc model with its base URL. The client discovers fragments automatically and loads symbol chunks only when you open a declaration. It can also read a server's single `model.json`.
+Open a hosted public `model.json` by base URL. For server loaders, [read an article with AQL](../../docs/articles.md) to send only the selected fields.
 
 ```js
 import { createGrainClient } from "@graindoc/client";
@@ -15,7 +15,7 @@ if (id) {
 
 ## Typed catalogs
 
-Run `graindoc typegen dist/api -o src/grain.gen.ts` against the dataset that you serve. A saved model file works too. In `src/reader.ts`, bind the module to a browser or server client.
+Run `graindoc typegen dist/api/model.json -o src/grain.gen.ts` against the dataset that you serve. A saved model file works too. In `src/reader.ts`, bind the module to a browser or server client.
 
 ```ts
 import { bindCatalog, createGrainClient } from "@graindoc/client";
@@ -77,17 +77,13 @@ export async function loadDeclaration(pkg: PackageId, id: SymbolId) {
 }
 ```
 
-For server-only pages, await the client methods and render their results. For an interactive page, pass `initialState` through your framework's prop serialization to `createGrainClient(baseUrl, { initialState })`. The browser can reuse the manifest, metadata, and chunks the server loaded, then fetch additional fragments on demand. The state carries complete artifacts, so send it to readers who can access those artifacts. A single-file model is transferred as one artifact. Calling `refresh()` clears the seeded snapshot and reads the current dataset again.
+For server-only pages, await the client methods and render their results. For an interactive page, pass `initialState` through your framework's prop serialization to `createGrainClient(baseUrl, { initialState })`. The browser can reuse the complete model loaded by the server. The state carries complete artifacts, so send it to readers who can access those artifacts. A single-file model is transferred as one artifact. Calling `refresh()` clears the seeded snapshot and reads the current dataset again.
 
 In React Server Components, you can share a server client across the request by wrapping its factory in `cache()`. [React request caching](https://react.dev/reference/react/cache) · [React hydration example](../react/README.md#server-rendering)
 
 ## Open a declaration page
 
-Use `await grain.openRoute(packageId, ["Client"])` when the public path is known. It returns `{ package, scoped }`, loading a smaller page index when one is advertised. Resolve the export with `package.lookup(path)`, then load its declaration with `package.symbol(id)`. The client handles chunk prefetching, fallback, deduplication and SSR hydration.
-
-A scoped view contains the declaration family and its reference summaries. Use `openPackage` for complete navigation or diagnostics. `grain.symbol` and the global reference resolvers retain their full-package behavior. See [page index semantics](../../docs/fragments.md#page-indexes).
-
-For a root sidebar, `await grain.openOverview(packageId)` returns the same `{ package, scoped }` shape. Its navigation preserves root exports, entry-point conditions and release filtering. Use it alongside `openRoute` so rendering a sidebar does not reopen the full index. Traverse it with `children()` or `walk({ maxDepth: 1 })`.
+Use `grain.openPackage(packageId)` to navigate the downloaded model. For a server-side query, use `packageReader(db, packageId).getArticle("Client.login")` from `@graindoc/client/helpers`. Only request `getPackageIndex()` when rendering navigation.
 
 ## Traverse a saved package
 
@@ -115,7 +111,7 @@ Keep all candidates when several bindings or overloads match. A missing declarat
 | Operation | What it reads |
 | --- | --- |
 | `getPackage()` | Metadata, language, resolved identity and saved entries. |
-| `getPackageIndex()` | Metadata plus all export routes and declaration summaries in scope, suitable for navigation. No bodies or chunk manifest. |
+| `getPackageIndex()` | Metadata plus all export routes and declaration summaries in scope, suitable for navigation. No declaration bodies. |
 | `findExports(path)` and `getExportPaths(ids)` | Public binding candidates or public paths and aliases, with entry conditions. |
 | `getChildren(id)` and `getAncestors(id)` | Immediate owned declarations or lexical owners, nearest first. Ancestors follow parent IDs one lookup at a time and stop at a cycle, an inaccessible parent or `maxDepth` (default 32). Class inheritance is a separate relationship. |
 | `getSignatureTargets(signature)` | One batch of distinct, accessible local declaration IDs from excerpt and signature references. External links and unresolved spellings stay on the signature. |

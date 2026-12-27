@@ -3,7 +3,6 @@
 mod bindings;
 mod docs;
 mod excerpt;
-mod fragments;
 mod link;
 mod markdown;
 mod messages;
@@ -23,7 +22,6 @@ pub use docs::{
     parse_reference, public_markdown,
 };
 pub use excerpt::{parse_excerpt, symbols_in_excerpt};
-pub use fragments::{write_fragments, write_local_fragments, write_registry_cache};
 pub use link::{LinkOptions, ReferenceResolver, SymbolLink, link};
 pub use markdown::render_markdown;
 pub use messages::{MessageLevel, MessageRule, MessageSettings};

@@ -1,7 +1,7 @@
 import { createGrainServerClient } from "../../packages/client/src/server.mjs";
 import { indexPackage } from "./navigation.mjs";
 import { createPageProjector, overloads, visible } from "./page.mjs";
-import { declarationFileName, packageSlug, validSegment } from "./routes.mjs";
+import { packageSlug, validSegment } from "./routes.mjs";
 import { declarationLinks } from "./signature-references.mjs";
 
 const coordinate = ({ ecosystem, name, version }) => `${ecosystem}:${name}@${version}`;
@@ -13,23 +13,10 @@ export function createDiscordDocsClient(baseUrl, { sourceBase, ...options } = {}
   const indexes = new Map();
   const pages = new Map();
 
-  function openFull(id) {
+  function open(id) {
     const key = coordinate(id);
     if (!indexes.has(key)) {
       const index = client.openPackage(id).then(pkg => indexPackage(client, pkg));
-      indexes.set(key, index);
-      index.catch(() => indexes.delete(key));
-    }
-    return indexes.get(key);
-  }
-
-  function open(id, path) {
-    const packageKey = coordinate(id);
-    if (indexes.has(packageKey)) return indexes.get(packageKey);
-    const key = JSON.stringify([packageKey, path]);
-    if (!indexes.has(key)) {
-      const pending = path ? client.openRoute(id, path) : client.openOverview(id);
-      const index = pending.then(view => view?.scoped ? indexPackage(client, view.package) : openFull(id));
       indexes.set(key, index);
       index.catch(() => indexes.delete(key));
     }
@@ -127,9 +114,7 @@ export function createDiscordDocsClient(baseUrl, { sourceBase, ...options } = {}
       const id = packages.find(id => file.startsWith(id.version + "."));
       if (!id) return undefined;
       const suffix = file.slice(id.version.length + 1);
-      const declaration = declarationFileName(suffix);
-      if (declaration) void client.prefetch(id, [declaration]).catch(() => {});
-      const index = await open(id, declaration && [declaration]);
+      const index = await open(id);
       if (suffix === "entrypoints.api.json") return index.entries.filter(Boolean).map(entryPoint => ({ entryPoint }));
       if (suffix === "dependencies.api.json") {
         return [...new Set(index.pkg.meta.exports.map(entry => entry.target.package?.name).filter(Boolean))].map(packageSlug);

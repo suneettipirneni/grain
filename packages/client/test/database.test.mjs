@@ -174,8 +174,11 @@ test("a session propagates read errors until cleared and keeps retries scoped", 
   const query = find(db);
   await assert.rejects(session.preload(query), /offline/);
   assert.throws(() => session.read(query), /offline/);
-  session.clear();
-  await session.preload(query);
+  const retry = session.retry(query);
+  assert.equal(session.retry(query), retry);
+  await retry;
+  assert.equal(session.retry(query), retry);
+  assert.equal(count, 2);
   assert.deepEqual(session.read(query), []);
   db.close();
 });
@@ -246,4 +249,21 @@ test("grain-check reads a saved file and reports a removed guide link against a 
     changed.stderr.includes("auth.mdx:2 app:Client.login missing (previously found)"),
     changed.stderr,
   );
+});
+
+test("session retry isolates stale completions after clear", async t => {
+  const db = await sqlite(":memory:");
+  t.after(() => db.close());
+  const query = find(db);
+  const old = Promise.withResolvers();
+  let calls = 0;
+  const session = createSession({ all: () => ++calls === 1 ? old.promise : ["current"] });
+  const pending = session.preload(query);
+  assert.throws(() => session.read(query), value => value === pending);
+  session.clear();
+  await session.preload(query);
+  old.reject(Error("old"));
+  await assert.rejects(pending, /old/);
+  assert.deepEqual(session.read(query), ["current"]);
+  assert.equal(session.dehydrate().length, 1);
 });

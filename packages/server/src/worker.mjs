@@ -10,7 +10,6 @@ export class PackageDatabase extends DurableObject {
   #database = new SQLite(this.ctx.storage, {
     compiler,
     wasm,
-    assets: import.meta.env?.DEV ? undefined : this.env.ASSETS,
   });
 
   query(request) {

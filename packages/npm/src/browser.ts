@@ -1,82 +1,109 @@
 import type { Statement } from "@graindoc/aql";
 import type { Database } from "@graindoc/crawler/aql";
 import type { NpmPackage } from "./database.js";
-import type { Job, Reply } from "./protocol.js";
+import type { Job, Reply, Request, Store, StoreOptions } from "./protocol.js";
 
-// Let the host bundler resolve the module worker URL. Creating a client is SSR-safe.
-export function createNpmWorker(start: () => Worker) {
-  let worker: Worker | undefined;
-  let idle: ReturnType<typeof setTimeout> | undefined;
+type Lifecycle =
+  | { status: "busy" }
+  | { status: "idle"; timer: ReturnType<typeof setTimeout> }
+  | { status: "draining" }
+  | { status: "stopped" };
+
+// A fresh retry leaves outstanding requests on the old worker. Each worker
+// owns its timers and replies, so late messages cannot affect its successor.
+function launch(worker: Worker, onStop: () => void) {
+  let phase: Lifecycle = { status: "busy" };
   let serial = 0;
-  let reset = false;
-  let active: readonly NpmPackage[] | undefined;
-  const jobs = new Map<
-    string,
-    {
-      resolve: (data: unknown) => void;
-      reject: (error: Error) => void;
-      timer: ReturnType<typeof setTimeout>;
-    }
-  >();
-
-  function stop() {
-    clearTimeout(idle);
-    worker?.terminate();
-    worker = undefined;
-    reset = false;
-    active = undefined;
+  // A trapped compiler can still answer reads against its fallback catalog.
+  let compiler: { status: "ready" } | { status: "fallback"; catalog: readonly NpmPackage[] } = { status: "ready" };
+  const jobs = new Map<string, {
+    catalog?: readonly NpmPackage[];
+    resolve(value: unknown): void;
+    reject(error: Error): void;
+    timer: ReturnType<typeof setTimeout>;
+  }>();
+  function stop(error = Error("The browser compiler stopped. Retry the package to restart it.")) {
+    if (phase.status === "stopped") return;
+    if (phase.status === "idle") clearTimeout(phase.timer);
+    phase = { status: "stopped" };
+    worker.terminate();
+    onStop();
     for (const job of jobs.values()) {
       clearTimeout(job.timer);
-      job.reject(Error("The browser compiler stopped. Retry the package to restart it."));
+      job.reject(error);
     }
     jobs.clear();
   }
-
-  function connect() {
-    if (worker) return worker;
-    const instance = start();
-    instance.onerror = instance.onmessageerror = () => {
-      if (worker === instance) stop();
-    };
-    instance.onmessage = ({ data }: MessageEvent<Reply>) => {
-      const job = jobs.get(data.key);
-      if (!job) return;
-      clearTimeout(job.timer);
-      jobs.delete(data.key);
-      if (data.error !== undefined) job.reject(Error(data.error));
-      else job.resolve(data.value);
-      reset ||= !!data.reset;
-      if (!jobs.size) idle = setTimeout(stop, 180000);
-    };
-    worker = instance;
-    return instance;
+  function drain() {
+    if (jobs.size) phase = { status: "draining" };
+    else stop();
   }
-
-  function send(
-    packages: readonly NpmPackage[],
-    method: Job["method"],
-    queries: readonly Statement<unknown>[],
-  ) {
-    return new Promise<unknown>((resolve, reject) => {
-      const plans = queries.map((query) => query.plan);
-      // A trapped WASI instance cannot compile again, but its fallback database
-      // is still usable. Restart only when switching catalogs, never per row.
-      if (reset && !jobs.size && active !== packages) stop();
-      active = packages;
-      const instance = connect();
-      const key = String(++serial);
-      instance.postMessage({ key, packages, method, plans } satisfies Job);
-      clearTimeout(idle);
-      jobs.set(key, { resolve, reject, timer: setTimeout(stop, 60000) });
+  worker.onerror = worker.onmessageerror = () => stop();
+  worker.onmessage = ({ data }: MessageEvent<Reply>) => {
+    const job = jobs.get(data.key);
+    if (!job) return;
+    clearTimeout(job.timer);
+    jobs.delete(data.key);
+    if (data.error !== undefined) job.reject(Error(data.error));
+    else job.resolve(data.value);
+    if (data.reset && job.catalog) compiler = { status: "fallback", catalog: job.catalog };
+    if (phase.status === "draining" || (data.reset && !job.catalog)) drain();
+    else if (!jobs.size) phase = { status: "idle", timer: setTimeout(() => stop(), 180000) };
+  };
+  function send<T>(request: Request): Promise<T> {
+    if (phase.status === "idle") clearTimeout(phase.timer);
+    phase = { status: "busy" };
+    const key = String(++serial);
+    return new Promise<T>((resolve, reject) => {
+      const timer = setTimeout(() => stop(Error("The package request timed out.")), 60000);
+      jobs.set(key, { timer, catalog: "packages" in request ? request.packages : undefined, resolve: value => resolve(value as T), reject });
+      try {
+        worker.postMessage({ ...request, key } satisfies Job);
+      } catch (error) {
+        stop(error instanceof Error ? error : Error("Cannot send request"));
+      }
     });
+  }
+  return { send, drain, stop, accepts: (catalog?: readonly NpmPackage[]) =>
+    (phase.status === "idle" || phase.status === "busy") &&
+    (compiler.status === "ready" || compiler.catalog === catalog) };
+}
+
+/** SSR-safe until the first read. The host bundler supplies the module URL. */
+export function createNpmWorker(start: () => Worker) {
+  const workers = new Set<ReturnType<typeof launch>>();
+  let current: ReturnType<typeof launch> | undefined;
+  function connect(fresh = false, catalog?: readonly NpmPackage[]) {
+    if (fresh || !current?.accepts(catalog)) {
+      current?.drain();
+      const next = launch(start(), () => workers.delete(next));
+      workers.add(next);
+      current = next;
+    }
+    return current;
   }
   function database(packages: readonly NpmPackage[]): Database {
     return {
-      all: <Row>(q: Statement<Row>) => send(packages, "all", [q]) as Promise<Row[]>,
-      get: <Row>(q: Statement<Row>) => send(packages, "get", [q]) as Promise<Row | undefined>,
+      all: <Row>(q: Statement<Row>) => connect(false, packages).send<Row[]>({ packages, method: "all", plans: [q.plan] }),
+      get: <Row>(q: Statement<Row>) => connect(false, packages).send<Row | undefined>({ packages, method: "get", plans: [q.plan] }),
       batch: <Row>(qs: readonly Statement<Row>[]) =>
-        send(packages, "batch", qs) as Promise<(Row | undefined)[]>,
+        connect(false, packages).send<(Row | undefined)[]>({ packages, method: "batch", plans: qs.map(q => q.plan) }),
     };
   }
-  return { database, stop };
+  function store(store: StoreOptions): Store {
+    return {
+      importRelease: (...args) => connect().send({ store, request: { method: "importRelease", args } }),
+      retryImport: (...args) => connect(true).send({ store, request: { method: "retryImport", args } }),
+      navigation: (...args) => connect().send({ store, request: { method: "navigation", args } }),
+      getArticle: (...args) => connect().send({ store, request: { method: "getArticle", args } }),
+      getDeclaration: (...args) => connect().send({ store, request: { method: "getDeclaration", args } }),
+      getPreviews: (...args) => connect().send({ store, request: { method: "getPreviews", args } }),
+      typeView: (...args) => connect().send({ store, request: { method: "typeView", args } }),
+    };
+  }
+  function stop() {
+    for (const worker of workers) worker.stop();
+    current = undefined;
+  }
+  return { database, store, stop };
 }

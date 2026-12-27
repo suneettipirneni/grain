@@ -5,7 +5,7 @@ import type {
 } from "@graindoc/model";
 
 export type PackageCoordinate = string | PackageId;
-export type HostedSymbolSummary = Omit<SymbolSummary, "chunk">;
+export type HostedSymbolSummary = SymbolSummary;
 
 export interface ResolvedSymbolSummary {
   package: PackageId;
@@ -48,21 +48,14 @@ export interface DeclarationOptions extends CrawlOptions {
 }
 
 export interface HostedDeclaration {
-  /** The owning package, possibly scoped to the declaration family. */
+  /** The owning package. */
   package: HostedPackage;
   symbol: Symbol;
 }
 
 export interface GrainClient {
   packages(): Promise<readonly PackageId[]>;
-  /** Start likely declaration reads for a public path when the dataset advertises hints. */
-  prefetch(pkg: PackageCoordinate, path: readonly string[]): Promise<void>;
   openPackage(id: PackageCoordinate): Promise<HostedPackage | undefined>;
-  /** Open a page view. Scoped navigation contains only that declaration family and its links;
-   * diagnostics and complete package navigation remain available through openPackage. */
-  openRoute(id: PackageCoordinate, path: readonly string[]): Promise<{ package: HostedPackage; scoped: boolean } | undefined>;
-  /** Root exports and entry points for a package sidebar, without its members or diagnostics. */
-  openOverview(id: PackageCoordinate): Promise<{ package: HostedPackage; scoped: boolean } | undefined>;
   symbol(pkg: PackageCoordinate, id: SymbolId): Promise<Symbol | undefined>;
   resolve(origin: PackageCoordinate, reference: Reference): Promise<Symbol | undefined>;
   /** Find reference targets, including overloads, using package indexes. */

@@ -1,6 +1,6 @@
 "use client";
 import { createContext, useContext, type ComponentProps, type ComponentType, type ReactNode } from "react";
-import { createCrawler, type FragmentTypeView } from "@graindoc/crawler";
+import { createCrawler, type PackageTypeView } from "@graindoc/crawler";
 import {
   safeSymbolLink,
   type Reference,
@@ -11,13 +11,13 @@ import {
 
 export type HrefFor = (reference?: Reference, symbol?: SymbolSummary) => string | undefined;
 export type Resolver = {
-  resolveType(type: TypeExpression): FragmentTypeView;
-  resolveSignature(signature: Signature): FragmentTypeView;
+  resolveType(type: TypeExpression): PackageTypeView;
+  resolveSignature(signature: Signature): PackageTypeView;
 };
 type InlineLink = { href: string; children: ReactNode };
 type Options = {
   view?: Resolver;
-  layoutSignature?: (source: string, value: FragmentTypeView) => FragmentTypeView;
+  layoutSignature?: (source: string, value: PackageTypeView) => PackageTypeView;
   hrefFor?: HrefFor;
   language?: string;
   Link?: ComponentType<ComponentProps<"a"> & { href: string }>;
@@ -26,7 +26,7 @@ type Options = {
 };
 
 // An empty index still understands Grain's UTF-8 spans and ambiguous references.
-// Consumers with fragments can provide the same interface to enrich the targets.
+// Consumers with a database can provide the same interface to enrich the targets.
 const raw = createCrawler({ format_version: 1, packages: [] });
 const defaults = {
   navigate: ((href, options) => {

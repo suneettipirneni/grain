@@ -1,4 +1,4 @@
-import type { FragmentTypeView } from "@graindoc/crawler";
+import type { PackageTypeView } from "@graindoc/crawler";
 import type { HrefFor } from "./provider";
 import { TypeLink, useDocs } from "./provider";
 import { Fragment, use } from "react";
@@ -16,7 +16,7 @@ export function CodeBlock({
   highlight = true,
 }: {
   text: string;
-  expression?: FragmentTypeView;
+  expression?: PackageTypeView;
   hrefFor?: HrefFor;
   language?: string;
   signature?: boolean;

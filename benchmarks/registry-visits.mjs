@@ -129,7 +129,7 @@ async function sample(browser, build, label, binary, round, route, needle) {
       assert.equal(generations, prebuilt ? 0 : 1, "unexpected registry generation count");
       const entries = await fs.readdir(models);
       assert.equal(entries.length, 1);
-      await fs.access(path.join(models, entries[0], "manifest.json"));
+      await fs.access(path.join(models, entries[0], "api.sqlite"));
       console.log(JSON.stringify({ round, label, route, state, generations, ...timings }));
     }
   } catch (error) {

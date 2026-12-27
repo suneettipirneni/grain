@@ -1,7 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { DatabaseSync } from "node:sqlite";
-import { gzipSync } from "node:zlib";
 import { connectDatabase, PackageDatabase } from "@graindoc/reference/sqlite";
 import { bindDeclarations, fromRows } from "@graindoc/reference/release";
 import { select, eq, on, inArray, Package, Export, Declaration, Symbol } from "@graindoc/crawler/aql";
@@ -22,20 +21,11 @@ function fixture(version) {
     path: [name],
     target: { path: ["send"], target: "send1", absolute: true, kind: "function" },
   }));
-  const meta = [
-    { name: "sdk", ecosystem: "npm", version },
-    aliases,
-    rows.map((r) => [r.id, r.name, r.kind, r.path, null, r.visibility, r.release, false, r.overload]),
-    64,
-    { entry: ".", points: [{ path: "." }], dependencies: {}, details: {} },
-  ];
-  const data = gzipSync(JSON.stringify(rows));
-  const index = gzipSync(JSON.stringify(meta));
-  return Buffer.concat([
-    Buffer.from(JSON.stringify([0, data.length, data.length + index.length]) + "\n"),
-    data,
-    index,
-  ]);
+  return { format_version: 1, packages: [{
+    id: { name: "sdk", ecosystem: "npm", version }, language: "typescript",
+    symbols: rows, exports: aliases,
+    extensions: { "grain.npm": { entry: ".", points: [{ path: "." }], dependencies: {}, details: {} } },
+  }] };
 }
 
 function storage(db, log) {
@@ -77,11 +67,9 @@ test("hosted AQL joins aliases, scopes releases and reads only the requested pro
   function connection(version) {
     const host = new PackageDatabase(storage(sqlite, log), {
       compiler: "build",
-      assets: {
-        fetch() {
-          downloads++;
-          return new Response(fixture(version));
-        },
+      async load() {
+        downloads++;
+        return fixture(version);
       },
     });
     const pin = { name: "sdk", version, entry: "." };
@@ -164,10 +152,8 @@ test("one database scopes queries by package URI and joins releases", async (t) 
   t.after(() => sqlite.close());
   const host = new PackageDatabase(storage(sqlite, []), {
     compiler: "build",
-    assets: {
-      fetch(url) {
-        return new Response(fixture(url.pathname.split("/").at(-1).replace(".pack", "")));
-      },
+    async load({ version }) {
+      return fixture(version);
     },
   });
   const pins = ["1.0.0", "2.0.0"].map((version) => ({ name: "sdk", version, entry: "." }));

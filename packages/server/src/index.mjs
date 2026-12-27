@@ -1,6 +1,3 @@
-import { isFragmentPath } from "@graindoc/model";
-
-const immutable = "public, max-age=31536000, immutable";
 const revalidate = "public, max-age=0, must-revalidate";
 
 export function createGrainHandler({ source, basePath = "/", allowOrigin } = {}) {
@@ -13,8 +10,7 @@ export function createGrainHandler({ source, basePath = "/", allowOrigin } = {})
   return async request => {
     const pathname = new URL(request.url).pathname;
     const key = pathname.startsWith(base) ? pathname.slice(base.length) : "";
-    const fragment = isFragmentPath(key);
-    if (!fragment && key !== "manifest.json" && key !== "model.json") {
+    if (key !== "model.json") {
       return failure(request, 404, "Not found", allowOrigin);
     }
     if (request.method !== "GET" && request.method !== "HEAD") {
@@ -27,8 +23,8 @@ export function createGrainHandler({ source, basePath = "/", allowOrigin } = {})
       artifact = await source(key);
       if (!artifact) return failure(request, 404, "Not found", allowOrigin);
       const headers = jsonHeaders(allowOrigin);
-      headers.set("Cache-Control", fragment ? immutable : revalidate);
-      const etag = fragment ? `"${key.slice(key.indexOf("/") + 1, -5)}"` : artifact.etag;
+      headers.set("Cache-Control", revalidate);
+      const etag = artifact.etag;
       if (etag) headers.set("ETag", etag);
       if (matches(request.headers.get("If-None-Match"), etag)) return new Response(null, { status: 304, headers });
       if (artifact.size !== undefined) headers.set("Content-Length", String(artifact.size));
@@ -72,3 +68,5 @@ function failure(request, status, message, allowOrigin, extra) {
   const body = request.method === "HEAD" ? null : JSON.stringify({ error: message });
   return new Response(body, { status, headers });
 }
+
+export { packageReader } from "@graindoc/client/helpers";

@@ -1,4 +1,4 @@
-import { packageReader } from "@graindoc/client/helpers";
+import { packageReader, packageView } from "@graindoc/client/helpers";
 import type { hostedReader } from "@graindoc/client/hosted";
 import { sqlite } from "@graindoc/client/sqlite";
 import { createSession } from "@graindoc/client/session";
@@ -111,3 +111,16 @@ const [fullChild] = await traversal.getChildren(["owner"], { select: true, limit
 const typedChild: import("@graindoc/model").Symbol = fullChild;
 const [fullSlot] = await traversal.getDeclarations(["id"], { select: true });
 const typedSlot: import("@graindoc/model").Symbol | null = fullSlot;
+
+async function articleLoader() {
+  const article = await traversal.getArticle({ path: ["Widget"], overload: 2 });
+  if (article?.status === "found") {
+    const signature: string = article.declaration.signature.text;
+    const members: string[] = article.members.map(member => member.documentation.summary);
+    const previews = await traversal.getPreviews(article.members.map(member => member.id));
+    const index = await traversal.getPackageIndex();
+    const choice = index && packageView(index, { article }).find("Widget");
+    return { signature, members, previews, choice };
+  }
+  return article?.choices;
+}

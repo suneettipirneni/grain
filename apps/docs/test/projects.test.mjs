@@ -59,9 +59,8 @@ test("the handbook project tutorial works with the exported starters", (t) => {
   const root = join(cwd, "graindoc.json");
   writeFileSync(join(cwd, "catalog.api.json"), readFileSync("out/catalog.api.json"));
   writeFileSync(root, configs("autocomplete", "graindoc.json")[0]);
-  run("fragment", "catalog.api.json", "-o", "public/sample");
   run("typegen", "catalog.api.json", "-o", "src/grain.gen.ts");
-  run("typegen", "public/sample", "-o", "src/grain.gen.ts", "--check");
+  run("typegen", "catalog.api.json", "-o", "src/grain.gen.ts", "--check");
   const download = readFileSync("out/grain.gen.ts", "utf8");
   const generated = () => readFileSync(join(cwd, "src/grain.gen.ts"), "utf8");
   assert.equal(generated(), download);
@@ -72,7 +71,7 @@ test("the handbook project tutorial works with the exported starters", (t) => {
   const [preview, source] = configs("quickstart", "graindoc.json");
   writeFileSync(root, preview);
   run();
-  const manifest = join(reader, ".grain/catalog/manifest.json");
+  const manifest = join(reader, ".grain/catalog/model.json");
   assert.ok(existsSync(manifest));
 
   const input = join(reader, "input/typescript/index.d.ts");
@@ -88,7 +87,7 @@ test("the handbook project tutorial works with the exported starters", (t) => {
   run();
   assert.notEqual(readFileSync(manifest, "utf8"), original);
   assert.match(
-    readFileSync(join(reader, "catalog.api.json"), "utf8"),
+    readFileSync(manifest, "utf8"),
     /paperback by ISBN/,
   );
 

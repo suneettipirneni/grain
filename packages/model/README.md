@@ -47,7 +47,7 @@ function examplesFor(symbol: ApiSymbol) {
 }
 ```
 
-The result contains `{ code, language? }` entries in display order, including standalone blocks. Use `symbol.documentation.content` to render the surrounding captions and prose. The helper reads full symbols from either a complete model or a fragment chunk.
+The result contains `{ code, language? }` entries in display order, including standalone blocks. Use `symbol.documentation.content` to render the surrounding captions and prose. The helper reads full symbols from a declaration in a model or an AQL result.
 
 ## TypeScript signature views
 
@@ -68,7 +68,7 @@ const display = await typescriptSignature(
 );
 ```
 
-The result is a `TypeExpression` with UTF-8 byte spans. Use `view.resolveType(display)` with a fragment crawler to render its links. The stored signature stays unchanged. For incremental expansion, pass the desired depth as the sixth argument (1 through 6, default 6). The result includes `canExpand` to indicate whether another level may be available. If the work or output budget is exhausted, the original signature is returned with `limited: true`.
+The result is a `TypeExpression` with UTF-8 byte spans. Use `view.resolveType(display)` with a package view to render its links. The stored signature stays unchanged. For incremental expansion, pass the desired depth as the sixth argument (1 through 6, default 6). The result includes `canExpand` to indicate whether another level may be available. If the work or output budget is exhausted, the original signature is returned with `limited: true`.
 
 - `simplify` removes repeated union and intersection terms, merges compatible object fields, and reduces common utilities and short aliases.
 - `expand` follows linked aliases, substitutes generic arguments, and shows interface fields. It can render `Record<string, number>` as `{ [key: string]: number }`.

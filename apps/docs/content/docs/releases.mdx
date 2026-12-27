@@ -49,7 +49,7 @@ after=$(node examples/polyglot/release.mts)
 cat "$after/reference/index.md"
 ```
 
-The new reference lists four packages. Only the catalog’s version changes. The check verifies the manifest against the model, the TypeScript parameter, the Rust link, and both exact cross-language links. Each snapshot gets an empty output directory. Reusing a Markdown directory can leave a previous version’s page accessible even after it disappears from the index.
+The new reference lists four packages. Only the catalog’s version changes. The check verifies the model, the TypeScript parameter, the Rust link, and both exact cross-language links. Each snapshot gets an empty output directory. Reusing a Markdown directory can leave a previous version’s page accessible even after it disappears from the index.
 
 For larger repositories, cache per-package extractions by compiler version, options, source, declarations, and resolved dependencies. Invalidate any consumer whose inputs changed. Always relink the complete desired set before rendering.
 
@@ -92,7 +92,7 @@ Follow **Book** again. Select **build-100** on this page to confirm that the old
 </Step>
 </Steps>
 
-If both links open 1.0.0, compare `after/shop.json` with the served manifest. A wrong target in the model points to the dependency graph or scope. A correct model with the old manifest points to staging or caching. If both files are right, check that the client cache key includes the snapshot.
+If both links open 1.0.0, compare `after/api/model.json` with the served manifest. A wrong target in the model points to the dependency graph or scope. A correct model with the old manifest points to staging or caching. If both files are right, check that the client cache key includes the snapshot.
 
 ## Build the static site
 
@@ -109,7 +109,7 @@ printf '%s\n' '["build-110","build-100"]' > dist/api/releases.json
 
 Apply the [two routing rules](/host-reader#build-and-preview) and stage the whole `dist` directory as [one deployment](/host-reader#deploy-on-vercel). Check both deep links before promotion. If the destination is a latest-only site, test a removed version against your redirect or missing-page policy. Rebuild any search index against the same inventory. Return to the project root before continuing.
 
-## Publish only changed fragments
+## Publish a model
 
 A hosted client can update without rebuilding a frontend that reads data at runtime. The R2 Worker supports an optional publishing endpoint.
 
@@ -130,12 +130,12 @@ pnpm exec grain-push "$after/api" https://api.example.com/
 
 For a [source install](/sdk#install-from-source), run `node grain-source/packages/client/bin/grain-push.mjs "$after/api" https://api.example.com/` from the project root instead.
 
-The client compares the staged manifest with the remote one, sends changed artifacts, and can patch compatible indexes. The Worker validates the files and switches the manifest conditionally. Existing readers can finish using older chunks. Call `client.refresh()` before the next read to pick up changes.
+The publisher skips an identical file. For changes it submits the new model with the ETag of the previous revision. The Worker validates the model and rejects a stale write with HTTP 409. Call `client.refresh()` to read the next version.
 
 ## Recover from a failed release
 
 - **Extraction or link checks fail.** Keep serving the current snapshot. Fix the input, scope, or version pin and build a new candidate.
 - **HTTP 409.** Another writer changed the manifest. Start from the current desired package set. Blindly retrying an old build could undo the newer release.
-- **A bad release reached readers.** Restore the previous static deployment or republish the previous complete fragment snapshot using the same publisher. Verify the live manifest and a representative symbol. Correct the inventory before the next automated run.
+- **A bad release reached readers.** Restore the previous static deployment or republish the previous complete model snapshot using the same publisher. Verify the live manifest and a representative symbol. Correct the inventory before the next automated run.
 
 The [GitHub Actions guide](/github-actions) includes a release-triggered publish job.

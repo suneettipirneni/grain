@@ -26,16 +26,16 @@ const client = createGrainClient(base, {
 });
 async function measure(label: string) {
   const start = performance.now();
-  const view = await client.openRoute(id, [name]);
+  const view = await client.openPackage(id);
   if (!view) throw new Error("Route unavailable");
-  const matches = view.package.lookup([name]);
+  const matches = view.lookup([name]);
   if (matches.length !== 1 || !matches[0].symbol) {
     throw new Error("Select one unique export");
   }
-  const record = await view.package.symbol(matches[0].symbol.id);
+  const record = await view.symbol(matches[0].symbol.id);
   if (!record) throw new Error("Declaration unavailable");
   console.log(label, Math.round(performance.now() - start),
-    "ms", view.scoped, record.signature.text);
+    "ms", record.signature.text);
 }
 await measure("new client");
 await measure("same client");
@@ -47,15 +47,15 @@ await measure("after refresh");
 node measure.mts https://handbook.graindoc.dev/sample 'npm:@example/catalog@1.0.0' Book
 ```
 
-Each run should print `export interface Book`. The boolean reports whether the reader received a scoped view. Small datasets may fall back to a full package. The second read can reuse the first client’s work. Refresh creates a new client snapshot while the origin and intermediary caches may remain warm. Content length may be absent or reflect compression. Use browser transfer sizes when you need wire bytes.
+Each run should print `export interface Book`. Compare the cold load with a second lookup in the same client.
 
 ## Compare the same declaration
 
-Record the version, deep link and expected signature beside each timing. Open that link once in a fresh browser context and once after visiting a nearby declaration. Report the two times separately. The second visit may reuse package metadata or even the same chunk.
+Record cold and warm response times and bytes for the same URL. Compare the full model with a server loader that selects the requested article.
 
 Run a second experiment with `client.openPackage(id)` followed by `pkg.lookup` and `pkg.symbol`. Create a fresh client for each strategy. An already opened full package can satisfy a later route read. Verify the ID and signature match before comparing timings.
 
-Use [the v10 npm example](/registries#npm) for a larger test. Trim the model before [serving fragments](/artifacts). For `RESTPutAPIApplicationCommandsResult` check the actual entry point and condition in the model and supply those to `lookup`. The sample script assumes a unique root export.
+Use [the v10 npm example](/registries#npm) for a larger test. Query only the current article and measure navigation separately.
 
 ## Locate the bottleneck
 
@@ -63,7 +63,7 @@ Use [the v10 npm example](/registries#npm) for a larger test. Trim the model bef
 | --- | --- |
 | Time to extract a package in a clean job | Record compiler and dependency setup separately. Reuse validated inputs between releases |
 | Time to first byte for a declaration page | Compare a prebuilt route and request-time rendering against the same snapshot |
-| Delay between manifest, package and chunk | Inspect round trips and whether the dataset advertises scoped reads |
+| Slow initial transfer | Compare response sizes for the full model and projected article |
 | Time from last response to visible signature | Profile rendering and syntax highlighting with a long declaration |
 | Memory after many revision switches | Count retained clients and release unused datasets |
 

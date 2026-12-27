@@ -1,11 +1,11 @@
-import type { FragmentPackage } from "@graindoc/crawler";
+import type { PackageView } from "@graindoc/crawler";
 import { connect, eq, select, Declaration, type SymbolRow } from "@graindoc/crawler/aql";
 
 // React.use must see the same promise on retries. A view owns its rows and
 // releases the connection when the request or browser cache drops that view.
-const readers = new WeakMap<FragmentPackage, (id: string) => Promise<SymbolRow | undefined>>();
+const readers = new WeakMap<PackageView, (id: string) => Promise<SymbolRow | undefined>>();
 
-export function querySymbol(view: FragmentPackage, id: string) {
+export function querySymbol(view: PackageView, id: string) {
   let read = readers.get(view);
   if (!read) {
     const db = connect();

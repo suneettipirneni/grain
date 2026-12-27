@@ -78,6 +78,8 @@ test("the downloaded starter runs the TypeScript JSON examples without workspace
       encoding: "utf8",
     });
   }
+  mkdirSync(join(app, ".grain/catalog"), { recursive: true });
+  copyFileSync(join(app, "catalog.api.json"), join(app, ".grain/catalog/model.json"));
   const result = run("quickstart", "count-symbols.mts");
   assert.match(result, /@example\/catalog \d+/);
   assert.match(result, /catalog-tools \d+/);
@@ -143,7 +145,8 @@ test("TypeScript lessons compile against the public hooks and downloadable model
   copyFileSync("out/catalog.api.json", join(cwd, "catalog.api.json"));
   const sample = join(cwd, "examples/vite-hono");
   mkdirSync(sample, { recursive: true });
-  copyFileSync("out/catalog.api.json", join(sample, "catalog.api.json"));
+  mkdirSync(join(sample, ".grain/catalog"), { recursive: true });
+  copyFileSync("out/catalog.api.json", join(sample, ".grain/catalog/model.json"));
   copyFileSync("out/catalog.api.json", join(cwd, "catalog.json"));
   for (const [page, file] of [
     ["comments", "inspect-comment.mts"],

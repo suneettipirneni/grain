@@ -8,8 +8,8 @@ use std::{
 
 use anyhow::{Context, Result, ensure};
 use clap::Args;
-use grain_model::{EntryPoint, Export, FORMAT_VERSION, PackageId, Release, Symbol, SymbolId};
-use serde::{Deserialize, Serialize, de::DeserializeOwned};
+use grain_model::{EntryPoint, Export, FORMAT_VERSION, PackageId, Release, SymbolId};
+use serde::{Deserialize, Serialize};
 
 use crate::{
     files::{read, write, write_json},
@@ -21,8 +21,8 @@ use crate::{
     after_help = "Examples:\n  graindoc inspect\n  graindoc inspect --package @example/catalog\n  graindoc inspect --symbol Book.title\n  graindoc inspect model.json --symbol findBook --overload 2 --json"
 )]
 pub struct InspectArgs {
-    /// Generated fragment directory or saved API model.
-    #[arg(default_value = "dist/api")]
+    /// Saved API model.
+    #[arg(default_value = "dist/api/model.json")]
     input: PathBuf,
     /// List exports for a unique name or exact ecosystem:name@version.
     #[arg(short, long, value_name = "NAME")]
@@ -44,25 +44,14 @@ pub struct InspectArgs {
 #[derive(Deserialize)]
 struct Dataset<P> {
     format_version: u32,
-    fragment_version: Option<u32>,
     packages: Vec<P>,
 }
 
-#[derive(Deserialize)]
-struct Entry {
-    id: PackageId,
-    meta: String,
-}
-
-// Read the same small projection of a model and a fragment index. With
-// fragments, declaration text is absent until a specific path is requested.
 #[derive(Deserialize)]
 struct Index {
     id: PackageId,
     exports: Vec<Export>,
     symbols: Vec<Summary>,
-    #[serde(default)]
-    chunks: Vec<String>,
 }
 
 #[derive(Deserialize)]
@@ -74,7 +63,6 @@ struct Summary {
     release: Release,
     #[serde(default)]
     hidden: bool,
-    chunk: Option<usize>,
     signature: Option<Excerpt>,
     documentation: Option<Documentation>,
 }
@@ -102,31 +90,6 @@ struct Row<'a> {
     signature: Option<String>,
     #[serde(skip_serializing_if = "Option::is_none")]
     summary: Option<String>,
-}
-
-fn fragment<T: DeserializeOwned>(root: &Path, folder: &str, file: &str) -> Result<T> {
-    let valid = file
-        .strip_prefix(folder)
-        .and_then(|s| s.strip_prefix('/'))
-        .and_then(|s| s.strip_suffix(".json"))
-        .and_then(|s| s.split_once('-'))
-        .is_some_and(|(hash, len)| {
-            hash.len() == 16
-                && hash.bytes().all(|b| b.is_ascii_hexdigit())
-                && !len.is_empty()
-                && len.bytes().all(|b| b.is_ascii_digit())
-        });
-    ensure!(valid, "invalid Graindoc {folder} fragment path {file:?}");
-    let path = root
-        .join(file)
-        .canonicalize()
-        .with_context(|| format!("find fragment {file}"))?;
-    ensure!(
-        path.starts_with(root),
-        "fragment {file} is outside {}",
-        root.display()
-    );
-    read(&path)
 }
 
 fn select(args: &InspectArgs, ids: Vec<&PackageId>) -> Result<Option<PackageId>> {
@@ -165,16 +128,6 @@ fn select(args: &InspectArgs, ids: Vec<&PackageId>) -> Result<Option<PackageId>>
     Ok(Some(matches[0].clone()))
 }
 
-fn manifest(input: &Path) -> Result<Dataset<Entry>> {
-    let manifest: Dataset<Entry> = read(&input.join("manifest.json"))?;
-    ensure!(
-        manifest.format_version == FORMAT_VERSION && manifest.fragment_version == Some(1),
-        "unsupported Graindoc manifest in {}",
-        input.display()
-    );
-    Ok(manifest)
-}
-
 fn indexes(input: &Path) -> Result<Vec<Index>> {
     let model: Dataset<Index> = read(input)?;
     ensure!(
@@ -188,54 +141,17 @@ fn indexes(input: &Path) -> Result<Vec<Index>> {
 pub fn run(args: InspectArgs) -> Result<()> {
     let input = args.input.canonicalize().with_context(|| {
         format!(
-            "cannot find {}. Run grain first or pass a model file or fragment directory",
+            "cannot find {}. Run grain first or pass a model file",
             args.input.display()
         )
     })?;
     let listing = args.package.is_none() && args.symbol.is_none();
-    let (packages, selected) = if input.is_dir() {
-        let manifest = manifest(&input)?;
-        let selected = select(&args, manifest.packages.iter().map(|e| &e.id).collect())?;
-        if listing {
-            return Ok(());
-        }
-        let mut packages = Vec::new();
-        for entry in &manifest.packages {
-            if selected.as_ref().is_none_or(|id| *id == entry.id) {
-                packages.push(entry.open(&input)?);
-            }
-        }
-        // A linked export can be owned by a dependency. Read its index only
-        // when its coordinate appears in the selected package's target IDs.
-        if selected.is_some() {
-            let owners: HashSet<_> = packages[0]
-                .exports
-                .iter()
-                .filter_map(|e| {
-                    e.target
-                        .target
-                        .as_ref()?
-                        .0
-                        .split_once('#')
-                        .map(|(id, _)| id.to_owned())
-                })
-                .collect();
-            for entry in &manifest.packages {
-                if Some(&entry.id) != selected.as_ref() && owners.contains(&entry.id.coordinate()) {
-                    packages.push(entry.open(&input)?);
-                }
-            }
-        }
-        (packages, selected)
-    } else {
-        let packages = indexes(&input)?;
-        let selected = select(&args, packages.iter().map(|p| &p.id).collect())?;
-        if listing {
-            return Ok(());
-        }
-        (packages, selected)
-    };
-    inspect(&args, &input, &packages, selected.as_ref())
+    let packages = indexes(&input)?;
+    let selected = select(&args, packages.iter().map(|p| &p.id).collect())?;
+    if listing {
+        return Ok(());
+    }
+    inspect(&args, &packages, selected.as_ref())
 }
 
 type Symbols<'a> = HashMap<&'a SymbolId, (&'a Index, &'a Summary)>;
@@ -280,17 +196,11 @@ fn visible_target<'a, 's>(
     Some(id)
 }
 
-fn inspect(
-    args: &InspectArgs,
-    input: &Path,
-    packages: &[Index],
-    selected: Option<&PackageId>,
-) -> Result<()> {
+fn inspect(args: &InspectArgs, packages: &[Index], selected: Option<&PackageId>) -> Result<()> {
     let symbols: Symbols = packages
         .iter()
         .flat_map(|pkg| pkg.symbols.iter().map(move |s| (&s.id, (pkg, s))))
         .collect();
-    let mut chunks = HashMap::new();
     let mut rows = Vec::new();
     let mut choices = Vec::new();
     let mut overloads = Vec::new();
@@ -300,7 +210,7 @@ fn inspect(
             continue;
         }
         for export in &pkg.exports {
-            let Some((owner, symbol)) = exposed(export, &symbols, minimum) else {
+            let Some((_, symbol)) = exposed(export, &symbols, minimum) else {
                 continue;
             };
             if let Some(query) = &args.symbol {
@@ -330,9 +240,22 @@ fn inspect(
                 summary: None,
             };
             if args.symbol.is_some() {
-                let (signature, summary) = symbol.details(input, owner, &mut chunks)?;
-                row.signature = Some(signature);
-                row.summary = Some(summary);
+                row.signature = Some(
+                    symbol
+                        .signature
+                        .as_ref()
+                        .context("missing signature")?
+                        .text
+                        .clone(),
+                );
+                row.summary = Some(
+                    symbol
+                        .documentation
+                        .as_ref()
+                        .context("missing documentation")?
+                        .summary
+                        .clone(),
+                );
             }
             rows.push(row);
         }
@@ -378,56 +301,10 @@ fn inspect(
     write(None, output.as_bytes())
 }
 
-impl Entry {
-    fn open(&self, root: &Path) -> Result<Index> {
-        let index: Index = fragment(root, "packages", &self.meta)?;
-        ensure!(index.id == self.id, "package ID mismatch in {}", self.meta);
-        Ok(index)
-    }
-}
-
 fn display_path(path: &[String]) -> String {
     if path.is_empty() {
         ".".to_owned()
     } else {
         path.join(".")
-    }
-}
-
-impl Summary {
-    fn details<'a>(
-        &self,
-        input: &Path,
-        owner: &'a Index,
-        chunks: &mut HashMap<&'a str, Vec<Symbol>>,
-    ) -> Result<(String, String)> {
-        let Some(chunk) = self.chunk else {
-            let signature = self.signature.as_ref().context("missing signature")?;
-            let docs = self
-                .documentation
-                .as_ref()
-                .context("missing documentation")?;
-            return Ok((signature.text.clone(), docs.summary.clone()));
-        };
-        ensure!(
-            input.is_dir(),
-            "unexpected fragment reference in saved model"
-        );
-        let file = owner
-            .chunks
-            .get(chunk)
-            .context("invalid declaration chunk index")?
-            .as_str();
-        if let std::collections::hash_map::Entry::Vacant(slot) = chunks.entry(file) {
-            slot.insert(fragment(input, "chunks", file)?);
-        }
-        let body = chunks[file]
-            .iter()
-            .find(|s| s.id == self.id)
-            .context("declaration missing from chunk")?;
-        Ok((
-            body.signature.text.clone(),
-            body.documentation.summary.clone(),
-        ))
     }
 }

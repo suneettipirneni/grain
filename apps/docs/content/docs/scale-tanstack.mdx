@@ -55,7 +55,7 @@ A public site can stop here. The next example answers a different question. What
 
 ## Stage 3 · Separate partner data
 
-For private packages, build a separate model, search index, and artifact prefix for each distinct audience. A fragment can contain several declarations. Sending a public and a restricted package in one browser snapshot and hiding navigation entries would still expose the data.
+Generate separate models and search indexes for each audience. A client with access to a model can read every declaration in it. Enforce access on the server before running AQL queries.
 
 Use your application’s [existing session and authorization system](https://tanstack.com/start/latest/docs/framework/react/guide/authentication). At the server boundary, look up the active workspace and verify membership on each request. The following integration sketch assumes an application-owned `requireCatalogAccess` that checks the incoming session, rejects unauthorized requests, and returns a server-controlled origin with a pinned revision.
 

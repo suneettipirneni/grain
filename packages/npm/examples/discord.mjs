@@ -1,0 +1,21 @@
+import assert from "node:assert/strict";
+import { npmPackage } from "@graindoc/npm/store";
+import { packageView } from "@graindoc/client/helpers";
+
+const storage = process.env.GRAIN_STORE;
+const docs = npmPackage("discord.js@14.29.0", { storage });
+const article = await docs.getArticle("Client");
+assert.equal(article.status, "found");
+const login = article.members.find(row => row.name === "login");
+assert.deepEqual(article.links[login.id].path, ["Client", "login"]);
+assert.match((await docs.getArticle("Client.login")).declaration.signature.text, /login\(/);
+assert.equal(article.members.find(row => row.name === "destroy").overrides, "BaseClient");
+assert.ok(article.members.some(row => row.inherited));
+const nav = packageView(await docs.getPackageIndex(), { article });
+assert.equal(await nav.symbol(article.declaration.id), article.declaration);
+assert.equal(nav.find("Client.login").selected.id, login.id);
+const types = npmPackage("discord-api-types@0.38.62", { storage, entryPoint: "./v10" });
+const type = await types.getArticle("RESTPutAPIApplicationCommandsResult");
+assert.match(type.declaration.signature.text, /APIApplicationCommand\[\]/);
+assert.ok(Object.values(type.links).some(link => link.path[0] === "APIApplicationCommand"));
+console.log(article.members.length, "members,", article.declaration.events.length, "events, login and v10 links passed");

@@ -3,7 +3,7 @@ import { useQuery } from "@graindoc/react/query";
 import { Suspense } from "react";
 import {
   GrainProvider, createGrainClient, useApiLookup, type GrainClient, useApiPackages, useApiPackage, useApiDeclaration,
-  useApiSymbol, useApiNavigation, useApiRoute, useApiOverview, useApiReference,
+  useApiSymbol, useApiNavigation, useApiReference,
   useApiReferenceSummaries, type GrainClientState, type PackageId, type ApiSymbolView,
 } from "@graindoc/react";
 import { createGrainServerClient } from "@graindoc/client/server";
@@ -27,8 +27,6 @@ function Reader({ id }: { id: PackageId }) {
   if (match.status === "found") match.view.signature.text.toUpperCase();
   if (match.status === "ambiguous") match.matches.map(entry => entry.symbol.overload);
   useApiPackage(id);
-  useApiOverview(id);
-  useApiRoute(id, path);
   useApiReference(id, entry?.export.target);
   useApiReferenceSummaries(id, { path: ["Book"] });
   useApiPackages(client);

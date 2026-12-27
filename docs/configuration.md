@@ -28,7 +28,7 @@ Add `outputs.types` to generate a TypeScript catalog with your hosted data.
 {
   "models": ["catalog.api.json"],
   "outputs": {
-    "fragments": { "path": "public/api", "minimum": "public" },
+    "model": { "path": "public/api/model.json", "minimum": "public" },
     "types": "src/grain.gen.ts"
   }
 }
@@ -200,7 +200,7 @@ Set `symbol_links` to choose where references point in generated docs. Each rule
 }
 ```
 
-Destinations can be HTTP(S) URLs, root-relative paths, or `#anchors`. Graindoc records them as `reference.link_url` in full and fragmented models. The original `reference.target` remains available for navigation and crawling. Markdown rendering and the React hooks use `link_url` as the configured destination. TypeScript and Rust extractions record primitive type occurrences, so the same rules apply to those tokens in signature excerpts. Re-extract older models to add those occurrences.
+Destinations can be HTTP(S) URLs, root-relative paths, or `#anchors`. Graindoc records them as `reference.link_url` in API models. The original `reference.target` remains available for navigation and crawling. Markdown rendering and the React hooks use `link_url` as the configured destination. TypeScript and Rust extractions record primitive type occurrences, so the same rules apply to those tokens in signature excerpts. Re-extract older models to add those occurrences.
 
 To apply site-specific rules while rendering an existing model, pass `createSymbolLinkResolver` from `@graindoc/model` to React's `hrefFor` option. Supply the origin context when rules depend on its language or package.
 

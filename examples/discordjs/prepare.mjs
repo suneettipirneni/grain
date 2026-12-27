@@ -11,7 +11,7 @@ const { positionals, values } = parseArgs({
 });
 const [input, output] = positionals;
 if (!input || !output || positionals.length !== 2) {
-  throw new Error("Usage: node examples/discordjs/prepare.mjs [--source-base URL] FRAGMENTS_DIRECTORY_OR_URL NEW_OUTPUT_DIRECTORY");
+  throw new Error("Usage: node examples/discordjs/prepare.mjs [--source-base URL] MODEL_DIRECTORY_OR_URL NEW_OUTPUT_DIRECTORY");
 }
 
 const source = /^https?:\/\//i.test(input) ? input : createGrainHandler({ source: createDirectorySource(input) });

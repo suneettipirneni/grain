@@ -1,6 +1,6 @@
 # Custom documentation parsers
 
-A parser can interpret project-specific comments, add structured event payloads, or replace parts of the document tree. Graindoc runs the parsers in configuration order after extraction and model loading. It then resolves any new references and writes the usual JSON, fragment, and rendered outputs.
+A parser can interpret project-specific comments, add structured event payloads, or replace parts of the document tree. Graindoc runs the parsers in configuration order after extraction and model loading. It then resolves any new references and writes the usual JSON and rendered outputs.
 
 ```json
 {
@@ -9,7 +9,7 @@ A parser can interpret project-specific comments, add structured event payloads,
     { "module": "./parsers/events.mjs", "options": { "tag": "listener" } },
     { "command": "./target/release/notice-parser", "options": { "tag": "notice" } }
   ],
-  "outputs": { "fragments": { "path": "./dist/api" } }
+  "outputs": { "model": { "path": "./dist/api/model.json" } }
 }
 ```
 

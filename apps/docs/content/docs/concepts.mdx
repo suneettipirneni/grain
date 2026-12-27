@@ -63,17 +63,9 @@ For one local model, a [crawler](/model) traverses packages, exports and symbols
 </Step>
 </Steps>
 
-## Manifests and fragments
+## Models and queries
 
-An **artifact** is an output file. **Fragmenting** splits a model into files a browser can request independently. Open the [live manifest](/sample/manifest.json) and find `@example/catalog`.
-
-| File | Question it answers |
-| --- | --- |
-| `manifest.json` | Which packages are available and where are their files? |
-| Package metadata and indexes | Which names can I browse and which chunk contains a declaration? |
-| A chunk | What are the full signature and documentation for this group of declarations? |
-
-A package manager’s manifest, such as `package.json`, describes an input project. The fragment manifest above describes the published dataset. A package index serves lookup within that dataset. A full-text search index is a separate output if your site builds one.
+The model records package identities, exports and declarations. Open [the sample model](/sample/model.json) and locate the two overloads of `findBook`. A static client can reuse that file. A server can import it once and [select a single overload](/articles) with AQL.
 
 ## Releases and snapshots
 

@@ -4,14 +4,18 @@ import { navigationView } from "./hosted.mjs";
 
 // One instance per renderer configuration. Only setup is shared across requests.
 export function createApiRenderer(initialize) {
-  let pending;
+  let state = { status: "idle" };
   function load() {
-    if (!pending) {
-      pending = Promise.resolve().then(initialize);
-      // An abandoned preload should neither leak a rejection nor poison retries.
-      pending.catch(() => { pending = undefined; });
-    }
-    return pending;
+    if (state.status === "loading" || state.status === "ready") return state.promise;
+    const promise = Promise.resolve().then(initialize);
+    state = { status: "loading", promise };
+    // A rejected preload stays observable by its original callers. A new
+    // load retries setup without poisoning other renderer instances.
+    promise.then(
+      () => { state = { status: "ready", promise }; },
+      () => { state = { status: "failed" }; },
+    );
+    return promise;
   }
   return { load, preload() { void load(); } };
 }
@@ -29,7 +33,7 @@ export function loadApiQuery(client, { package: id, symbol, renderer, declaratio
     }
     const { path, entryPoint, minimumRelease } = navigation;
     const result = lookupDeclaration(client, id, path, { entryPoint, minimumRelease, ...selection });
-    opened = client.openRoute(id, path).then(route => route?.package);
+    opened = client.openPackage(id);
     declaration = { data: result.then(({ declaration }) => [declaration?.package, declaration?.symbol]) };
   } else {
     opened = client.openPackage(id);

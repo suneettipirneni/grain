@@ -29,16 +29,14 @@ test("the first query initializes empty SQLite storage and a failed import can r
   const pin = { name: "sdk", version: "1.0.0", entry: "." };
   const site = createReferenceCatalog({ catalog: [], home: pin, pins: [pin] });
   let attempts = 0;
-  const assets = {
-    fetch(url) {
-      attempts++;
-      assert.equal(url.pathname, "/pinned/" + compiler + "/sdk/1.0.0.pack");
-      return new Response(null, { status: 404 });
-    },
-  };
+  async function load(pkg) {
+    attempts++;
+    assert.deepEqual(pkg, pin);
+    throw Error("Missing pinned release");
+  }
   const db = connectDatabase(site, (name) => {
     assert.equal(name, pin.name);
-    return new PackageDatabase(storage, { compiler, assets });
+    return new PackageDatabase(storage, { compiler, load });
   });
   assert.equal(attempts, 0);
   await assert.rejects(db.all(select(Package)), /Missing pinned release/);
@@ -48,7 +46,6 @@ test("the first query initializes empty SQLite storage and a failed import can r
 });
 
 test("registry SQLite runs the same conditional selections as a saved local model", async (t) => {
-  const { gzipSync } = await import("node:zlib");
   const { sqlite } = await import("@graindoc/client/sqlite");
   const local = await sqlite(":memory:");
   const sql = new DatabaseSync(":memory:");
@@ -112,43 +109,29 @@ test("registry SQLite runs the same conditional selections as a saved local mode
     { path: ["Other"], entry_point: { path: pin.entry }, target: { target: "other" } },
   ];
   await local.save({ format_version: 1, packages: [{ id, language: "typescript", symbols, exports }] });
-  const rows = symbols.map((s) => [
-    s.id,
-    s.name,
-    s.kind,
-    s.path,
-    s.parent,
-    s.visibility,
-    s.release,
-    s.hidden,
-    s.overload,
-  ]);
-  const body = gzipSync(JSON.stringify(symbols));
-  const index = gzipSync(
-    JSON.stringify([
-      id,
-      exports,
-      rows,
-      64,
-      { entry: pin.entry, points: [point], dependencies: {}, details: {} },
-    ]),
-  );
-  const pack = Buffer.concat([
-    Buffer.from(JSON.stringify([0, body.length, body.length + index.length]) + "\n"),
-    body,
-    index,
-  ]);
   let imports = 0;
   const server = new PackageDatabase(storage, {
     compiler,
-    assets: {
-      fetch() {
-        imports++;
-        return new Response(pack);
-      },
+    async load() {
+      imports++;
+      return { format_version: 1, packages: [{ id, language: "typescript", symbols, exports }] };
     },
   });
-  const hosted = connectDatabase(site, () => server);
+  let resolutions = 0;
+  const hosted = connectDatabase(site, () => ({
+    query(request) {
+      if ("pin" in request) resolutions++;
+      return server.query(request);
+    },
+  }));
+  assert.throws(() => site.open(hosted, "/npm/unknown/1.0.0"), /Unknown release/);
+  assert.equal(imports, 0);
+  const route = site.open(hosted, url + "&symbol=Alias");
+  const [article, index] = await Promise.all([route.getArticle(), route.getPackageIndex()]);
+  assert.equal(article.declaration.id, "C");
+  assert.deepEqual(article.members.map(row => row.id), ["show"]);
+  assert.equal(index.pkg.name, "sdk");
+  assert.equal(resolutions, 1);
   const spec = "sdk@1.0.0";
   const api = hosted.package(spec, point);
   const nav = hosted.package(spec, { allEntries: true });
@@ -180,4 +163,26 @@ test("registry SQLite runs the same conditional selections as a saved local mode
   assert.doesNotMatch(plansUsed.join("\n"), /MATERIALIZE grain_v1_declarations/);
   assert.deepEqual(await hosted.all(hosted.package("unknown@1.0.0").exports.select(fields)), []);
   assert.equal((await hosted.get(select(Package))).name, "sdk");
+});
+
+test("a route pins latest across projections, retries a failed resolution and refreshes on the next open", async () => {
+  const home = { name: "sdk", version: "1.0.0", entry: "." };
+  const site = createReferenceCatalog({ home, catalog: [home] });
+  let resolutions = 0;
+  const db = connectDatabase(site, () => ({
+    async query(request) {
+      if ("key" in request) return [{ id: request.key }];
+      assert.equal(request.latest, true);
+      if (++resolutions === 1) throw Error("offline");
+      return { key: "release-" + resolutions };
+    },
+  }));
+  const first = site.open(db, "/npm/sdk");
+  await assert.rejects(first.getDeclaration("item"), /offline/);
+  const [a, b] = await Promise.all([first.getDeclaration("a"), first.getDeclaration("b")]);
+  assert.equal(a.id, "release-2");
+  assert.equal(b.id, a.id);
+  const next = site.open(db, "/npm/sdk");
+  assert.equal((await next.getDeclaration("item")).id, "release-3");
+  assert.equal((await first.getDeclaration("item")).id, a.id);
 });

@@ -22,13 +22,11 @@
       "types": "./src/index.d.ts",
       "default": "./src/parse.mjs"
     },
-    "./schema-v1.json": "./schema-v1.json",
-    "./schema-fragments-v1.json": "./schema-fragments-v1.json"
+    "./schema-v1.json": "./schema-v1.json"
   },
   "files": [
     "src",
-    "schema-v1.json",
-    "schema-fragments-v1.json"
+    "schema-v1.json"
   ],
   "scripts": {
     "test": "node --test test/*.test.mjs && tsc --strict --noEmit --target esnext --module nodenext test/reference.types.ts"

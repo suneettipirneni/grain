@@ -24,7 +24,7 @@ graindoc run --config graindoc.json
 graindoc inspect .grain/api.json
 ```
 
-For a config under `config/`, pass `config/api-extractor.json`. If you already have a Graindoc project, use `--print` and copy just the input you want. Initialization refuses to overwrite `graindoc.json`. The generated project writes a separate model to `.grain/api.json` and public fragments to `.grain/fragments`. Keep those paths out of your existing upload step.
+For a config under `config/`, pass `config/api-extractor.json`. If you already have a Graindoc project, use `--print` and copy just the input you want. Initialization refuses to overwrite `graindoc.json`. The generated project writes a separate model to `.grain/api.json`. Keep those paths out of your existing upload step.
 
 ### What carries over
 
@@ -54,8 +54,8 @@ For a package that emits `dist-docs/index.d.ts`, save this as `graindoc.preview.
     "bundle": ["discord-api-types"]
   },
   "outputs": {
-    "model": { "path": ".grain/api.json" },
-    "fragments": { "path": ".grain/fragments", "minimum": "public" }
+    "model": { "path": ".grain/api.json", "minimum": "public" }
+
   }
 }
 ```

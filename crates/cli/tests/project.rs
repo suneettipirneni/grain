@@ -335,7 +335,7 @@ fn starters_use_python_metadata_or_a_prebuilt_model() {
     .unwrap();
     grain(dir, &["init", "--model", "saved.json"], true);
     grain(dir, &[], true);
-    assert!(dir.join("dist/api/manifest.json").is_file());
+    assert!(dir.join("dist/api/model.json").is_file());
 }
 
 #[test]
@@ -411,7 +411,7 @@ fn init_uses_local_schema_without_fetching_editor_metadata() {
 }
 
 #[test]
-fn inspect_lists_packages_without_metadata_and_exports_without_chunks() {
+fn inspect_lists_packages_and_projects_export_summaries() {
     let temp = tempfile::tempdir().unwrap();
     let root = temp.path();
     let model = include_str!("../../../examples/fumadocs/catalog.api.json");
@@ -445,7 +445,6 @@ fn inspect_lists_packages_without_metadata_and_exports_without_chunks() {
     assert!(error.contains("--overload 1") && error.contains("--overload 2"));
     assert!(grain(root, &["inspect", "-s", "Book.titl"], false).contains("Book.title"));
     assert!(grain(root, &["inspect", "-p", "unknown"], false).contains("catalog-tools"));
-    fs::rename(root.join("dist/api/chunks"), root.join("hidden-chunks")).unwrap();
     let exports = json_output(root, &["inspect", "-p", "@example/catalog", "--json"]);
     assert!(
         exports
@@ -461,8 +460,6 @@ fn inspect_lists_packages_without_metadata_and_exports_without_chunks() {
             .iter()
             .all(|row| row.get("signature").is_none())
     );
-    assert!(grain(root, &args, false).contains("find fragment chunks/"));
-    fs::rename(root.join("dist/api/packages"), root.join("hidden-packages")).unwrap();
     assert_eq!(json_output(root, &["inspect", "--json"]), packages);
 }
 
@@ -513,16 +510,6 @@ fn inspect_respects_release_and_package_boundaries() {
         true,
     );
 
-    let entry = json!({"id": model["packages"][0]["id"], "meta": "packages/../../catalog.json"});
-    fs::write(
-        root.join("manifest.json"),
-        json!({"format_version":1,"fragment_version":1,"packages":[entry]}).to_string(),
-    )
-    .unwrap();
-    assert!(
-        grain(root, &["inspect", ".", "-s", "findBook"], false)
-            .contains("invalid Graindoc packages fragment path")
-    );
     assert_eq!(
         json_output(root, &["metadata"])["languages"],
         json!(["rust", "typescript", "python"])
@@ -539,7 +526,7 @@ fn typegen_matches_project_outputs_and_indexes_without_reading_bodies() {
         root.join("grain.json"),
         json!({
             "models":["catalog.json"],
-            "outputs":{"fragments":{"path":"dist/api"},"types":"src/grain.gen.ts"}
+            "outputs":{"model":{"path":"dist/api/model.json"},"types":"src/grain.gen.ts"}
         })
         .to_string(),
     )
@@ -561,7 +548,6 @@ fn typegen_matches_project_outputs_and_indexes_without_reading_bodies() {
         ],
         true,
     );
-    fs::rename(root.join("dist/api/chunks"), root.join("bodies")).unwrap();
     grain(root, &["typegen"], true);
     assert_eq!(
         fs::read_to_string(root.join("grain.gen.ts")).unwrap(),

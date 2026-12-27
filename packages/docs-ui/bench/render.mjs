@@ -43,11 +43,11 @@ async function load() {
       "public",
       "--include-referenced",
       "--format",
-      "registry-cache",
+      "json",
       "--subpath",
       "./v10",
       "-o",
-      dir,
+      join(dir, "model.json"),
     ]);
   times.generated = elapsed();
 }

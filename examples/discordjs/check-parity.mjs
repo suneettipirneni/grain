@@ -9,7 +9,7 @@ const { positionals: [directory, pkg, version, baseline], values } = parseArgs({
 });
 const minimum = Number(values.minimum);
 if (!directory || !pkg || !version || !baseline || !(minimum >= 0 && minimum <= 100)) {
-  throw new Error("Usage: node check-parity.mjs <fragments> <package-slug> <version> <sitemap.json> [--minimum 100]");
+  throw new Error("Usage: node check-parity.mjs <model-directory> <package-slug> <version> <sitemap.json> [--minimum 100]");
 }
 
 const expected = JSON.parse(await readFile(baseline, "utf8"));
@@ -35,10 +35,7 @@ const missing = [...want].filter(href => !entries.has(href));
 const extra = [...entries.keys()].filter(href => !want.has(href));
 const matched = want.size - missing.length;
 const percent = 100 * matched / want.size;
-const navigation = {
-  indexes: requested.filter(key => key.startsWith("packages/")).length,
-  chunks: requested.filter(key => key.startsWith("chunks/")).length,
-};
+const navigation = { requests: requested.length };
 const brokenPages = [];
 let linkedSignatures = 0;
 let signatureLinks = 0;
@@ -56,4 +53,4 @@ console.log(JSON.stringify({
   matched, expected: want.size, emitted: entries.size, percent,
   navigation, linkedSignatures, signatureLinks, missing, extra, brokenPages,
 }, null, 2));
-if (percent < minimum || brokenPages.length || navigation.chunks) process.exitCode = 1;
+if (percent < minimum || brokenPages.length || navigation.requests !== 1) process.exitCode = 1;

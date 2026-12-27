@@ -116,10 +116,10 @@ test("a reader can build, change and publish the TypeScript example", (t) => {
   assert.match(choices, /useApiDeclaration\(pkg/);
   const dataset = "examples/vite-hono/.grain/catalog";
   assert.match(
-    run(cli, "inspect", dataset, "--symbol", "findBook", "--overload", "2"),
+    run(cli, "inspect", dataset + "/model.json", "--symbol", "findBook", "--overload", "2"),
     /printed ISBN/,
   );
-  // Run the example's verification script against the real generated fragments.
+  // Run the example's verification script against the real generated model.
   // The app's own tests exercise Hono routes after the Vite build.
   writeFileSync(
     join(cwd, "offline.mts"),

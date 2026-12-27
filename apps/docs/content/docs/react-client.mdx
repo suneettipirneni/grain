@@ -15,13 +15,13 @@ Start with [the catalog file](/catalog.api.json) in your project root and [insta
 ```json title="graindoc.json"
 {
   "models": ["catalog.api.json"],
-  "outputs": { "fragments": { "path": "public/sample" } }
+  "outputs": { "model": { "path": "public/sample/model.json" } }
 }
 ```
 
-Run `graindoc` beside the config. Check `public/sample/manifest.json` before starting the server.
+Run `graindoc` beside the config. Check `public/sample/model.json` before starting the server.
 
-Open `/sample/manifest.json` on your dev server. Compare it with [this manifest](/sample/manifest.json). Look for the two package names. The other files in the folder hold the details for each package.
+Compare `/sample/model.json` on your server with [the sample model](/sample/model.json). Check both package names and their symbols.
 
 ## See what the two components share
 
@@ -122,7 +122,7 @@ The hooks read the nearest provider. Use <ApiLink package="@graindoc/react" symb
 
 ## Enable autocomplete
 
-[Download the sample catalog](/autocomplete) or generate it yourself. Run `graindoc typegen public/sample -o grain.gen.ts` from your application root. Put this file beside the generated module. Render `<Title />` inside the same provider.
+[Download the sample catalog](/autocomplete) or generate it yourself. Run `graindoc typegen public/sample/model.json -o grain.gen.ts` from your application root. Put this file beside the generated module. Render `<Title />` inside the same provider.
 
 ```tsx title="Title.tsx"
 import { createApiHooks } from "@graindoc/react";
@@ -192,7 +192,7 @@ With a relative URL, the provider shows the fallback during server rendering and
 
 ## Render richer views
 
-<ApiLink package="@graindoc/react" entryPoint="." symbol="useApiSymbol" overload={1} /> exposes a structured view. Iterate over `view.signature.excerpt.parts` for linked types. Pass an `hrefFor` callback to control link destinations. Use `useApiOverview` for root navigation or `useApiRoute` for a known public path.
+<ApiLink package="@graindoc/react" entryPoint="." symbol="useApiSymbol" overload={1} /> exposes a structured view. Iterate over `view.signature.excerpt.parts` for linked types. Pass an `hrefFor` callback to control link destinations. Use `useApiNavigation` for a sidebar and `useApiDeclaration` for a public path.
 
 ## Reuse server data
 

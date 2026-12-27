@@ -98,7 +98,7 @@ export const checks = {
     });
     env.write("doc-parser.json", {
       extends: "./doc-parser/base.json",
-      outputs: { model: { path: "doc-parser.api.json" }, fragments: { path: "doc-parser-fragments" } },
+      outputs: { model: { path: "doc-parser.api.json" } },
     });
     env.run(["run", "--config", env.path("doc-parser.json")]);
     const model = env.json("doc-parser.api.json");

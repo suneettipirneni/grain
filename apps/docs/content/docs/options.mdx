@@ -56,7 +56,7 @@ When you change an output setting, check two things separately. The path tells y
 | Key | Shape | Selection when minimum is omitted |
 | --- | --- | --- |
 | `model` | Object with a file `path` | Complete linked model |
-| `fragments` | Object with a directory `path` | Complete linked model |
+
 | `types` | Path to a generated `.ts` module | [Linked public exports for autocomplete](/autocomplete) |
 | `markdown` and `yaml` | Object with a directory `path` | Public |
 | `reports` | Array of files with optional `baseline`, `include_forgotten` and `no_diagnostics` | Internal |
@@ -64,7 +64,7 @@ When you change an output setting, check two things separately. The path tells y
 | `graph` | Path string | Combined dependency graph |
 | `metadata` and `tsdoc_metadata` | Path strings | Format or TSDoc metadata |
 
-Every output with a `minimum` accepts `public`, `beta`, `alpha` or `internal`. Each applies its own selection. The fragment writer can include more than the public model in the same build if you set a minimum on just the model. On model and fragment outputs, `include_referenced` defaults to false and takes effect when trimming.
+Each output with a `minimum` accepts `public`, `beta`, `alpha` or `internal`. The selection applies independently to each output.
 
 ## Keep diagnostics visible
 

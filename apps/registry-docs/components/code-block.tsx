@@ -1,4 +1,4 @@
-import type { FragmentTypeView } from "@graindoc/crawler";
+import type { PackageTypeView } from "@graindoc/crawler";
 import type { HrefFor } from "../lib/types.ts";
 import { TypeLink } from "./type-link";
 import { Fragment } from "react";
@@ -15,7 +15,7 @@ export async function CodeBlock({
   signature = false,
 }: {
   text: string;
-  expression?: FragmentTypeView;
+  expression?: PackageTypeView;
   hrefFor?: HrefFor;
   language?: string;
   signature?: boolean;

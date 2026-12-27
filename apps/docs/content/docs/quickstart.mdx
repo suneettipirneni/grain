@@ -107,9 +107,9 @@ graindoc --list
 graindoc
 ```
 
-The list should print `examples/vite-hono/preview.json`. Open that file to see how `models` selects the saved JSON and `outputs.fragments` names the directory Hono serves.
+The list should print `examples/vite-hono/preview.json`. It reads the saved catalog and writes the model Hono serves.
 
-Look in `examples/vite-hono/.grain/catalog` for `manifest.json`, `packages` and `chunks`. The [manifest](/concepts#manifests-and-fragments) should list `@example/catalog` and `catalog-tools`.
+Open `examples/vite-hono/.grain/catalog/model.json` and look for `@example/catalog` and `catalog-tools` in the packages array.
 </Step>
 <Step>
 ### Build and start the app
@@ -140,7 +140,7 @@ Until now, the saved model has supplied the signatures. To prove that your build
 
 Install Python 3.9 or newer. Leave the server running and open another terminal at the project root. Repeat the PATH command for your installation. In `examples/vite-hono/input/typescript/index.d.ts`, change the comment “Find a book by its ISBN.” to “Look up a paperback by ISBN.” Keep the signature and public tag intact.
 
-Replace the root config with the following. A directory entry selects its `graindoc.json`. Open `examples/vite-hono/graindoc.json` to see both language inputs and both outputs.
+Replace the root config with the following. A directory entry selects its `graindoc.json`. Open `examples/vite-hono/graindoc.json` to see both language inputs and the model output.
 
 ```json title="graindoc.json"
 { "projects": ["examples/vite-hono"] }
@@ -151,10 +151,10 @@ graindoc --list
 graindoc
 ```
 
-Now the list should show `examples/vite-hono/graindoc.json`. One run refreshes `catalog.api.json` and the fragments under `.grain/catalog` inside the reader. Save this TypeScript file at the tutorial root to check the generated packages.
+Now the list should show `examples/vite-hono/graindoc.json`. Check the generated model with this script at the tutorial root.
 
 ```ts title="count-symbols.mts"
-import model from "./examples/vite-hono/catalog.api.json" with { type: "json" };
+import model from "./examples/vite-hono/.grain/catalog/model.json" with { type: "json" };
 
 function printCount(pkg: { id: { name: string }; symbols: unknown[] }) {
   console.log(pkg.id.name, pkg.symbols.length);
@@ -171,7 +171,7 @@ For the unmodified starter, expect `@example/catalog 5` and `catalog-tools 1`. T
 Reload the second overload. You should now see your new sentence above the same signature. The React bundle stayed the same. The browser loaded a new manifest and the updated declaration.
 
 <Callout title="Still seeing the old sentence?">
-Check the generated model for “paperback by ISBN”. If it is absent, inspect the input path. If present, check [the served manifest](http://127.0.0.1:4101/api/grain/catalog/manifest.json) against the file on disk and reload the document to replace the in-memory client. Use fresh directories for [public releases](/releases).
+Check the generated model for “paperback by ISBN”. If it is absent, check the input path. If present, reload the reader and check the response in the Network panel.
 </Callout>
 
 ## Try a different output
@@ -180,7 +180,7 @@ Save a second config at the tutorial root. It reads the same catalog without run
 
 ```json title="reference.json"
 {
-  "models": ["examples/vite-hono/catalog.api.json"],
+  "models": ["examples/vite-hono/.grain/catalog/model.json"],
   "outputs": { "markdown": { "path": ".grain/catalog" } }
 }
 ```

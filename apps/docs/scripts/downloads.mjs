@@ -1,7 +1,7 @@
 import { buildCatalogSite } from "./catalog.mjs";
 import "./frameworks.mjs";
 import { execFileSync } from "node:child_process";
-import { copyFileSync, mkdirSync } from "node:fs";
+import { copyFileSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { resolve } from "node:path";
 
 // Include only example sources, never local build outputs or credentials.
@@ -39,7 +39,6 @@ const reader = resolve(root, "vite-hono");
 mkdirSync(resolve(reader, "input/typescript"), { recursive: true });
 const inputs = [
   "catalog.api.json",
-  "graindoc.json",
   "preview.json",
   "input/catalog.py",
   "input/typescript/package.json",
@@ -63,6 +62,10 @@ buildCatalogSite(sources.filter((file) => file !== "README.md"));
 for (const file of inputs) {
   copyFileSync(resolve("../../examples/fumadocs", file), resolve(reader, file));
 }
+// The reader serves its generated model independently of the saved Fumadocs example.
+const { inputs: languages } = JSON.parse(readFileSync("../../examples/fumadocs/graindoc.json", "utf8"));
+const { outputs } = JSON.parse(readFileSync("../../examples/vite-hono/graindoc.json", "utf8"));
+writeFileSync(resolve(reader, "graindoc.json"), JSON.stringify({ inputs: languages, outputs }, null, 2));
 for (const file of sources) {
   copyFileSync(
     resolve("../../examples/vite-hono", file),
@@ -76,7 +79,7 @@ execFileSync(
     resolve("public/reader.tar.gz"),
     "-C",
     root,
-    ...[...inputs, ...sources].map((file) => "vite-hono/" + file),
+    ...["graindoc.json", ...inputs, ...sources].map((file) => "vite-hono/" + file),
   ],
   { env: { ...process.env, COPYFILE_DISABLE: "1" } },
 );

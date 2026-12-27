@@ -35,13 +35,6 @@ The catalog also includes discord.js 14.27.0 and the pinned builders, collection
 | SQLite + JS | 57.19 | 2.22 | 943.1 | 128.3 | 23.0 |
 | Native SQL | 57.19 | 1.88 | 728.2 | 91.5 | 21.2 |
 
-## Reproduce
+## Historical measurements
 
-Node 24.22.3 on macOS arm64, local files, warm OS cache. Repeats are per-call batch averages, reported as medians across processes. RSS change includes native memory and varies with allocator behavior. Timings exclude process startup, imports, extraction, network, SSR and CDN delivery. The measurements cover one local SQLite file per release. They do not measure D1, concurrent traffic or a shared multi-package database.
-
-Run in the built reference package. The catalog benchmark expects a directory containing the pinned packs, including discord.js 14.28.1.
-
-```sh
-node --expose-gc bench/sqlite.mjs discord.js/14.28.1.pack discord-api-types/0.38.62.pack
-node --expose-gc bench/catalog.mjs path/to/pinned
-```
+These figures describe the earlier storage formats on Node 24.22.3 and macOS arm64. They predate the AQL reader migration. For the current model and SQLite benchmark, see [registry-open](../../../benchmarks/registry-open.mjs).

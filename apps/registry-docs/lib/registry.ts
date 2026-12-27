@@ -20,7 +20,7 @@ import { dirname, join, resolve } from "node:path";
 import { tmpdir } from "node:os";
 import { promisify } from "node:util";
 import { setTimeout as delay } from "node:timers/promises";
-import { releaseCrawlerCache } from "./release-crawler.ts";
+import { releaseCrawlerCache, saveRelease } from "./release-crawler.ts";
 import { registryHeaders } from "./registry-search.ts";
 import { address, exactVersion, validEntry } from "./address.ts";
 
@@ -159,7 +159,7 @@ export async function openRelease(
   const full = releaseSource(id, npmInfo);
   const scoped = subpath ? releaseSource(id, npmInfo, subpath) : undefined;
   const bundled = bundledReference(id);
-  const available = (bundled ? await readRelease(bundled, id, true) : undefined) ?? await full.local();
+  const available = (bundled ? await readRelease(bundled, id) : undefined) ?? await full.local();
   const covers = (release: Release) => !subpath || release.view.entryPoints().some(point => point.path === subpath);
   if (available && covers(available)) return available;
   if (scoped) {
@@ -219,26 +219,10 @@ function releaseSource(id: PackageId, npmInfo: NpmInfo, subpath?: string) {
   ];
   const hash = (parts: typeof coordinate) =>
     createHash("sha256").update(JSON.stringify(parts)).digest("hex");
-  const key = hash([subpath ? "registry-subpath-v3" : "registry-cache-v2", ...coordinate]);
+  const key = hash(["registry-aql-v1", ...coordinate]);
   const directory = join(/*turbopackIgnore: true*/ root, key);
   const store = artifactStore(key);
-  async function local() {
-    const payload = await readRelease(directory, id);
-    if (payload || process.env.GRAIN_REGISTRY_OFFLINE !== "1") return payload;
-    // Never modify caches from older hosts.
-    const legacy = subpath && await readRelease(join(/*turbopackIgnore: true*/ root,
-      hash(["registry-cache-v2", ...coordinate])), id);
-    const full = legacy || await readRelease(join(/*turbopackIgnore: true*/ root, hash(coordinate)), id);
-    if (full || id.ecosystem !== "npm") return full;
-    // Offline machines can still have artifacts from before the pnpm migration.
-    for (const revision of native ? ["tsrs-pnpm-v1", "tsrs-7.1.0-v1", "node-pnpm-v2", "node-pnpm-v1", 7] : ["node-pnpm-v1", 7]) {
-      const previous = [revision, ...coordinate.slice(1)];
-      for (const parts of [["registry-subpath-v3", ...previous], ["registry-cache-v2", ...previous], previous]) {
-        const cached = await readRelease(join(/*turbopackIgnore: true*/ root, hash(parts)), id);
-        if (cached) return cached;
-      }
-    }
-  }
+  const local = () => readRelease(directory, id);
 
   async function once(work: () => Promise<void>) {
     if (!running.has(directory)) {
@@ -280,23 +264,7 @@ function releaseSource(id: PackageId, npmInfo: NpmInfo, subpath?: string) {
   return { local, restore, build };
 }
 
-async function readRelease(
-  directory: string,
-  id: PackageId,
-  compressed = false,
-): Promise<Release | undefined> {
-  const crawler = await releaseCrawler(directory, compressed);
-  if (!crawler) return undefined;
-  const [view, graph] = await Promise.all([
-    crawler.openPackage(id),
-    readFile(join(directory, "dependencies.json"), "utf8").then((text) => JSON.parse(text)),
-  ]);
-  if (!view)
-    throw new RegistryError(
-      "The generated model is missing the requested release.",
-    );
-  return { view, graph, id };
-}
+const readRelease = releaseCrawler;
 
 async function generate(
   root: string,
@@ -326,11 +294,11 @@ async function generate(
       ? ["--registry", "https://registry.npmjs.org/", ...(prefersNativeCompiler() ? [] : ["--typescript", compiler])]
       : []),
     "--format",
-    "registry-cache",
+    "json",
     "--output",
-    stage,
+    join(work, "model.json"),
     "--graph",
-    join(stage, "dependencies.json"),
+    join(work, "dependencies.json"),
     "--minimum",
     "public",
     "--include-referenced",
@@ -342,7 +310,7 @@ async function generate(
       `[grain] generating ${id.name}@${id.version}${subpath ? ` ${subpath}` : ""}`,
     );
     try {
-      if (runtime) await mkdir(work);
+      await mkdir(work);
       if (id.ecosystem === "npm" && process.env.GRAIN_REGISTRY_OFFLINE !== "1") {
         const data = await npmInfo();
         if (
@@ -352,7 +320,6 @@ async function generate(
           !data.peerDependencies &&
           !data.optionalDependencies
         ) {
-          if (!runtime) await mkdir(work);
           const metadata = join(work, "release.json");
           await writeFile(metadata, JSON.stringify(data));
           args.push(`--public-tarball=${metadata}`);
@@ -392,6 +359,8 @@ async function generate(
       );
     }
     try {
+      await saveRelease(work);
+      await rename(join(work, "api.sqlite"), join(stage, "api.sqlite"));
       await rm(work, { recursive: true, force: true });
       await rename(stage, directory);
     } catch (error) {

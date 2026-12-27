@@ -43,7 +43,7 @@ export function Visibility({ value }: { value: Grain.Visibility }) {
 export function Overload({ value }: { value: Grain.Symbol["overload"] }) {
   return value == null ? null : <Badge variant="count">Overload {value}</Badge>;
 }
-export function SymbolSummary({ value, href }: { value: Omit<Grain.SymbolSummary, "chunk">; href?: string }) {
+export function SymbolSummary({ value, href }: { value: Grain.SymbolSummary; href?: string }) {
   const content = (
     <>
       <SymbolKind value={value.kind} /> <SymbolName value={value} /> <Overload value={value.overload} />

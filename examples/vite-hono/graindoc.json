@@ -1,7 +1,6 @@
 {
   "extends": "../fumadocs/graindoc.json",
   "outputs": {
-    "model": { "path": ".grain/catalog.api.json" },
-    "fragments": { "path": ".grain/catalog" }
+    "model": { "path": ".grain/catalog/model.json" }
   }
 }

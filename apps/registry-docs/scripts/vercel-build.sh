@@ -42,15 +42,14 @@ tar -C "$prefix/lib" --exclude='*/site-packages' --exclude='*/__pycache__' --exc
   tar -C "$runtime/python/lib" -xf -
 "$runtime/python/bin/python3.13" -I -S -c 'import ast, hashlib, zipfile, resource'
 "$runtime/bin/pnpm" --version
-cargo +1.100.0 build --features grain-cli/tsrs -p grain-cli -p grain-crawler-node --locked --release
-install -m 755 ../../target/release/libgrain_crawler_node.so "$runtime/bin/grain-crawler.node"
-strip "$runtime/bin/grain-crawler.node"
+cargo +1.100.0 build --features grain-cli/tsrs -p grain-cli --locked --release
 install -m 755 ../../target/release/grain "$runtime/bin/grain"
 strip "$runtime/bin/grain"
 
 VERCEL=1 node scripts/prebuild-references.mjs
 du -sh "$runtime"/*
-node_modules/.bin/next build
+rustup target add wasm32-wasip1 --toolchain 1.100.0
+"$runtime/bin/pnpm" run build
 
 # Native subprocesses are invisible to automatic JavaScript dependency tracing.
 for trace in '.next/server/app/[registry]/[...segments]/page.js.nft.json' .next/server/app/api/preview/route.js.nft.json; do
@@ -58,6 +57,5 @@ for trace in '.next/server/app/[registry]/[...segments]/page.js.nft.json' .next/
     grep -Fq ".grain-runtime/references/$package@" "$trace" || { echo "Missing $package reference in $trace"; exit 1; }
   done
   grep -Fq '.grain-runtime/bin/pnpm' "$trace" && grep -Fq '.grain-runtime/pnpm/bin/pnpm.mjs' "$trace" || { echo "Missing pnpm in $trace"; exit 1; }
-  grep -Fq '.grain-runtime/bin/grain-crawler.node' "$trace" || { echo "Missing native crawler in $trace"; exit 1; }
   grep -q '.grain-runtime/bin/grain' "$trace" || { echo "Missing Graindoc runtime in $trace"; exit 1; }
 done

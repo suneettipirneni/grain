@@ -25,11 +25,11 @@ The tests send requests directly to Hono. They check the catalog, conditional re
 | Path inside `examples/vite-hono` | Purpose |
 | --- | --- |
 | `dist/index.html` and `dist/assets/` | Vite’s production app |
-| `.grain/catalog/` | The manifest, package indexes and declaration chunks |
+| `.grain/catalog/model.json` | The public declarations and export paths |
 | `server.ts` | Hono routes for documents, assets and API responses |
 | `package.json` and `pnpm-lock.yaml` | Install runtime dependencies on the target machine |
 
-Review the public fragments before uploading. If your build system transfers files between jobs, include the hidden `.grain/catalog` directory explicitly. Keep Vite’s output separate from the library’s own `dist` folder.
+Review the public model before uploading. If your build system transfers files between jobs, include the hidden `.grain/catalog` directory explicitly. Keep Vite’s output separate from the library’s own `dist` folder.
 
 ## Configure a Node web service
 
@@ -41,7 +41,7 @@ Set `HOST` to `0.0.0.0` in the service environment behind your host’s HTTPS pr
 pnpm --dir examples/vite-hono start
 ```
 
-Forward the whole origin to that process. Use `/api/grain/catalog/manifest.json` as the health check. Hono serves `/docs/*` from the Vite build and answers `/api/*` separately. A blanket rewrite to `index.html` will break JSON requests.
+Forward the whole origin to that process. Use `/api/grain/catalog/model.json` as the health check. Hono serves `/docs/*` from the Vite build and answers `/api/*` separately. A blanket rewrite to `index.html` will break JSON requests.
 
 For a local rehearsal use the same start command with the default loopback address. Leave it running while you check it from another terminal.
 
@@ -69,19 +69,19 @@ async function read(path: string) {
   return response.json();
 }
 
-const manifest = await read("manifest.json");
+const manifest = await read("model.json");
 const pkg = manifest.packages.find(
   (item: { id: { name: string } }) => item.id.name === "@example/catalog",
 );
 assert(pkg, "Catalog missing");
-const meta = await read(pkg.meta);
+const meta = pkg;
 const isbn = meta.symbols.find(
   (item: { name: string; overload?: number }) =>
     item.name === "findBook" && item.overload === 2,
 );
 assert(isbn, "ISBN overload missing");
-const chunk = await read(meta.chunks[isbn.chunk]);
-const fn = chunk.find((item: { id: string }) => item.id === isbn.id);
+const fn = isbn;
+
 assert.match(fn.signature.text, /findBook\(isbn: string\): Book/);
 assert.equal((await fetch(new URL("missing.json", base))).status, 404);
 console.log("Verified", page.href);
@@ -97,9 +97,9 @@ Expect `Verified` and the ISBN URL. Deploy a preview and repeat with the HTTPS o
 
 | Symptom | Check |
 | --- | --- |
-| Health check returns 404 | Confirm `.grain/catalog/manifest.json` exists relative to the app when Hono starts. Restart after restoring missing data. |
+| Health check returns 404 | Confirm `.grain/catalog/model.json` exists relative to the app when Hono starts. Restart after restoring missing data. |
 | JSON starts with `<` | Inspect proxy rewrites. Missing API URLs must reach Hono. |
 | Direct links fail on reload | Forward `/docs/*` and `/assets/*` to the same service. |
 | Page shows old comments | Compare the deployed manifest with the build and check that `pnpm run docs` ran after the source change. |
 
-If a release fails verification, restore the previous app and fragments together. For a larger deployment, [keep previous snapshots available](/releases). To adapt the app to your library, [connect your own package](/your-package).
+If a release fails verification, restore the previous app and model together. For a larger deployment, [keep previous snapshots available](/releases). To adapt the app to your library, [connect your own package](/your-package).

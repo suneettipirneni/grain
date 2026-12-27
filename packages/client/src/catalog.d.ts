@@ -37,9 +37,6 @@ export interface CatalogClient<C extends GrainCatalog, Client extends HostedGrai
   readonly client: Client;
   readonly catalog: C;
   openPackage(name: PackageName<C>): ReturnType<Client["openPackage"]>;
-  openOverview(name: PackageName<C>): ReturnType<Client["openOverview"]>;
-  openRoute<N extends PackageName<C>>(name: N, path: PathInput<C, N>): ReturnType<Client["openRoute"]>;
-  prefetch<N extends PackageName<C>>(name: N, path: PathInput<C, N>): Promise<void>;
   openDeclaration: DeclarationReader<C, ReturnType<Client["openDeclaration"]>>;
   lookupDeclaration: DeclarationReader<C, ReturnType<Client["lookupDeclaration"]>>;
 }

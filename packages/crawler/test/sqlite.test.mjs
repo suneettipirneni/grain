@@ -32,13 +32,11 @@ function fixture(name, version, rootKind = "class") {
     parent: i ? "Client" : undefined,
     visibility: "public",
     release: "public",
-    chunk: 0,
   }));
   const meta = {
     id: { ecosystem: "npm", name, version },
     language: "typescript",
     symbols: rows,
-    chunks: ["chunks/0123456789abcdef-1.json"],
     exports: [
       {
         path: ["Client"],
@@ -48,12 +46,12 @@ function fixture(name, version, rootKind = "class") {
       { path: ["Alias"], target: { target: "Client" }, release: "beta" },
     ],
   };
-  return indexPackage(meta, () =>
+  return indexPackage(meta, id =>
     rows.map((row) => ({
       ...row,
       signature: { text: version + " " + row.name },
       documentation: { markdown: "", summary: "" },
-    })),
+    })).find(row => row.id === id),
   );
 }
 
@@ -63,7 +61,7 @@ function file(t) {
   return join(dir, "test.db");
 }
 
-test("select packages before reading symbols across SQLite and pack sources", async (t) => {
+test("select packages before reading symbols across SQLite and model sources", async (t) => {
   const path = file(t);
   writeSQLite(fixture("sdk", "1"), path);
   const sqlite = openSQLite(path);
@@ -199,12 +197,12 @@ test("native SQL matches JS filters, ordering, limits and projections", async (t
     hidden: i === 1,
     overload: i || undefined,
   }));
-  const view = indexPackage({ ...fixtureView.meta, symbols: rows }, () =>
+  const view = indexPackage({ ...fixtureView.meta, symbols: rows }, id =>
     rows.map(({ hidden, ...row }) => ({
       ...fixtureView.declaration(row.id),
       ...row,
       ...(hidden ? { hidden } : {}),
-    })),
+    })).find(row => row.id === id),
   );
   writeSQLite(view, path);
   const sql = openSQLite(path);
@@ -269,7 +267,7 @@ test("native selection can read snapshots without the new index or sort metadata
   await assert.rejects(db.all(bad), /Invalid SQLite symbol column/);
 });
 
-test("join projected rows across SQLite and packs by path and overload", async (t) => {
+test("join projected rows across SQLite and models by path and overload", async (t) => {
   const path = file(t);
   writeSQLite(fixture("sdk", "1"), path);
   for (const engine of ["sqlite", "js"]) {
@@ -345,7 +343,7 @@ test("native SQLite joins keep input scopes, ordering and limits without scannin
   assert.equal((await db.get(methods.leftJoin(missing, on(s.name)))).right, null);
 });
 
-test("inArray selects the same IDs from fragments and SQLite", async (t) => {
+test("inArray selects the same IDs from models and SQLite", async (t) => {
   const { inArray, Declaration } = await import("@graindoc/crawler/aql");
   const dir = mkdtempSync(join(tmpdir(), "aql-ids-"));
   const path = join(dir, "test.db");

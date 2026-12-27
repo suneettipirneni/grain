@@ -2,27 +2,54 @@
 
 Read a package on the server, then render as much of it as you like. Your application owns the routes, HTML, cache policy and storage.
 
-## Query a package with Grain AQL
+## Read one npm article
 
-Use [Grain AQL (API Query Language)](../crawler/README.md#grain-aql-api-query-language) to choose the fields your route returns.
+Install `@graindoc/npm` on the server. Create the reader once in a server-only module. With Node 24 and a writable working directory, the default store lives in `.grain/npm`.
 
 ```ts
-import { openReference } from "@graindoc/reference/server";
-import { connect, select, symbols as s, membersOf, eq, Kind, Visibility } from "@graindoc/crawler/aql";
+import { npmPackage } from "@graindoc/npm/store";
 
-const db = connect();
-db.attach(openReference(bytes));
-const methods = select({ name: s.name, signature: s.signature })
-  .from(membersOf("Client"))
-  .where(eq(s.kind, Kind.Method), eq(s.visibility, Visibility.Public));
+const docs = npmPackage("discord.js@14.29.0");
 
-const rows = await db.all(methods);
-db.close();
+export async function loadArticle(symbol: string) {
+  return docs.getArticle(symbol);
+}
+
+const result = await loadArticle("Client.login");
+if (result?.status === "found") {
+  console.log(result.declaration.signature.text);
+}
 ```
 
-Attach the index returned by `openReference` once per connection. Project just `{ name: s.name }` to avoid decompressing declarations. Adding signatures reads blocks containing matches and reuses them across subsequent calls. Use `openReference(bytes, { mode: "eager" })` to decode all blocks up front. Both modes take a complete pack and execute on the calling thread.
+The first read resolves and imports the release. Concurrent reads share that work. A failed import can retry on the next read. Pass `{ entryPoint: "./v10" }` for a subpath such as `discord-api-types@0.38.62`. Keep package names and versions in trusted server configuration.
 
-After building the package, run `node --expose-gc bench/reads.mjs discord.js.pack discord-api-types.pack` with pinned packs to compare modes. The benchmark excludes file I/O, checks every declaration for equality and reports median timings from fresh views. Query and tree times are cumulative from opening. The full scan uses a separate fresh view.
+A route loader can return the result directly. Map `undefined` to the framework’s missing-page response. For `status === "ambiguous"`, show `choices` and pass the chosen ID with the path on the next request. A found article contains the declaration, projected member signatures and summaries, and public link targets. The application owns its URLs.
+
+## Query a saved model
+
+If your build already produced a model, import it once. This example reads the public [catalog](https://handbook.graindoc.dev/catalog.api.json) saved as `catalog.api.json`. Run it with Node 24 and `@graindoc/client`.
+
+```ts
+import { readFile } from "node:fs/promises";
+import { sqlite } from "@graindoc/client/sqlite";
+import { packageReader, packageView } from "@graindoc/client/helpers";
+
+const db = await sqlite(":memory:");
+try {
+  await db.save(JSON.parse(await readFile("catalog.api.json", "utf8")));
+  const books = packageReader(db, "npm:@example/catalog@1.0.0");
+  const article = await books.getArticle({ path: ["findBook"], overload: 2 });
+  if (article?.status === "found") console.log(article.declaration.signature.text);
+
+  // Only a navigation UI needs the full list of paths.
+  const index = await books.getPackageIndex();
+  if (index) console.log(packageView(index, { article }).find("Book.title"));
+} finally {
+  db.close();
+}
+```
+
+For a persistent database, save at build time and open the database on the server. Request `getPreviews(ids)` for up to 48 visible rows. Missing and inaccessible IDs retain their positions as null. AQL projections control which fields cross the loader boundary. Keep the database and its access policy on the server.
 
 ## Render with React
 
@@ -53,47 +80,9 @@ For site-wide client routing, pass a link component and an optional navigation f
 
 In v2, replace the removed `/tanstack-start` adapter with your own route loaders. Pass your router link and navigation callback to `DocsProvider`.
 
-## Build pinned releases
-
-Use `referencePins(pins)` in the Vite plugins array. It emits immutable packs, compressed indexes and a Cloudflare `_headers` file for the client build. Supply one entry per package version. Keep floating tags out of this list.
-
-```ts
-import { compiler, referencePins } from "@graindoc/reference/build";
-import { pinnedAsset } from "@graindoc/reference/paths";
-
-const pins = [{ name: "discord.js", version: "14.28.1", entry: ".", includeSources: true }];
-const plugin = referencePins(pins);
-const overviewPath = pinnedAsset(pins[0], compiler) + ".html";
-```
-
-Use `tanstackStart(referencePages(pins))` with `referencePages` from the build entry point. Pass the same compiler digest into the Worker via Vite defines. For other build systems, `await buildPin(pin)` returns the pack and index bytes. `includeSources` enables JS source lookup even without a declaration map.
-
-## Cache on Cloudflare
-
-Use Node compatibility for gzip. Instantiate once in your Worker entry. The catalog lists the packages allowed to resolve latest. The pinned package lookup returns a pin or undefined for an unknown pathname.
-
-```ts
-import { createCloudflareAdapter } from "@graindoc/reference/cloudflare";
-import wasm from "@graindoc/reference/worker.wasm";
-import { env } from "cloudflare:workers";
-
-const docs = createCloudflareAdapter({
-  catalog, pinnedPackage, wasm,
-  compiler: __EXTRACTOR__,
-  bucket: env.DOCS, assets: env.ASSETS,
-});
-export const { serveOverview, servePack } = docs;
-```
-
-Call `docs.generate(pin, selection, latest, requestUrl)` in the server loader. Use the same pin from the catalog or pinned route lookup. Pass the returned wire snapshot to `hydrateReference` from `@graindoc/reference/release`. Mount `docs.servePack(name, request)` at `/packs/:name` for browser downloads. Omit assets during development to generate pins on demand.
-
-Use the default TanStack Start server entry. Enable Workers Cache with `worker.cache.enabled` in the cf configuration. Replace the legacy `handle` wrapper with a GET handler on the package route. Omit the old `build`, `caches` and `waitUntil` options. R2 stores extracted packs by compiler, version and npm integrity. An unsuccessful write returns the pack inline.
-
-Set Cache-Control in your route headers callback after the lookup completes. Keep missing, fallback, pending and personalized results private.
-
 ## Traverse members
 
-Use `symbolTree(view)` from `@graindoc/crawler` to navigate symbols directly. The tree reads parent and child summaries without loading declaration chunks. Read `node.declaration` for details on a local index or `await view.symbol(node.id)` with remote storage.
+Use `symbolTree(view)` from `@graindoc/crawler` to navigate symbols directly. The tree reads parent and child summaries without loading declarations. Read `node.declaration` for details on a local index or `await view.symbol(node.id)` with remote storage.
 
 The `/members` entry exports the data helpers alongside the UI. `memberEntries(props)` merges direct and inherited entries with their destinations. Filter or reorder these summaries before resolving the visible rows.
 
@@ -208,36 +197,4 @@ For the home route pass `site.homeReference`. Own redirects, search serializatio
 
 ### Query a selection during SSR
 
-Call `adapter.open(pin, selected, latest, url)` in a server function to reuse the
-request's package. Attach the returned `view` to an AQL connection and filter
-by `symbolId` to respect aliases and overloads. Overviews and unresolved paths
-have no symbol ID. Return only `data` and any serializable projections. Use the projected description in your route head.
-Use `adapter.generate` if you only need the normal loader data.
-
-Reference renders the inheritance tree inside its own Suspense boundary. Applications
-can preload the selected declaration using AQL. Ancestor signatures are queried as
-the tree renders, so no separate ancestry preload is required.
-
-## Query hosted SQLite
-
-Create one `PackageDatabase` per npm package in your SQLite-backed Durable Object. Give it the storage binding and the same compiler, WASM module and optional assets binding you use for pinned builds. Forward its `query` method through trusted server RPC only. Validate user input and build AQL statements on the server.
-
-```ts
-import { connectDatabase } from "@graindoc/reference/sqlite";
-import { Declaration, Export, Package, eq, inArray, on, select } from "@graindoc/crawler/aql";
-
-const db = connectDatabase(site, name => namespace.getByName(name));
-const releaseQuery = select(Package).where(eq(Package.alias, "/npm/discord.js/latest"));
-const binding = select(Export).from(releaseQuery).where(eq(Export.path, ["Client", "login"]));
-const match = await db.get(binding.innerJoin(select(Declaration).from(releaseQuery), on(Export.symbolId, Declaration.symbolId)));
-const related = await db.all(select(Declaration).from(releaseQuery).where(inArray(Declaration.id, ids)));
-const pkg = await db.get(select({ key: Package.alias, metadata: Package.metadata }).from(releaseQuery));
-```
-
-Export the connection once from a server module. Pass a catalog and a function that resolves a SQLite-backed namespace binding by package name. AQL package aliases are canonical package URIs such as `/npm/discord.js/latest` and `/npm/@discordjs/rest/2.6.3`. Explicit name and alias filters prune unrelated releases before opening storage. The first read imports missing releases. Existing releases gain relational indexes on demand. Use `referencePins(pins, { emitIndex: false })` when all reads go through AQL.
-
-For rendering, call `fromRows({ pkg, exports, declarations })` from `@graindoc/reference/release` with the fields in `ReferenceRows`. Include the package name, version, ecosystem and metadata. Select the export paths and declaration summaries separately. Call `bindDeclarations(reference, read, { initial, decorate })` to attach a reader for up to 256 IDs. Return typed declaration objects directly from the reader in any order. Supply the selected declaration as `initial` after any decoration to skip a duplicate read.
-
-### Registry SQLite selections
-
-The `@graindoc/reference/sqlite` entry point ships the same reader as `@graindoc/server/sqlite`. With `connectDatabase(site, binding)`, use the [stored AQL examples](../client/README.md) for projected fields, ordered declaration IDs and per-query release thresholds. Existing relational statements continue to work.
+Use `site.open(db, href).getArticle()` in the loader with a Grain database. This validates the catalog release before reading it. For separate navigation, use `site.open(db, href).getPackageIndex()` and reuse the resulting index across sibling routes. Handle missing and ambiguous results as described above.

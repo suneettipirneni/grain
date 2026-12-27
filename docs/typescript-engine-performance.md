@@ -33,8 +33,6 @@ GRAIN_TYPESCRIPT_BACKEND=tsrs target/throughput/grain run --config graindoc.json
 - After binding, one checker traverses the declarations while the compiler pool collects semantic diagnostics. Traversal owns its checker and allocation region. The two paths join before Graindoc releases the compiler program. Single-threaded programs use the pool sequentially.
 - The native reader reuses semantic type rendering within a declaration. It derives annotation links from the signature excerpt and rebases their byte offsets. Conversion parses each documentation block once for release checks and publication.
 - The linker checks independent declaration batches in parallel and merges their diagnostics in source order. It skips building inheritance tables when no documentation needs inheritance. Trimming consumes the model when the full version has no remaining readers.
-- Fresh large publications encode declaration families in bounded batches and publish their chunks with one directory rename. Existing publications keep collision checks. The manifest is written last.
-- Chunk packing and the HTTP indexes share the canonical symbol positions. Graindoc encodes exports and diagnostics while packing declaration chunks, then copies those byte ranges into compact views wherever the wire format needs a full row. The metadata digest continues from the already hashed prefix. Prefetch planning records every matching export row, including unresolved aliases, so route generation can reuse the normalized paths. Scoped views renumber their own rows. Route workers share references discovered for each declaration and track visited rows independently.
 
 ### Discord and date-fns generation
 
@@ -50,7 +48,6 @@ The first four timing columns show median milliseconds. The last two columns cov
 
 Each workload includes referenced declarations. Discord API Types covers 31 public entry points. The discord.js checkout includes seven bundled dependencies and source JSDoc at beta visibility. date-fns covers the public ESM root and all 739 named import routes. All three match the baseline declaration, metadata and route hashes. The compiler can vary in its diagnostics across runs, so the benchmark records both diagnostic and complete publication hashes separately.
 
-Chunk writers pull from a shared bounded queue. A slow write leaves the other writers free to take the next chunk. The encoder assigns ordinals before dispatch, so disk completion order cannot change the index. The manifest still waits for all writers. The 300 ms target is a performance goal, not a latency guarantee.
 
 ## Findings and changes
 

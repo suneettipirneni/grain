@@ -39,7 +39,7 @@ const followUp: Partial<Record<string, string>> = {
   "/installation": "/your-package",
   "/first-reference": "/markdown-site",
   "/wasm": "/model",
-  "/fragments": "/testing",
+  "/articles": "/testing",
   "/architecture": "/reader",
   "/hosting": "/testing",
   "/react-client": "/testing",

@@ -1,16 +1,14 @@
 import { createGrainHandler } from "./index.mjs";
 import { createGrainPublishHandler } from "./publish.mjs";
-import { cacheFragments } from "./cloudflare-cache.mjs";
 
 export function createCloudflareWorker({
-  binding = "GRAIN_DOCS", prefix = "", basePath = "/", allowOrigin, publishTokenBinding, cacheImmutable = false,
+  binding = "GRAIN_DOCS", prefix = "", basePath = "/", allowOrigin, publishTokenBinding,
 } = {}) {
   const directory = prefix.replace(/^\/+|\/+$/g, "");
   const path = key => directory ? `${directory}/${key}` : key;
   const publishPath = basePath.replace(/\/$/, "") + "/publish";
-  const cached = cacheImmutable && cacheFragments(basePath, [binding, directory, allowOrigin ?? null, Boolean(publishTokenBinding)]);
   return {
-    async fetch(request, env, context) {
+    async fetch(request, env) {
       const bucket = env[binding];
       if (typeof bucket?.get !== "function") {
         throw new TypeError(`Expected a Cloudflare R2 binding named ${binding}`);
@@ -33,32 +31,16 @@ export function createCloudflareWorker({
           };
         },
       });
-      const serve = async () => {
-        const response = await handler(request);
-        if (publishTokenBinding) response.headers.set("Grain-Publish-Index-Patches", "1");
-        return response;
-      };
-      return cached ? cached(request, context, serve) : serve();
+      return handler(request);
     },
   };
 }
 
 function publicationStore(bucket, path) {
-  const read = async key => {
-    const object = await bucket.get(path(key));
-    return object ? { text: await object.text(), etag: object.httpEtag } : undefined;
-  };
-  const create = () => new Headers({ "If-None-Match": "*" });
   return {
-    read,
-    async has(key) { return Boolean(await bucket.head(path(key))); },
-    async putFragment(key, text) {
-      const written = await bucket.put(path(key), text, { onlyIf: create() });
-      return Boolean(written) || (await read(key))?.text === text;
-    },
-    async commitManifest(text, base) {
-      const onlyIf = base === null ? create() : new Headers({ "If-Match": base });
-      const object = await bucket.put(path("manifest.json"), text, { onlyIf });
+    async commitModel(text, base) {
+      const onlyIf = new Headers(base === null ? { "If-None-Match": "*" } : { "If-Match": base });
+      const object = await bucket.put(path("model.json"), text, { onlyIf });
       return object?.httpEtag;
     },
   };

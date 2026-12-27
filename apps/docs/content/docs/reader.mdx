@@ -21,15 +21,15 @@ You now have `examples/vite-hono/server.ts` and `examples/vite-hono/main.tsx`. T
 
 ## Connect your package
 
-Replace the **root** `graindoc.json`. The important change is the fragments path. Hono looks for a dataset named `catalog` under the app’s `.grain` folder. Graindoc writes the public declarations directly there.
+Replace the **root** `graindoc.json`. The important change is the model path. Hono looks for a dataset named `catalog` under the app’s `.grain` folder. Graindoc writes the public declarations directly there.
 
 ```json title="graindoc.json"
 {
   "input": { "language": "typescript", "manifest": "package.json" },
   "outputs": {
-    "fragments": {
+    "model": {
       "minimum": "public",
-      "path": "examples/vite-hono/.grain/catalog"
+      "path": "examples/vite-hono/.grain/catalog/model.json"
     }
   }
 }
@@ -44,7 +44,7 @@ Stay in the library folder (`catalog-start` or `catalog-site`). There are now tw
 ```bash
 pnpm --dir examples/vite-hono install
 pnpm run docs
-pnpm exec graindoc inspect examples/vite-hono/.grain/catalog --symbol findBook --overload 2
+pnpm exec graindoc inspect examples/vite-hono/.grain/catalog/model.json --symbol findBook --overload 2
 pnpm --dir examples/vite-hono run build
 pnpm --dir examples/vite-hono test
 pnpm --dir examples/vite-hono start
@@ -61,7 +61,7 @@ Open [the ISBN declaration](http://127.0.0.1:4101/docs/catalog/@example~catalog/
 | Open this address | What answers | What to look for |
 | --- | --- | --- |
 | [Release list](http://127.0.0.1:4101/api/releases) | Hono checks which datasets exist at startup | An array containing `catalog` |
-| [Catalog manifest](http://127.0.0.1:4101/api/grain/catalog/manifest.json) | The Graindoc handler reads generated JSON | `@example/catalog` and its metadata path |
+| [Catalog model](http://127.0.0.1:4101/api/grain/catalog/model.json) | The Graindoc handler reads generated JSON | `@example/catalog` and its metadata path |
 | [Numeric lookup](http://127.0.0.1:4101/docs/catalog/@example~catalog/findBook/1) | Hono sends the Vite build. React follows the route and loads the data. | `id: number` |
 | [Missing file](http://127.0.0.1:4101/api/grain/catalog/missing.json) | The API handler | HTTP 404 |
 

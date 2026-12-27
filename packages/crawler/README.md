@@ -61,7 +61,7 @@ Each row contains `left` and `right`. A left join returns `right: null` for miss
 
 Both inputs retain their own filters, order and limits. Duplicate matches produce one pair per match, in left order then right order. Apply `.limit(n)` to the joined statement to cap pairs, or use `db.get` for the first pair. Joins currently combine two selections.
 
-For two symbol selections on one native SQLite snapshot with symbol keys, AQL submits one prepared SQL join. For separate snapshots, packs, package columns and remote views, the engine builds an in-memory hash index of the right input. Filter that side first when working with large packages.
+For two symbol selections on one native SQLite snapshot with symbol keys, AQL submits one prepared SQL join. For separate snapshots, models, package columns and remote views, the engine builds an in-memory hash index of the right input. Filter that side first when working with large packages.
 
 ### SQL-style selection
 
@@ -152,7 +152,7 @@ import { openSQLite, writeSQLite } from "@graindoc/crawler/aql/sqlite";
 // Run once when preparing the release.
 writeSQLite(currentVersion, "current.sqlite");
 
-// Open the saved file on the server. Pack and SQLite sources can coexist.
+// Open the saved file on the server. Model and SQLite sources can coexist.
 const current = openSQLite("current.sqlite");
 const db = connect();
 try {
@@ -208,8 +208,6 @@ for (const part of parts) {
 
 A part with no targets is ordinary type text. A part with multiple targets represents merged or otherwise overlapping declarations. The result also exposes any references that lack a position.
 
-For [fragmented outputs](../../docs/fragments.md), use `createFragmentCrawler(manifest, load)`. Its `openPackage` method loads the package metadata and provides entry point navigation. Call `symbol(id)` when you need the full declaration.
-
 ## Resolve symbols in a code excerpt
 
 ```ts
@@ -218,41 +216,13 @@ const parts = crawler.resolveExcerpt('npm:@example/catalog@1.0.0', 'const book: 
 const symbols = crawler.symbolsInExcerpt('npm:@example/catalog@1.0.0', 'Book | Book');
 ```
 
-`resolveExcerpt` returns the original text split into parts with zero, one, or several targets. A repeated symbol appears once in `symbolsInExcerpt`. Both methods accept an entry point, minimum release, and optional source language. On an open fragment package the same methods take the excerpt directly and return symbol summaries from the loaded index. Use the full package index to resolve paths outside a scoped route. Passing an existing `TypeExpression` uses its recorded reference spans.
+`resolveExcerpt` returns the original text split into parts with zero, one, or several targets. A repeated symbol appears once in `symbolsInExcerpt`. Both methods accept an entry point, minimum release, and optional source language. On an open package view the same methods take the excerpt directly and return symbol summaries from the loaded index. Use the full package index to resolve paths outside a scoped route. Passing an existing `TypeExpression` uses its recorded reference spans.
 
 For your own name resolver, `parseExcerpt(text, { language })` in `@graindoc/model` returns the spelling, path segments, and half-open UTF-8 byte span of each lexical candidate. `resolveExcerptReferences(text, token => references, options)` turns those candidates into a standard Graindoc type expression. This is lexical analysis for documentation snippets. A compiler or explicit binding can supply precise targets for local variables and overloaded calls.
 
-## Optional native index for the registry
-
-The workspace includes a Node-API addon for the private output of `graindoc registry --format registry-cache`. Build it from the workspace root for the Node server's OS and CPU. The binary is separate from the npm package.
-
-```sh
-export GRAIN_CRAWLER_NATIVE="$(node packages/crawler/scripts/build-native.mjs)"
-node --test packages/crawler/test/*.test.mjs
-```
-
-```js
-import { readFile } from "node:fs/promises";
-import { join } from "node:path";
-import { createNativeFragmentCrawler } from "@graindoc/crawler/native";
-
-const read = file => readFile(join(directory, file));
-const crawler = createNativeFragmentCrawler(
-  (await read("manifest.json")).toString("utf8"), read, process.env.GRAIN_CRAWLER_NATIVE,
-);
-const view = await crawler.openPackage(id);
-```
-
-Supply the absolute path of a trusted addon from the same revision. The loader takes a function returning file buffers. Rust parses the package index on a libuv worker and retains it for the lifetime of the view. Lookups transfer matching summaries in batches. Declaration chunks still use the shared asynchronous JavaScript loader. Use `view.membersOf(id)` to list immediate member summaries in model order, including hidden members. Accessing `view.meta.symbols`, `view.meta.exports` or `view.meta.diagnostics` materializes the corresponding complete array in JavaScript.
-
-Use the standard crawler for browsers, Workers and published artifacts. The Node adapter delegates legacy metadata and public route indexes to that crawler.
-
-Pass `{ adaptive: true }` as the fourth argument to `createNativeFragmentCrawler` to select the parser per package. Small indexes and export tables with many full objects use JavaScript to avoid transferring those objects twice. Large compact indexes use the addon. Both backends index member relationships on first use and preserve declaration order in `membersOf` results.
-
-
 ## Navigate the declaration tree
 
-Pass a full crawler or an opened fragment package to `symbolTree`. Containment follows symbol IDs, so export aliases do not duplicate declarations. Use the existing export lookup for public paths and entry point filters.
+Pass a full crawler or an opened package view to `symbolTree`. Containment follows symbol IDs, so export aliases do not duplicate declarations. Use the existing export lookup for public paths and entry point filters.
 
 ```js
 import { symbolTree } from "@graindoc/crawler";
@@ -265,9 +235,9 @@ for (const member of client.children) {
 const declaration = await view.symbol(client.id);
 ```
 
-`tree.roots` lists declarations without a parent. `node.walk()` yields the node and its descendants in depth-first order. `node.ancestors()` yields containing declarations nearest first. These lookups use summaries on fragment packages. With a full crawler, read `node.declaration`, `node.signature` or `node.documentation` directly. With a remote view, use `await view.symbol(node.id)`.
+`tree.roots` lists declarations without a parent. `node.walk()` yields the node and its descendants in depth-first order. `node.ancestors()` yields containing declarations nearest first. These lookups use summaries on package views. With a full crawler, read `node.declaration`, `node.signature` or `node.documentation` directly. With a remote view, use `await view.symbol(node.id)`.
 
-For inheritance, use `node.bases(node => crawler.symbol(node.summary.id))` with a full crawler or pass a synchronous reader for already loaded fragments. This iterator follows local class extension edges, stopping at missing declarations and cycles. `baseClass(symbol)` returns the immediate base ID. Use `canOverride(summary)` to filter candidates and `methodKey(symbol)` to compare method names within the same static or instance scope.
+For inheritance, use `node.bases(node => crawler.symbol(node.summary.id))` with a full crawler or pass a synchronous reader for loaded declarations. This iterator follows local class extension edges, stopping at missing declarations and cycles. `baseClass(symbol)` returns the immediate base ID. Use `canOverride(summary)` to filter candidates and `methodKey(symbol)` to compare method names within the same static or instance scope.
 
 For a visitor that processes one kind of declaration, iterate the subtree and pass each match to a callback. Returning early stops the walk. The visitor controls when to load full declarations.
 
@@ -285,17 +255,17 @@ visitMethods(client, (method, owner) => {
 
 ## Open one package
 
-If you already have package metadata, supply the declaration chunks by index. Each view shares successful reads and retries failed reads. The loader can read files, object storage or memory.
+Supply a declaration loader by opaque ID. Navigation reads summaries from metadata. Repeated reads share the same promise and failed reads can retry.
 
 ```js
-import { createPackageView, symbolTree } from "@graindoc/crawler";
+import { createPackageView } from "@graindoc/crawler";
 
-const view = createPackageView(metadata, index => readChunk(metadata.chunks[index]));
-const tree = symbolTree(view);
-const names = tree.roots.map(node => node.summary.name);
+const view = createPackageView(metadata, id => reader.getDeclaration(id));
+const [match] = view.lookup(["Client"]);
+if (match) console.log(await view.symbol(match.symbol.id));
 ```
 
-The loader returns a decoded array of declarations or a promise for that array. Metadata is validated immediately. Chunks are validated on first access.
+For an AQL database use [packageReader and packageView](../../docs/articles.md) directly.
 
 ## Resolve exports
 

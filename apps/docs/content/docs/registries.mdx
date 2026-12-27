@@ -47,11 +47,11 @@ If you’re investigating a missing export, save the model first. Check the pack
 | Goal | Options |
 | --- | --- |
 | Merge with another model | `--graph deps.json -o package.api.json` on npm or Cargo |
-| Read on demand | `--format fragments --minimum public -o dist/api` |
+| Host a public model | `--minimum public -o dist/api/model.json` |
 | Review the surface | `--format report -o package.api.md` |
 | Generate DocFX files | `--format yaml -o reference` |
 
-See [linking](/linking) to combine models and [artifact hosting](/artifacts) to publish fragments.
+See [linking](/linking) to combine models and [artifact hosting](/artifacts) to publish a model.
 
 ## Verify a published subpath
 

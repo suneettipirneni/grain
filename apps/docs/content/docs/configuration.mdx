@@ -31,15 +31,15 @@ Suppose a second team wants Markdown and a browser needs smaller files. Keep the
 {
   "input": { "language": "typescript", "manifest": "./package.json" },
   "outputs": {
-    "model": { "path": "dist/site.api.json", "minimum": "public" },
-    "fragments": { "path": "dist/api", "minimum": "public" },
+
+    "model": { "path": "dist/api/model.json", "minimum": "public" },
     "types": "src/grain.gen.ts",
     "markdown": { "path": "dist/reference" }
   }
 }
 ```
 
-Use the model for [an in-memory crawler](/model), the fragment directory for a [custom client](/client), or the Markdown directory for an existing content pipeline. The `types` path gives your app [autocomplete for package names and symbol paths](/autocomplete). Omit unused outputs.
+Use the same JSON with [an in-memory crawler](/model) or [a custom client](/client). Markdown includes an index and a page for each package.
 
 ## Add a subpath
 
@@ -136,8 +136,8 @@ Use `inputs` in place of `input`. Graindoc links the results before it writes th
     { "language": "python", "source": "input/catalog.py", "name": "catalog-tools", "version": "1.0.0" }
   ],
   "outputs": {
-    "model": { "path": "catalog.api.json" },
-    "fragments": { "path": ".grain/catalog" }
+    "model": { "path": "catalog.api.json" }
+
   }
 }
 ```
@@ -154,15 +154,15 @@ Suppose your team reviews beta declarations, but the website should expose only 
 {
   "extends": "./graindoc.json",
   "outputs": {
-    "model": { "path": ".grain/review.json", "minimum": "beta" },
+
     "reports": [{ "path": ".grain/review.md", "minimum": "beta" }],
-    "fragments": { "path": "dist/api", "minimum": "public" },
+    "model": { "path": "dist/api/model.json", "minimum": "public" },
     "markdown": { "path": "dist/reference", "minimum": "public" }
   }
 }
 ```
 
-Run `graindoc --config release.json`. Confirm that `dist/api/manifest.json` and `dist/reference/index.md` list the same package. Publish only the reviewed contents of `dist`. The Python sample has no beta declarations. For a meaningful negative check, try the [beta function](/review#select-a-release-tier) in a TypeScript package and verify it appears only in the review files.
+Run `graindoc --config release.json`. Confirm that `dist/api/model.json` and `dist/reference/index.md` list the same package. Publish only the reviewed contents of `dist`. The Python sample has no beta declarations. For a meaningful negative check, try the [beta function](/review#select-a-release-tier) in a TypeScript package and verify it appears only in the review files.
 
 ## Change the build without re-extracting
 

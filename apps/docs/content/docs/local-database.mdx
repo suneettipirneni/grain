@@ -48,7 +48,7 @@ Keep all candidates when several bindings or overloads match. A missing declarat
 | Operation | What it reads |
 | --- | --- |
 | `getPackage()` | Metadata, language, resolved identity and saved entries. |
-| `getPackageIndex()` | Metadata plus all export routes and declaration summaries in scope, suitable for navigation. No bodies or chunk manifest. |
+| `getPackageIndex()` | Metadata plus all export routes and declaration summaries in scope, suitable for navigation. No declaration bodies. |
 | `findExports(path)` and `getExportPaths(ids)` | Public binding candidates or public paths and aliases, with entry conditions. |
 | `getChildren(id)` and `getAncestors(id)` | Immediate owned declarations or lexical owners, nearest first. Ancestors follow parent IDs one lookup at a time and stop at a cycle, an inaccessible parent or `maxDepth` (default 32). Class inheritance is a separate relationship. |
 | `getSignatureTargets(signature)` | One batch of distinct, accessible local declaration IDs from excerpt and signature references. External links and unresolved spellings stay on the signature. |

@@ -46,7 +46,7 @@ Readers would know when to choose a string, but they would miss the instruction 
 Save this check at the quickstart project root and run the commands below it.
 
 ```ts title="inspect-comment.mts"
-import model from "./examples/vite-hono/catalog.api.json" with { type: "json" };
+import model from "./examples/vite-hono/.grain/catalog/model.json" with { type: "json" };
 type Comment = {
   summary: string;
   links?: { reference: { target?: string } }[];
@@ -69,7 +69,7 @@ console.log(comment.sections?.map(section => section.kind));
 node inspect-comment.mts
 ```
 
-Look for the new opening sentence, the ID ending in `#Book:interface` and an `example` section. The same run refreshes the [browser fragments](/quickstart#split-the-catalog-into-browser-requests). A preview that reads only `summary` cannot display every example. The [React guide](/writing-guides#render-the-source-comment) shows how to walk structured content.
+Look for the new opening sentence, the ID ending in `#Book:interface` and an `example` section. The same run refreshes the [browser model](/quickstart#split-the-catalog-into-browser-requests). A preview that reads only `summary` cannot display every example. The [React guide](/writing-guides#render-the-source-comment) shows how to walk structured content.
 
 ## Carry the same intent across languages
 

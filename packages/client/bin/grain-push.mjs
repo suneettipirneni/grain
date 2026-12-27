@@ -5,7 +5,7 @@ import { publishApiChanges } from "../src/publish.mjs";
 
 const [directory, url] = process.argv.slice(2);
 if (!directory || !url) {
-  process.stderr.write("Usage: grain-push FRAGMENT_DIRECTORY SERVER_URL\nSet GRAIN_PUBLISH_TOKEN to the Worker secret.\n");
+  process.stderr.write("Usage: grain-push MODEL_DIRECTORY SERVER_URL\nSet GRAIN_PUBLISH_TOKEN to the Worker secret.\n");
   process.exitCode = 1;
 } else {
   try {

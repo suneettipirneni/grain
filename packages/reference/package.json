@@ -50,15 +50,12 @@
     "./package": "./dist/apps/registry-docs/components/package-tools.js",
     "./member-data": "./dist/packages/reference/src/member-data.js",
     "./signature-layout": "./dist/packages/reference/src/signature-layout.js",
-    "./pack": "./dist/packages/reference/src/pack.js",
     "./paths": "./dist/packages/reference/src/paths.js",
     "./build": "./dist/packages/reference/src/build.js",
     "./extract": "./dist/packages/reference/src/extract.js",
     "./sqlite": "./dist/packages/reference/src/sqlite.js",
     "./server": "./dist/packages/reference/src/server.js",
     "./release": "./dist/packages/reference/src/release.js",
-    "./publication": "./dist/packages/reference/src/publication.js",
-    "./cloudflare": "./dist/packages/reference/src/cloudflare.js",
     "./manifest": "./dist/packages/reference/src/manifest.js",
     "./catalog": "./dist/packages/reference/src/catalog.js"
   },
@@ -70,6 +67,7 @@
   "dependencies": {
     "@base-ui/react": "1.10.0",
     "@graindoc/client": "workspace:^",
+    "@graindoc/npm": "workspace:^",
     "@graindoc/crawler": "workspace:^",
     "@graindoc/model": "workspace:^",
     "@graindoc/react": "workspace:^",

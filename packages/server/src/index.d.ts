@@ -22,3 +22,6 @@ export interface GrainServerOptions {
 export type GrainHandler = (request: Request) => Promise<Response>;
 
 export function createGrainHandler(options: GrainServerOptions): GrainHandler;
+
+export { packageReader } from "@graindoc/client/helpers";
+export type { Article, ArticleInput, PackageReader, StoredPackageIndex } from "@graindoc/client/helpers";

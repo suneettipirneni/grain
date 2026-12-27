@@ -109,7 +109,7 @@ test("failed downloads are retried and only verified registry tarballs are read"
   await assert.rejects(db.all(select(Declaration)), /integrity mismatch/);
 });
 
-test("scoped @types fallback shares downloads and preserves the requested package in Grain fragments", async (t) => {
+test("scoped @types fallback shares downloads and preserves the requested package in the API model", async (t) => {
   const js = archive("a.tgz", member("package/index.js", "throw Error()"));
   const types = archive(
     "b.tgz",
@@ -404,4 +404,52 @@ test("the store selects native SQLite in Node and expands an offline release", a
   assert.deepEqual(await storedTypeView(packageReader(db, id), key, { depth: 2 }), view);
   db.close();
   assert.equal(connection.prepare("SELECT 1 AS n").get().n, 1);
+});
+
+test("retries drain the previous worker and shutdown owns all outstanding reads", async () => {
+  const workers = [];
+  const pool = createNpmWorker(() => {
+    const worker = {
+      postMessage(job) { this.job = job; },
+      reply(value) { this.onmessage({ data: { key: this.job.key, value } }); },
+      terminate() { this.stopped = true; },
+    };
+    workers.push(worker);
+    return worker;
+  });
+  const store = pool.store({});
+  assert.equal(workers.length, 0);
+  const first = store.navigation("demo");
+  const retry = store.retryImport("demo");
+  workers[1].reply("new");
+  workers[0].reply("old");
+  assert.equal(await first, "old");
+  assert.equal(await retry, "new");
+  assert.equal(workers[0].stopped, true);
+  const pending = store.navigation("demo");
+  const next = store.retryImport("demo");
+  pool.stop();
+  await Promise.all([pending, next].map(p => assert.rejects(p, /stopped/)));
+  assert.ok(workers.every(worker => worker.stopped));
+});
+
+test("browser close drains accepted writes and immediately seals the queue", async () => {
+  await import("fake-indexeddb/auto");
+  const { default: init } = await import("sql.js");
+  const { sqlite } = await import("@graindoc/client/browser");
+  const SQL = await init();
+  const file = await sqlite("close-test", SQL);
+  const model = { format_version: 1, packages: [{ id, language: "typescript", symbols: [], exports: [] }] };
+  const saving = file.save(model);
+  const closing = file.close();
+  assert.equal(file.close(), closing);
+  await assert.rejects(file.save(model), /closed/);
+  await Promise.all([saving, closing]);
+  assert.equal(file.close(), closing);
+  const reopened = await sqlite("close-test", SQL);
+  try {
+    assert.equal((await reopened.all(reopened.package("@example/lib@1.2.3").select({ id: true }))).length, 1);
+  } finally {
+    await reopened.close();
+  }
 });

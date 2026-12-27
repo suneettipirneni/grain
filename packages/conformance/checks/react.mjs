@@ -5,7 +5,7 @@ import { Writable } from "node:stream";
 import { createElement, Suspense } from "react";
 import { renderToPipeableStream, renderToStaticMarkup } from "react-dom/server";
 import { createGrainServerClient } from "@graindoc/client/server";
-import { bindCatalog, createApiHooks, createGrainClient, useApiNavigation, useApiOverview, useApiPackages, useApiReference, useApiRoute, useApiSymbol } from "@graindoc/react";
+import { bindCatalog, createApiHooks, createGrainClient, useApiNavigation, useApiPackages, useApiReference, useApiSymbol } from "@graindoc/react";
 import { useApiLookup, useApiDeclaration, useApiPackage, useApiReferenceSummaries, GrainProvider, useGrainClient, defineApiView, useApiView, usePreloadedApiQuery } from "@graindoc/react";
 import { ApiStream, createApiRenderer } from "@graindoc/react/stream";
 import { loadApiQuery } from "@graindoc/react/preload";
@@ -13,7 +13,6 @@ import {
   createApiHooks as createModelHooks, useApiDeclaration as useModelDeclaration, useApiLookup as useModelLookup, useApiDocumentation, useApiNavigation as useModelNavigation, useApiSignature,
   useApiSymbol as useModelSymbol, useApiType, useGrain,
 } from "@graindoc/react/model";
-import { createDirectorySource } from "@graindoc/server/node";
 import { createNextHandlers } from "@graindoc/server/next";
 import { extractedSurface } from "./api-surface.mjs";
 
@@ -33,8 +32,7 @@ export const checks = {
       assert.equal(view.documentation.summary, record.symbol.documentation.summary);
       assert.equal(useApiSymbol(id, view.symbol.id).symbol, view.symbol);
       assert.equal(useApiNavigation(id, { path: ["Users"] }).matches.length, 1);
-      assert.equal(useApiPackage(id), useApiRoute(id, ["Users"]).package);
-      assert.ok(useApiOverview(id).package);
+      assert.ok(useApiPackage(id).lookup(["Users"]).length);
       assert.equal(useApiReferenceSummaries(id, { path: ["Users"] })[0].symbol.id, view.symbol.id);
       assert.equal(useApiReference(id, { target: view.symbol.id }), view.symbol);
       return createElement("strong", null, view.symbol.name);
@@ -58,7 +56,7 @@ export const checks = {
   "typed-catalog": async env => {
     const { GET, packageData: { id } } = surfaceArtifacts(env);
     const file = env.path("grain.gen.ts");
-    env.run(["typegen", env.path("react-client-artifacts"), "-o", file]);
+    env.run(["typegen", env.path("surface.api.json"), "-o", file]);
     env.run(["typegen", env.path("surface.api.json"), "-o", file, "--check"]);
     const { catalog } = await import(pathToFileURL(file));
     assert.deepEqual(Object.keys(catalog), ["packages"]);
@@ -111,7 +109,6 @@ export const checks = {
       server.refresh();
       requests.length = 0;
       assert.match(await stream(createElement(GrainProvider, { client }, createElement(Choices))), /Choose/);
-      assert.ok(!requests.some(path => path.includes("/chunks/")));
       const query = loadApiQuery(client, { package: id, path: ["Users"], declaration: { kind: "class" } });
       const html = await stream(createElement(ApiStream, {
         query, navigation: nav => createElement("nav", null, nav.matches[0].symbol.name),
@@ -120,7 +117,6 @@ export const checks = {
       assert.match(html, /<nav>Users<\/nav>/);
       assert.match(html, /<code>Users<\/code>/);
       assert.match(await stream(createElement(Reader)), /Users/);
-      assert.equal(requests.filter(path => path.includes("/chunks/")).length, 1);
     }
   },
   "react-client-context": async env => {
@@ -190,7 +186,7 @@ export const checks = {
       assert.match(html, /grain-reveal/);
       assert.match(html, /<nav>Users<\/nav>.*<pre[^>]*>Rendered Users<\/pre>/s);
       assert.equal(loads, 1);
-      assert.equal(requests.length, 3);
+      assert.equal(requests.length, 1);
     } finally {
       clearTimeout(timeout);
     }
@@ -223,8 +219,7 @@ export const checks = {
       return createElement(Label, { reference: data.symbol });
     }
     assert.match(await stream(createElement(Page)), /<span>Users<\/span>/);
-    assert.equal(requested.length, 3);
-    assert.ok(requested[2].startsWith("/grain/chunks/"));
+    assert.equal(requested.length, 1);
   },
   "hosted-react-client": async env => {
     const { packageData, GET } = surfaceArtifacts(env);
@@ -242,15 +237,14 @@ export const checks = {
       return createElement("span", {}, id.name);
     }
     await stream(createElement(Packages));
-    assert.deepEqual(requested, ["/grain/manifest.json"]);
+    assert.deepEqual(requested, ["/grain/model.json"]);
 
     function Navigation() {
       const nav = useApiNavigation(client, packageData.id, { path: ["Users"] });
       return createElement("a", {}, nav.matches[0]?.symbol.name);
     }
     assert.match(await stream(createElement(Navigation)), /<a>Users<\/a>/);
-    assert.equal(requested.length, 2);
-    assert.ok(requested[1].startsWith("/grain/packages/"));
+    assert.equal(requested.length, 1);
 
     const symbolId = packageData.symbols.find(symbol => symbol.name === "Users").id;
     function Declaration() {
@@ -259,15 +253,14 @@ export const checks = {
       return createElement("code", {}, view.inheritedMembers[0].signature.result?.parts.map(part => part.text).join(""));
     }
     assert.match(await stream(createElement(Declaration)), /<code>User[^<]*<\/code>/);
-    assert.equal(requested.length, 3);
-    assert.ok(requested[2].startsWith("/grain/chunks/"));
+    assert.equal(requested.length, 1);
 
     function Reference() {
       const symbol = useApiReference(client, packageData.id, { target: symbolId });
       return createElement("a", {}, symbol?.name);
     }
     assert.match(await stream(createElement(Reference)), /<a>Users<\/a>/);
-    assert.equal(requested.length, 3);
+    assert.equal(requested.length, 1);
   },
   "react-server-client-handoff": async env => {
     const { packageData, GET } = surfaceArtifacts(env);
@@ -277,10 +270,9 @@ export const checks = {
     const users = navigation.lookup(["Users"])[0].symbol;
     assert.equal((await server.symbol(id, users.id)).name, "Users");
     const initialState = JSON.parse(JSON.stringify(server.dehydrate()));
-    assert.equal(Object.keys(initialState.artifacts).length, 3);
+    assert.deepEqual(Object.keys(initialState.artifacts), ["model.json"]);
     const browser = createGrainClient("https://grain.test/grain", {
       initialState,
-      fetch: () => assert.fail("Rendering the prefetched declaration should not request artifacts"),
     });
     function Declaration() {
       const item = useApiNavigation(browser, id, { path: ["Users"] }).matches[0].symbol;
@@ -289,9 +281,8 @@ export const checks = {
     }
     assert.match(await stream(createElement(Declaration)), /<h1>Users<\/h1>/);
     function Route() {
-      const view = useApiRoute(browser, id, ["Users"]);
-      assert.ok(useApiOverview(browser, id).package.lookup(["Users"]).length);
-      return createElement("h2", {}, view.package.lookup(["Users"])[0].symbol.name);
+      const view = useApiPackage(browser, id);
+      return createElement("h2", {}, view.lookup(["Users"])[0].symbol.name);
     }
     assert.match(await stream(createElement(Route)), /<h2>Users<\/h2>/);
   },
@@ -342,9 +333,10 @@ export const checks = {
 function surfaceArtifacts(env) {
   return env.memo("react-client-artifacts", () => {
     const [packageData] = extractedSurface(env).packages;
-    const directory = env.path("react-client-artifacts");
-    env.run(["fragment", env.path("surface.api.json"), "-o", directory]);
-    const { GET } = createNextHandlers({ source: createDirectorySource(directory), basePath: "/grain" });
+    const { GET } = createNextHandlers({
+      source: key => key === "model.json" ? { body: () => env.read("surface.api.json") } : undefined,
+      basePath: "/grain",
+    });
     return { packageData, GET };
   });
 }

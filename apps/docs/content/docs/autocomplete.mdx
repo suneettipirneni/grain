@@ -15,7 +15,7 @@ Use the [workspace SDK](/sdk#install-from-source) for these examples. Download [
 To run the example, save [catalog.api.json](/catalog.api.json) at the root of a React 19 app that serves its `public` directory at the site root. Use the workspace CLI to create the files the provider will read.
 
 ```bash
-graindoc fragment catalog.api.json -o public/sample
+mkdir -p public/sample && cp catalog.api.json public/sample/model.json
 ```
 
 Save this component beside `grain.gen.ts` and render `<BookSignature />` on a page.
@@ -79,7 +79,7 @@ export function bookshop(baseUrl: string) {
 
 ## Generate your own catalog
 
-For a one-off build, run the [CLI](/cli#generate-typescript-completions) against a saved model or a fragment directory. To reproduce the download above, save [catalog.api.json](/catalog.api.json) in your project root and run this command.
+For a one-off build, run the [CLI](/cli#generate-typescript-completions) against a saved model. To reproduce the download above, save [catalog.api.json](/catalog.api.json) in your project root and run this command.
 
 ```bash
 graindoc typegen catalog.api.json -o src/grain.gen.ts
@@ -91,7 +91,7 @@ For ongoing development, put both outputs in `graindoc.json`. Run `graindoc` to 
 {
   "models": ["catalog.api.json"],
   "outputs": {
-    "fragments": { "path": "public/sample", "minimum": "public" },
+    "model": { "path": "public/sample/model.json", "minimum": "public" },
     "types": "src/grain.gen.ts"
   }
 }

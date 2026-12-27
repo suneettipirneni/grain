@@ -2,7 +2,7 @@
 
 `graindoc registry` takes a package name and writes the same API model as local extraction. Pass `--format markdown` or `--format yaml` for reference pages, or `--format report` for API review. Use `--output` to select an output file or directory.
 
-Use `--format fragments` for HTTP hosting or `--format local-fragments` for a local crawler. The registry site uses a private `--format registry-cache` layout with a single compact index in each package's `meta` file. Its version 2 encoding stores repeated entry points once and refers to them by ordinal. It requires a matching crawler. Use the public fragment formats for publishing.
+Write a JSON model with `-o dist/api/model.json`. Use [AQL](articles.md) for selective reads.
 
 ## npm
 

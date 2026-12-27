@@ -8,7 +8,7 @@ icon: BookOpen
 
 No. We recommend [Vite and Hono](/reader) for a customizable reader served alongside its API data. For static hosting, [Host API docs](/hosting) shows how to publish one folder. Your visitors can search it and follow links on an ordinary static host.
 
-Try opening a declaration with the browser’s Network panel visible. If you see a request for `manifest.json`, the reader needs a URL that serves the generated data. If the signature is already in the built HTML, you can serve that page directly. Both approaches can work on a static host.
+A static client downloads the complete public model once. For a large library, [load one declaration](/articles) on the server and return its projected fields.
 
 ## Can I show a single function in my app?
 
@@ -28,7 +28,7 @@ Compare the parameter lists and overload numbers. Two signatures can share one p
 
 ## Do I need to rerun extraction for a typo?
 
-For an MDX-only change, rebuild the site and its search index using the same saved model. For a source comment, regenerate the model and any pages, fragments and search records that use it. If the typo lives in a TypeScript source file, emit the declaration before extracting it.
+For an MDX-only change, rebuild the site and its search index using the same saved model. For a source comment, regenerate the model and any pages and search records that use it. If the typo lives in a TypeScript source file, emit the declaration before extracting it.
 
 ## Can two libraries use different versions of a dependency?
 

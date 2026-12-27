@@ -67,7 +67,7 @@ jobs:
           export PATH="$PWD/node_modules/.bin:$PATH"
           snapshot=$(node examples/polyglot/release.mts)
           test -s "$snapshot/reference/index.md"
-          test -s "$snapshot/api/manifest.json"
+          test -s "$snapshot/api/model.json"
       - run: pnpm --dir examples/vite-hono install --frozen-lockfile
       - run: pnpm exec graindoc --list
       - run: pnpm exec graindoc --filter vite-hono
@@ -101,7 +101,7 @@ For a registry in another repository, a [repository dispatch](https://docs.githu
 
 ## Publish a verified snapshot
 
-For a [write-enabled Worker](/releases#publish-only-changed-fragments), add this **job** under `jobs` in the same workflow. It serializes production writes and checks out the current default branch when it starts. This assumes the release process has already committed the authoritative package versions there. Use a protected `production` environment, restrict the tags allowed to deploy, and configure `GRAIN_API_URL` and `GRAIN_PUBLISH_TOKEN` there.
+For a [write-enabled Worker](/releases#publish-a-model), add this **job** under `jobs` in the same workflow. It serializes production writes and checks out the current default branch when it starts. This assumes the release process has already committed the authoritative package versions there. Use a protected `production` environment, restrict the tags allowed to deploy, and configure `GRAIN_API_URL` and `GRAIN_PUBLISH_TOKEN` there.
 
 ```yaml
   publish:
@@ -139,8 +139,8 @@ For a [write-enabled Worker](/releases#publish-only-changed-fragments), add this
           DIR: ${{ steps.docs.outputs.dir }}
         run: |
           pnpm exec grain-push "$DIR/api" "$BASE"
-          curl -fsS "${BASE%/}/manifest.json" -o "$RUNNER_TEMP/live.json"
-          cmp "$DIR/api/manifest.json" "$RUNNER_TEMP/live.json"
+          curl -fsS "${BASE%/}/model.json" -o "$RUNNER_TEMP/live.json"
+          cmp "$DIR/api/model.json" "$RUNNER_TEMP/live.json"
 ```
 
 The checker runs again on the branch snapshot because the release tag and current branch can differ. The publisher compares the live manifest using an ETag. On HTTP 409, reread the latest inventory and rebuild. A static Vite deployment needs a separate [bundle and data upload](/releases#build-the-static-site).
