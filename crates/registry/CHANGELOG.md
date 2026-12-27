@@ -1,5 +1,13 @@
 # grain-registry
 
+## 1.3.3
+
+- Update grain-core to 1.0.0.
+- Update grain-extractor-python to 0.1.3.
+- Update grain-extractor-rust to 0.1.3.
+- Update grain-extractor-typescript to 0.4.2.
+- Update grain-resolver to 0.1.3.
+
 ## 1.3.2
 
 - Update grain-core to 0.3.0.

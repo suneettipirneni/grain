@@ -1,5 +1,9 @@
 # @graindoc/wasm
 
+## 0.4.1
+
+- Update @graindoc/model to 1.0.0.
+
 ## 0.4.0
 
 - Add `storedTypeView` in `@graindoc/wasm` to expand or simplify a TypeScript declaration from a scoped package reader. Bound linked reads and preserve the transformed signature's own references.

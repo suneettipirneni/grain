@@ -1,5 +1,9 @@
 # @graindoc/aql
 
+## 0.3.2
+
+- Update @graindoc/model to 1.0.0.
+
 ## 0.3.1
 
 - Update @graindoc/model to 0.3.0.

@@ -1,5 +1,9 @@
 # grain-extractor-python
 
+## 0.1.3
+
+- Update grain-core to 1.0.0.
+
 ## 0.1.2
 
 - Update grain-core to 0.3.0.

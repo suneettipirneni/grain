@@ -1,5 +1,9 @@
 # grain-extractor-typescript
 
+## 0.4.2
+
+- Update grain-core to 1.0.0.
+
 ## 0.4.1
 
 - Update grain-core to 0.3.0.

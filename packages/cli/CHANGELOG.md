@@ -1,5 +1,18 @@
 # @graindoc/cli
 
+## 1.0.0
+
+- Load declaration articles, linked targets and member previews through AQL. Server loaders can call `npmPackage(spec).getArticle(path)` or use `packageReader(db, spec)` from `@graindoc/client/helpers`. Use `packageView(index)` for local navigation. Browser imports, retries and worker shutdown are managed by `createNpmWorker`. Use `session.retry(query)` to retry a failed selection.
+  
+  This removes fragment generation and parsing, chunk readers, native fragment indexes, reference packs and incremental manifest publishing. Replace `outputs.fragments` with `outputs.model` pointing at a JSON file. Pass that file to inspect and typegen. Regenerate saved databases from the model and replace pack plugins with a database import. For static hosting serve `model.json` and republish the full model using the matching client and server. Replace route, overview and prefetch helpers with `openPackage`, `openDeclaration` or the corresponding React hooks. The API model format stays at version 1.
+- Update grain-core to 1.0.0.
+- Update grain-extractor-python to 0.1.3.
+- Update grain-extractor-rust to 0.1.3.
+- Update grain-resolver to 0.1.3.
+- Update grain-extractor-typescript to 0.4.2.
+- Update grain-registry to 1.3.3.
+- Update grain-site to 0.1.3.
+
 ## 0.6.2
 
 - Update grain-core to 0.3.0.
