@@ -3,11 +3,12 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "dev": "next dev",
-    "build": "next build",
+    "dev": "pnpm run build:worker && next dev",
+    "build": "pnpm run build:worker && next build",
+    "build:worker": "pnpm --filter @graindoc/npm... run build",
     "start": "next start",
     "test": "node --test lib/*.test.mjs",
-    "typecheck": "next typegen && node node_modules/typescript/bin/tsc --noEmit"
+    "typecheck": "pnpm --filter @graindoc/npm run build && next typegen && node node_modules/typescript/bin/tsc --noEmit"
   },
   "dependencies": {
     "@base-ui/react": "^1.10.0",

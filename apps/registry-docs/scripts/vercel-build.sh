@@ -48,7 +48,8 @@ strip "$runtime/bin/grain"
 
 VERCEL=1 node scripts/prebuild-references.mjs
 du -sh "$runtime"/*
-node_modules/.bin/next build
+rustup target add wasm32-wasip1 --toolchain 1.100.0
+"$runtime/bin/pnpm" run build
 
 # Native subprocesses are invisible to automatic JavaScript dependency tracing.
 for trace in '.next/server/app/[registry]/[...segments]/page.js.nft.json' .next/server/app/api/preview/route.js.nft.json; do
