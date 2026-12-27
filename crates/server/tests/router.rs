@@ -9,9 +9,7 @@ use tower::ServiceExt;
 #[tokio::test]
 async fn serves_artifacts_under_a_prefix() {
     let directory = tempfile::tempdir().unwrap();
-    let file = "chunks/0123456789abcdef-2.json";
-    std::fs::create_dir_all(directory.path().join("chunks")).unwrap();
-    std::fs::write(directory.path().join("manifest.json"), r#"{"packages":[]}"#).unwrap();
+    let file = "model.json";
     std::fs::write(directory.path().join(file), "[]").unwrap();
     std::fs::write(directory.path().join("unrelated.json"), "{}").unwrap();
     let app = Router::new().nest("/grain", Artifacts::new(directory.path()).router());
@@ -20,36 +18,18 @@ async fn serves_artifacts_under_a_prefix() {
             .method(method)
             .uri(format!("/grain/{path}"))
     };
-    let manifest = app
-        .clone()
-        .oneshot(
-            request(Method::GET, "manifest.json")
-                .body(Body::empty())
-                .unwrap(),
-        )
-        .await
-        .unwrap();
-    assert_eq!(manifest.status(), StatusCode::OK);
-    assert_eq!(
-        manifest.headers()[header::CACHE_CONTROL],
-        "public, max-age=0, must-revalidate"
-    );
-    assert_eq!(
-        to_bytes(manifest.into_body(), 1024).await.unwrap(),
-        r#"{"packages":[]}"#
-    );
-    let chunk = app
+    let model = app
         .clone()
         .oneshot(request(Method::GET, file).body(Body::empty()).unwrap())
         .await
         .unwrap();
-    assert_eq!(chunk.status(), StatusCode::OK);
+    assert_eq!(model.status(), StatusCode::OK);
     assert_eq!(
-        chunk.headers()[header::CACHE_CONTROL],
-        "public, max-age=31536000, immutable"
+        model.headers()[header::CACHE_CONTROL],
+        "public, max-age=0, must-revalidate"
     );
-    let etag = chunk.headers()[header::ETAG].clone();
-    assert_eq!(to_bytes(chunk.into_body(), 1024).await.unwrap(), "[]");
+    let etag = model.headers()[header::ETAG].clone();
+    assert_eq!(to_bytes(model.into_body(), 1024).await.unwrap(), "[]");
     let cached = app
         .clone()
         .oneshot(
@@ -122,11 +102,11 @@ async fn rechecks_directory_containment_after_replacement() {
     let directory = tempfile::tempdir().unwrap();
     let outside = tempfile::tempdir().unwrap();
     let router = Artifacts::new(directory.path()).router();
-    let path = directory.path().join("manifest.json");
-    let other = outside.path().join("manifest.json");
+    let path = directory.path().join("model.json");
+    let other = outside.path().join("model.json");
     std::fs::write(&path, "{}").unwrap();
     std::fs::write(&other, "{}").unwrap();
-    let request = || Request::get("/manifest.json").body(Body::empty()).unwrap();
+    let request = || Request::get("/model.json").body(Body::empty()).unwrap();
     assert_eq!(
         router.clone().oneshot(request()).await.unwrap().status(),
         StatusCode::OK

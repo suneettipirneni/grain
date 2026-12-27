@@ -53,7 +53,7 @@ for (const pkg of model.packages) {
 }
 ```
 
-The promise returns one linked model. A project can combine [several languages](/polyglot) in that model. Graindoc applies the release filter from `outputs.model`. Without a model filter, the result includes internal declarations even if your fragments are public. Configure the model filter before sharing the result.
+The promise returns one linked model. A project can combine [several languages](/polyglot) in that model. Graindoc applies the release filter from `outputs.model`. Without a model filter, the result includes internal declarations even if your site is public. Configure the model filter before sharing the result.
 
 | Goal | Node | Shell |
 | --- | --- | --- |
@@ -146,6 +146,6 @@ If you are developing Graindoc itself, use `workspace:*` for internal dependenci
 
 ## Trace a request
 
-A [React component](/react) calling `useApiNavigation` asks the [client](/client) to open a package. The client reads a manifest and index through the [artifact host](/artifacts). Opening a declaration fetches its chunk. A static renderer can do the work ahead of time using the model and crawler during the build.
+A [React component](/react) using `useApiNavigation` shares the [client](/client) model. A [server loader](/articles) can return a single declaration page without sending the entire dataset to the browser.
 
 The [API reference](/api) comes directly from the workspace declaration files. Open a package to see its exported paths, then select a declaration to inspect its signature, parameters, and source location.

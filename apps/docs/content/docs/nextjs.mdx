@@ -174,4 +174,4 @@ The deployed HTML still contains the previous comment. Trigger a rebuild from th
 
 ## When you need a runtime
 
-For an interactive reader, generate [fragments](/fragments) under `public/api/grain` before building and let a browser client read those static URLs. For per-user access checks or live data, switch to a server deployment, remove `output: "export"` and mount <ApiLink package="@graindoc/server" symbol="createNextHandlers" /> in a catch-all route. See [scaling a Next.js site](/scale-nextjs).
+For an interactive reader, generate [a model](/artifacts) under `public/api/grain` before building and let a browser client read those static URLs. For per-user access checks or live data, switch to a server deployment, remove `output: "export"` and mount <ApiLink package="@graindoc/server" symbol="createNextHandlers" /> in a catch-all route. See [scaling a Next.js site](/scale-nextjs).

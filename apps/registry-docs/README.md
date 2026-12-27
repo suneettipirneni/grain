@@ -21,13 +21,13 @@ The explorer uses [Graindoc UI](../../packages/ui/README.md) for theme tokens, s
 
 Search queries go through `/api/search`. npm and crates.io supply live search results. PyPI search matches normalized project name prefixes in a sorted copy of the [Simple Index](https://docs.pypi.org/api/index-api/). The first query fetches the name list, which each server process caches for one hour. The featured Python and Rust lists are curated in `lib/featured.ts`. Refresh the popular npm snapshot and its download trends with `node scripts/catalog.ts` from this directory. Package marks in `public/marks` are from SVGL and Simple Icons.
 
-The Node server calls [Graindoc's registry adapters](../../docs/registries.md) and stores [fragmented models](../../docs/fragments.md) under `.grain/registry-docs-v1`. It uses npm declarations, compatible hosted rustdoc JSON from docs.rs, or Python source and stubs from verified PyPI wheels. The site never enables Cargo source builds or imports Python packages. Python dependency links open the latest releases of declared packages. They do not describe a locked environment.
+The Node server calls [Graindoc's registry adapters](../../docs/registries.md) and stores [AQL databases](../../docs/articles.md) under `.grain/registry-docs-v1`. It uses npm declarations, compatible hosted rustdoc JSON from docs.rs, or Python source and stubs from verified PyPI wheels. The site never enables Cargo source builds or imports Python packages. Python dependency links open the latest releases of declared packages. They do not describe a locked environment.
 
 A cold request can take several seconds. Concurrent requests for the same release share generation. The on-disk model cache and concurrency limit are local to a single host, which needs network access and writable storage.
 
-Build the CLI and the site from the same revision. The site uses `--format registry-cache`, which writes one compact package index and shares repeated entry points. A separate cache key keeps older hosts from reading the new format. Offline mode can still read models in the previous layout.
+Build the CLI and the site from the same revision. The CLI generates a JSON model and dependency graph. The registry imports both into SQLite in a staging directory before publishing the release. Rebuild older caches before switching to offline mode.
 
-The website keeps a least-recently-used set of parsed package indexes and lazily read chunks. Each process has a 16 MiB encoded data budget and drops idle snapshots after 60 seconds. Parsed objects can take more heap space. The host checks for a changed manifest and reads the dependency graph on every crawler open. The Linux deployment builds the Node-API crawler and selects it for large compact indexes. Small indexes and those dominated by full export objects stay in JavaScript.
+The website keeps a least-recently-used set of package indexes and reads individual declarations from SQLite. Each process has a 128 MiB database budget and drops idle snapshots after 60 seconds. Parsed objects can take more heap space. The host checks the SQLite file revision before reusing an index. The dependency graph is part of the same database.
 
 When there is no full index, Graindoc can generate just the requested npm subpath if the release advertises a direct declaration target. Conditional selections still use the full model. The entry picker reads sibling routes from the scoped index and builds the list when opened. Hovering or focusing a symbol in the current entry point for 140 ms prefetches the destination unless the browser requests reduced data use.
 
@@ -41,17 +41,6 @@ Set `GRAIN_OUTPUT_DIR` to the absolute path of a generated output directory to s
 
 Run `pnpm typecheck`, `pnpm test`, and `pnpm build` in this directory to validate the app.
 
-## Optional native crawler
-
-The default crawler runs in JavaScript. To try the Rust index in the Node server, build a matching Node-API addon on the host and set its absolute path before starting Next. From the workspace root run
-
-```sh
-export GRAIN_CRAWLER_NATIVE="$(node packages/crawler/scripts/build-native.mjs)"
-pnpm --filter @grain/registry-docs dev --hostname 127.0.0.1 --port 3100
-```
-
-The path must point to a trusted local binary built for the server OS and architecture. An invalid configured path fails when a package is opened. Unset the variable and restart to return to JavaScript. Both implementations use the same disk cache. The addon is useful for opening a large existing model in a fresh server process. Fresh downloads and TypeScript extraction still dominate the first visit to an uncached release. See the [paired measurements](../../benchmarks/README.md#in-process-rust-crawler).
-
 ## Vercel
 
 The Vercel Git integration builds previews for branches and deploys `main` to [Graindoc](https://graindoc.dev) automatically. The [registry docs workflow](../../.github/workflows/registry-docs.yml) checks pull requests without deploying a second copy. Keep source files outside the root directory enabled so the build can read the Rust crates, lockfiles, and local JavaScript packages. The `grain-docs` project uses the Next.js preset with these settings.
@@ -63,7 +52,7 @@ The Vercel Git integration builds previews for branches and deploys `main` to [G
 | Install | `npx --yes pnpm@11.25.0 install --frozen-lockfile` |
 | Build | `bash scripts/vercel-build.sh` |
 
-The Linux build stages the release CLI with the in-process tsrs compiler, pnpm, curl, and Python 3.13 under `.grain-runtime`. Next.js includes those tools in the package and preview functions. The extractor runs with a limited environment and a separate temporary working directory per generation. The build also generates the catalog versions of Next.js, React, discord.js and date-fns plus discord-api-types and Prisma 8.0.0-rc.45. It checks the `NextConfig`, `useState`, `Client`, `format`, v10 `RESTPutAPIApplicationCommandsResult` and `prisma/config`’s `definePrismaConfig` signatures and bundles compressed indexes and declaration chunks with both functions. Those exact releases can open on a cold instance without installation or extraction. Setting `GRAIN_CACHE_DIR` bypasses the bundled references.
+The Linux build stages the release CLI with the in-process tsrs compiler, pnpm, curl, and Python 3.13 under `.grain-runtime`. Next.js includes those tools in the package and preview functions. The extractor runs with a limited environment and a separate temporary working directory per generation. The build also generates the catalog versions of Next.js, React, discord.js and date-fns plus discord-api-types and Prisma 8.0.0-rc.45. It checks the `NextConfig`, `useState`, `Client`, `format`, v10 `RESTPutAPIApplicationCommandsResult` and `prisma/config`’s `definePrismaConfig` signatures and bundles SQLite databases with both functions. Those exact releases can open on a cold instance without installation or extraction. Setting `GRAIN_CACHE_DIR` bypasses the bundled references.
 
 Prisma's CLI has no root declaration in 8.0.0-rc.45. Open [definePrismaConfig](https://graindoc.dev/npm/prisma/8.0.0-rc.45?entry=.%2Fconfig&symbol=definePrismaConfig) through the `./config` entry. Generating the bundled release at build time keeps this install off the request path.
 
@@ -86,7 +75,7 @@ For deployments with ephemeral disks, set both server-only variables below to sh
 | `GRAIN_ARTIFACT_URL` | Base HTTPS URL of a trusted, private object endpoint. Loopback HTTP at `127.0.0.1` is supported for tests. |
 | `GRAIN_ARTIFACT_TOKEN` | Shared bearer credential for that endpoint. Graindoc also uses it to authenticate the contents of each object against its key. |
 
-The endpoint must accept binary `PUT` and `GET` requests at `<base>/v1/<sha256>`, return 404 for misses and replace objects atomically. It must preserve the exact request bytes. The key includes the extractor cache revision, registry, package, exact version and subpath. Rotate the namespace when changing extractor settings or credentials. An object holds the manifest, index, chunks and graph in one compressed snapshot. The limits are 4,096 files, 64 MiB unpacked and 16 MiB compressed. Use a dedicated namespace with an expiry policy to bound storage.
+The endpoint must accept binary `PUT` and `GET` requests at `<base>/v1/<sha256>`, return 404 for misses and replace objects atomically. It must preserve the exact request bytes. The key includes the extractor cache revision, registry, package, exact version and subpath. Rotate the namespace when changing extractor settings or credentials. An object holds the SQLite database including the graph in one compressed snapshot. The limits are 4,096 files, 64 MiB unpacked and 16 MiB compressed. Use a dedicated namespace with an expiry policy to bound storage.
 
 A local miss checks the store before compiling. Missing, invalid and unavailable objects fall back to local generation. Page and preview requests publish after the response. Offline mode bypasses remote reads and writes. Concurrent requests within a process share work. Two isolated hosts can both generate on a simultaneous miss.
 

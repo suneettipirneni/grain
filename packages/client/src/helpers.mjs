@@ -1,3 +1,6 @@
+import { getArticle, previews } from "./reference/article.mjs";
+export { previewPageSize } from "./reference/article.mjs";
+export { packageView } from "./reference/navigation.mjs";
 import { packageCoordinate } from "@graindoc/model";
 
 const summary = {
@@ -37,6 +40,9 @@ export function packageReader(db, pkg, { entryPoint, minimumRelease = "public" }
       pkg: { ...info.id, metadata: info.metadata },
       language: info.language,
       entries: info.entries,
+      ...(entryPoint && (typeof entryPoint === "string" || "path" in entryPoint)
+        ? { entryPoint: typeof entryPoint === "string" ? { path: entryPoint } : entryPoint }
+        : {}),
       exports,
       declarations,
     };
@@ -107,7 +113,9 @@ export function packageReader(db, pkg, { entryPoint, minimumRelease = "public" }
     return ancestors;
   }
 
-  return {
+  const reader = {
+    getArticle: input => getArticle(reader, input),
+    getPreviews: ids => previews(reader, ids),
     getPackage,
     getPackageIndex,
     findExports,
@@ -118,4 +126,5 @@ export function packageReader(db, pkg, { entryPoint, minimumRelease = "public" }
     getSignatureTargets,
     getAncestors,
   };
+  return reader;
 }

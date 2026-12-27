@@ -114,7 +114,8 @@ pub fn run(args: InitArgs) -> Result<()> {
             existing.display()
         );
     }
-    let mut config = json!({"outputs":{"fragments":{"path":"dist/api", "minimum":"public"}}});
+    let mut config =
+        json!({"outputs":{"model":{"path":"dist/api/model.json", "minimum":"public"}}});
     for schema in [
         "./grain.schema.json",
         "./node_modules/@graindoc/cli/grain.schema.json",
@@ -130,8 +131,7 @@ pub fn run(args: InitArgs) -> Result<()> {
         input["manifest"] = json!("package.json");
         config["input"] = input;
         config["outputs"] = json!({
-            "model": {"path": ".grain/api.json"},
-            "fragments": {"path": ".grain/fragments", "minimum": "public"}
+            "model": {"path": ".grain/api.json"}
         });
     } else if let Some(model) = args.model {
         ensure!(model.is_file(), "model {} does not exist", model.display());
@@ -158,9 +158,7 @@ pub fn run(args: InitArgs) -> Result<()> {
     writeln!(temp)?;
     temp.persist_noclobber(path)
         .context("create graindoc.json without overwriting an existing file")?;
-    let output = config["outputs"]["fragments"]["path"].as_str().unwrap();
-    eprintln!(
-        "Created graindoc.json. Review the input, then run graindoc to generate {output}/manifest.json."
-    );
+    let output = config["outputs"]["model"]["path"].as_str().unwrap();
+    eprintln!("Created graindoc.json. Review the input, then run graindoc to generate {output}.");
     Ok(())
 }

@@ -14,7 +14,7 @@ export async function run(source, rounds = "3", measure) {
   try {
     if (!source)
       throw Error(
-        "Provide a generated discord-api-types@0.38.62 registry-cache directory or set GRAIN_BIN and pass --generate",
+        "Provide a generated discord-api-types@0.38.62 model.json directory or set GRAIN_BIN and pass --generate",
       );
     const generate = source === "--generate";
     const cli = generate ? resolve(process.env.GRAIN_BIN ?? "target/release/grain") : undefined;

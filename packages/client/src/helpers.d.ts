@@ -19,11 +19,27 @@ export interface StoredPackageIndex {
   pkg: PackageId & { metadata?: StoredPackage["metadata"] };
   language: string;
   entries: StoredPackage["entries"];
+  entryPoint?: import("@graindoc/model").EntryPoint;
   exports: Route[];
   declarations: DeclarationSummary[];
 }
 
+import type { Article, ArticleInput, Navigation, Preview, StoredDeclaration } from "./reference/types.js";
+export type { Ancestor, Article, ArticleChoice, ArticleInput, ArticleMember, Navigation, Preview, StoredDeclaration } from "./reference/types.js";
+
+/** Navigate an index without I/O. Optionally reuse an article and load linked declarations by ID. */
+export function packageView(index: StoredPackageIndex, options?: {
+  article?: Article;
+  getDeclaration?: (id: string) => Promise<Declaration | undefined>;
+}): Navigation;
+
+export const previewPageSize: 48;
+
 export interface PackageReader {
+  /** A public export or scoped ID with choices, members and public link targets. Missing returns undefined. */
+  getArticle(input: ArticleInput): Promise<Article | undefined>;
+  /** Up to 48 compact signature previews. Preserves duplicates and missing slots. */
+  getPreviews(ids: readonly string[]): Promise<(Preview | null)[]>;
   /** Metadata only. Multiple saved variants require a narrower scope. */
   getPackage(): Promise<StoredPackage | undefined>;
   /** All navigation summaries in scope. Defaults to all saved entries, without declaration bodies. */
@@ -37,7 +53,7 @@ export interface PackageReader {
   /** Public paths and aliases in export order. */
   getExportPaths(ids: readonly string[]): Promise<(Route & { declarations: { id: string }[] })[]>;
   /** Complete stored symbol, or undefined for an absent or inaccessible declaration. */
-  getDeclaration(id: string): Promise<Declaration | undefined>;
+  getDeclaration(id: string): Promise<StoredDeclaration | undefined>;
   /** Ordered summaries, preserving duplicates and null slots. */
   getDeclarations(ids: readonly string[]): Promise<(DeclarationSummary | null)[]>;
   getDeclarations(ids: readonly string[], options: { select: true }): Promise<(Declaration | null)[]>;

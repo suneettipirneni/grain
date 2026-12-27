@@ -2,7 +2,6 @@
 
 import { use, useCallback, useDeferredValue, useEffect, useRef, useState } from "react";
 import { searchRegistry } from "../lib/search.ts";
-import { preloadNpm } from "../client/npm/worker";
 import type { Registry } from "../lib/address.ts";
 import type { PackageItem } from "../lib/types.ts";
 
@@ -44,9 +43,6 @@ async function search(
 // Own the promise outside render. A deferred read keeps the input and the last
 // completed page interactive while a new request suspends in the background.
 export function usePackageSearch(query: string, registry: Registry, searching = Boolean(query)) {
-  useEffect(() => {
-    if (registry === "npm" && searching) preloadNpm();
-  }, [registry, searching]);
   const controller = useRef<AbortController | null>(null);
   const [request, setRequest] = useState<Promise<Results> | null>(null);
   const deferred = useDeferredValue(request);

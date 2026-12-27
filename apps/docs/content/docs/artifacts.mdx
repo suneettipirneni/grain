@@ -4,31 +4,22 @@ description: Give a custom reader one base URL for package navigation, signature
 icon: Server
 ---
 
-The [static site](/hosting) already includes its HTML and search. Use this guide when building a reader that requests JSON independently. If you ran the TypeScript tutorial, look for `dist/api/manifest.json` before connecting the reader or `examples/vite-hono/.grain/catalog/manifest.json` afterward. If you find the manifest, skip to [Mount a handler](#mount-a-handler). Your version has one package. The example below adds Python.
+The [static site](/hosting) already includes its HTML and search. Use this guide when building a reader that requests JSON independently. If you ran the TypeScript tutorial, look for `dist/api/model.json` before connecting the reader or `examples/vite-hono/.grain/catalog/model.json` afterward. If you find the model, skip to [Mount a handler](#mount-a-handler). Your version has one package. The example below adds Python.
 
 ## Create a dataset
 
-A React reader needs the data behind a page. To try this, save [catalog.api.json](/catalog.api.json) beside your project’s `package.json`. Use the [CLI](/installation) to split the file into smaller pieces.
+A React reader needs the data behind a page. To try this, save [catalog.api.json](/catalog.api.json) beside your project’s `package.json`. Use the [CLI](/installation) to prepare the public model.
 
 ```json title="graindoc.json"
 {
   "models": ["catalog.api.json"],
-  "outputs": { "fragments": { "path": "dist/api" } }
+  "outputs": { "model": { "path": "dist/api/model.json" } }
 }
 ```
 
-Run `graindoc` beside the config. Check `dist/api/manifest.json` before starting the server.
+Run `graindoc` beside the config. Check `dist/api/model.json` before starting the server.
 
-Open [this site’s sample manifest](/sample/manifest.json) for a working example. A small application can instead place a full model at `dist/api/model.json`. The client tries that file when the manifest returns HTTP 404.
-
-| Path relative to the base | Contents | Caching |
-| --- | --- | --- |
-| `manifest.json` | Version and package locations | Revalidate |
-| `packages/*.json` | Content-addressed metadata and optional compact indexes | Immutable |
-| `chunks/*.json` | Batches of declarations | Immutable |
-| `model.json` | Optional complete model | Revalidate |
-
-Copy the contents of `dist/api` to `public/api` in an app that serves `public` at its root. Open `/api/manifest.json`. If both package names appear and the files are public, you can already [use the client](/client). Point it at `/api`.
+Open [the sample model](/sample/model.json). For a small public site, copying `model.json` into `public/api` lets the [client](/client) read it from `/api`. For a large collection or private declarations, [query the database](/articles) in the server loader.
 
 ## Mount a handler
 
@@ -50,7 +41,7 @@ export const { GET, HEAD } = createNextHandlers({
 });
 ```
 
-Use a running Next.js server for this route. Include `dist/api` in the deployment and check the runtime working directory. With a static export, upload fragments alongside the generated HTML instead.
+Use a running Next.js server for this route. Include `dist/api` in the deployment and check the runtime working directory. With a static export, upload model.json alongside the generated HTML instead.
 
 </Tab>
 <Tab>
@@ -94,36 +85,36 @@ import { createCloudflareWorker } from "@graindoc/server/cloudflare";
 export default createCloudflareWorker({ basePath: "/api/grain" });
 ```
 
-Bind the R2 bucket as `GRAIN_DOCS`. Upload the files with their relative paths intact. Use `prefix` for a directory inside the bucket and `binding` to change its name. The [incremental publisher](/releases#publish-only-changed-fragments) is optional.
+Bind the R2 bucket as `GRAIN_DOCS`. Upload the files with their relative paths intact. Use `prefix` for a directory inside the bucket and `binding` to change its name. The [incremental publisher](/releases#publish-a-model) is optional.
 
 </Tab>
 </Tabs>
 
 ## Verify the response
 
-Start with the URL you plan to give the client. Append `/manifest.json` to the base path and open it directly. A page that starts with `<!doctype html>` usually means the website handled the request before the API route. Check the response body even when the status is 200.
+Start with the URL you plan to give the client. Append `/model.json` to the base path and open it directly. A page that starts with `<!doctype html>` usually means the website handled the request before the API route. Check the response body even when the status is 200.
 
 Set `BASE` to the URL where your handler is mounted.
 
 ```bash
 BASE=http://localhost:3000/api/grain
-curl -fsS "$BASE/manifest.json"
-curl -I "$BASE/manifest.json"
+curl -fsS "$BASE/model.json"
+curl -I "$BASE/model.json"
 ```
 
-Check for a JSON response and a revalidating cache policy. Request a `meta` path from the manifest to confirm nested routing. An immutable response should carry a long cache lifetime. If the UI runs at a different origin, set `allowOrigin` to its origin or configure CORS at the host.
+Check for a JSON response and a revalidating cache policy.
 
 ## Verify conditional requests
 
-With a Graindoc handler serving the catalog, use the ETag returned by the server to ask whether the manifest has changed. Keep the quotes around the validator. This test assumes no publication occurs between the two requests.
+With a Graindoc handler serving the catalog, use the ETag returned by the server to ask whether the model has changed. Keep the quotes around the validator. This test assumes no publication occurs between the two requests.
 
 ```bash
-tag=$(curl -fsSI "$BASE/manifest.json" | tr -d '\r' | awk 'tolower($1) == "etag:" { print $2 }')
-test -n "$tag" && curl -i -H "If-None-Match: $tag" "$BASE/manifest.json"
+tag=$(curl -fsSI "$BASE/model.json" | tr -d '\r' | awk 'tolower($1) == "etag:" { print $2 }')
+test -n "$tag" && curl -i -H "If-None-Match: $tag" "$BASE/model.json"
 ```
 
-An unchanged manifest should return 304 without another body. If the response is 200, compare the new ETag and check whether an intermediary replaced it. A static file host may implement a different validation policy. Follow this with [a real symbol lookup](/testing) to cover the nested files too.
+An unchanged model should return 304 without another body. If the response is 200, compare the new ETag and check whether an intermediary replaced it. A static file host may implement a different validation policy. Follow this with [a real symbol lookup](/testing) to cover the nested files too.
 
 ## Publish safely
 
-Write the indexes and chunks before switching the manifest. Old tabs can keep their previous manifest, so retain the immutable files it references. See [the client guide](/client) to refresh a snapshot and [the release guide](/releases) to prevent an old job from replacing a newer one.
+Replace the model atomically and revalidate it using its ETag. For conditional writes, see [publishing](/releases#publish-a-model).

@@ -13,7 +13,7 @@ pnpm --filter @grain/docs build
 pnpm --filter @grain/docs test
 ```
 
-For local development run `pnpm --filter @grain/docs dev` after building the adapter. Both dev and build first generate the public API model from [graindoc.json](graindoc.json), fragment the checked-in example, create the bookshop and reader archives, and bundle the interactive preview. Restart dev after changing declaration inputs. If you change the Fumadocs adapter itself, rebuild that package first.
+For local development run `pnpm --filter @grain/docs dev` after building the adapter. Both dev and build first generate the public API model from [graindoc.json](graindoc.json), prepare the checked-in model, create the bookshop and reader archives, and bundle the interactive preview. Restart dev after changing declaration inputs. If you change the Fumadocs adapter itself, rebuild that package first.
 
 From `apps/docs`, run `graindoc --list` to inspect the four projects. Use `graindoc --filter sdk` for the linked SDK reference or `graindoc --filter sample` for the downloadable catalog’s browser data. The two bookshop projects write snapshots under `.grain`. The reader build copies them into the demo after Vite clears its output. Use `cargo run --locked -p grain-cli -- --list` if the local CLI is not on PATH.
 
@@ -35,7 +35,7 @@ After building the handbook, run `node --test test/catalog-tutorial.test.mjs` he
 
 The handbook uses Fumadocs. The [React reader](../../examples/vite-hono) uses Graindoc primitives. Its downloaded source uses npm dependencies, Hono and browser history. The download script includes the checked-in catalog and its language inputs. The nested pnpm overrides are only for developing Graindoc locally. The online demo builds the same components with Vite, a hash router and static JSON. The docs build only needs the root workspace installation.
 
-The two public models in `fixtures/` are verified `shop.json` outputs of [release.mts](../../examples/polyglot/release.mts) with catalog versions 1.0.0 and 1.1.0. Generate each in a fresh checkout following the continuous delivery lesson. Copy the checked outputs to `build-100.json` and `build-110.json` respectively. After changing either one, rerun the export tests and follow the three “Try in browser” links. Check the corresponding 1104 × 704 screenshots, video captions and written steps before updating the media in `public/lessons/`.
+The two public models in `fixtures/` are verified `api/model.json` outputs of [release.mts](../../examples/polyglot/release.mts) with catalog versions 1.0.0 and 1.1.0. Generate each in a fresh checkout following the continuous delivery lesson. Copy the checked outputs to `build-100.json` and `build-110.json` respectively. After changing either one, rerun the export tests and follow the three “Try in browser” links. Check the corresponding 1104 × 704 screenshots, video captions and written steps before updating the media in `public/lessons/`.
 
 ## Publish a snapshot
 

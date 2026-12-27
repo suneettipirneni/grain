@@ -1,5 +1,5 @@
 import type {
-  EntryPoint, ExcerptOptions, Event, Export, FragmentManifest, InheritedMember, Package, PackageId, PackageMeta, Reference, Release,
+  EntryPoint, ExcerptOptions, Event, Export, InheritedMember, Package, PackageId, PackageMeta, Reference, Release,
   Signature, Symbol, SymbolId, SymbolSummary, TypeExpression, TypeReference,
 } from "@graindoc/model";
 
@@ -48,48 +48,34 @@ export interface Crawler {
 
 export function createCrawler(input: unknown): Crawler;
 
-export interface FragmentExport {
+export interface PackageExport {
   export: Export;
   release: Release;
   symbol?: SymbolSummary;
 }
 
-export interface FragmentTypeView {
+export interface PackageTypeView {
   parts: Array<{ text: string; targets: Array<TypeReference & { symbol?: SymbolSummary }> }>;
   unpositioned: Array<TypeReference & { symbol?: SymbolSummary }>;
 }
 
-export interface FragmentPackage {
+export interface PackageView {
   /** Resolve one public export without fetching its declaration. Use lookup for ambiguous paths. */
   resolve(path: string | readonly string[], options?: CrawlOptions & { kind?: string; overload?: number }): SymbolNode | undefined;
-  resolveExcerpt(excerpt: string | TypeExpression | Signature, options?: CrawlOptions & ExcerptOptions): FragmentTypeView;
+  resolveExcerpt(excerpt: string | TypeExpression | Signature, options?: CrawlOptions & ExcerptOptions): PackageTypeView;
   symbolsInExcerpt(excerpt: string | TypeExpression | Signature, options?: CrawlOptions & ExcerptOptions): SymbolSummary[];
   meta: PackageMeta;
   entryPoints(options?: Pick<CrawlOptions, "minimumRelease">): EntryPoint[];
-  lookup(path: readonly string[], options?: CrawlOptions): FragmentExport[];
-  children(path?: readonly string[], options?: CrawlOptions): FragmentExport[];
-  walk(options?: WalkOptions): IterableIterator<FragmentExport>;
-  exportsOf(id: SymbolId, options?: CrawlOptions): FragmentExport[];
+  lookup(path: readonly string[], options?: CrawlOptions): PackageExport[];
+  children(path?: readonly string[], options?: CrawlOptions): PackageExport[];
+  walk(options?: WalkOptions): IterableIterator<PackageExport>;
+  exportsOf(id: SymbolId, options?: CrawlOptions): PackageExport[];
   summary(id: SymbolId): SymbolSummary | undefined;
   membersOf(id: SymbolId): SymbolSummary[];
   symbol(id: SymbolId): Promise<Symbol | undefined>;
-  resolveType(expression: TypeExpression): FragmentTypeView;
-  resolveSignature(signature: Signature): FragmentTypeView;
+  resolveType(expression: TypeExpression): PackageTypeView;
+  resolveSignature(signature: Signature): PackageTypeView;
 }
-
-export interface FragmentCrawler {
-  packages(): IterableIterator<FragmentManifest["packages"][number]>;
-  prefetch(id: string | PackageId, path: readonly string[]): Promise<void>;
-  openPackage(id: string | PackageId): Promise<FragmentPackage | undefined>;
-  /** A scoped view is a partial index for a declaration family and its references. */
-  openRoute(id: string | PackageId, path: readonly string[]): Promise<{ package: FragmentPackage; scoped: boolean } | undefined>;
-  openOverview(id: string | PackageId): Promise<{ package: FragmentPackage; scoped: boolean } | undefined>;
-}
-
-export function createFragmentCrawler(
-  input: unknown,
-  load: (relativePath: string, allowMissing?: boolean) => Promise<unknown>,
-): FragmentCrawler;
 
 export interface SymbolNode {
   readonly id: SymbolId;
@@ -112,13 +98,12 @@ export interface DeclarationNode extends SymbolNode {
   readonly documentation: Symbol["documentation"];
 }
 
-export interface PackageIndex extends Omit<FragmentPackage, "resolve" | "symbol"> {
-  resolve(...args: Parameters<FragmentPackage["resolve"]>): DeclarationNode | undefined;
+export interface PackageIndex extends Omit<PackageView, "resolve" | "symbol"> {
+  resolve(...args: Parameters<PackageView["resolve"]>): DeclarationNode | undefined;
   declaration(id: SymbolId): Symbol | undefined;
 }
 
-export function indexPackage(metadata: unknown, read: (index: number) => unknown,
-  options?: { mode?: "lazy" | "eager" }): PackageIndex;
+export function indexPackage(metadata: PackageMeta | string, read: (id: string) => Symbol | undefined): PackageIndex;
 
 export interface SymbolTree<Node extends SymbolNode = SymbolNode> {
   readonly roots: Node[];
@@ -127,10 +112,10 @@ export interface SymbolTree<Node extends SymbolNode = SymbolNode> {
 
 export function symbolTree(source: PackageIndex | Crawler): SymbolTree<DeclarationNode>;
 
-export function symbolTree(source: FragmentPackage | Crawler): SymbolTree;
+export function symbolTree(source: PackageView | Crawler): SymbolTree;
 export function baseClass(owner?: Symbol): SymbolId | undefined;
 export function methodKey(method: Symbol): string;
 export function canOverride(member: Pick<SymbolSummary, "kind" | "visibility" | "hidden">): boolean;
 
-/** Open one package. Declaration chunks are read on demand by zero-based index. */
-export function createPackageView(metadata: unknown, load: (index: number) => unknown): FragmentPackage;
+/** Open one package. Read each declaration by its opaque ID. */
+export function createPackageView(metadata: PackageMeta | string, load: (id: string) => Symbol | undefined | Promise<Symbol | undefined>): PackageView;

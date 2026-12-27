@@ -1,9 +1,9 @@
 import type { EntryPoint } from "@graindoc/model";
-import type { FragmentPackage } from "@graindoc/crawler";
+import type { PackageView } from "@graindoc/crawler";
 import type { Selection, Query } from "./types.ts";
 import { docsRegistry, fromSegments, exactVersion, selection } from "./address.ts";
 
-export function lookupPath(view: FragmentPackage, path: string[], entryPoint?: EntryPoint) {
+export function lookupPath(view: PackageView, path: string[], entryPoint?: EntryPoint) {
   if (!path.length) return [];
   const entries = view.lookup(path, { entryPoint });
   return entries.length || path[0] === "export="
@@ -12,7 +12,7 @@ export function lookupPath(view: FragmentPackage, path: string[], entryPoint?: E
 }
 
 // Use the same routing rules for the full reference and inline previews.
-export function resolveDeclaration(view: FragmentPackage, selected: Selection) {
+export function resolveDeclaration(view: PackageView, selected: Selection) {
   const available = view.entryPoints();
   const registry = view.meta?.extensions?.registry as { entry_points?: EntryPoint[] } | undefined;
   const advertised = registry?.entry_points;

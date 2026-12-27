@@ -11,22 +11,12 @@ export async function prepareModel(input) {
       const { symbols, ...meta } = pkg;
       const alias = packageCoordinate(pkg.id);
       const bodies = symbols.map((row) => JSON.stringify(row));
-      meta.chunks = symbols.map((_, i) => "chunks/0000000000000000-" + i + ".json");
+      const declarations = new Map(symbols.map(row => [row.id, row]));
       meta.symbols = symbols.map(
-        ({ id, name, kind, parent, path, hidden, visibility, release, overload }, chunk) => ({
-          id,
-          name,
-          kind,
-          parent,
-          path,
-          hidden,
-          visibility,
-          release,
-          overload,
-          chunk,
-        }),
+        ({ id, name, kind, parent, path, hidden, visibility, release, overload }) =>
+          ({ id, name, kind, parent, path, hidden, visibility, release, overload }),
       );
-      const view = indexPackage(meta, (i) => [symbols[i]]);
+      const view = indexPackage(meta, id => declarations.get(id));
       const index = await surface(view);
       const navigation = JSON.stringify(meta);
       const bytes = new TextEncoder().encode(JSON.stringify(pkg));

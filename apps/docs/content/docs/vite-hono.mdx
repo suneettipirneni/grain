@@ -21,14 +21,14 @@ Open [/docs/catalog/@example~catalog/findBook/2](http://127.0.0.1:4101/docs/cata
 | `/docs/catalog/@example~catalog/findBook/2` | Hono | HTML shell with the Vite entry script |
 | `/assets/…js` | Vite build | JavaScript for the React app |
 | `/api/releases` | App server | Installed snapshot names |
-| `/api/grain/catalog/manifest.json` | Graindoc handler | Catalog package inventory |
-| `/api/grain/catalog/packages/…` | Graindoc handler | Metadata and indexes for navigation |
-| `/api/grain/catalog/chunks/…` | Graindoc handler | Bodies for the requested declarations |
+| `/api/grain/catalog/model.json` | Graindoc handler | Catalog package inventory |
 
-Click **Book**. The browser should stay in the same document. A chunk can contain both declarations, so a second network read is not guaranteed. Reload the Book URL directly to test the server fallback separately.
+
+
+Click **Book**. The browser should stay in the same document and reuse the downloaded model.
 
 <Checkpoint question="If the browser received HTML, why might the signature still be missing?">
-The HTML starts the app. The signature lives in a separate JSON file. In the Network panel, open the manifest request and then the first request under `chunks/`. The first failed response tells you which route to check.
+Open the model response in the Network panel. Search for the ISBN signature in the TypeScript package.
 </Checkpoint>
 
 ## Mount the backend
@@ -61,17 +61,17 @@ serve({ fetch: app.fetch, hostname: "127.0.0.1", port: 4101 });
 The packaged server loops over a fixed list of installed directories at startup. Add a new directory to the inventory before restarting it. Never use an arbitrary URL segment as a filesystem root. The entire selected dataset is public, including declarations that your UI omits.
 
 <Callout type="warn" title="Leave missing JSON missing">
-A catch-all HTML fallback can return 200 for a missing chunk. The client then tries to parse the first angle bracket as JSON. Restrict the fallback to document routes and test a deliberately absent artifact.
+A catch-all HTML fallback can return 200 for a missing model. The client then tries to parse the first angle bracket as JSON. Restrict the fallback to document routes and test a deliberately absent artifact.
 </Callout>
 
 ```bash
 base=http://127.0.0.1:4101/api/grain/catalog
-curl -fsS "$base/manifest.json"
-curl -I "$base/manifest.json"
+curl -fsS "$base/model.json"
+curl -I "$base/model.json"
 curl -i "$base/missing.json"
 ```
 
-Expect package IDs in the first response, a successful HEAD with an ETag in the second, and a 404 in the third. If all three fail, start Hono from the app directory and check `.grain/catalog/manifest.json`.
+Expect a JSON model, a successful HEAD with an ETag, then a 404 for the unknown path.
 
 ## Connect Vite during development
 
@@ -226,7 +226,7 @@ For a larger SDK, get the shared client with `const client = useGrainClient()` a
 ```json title="sdk.json"
 {
   "models": ["site.api.json"],
-  "outputs": { "fragments": { "path": ".grain/sdk-1" } }
+  "outputs": { "model": { "path": ".grain/sdk-1/model.json" } }
 }
 ```
 
@@ -250,4 +250,4 @@ Start with [one Node service](/host-reader). For a separate CDN, forward `/api/*
 
 For the [two-release exercise](/releases#compare-two-snapshots), Hono indexes both snapshots at startup. With multiple replicas, place the immutable files in [shared storage](/shared-storage), publish the new inventory last, and bound the client map if readers can visit many versions. On a moving URL, refresh the client and revalidate route data together. Keep a separate client per pinned revision.
 
-**Before launch**, try the bookmarked overload in a new browser profile, interrupt one chunk request, retry, and follow a type link after switching versions. Record the time until the signature appears and count missing artifacts by revision. A successful HTML response alone cannot tell you that the reader worked.
+**Before launch**, try the bookmarked overload in a new browser profile, interrupt the model request, retry, and follow a type link after switching versions. Record the time until the signature appears and count missing artifacts by revision. A successful HTML response alone cannot tell you that the reader worked.

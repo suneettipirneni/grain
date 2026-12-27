@@ -1,12 +1,12 @@
 # AQL execution and bridge costs
 
-The crawler runs AQL directly in JavaScript. This benchmark retains the earlier Rust/Wasm executor for comparison. All variants use the same JS-backed pack data, AQL plans, connection code and projections. The benchmark files stay outside the npm archive.
+The crawler runs AQL directly in JavaScript. This benchmark retains the earlier Rust/Wasm executor for comparison. All variants use the same in-memory model data, AQL plans, connection code and projections. The benchmark files stay outside the npm archive.
 
-Build the reference package first. From `packages/crawler`, with Node 24 and Rust installed, run
+From `packages/crawler`, with Node 24 and Rust installed, run
 
 ```sh
 rustup target add wasm32-unknown-unknown
-node bench/ffi.mjs /path/to/discord.js/14.28.1.pack /path/to/discord-api-types/0.38.62.pack
+node bench/ffi.mjs /path/to/discord.js/14.28.1.json /path/to/discord-api-types/0.38.62.json
 ```
 
 The script builds the Rust comparison modules and checks ordered IDs and projected rows for equality. It rotates the variants, discards four warmup rounds and reports medians of 11 batch averages. The first timing column covers row selection alone. The second covers a warm `db.all()`, including source resolution and projection. Neither includes file I/O, initial decompression, module startup, SSR or network latency.

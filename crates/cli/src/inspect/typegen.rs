@@ -10,13 +10,13 @@ use clap::Args;
 use grain_model::{ApiModel, Export, PackageId, Release};
 use serde_json::to_string as quote;
 
-use super::{Symbols, exposed, indexes, manifest, visible_target};
+use super::{Symbols, exposed, indexes, visible_target};
 use crate::files::write;
 
 #[derive(Args)]
 pub struct TypegenArgs {
-    /// A fragment directory or a saved JSON model.
-    #[arg(default_value = "dist/api")]
+    /// A saved JSON model.
+    #[arg(default_value = "dist/api/model.json")]
     input: PathBuf,
     /// TypeScript module to import in your application.
     #[arg(short, long, default_value = "grain.gen.ts")]
@@ -29,19 +29,11 @@ pub struct TypegenArgs {
 pub fn run(args: TypegenArgs) -> Result<()> {
     let input = args.input.canonicalize().with_context(|| {
         format!(
-            "cannot find {}. Run grain first or pass a model file or fragment directory",
+            "cannot find {}. Run grain first or pass a model file",
             args.input.display()
         )
     })?;
-    let packages = if input.is_dir() {
-        manifest(&input)?
-            .packages
-            .iter()
-            .map(|entry| entry.open(&input))
-            .collect::<Result<Vec<_>>>()?
-    } else {
-        indexes(&input)?
-    };
+    let packages = indexes(&input)?;
     let symbols: Symbols = packages
         .iter()
         .flat_map(|pkg| pkg.symbols.iter().map(move |s| (&s.id, (pkg, s))))

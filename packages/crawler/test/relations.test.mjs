@@ -24,7 +24,6 @@ function fixture() {
     kind: name === "Merged" ? "interface" : "method",
     visibility: "public",
     release: "public",
-    chunk: 0,
     ...(index < 2 && { overload: index + 1 }),
     ...(index === 2 && { relations: [{ kind: "merged-declaration", target: { target: "3" } }] }),
   }));
@@ -32,21 +31,20 @@ function fixture() {
     id: { name: "sdk", version: "1", ecosystem: "npm" },
     language: "typescript",
     symbols: rows,
-    chunks: ["chunks/0123456789abcdef-1.json"],
     exports: ["login", "signIn"].flatMap((name) =>
       ["0", "1"].map((target) => ({ path: [name], target: { target } })),
     ),
   };
-  return indexPackage(meta, () =>
+  return indexPackage(meta, id =>
     rows.map((row) => ({
       ...row,
       signature: { text: "method " + row.id },
       documentation: { summary: "test", markdown: "test" },
-    })),
+    })).find(row => row.id === id),
   );
 }
 
-test("each binding has independent declarations and exports across pack and SQLite sources", async (t) => {
+test("each binding has independent declarations and exports across models and SQLite sources", async (t) => {
   const dir = mkdtempSync(join(tmpdir(), "grain-relations-"));
   const path = join(dir, "test.db");
   const view = fixture();

@@ -8,7 +8,7 @@ import { checks as consumer } from "./checks/consumer.mjs";
 import { checks as extraction } from "./checks/extract.mjs";
 import { checks as extensions } from "./checks/extensions.mjs";
 import { checks as fidelity } from "./checks/fidelity.mjs";
-import { checks as fragments } from "./checks/fragments.mjs";
+import { checks as queries } from "./checks/queries.mjs";
 import { checks as linking } from "./checks/link.mjs";
 import { checks as relinking } from "./checks/relink.mjs";
 import { checks as signatureTypes } from "./checks/types.mjs";
@@ -70,7 +70,7 @@ if (values.list) {
 }
 
 const checks = new Map();
-for (const domain of [wasm, apiSurface, artifacts, consumer, extraction, extensions, fidelity, fragments, generator, generatorApi, incremental, engine, linking, react, relinking, reporting, signatureTypes, workspace]) {
+for (const domain of [wasm, apiSurface, artifacts, consumer, extraction, extensions, fidelity, queries, generator, generatorApi, incremental, engine, linking, react, relinking, reporting, signatureTypes, workspace]) {
   for (const [id, assertion] of Object.entries(domain)) {
     if (checks.has(id) || !features.some(([known]) => known === id)) {
       throw new Error(`Duplicate or unknown check ${id}`);

@@ -28,4 +28,4 @@ Open `.grain/reference/index.md` inside the example. Follow display → normaliz
 
 With the local CLI on PATH, run `graindoc --list` in the checkout’s `examples` directory to see both projects. Run `graindoc` there to rebuild the reader and bookshop together, or `graindoc --filter polyglot` to rebuild just the bookshop.
 
-For continuous delivery, put the Graindoc binary on PATH and run `node examples/polyglot/release.mts` on Node 24. The script writes and verifies a fresh snapshot on every run, then prints its path. Publish only its `reference/` or `api/` directory, or use `shop.json` as the input to Fumadocs. Keep the previous deployment until you have verified the new one.
+For continuous delivery, put the Graindoc binary on PATH and run `node examples/polyglot/release.mts` on Node 24. The script writes and verifies a fresh snapshot on every run, then prints its path. Publish only its `reference/` or `api/` directory, or use `api/model.json` as the input to Fumadocs. Keep the previous deployment until you have verified the new one.

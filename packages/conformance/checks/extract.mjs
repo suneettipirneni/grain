@@ -17,7 +17,7 @@ export const checks = {
     });
     env.write("direct package/grain.json", {
       extends: "./base.json",
-      outputs: { model: { path: "saved.json", minimum: "public" }, fragments: { path: "fragments" } },
+      outputs: { model: { path: "saved.json", minimum: "public" } },
     });
     const run = (...args) => spawnSync(env.bin, args, { cwd, encoding: "utf8" });
     const direct = run("--print-model");
@@ -48,7 +48,6 @@ export const checks = {
     await assert.rejects(extract({ cwd, config: "missing.json" }), /missing.json/);
     await assert.rejects(extract({ cwd, apiExtractor: "other.json" }), /Unknown extract option/);
     assert.equal(existsSync(join(cwd, "saved.json")), false);
-    assert.equal(existsSync(join(cwd, "fragments")), false);
     const saved = run("run");
     assert.equal(saved.status, 0, saved.stderr);
     assert.deepEqual(env.json("direct package/saved.json"), model);
@@ -82,7 +81,7 @@ export const checks = {
     env.run(["run", "--config", env.path("ae-import/graindoc.json")]);
     assert.equal(env.json("ae-import/.grain/api.json").packages[0].id.name, "shelf");
     assert.deepEqual(env.json("ae-import/docs.api.json"), { original: true });
-    assert.match(env.run(["inspect", env.path("ae-import/.grain/fragments"), "--symbol", "Shelf"]).stdout, /Shelf/);
+    assert.match(env.run(["inspect", env.path("ae-import/.grain/api.json"), "--symbol", "Shelf"]).stdout, /Shelf/);
     env.write("ae-import/api-extractor.json", { extends: "./api-extractor.json" });
     assert.match(init("--print").stderr, /cyclic/);
     env.write("ae-import/api-extractor.json", { compiler: { overrideTsconfig: {} } });
@@ -90,13 +89,8 @@ export const checks = {
   },
   "cli-inspect": env => {
     const model = "examples/fumadocs/catalog.api.json";
-    const fragments = env.path("inspect");
-    env.run(["fragment", model, "-o", fragments]);
     function inspect(...args) {
-      const read = input => JSON.parse(env.run(["inspect", input, "--json", ...args]).stdout);
-      const result = read(fragments);
-      assert.deepEqual(result, read(model));
-      return result;
+      return JSON.parse(env.run(["inspect", model, "--json", ...args]).stdout);
     }
     assert.deepEqual(inspect(), ["npm:@example/catalog@1.0.0", "pypi:catalog-tools@1.0.0"]);
     const exports = inspect("--package", "@example/catalog");
@@ -104,7 +98,7 @@ export const checks = {
     assert.deepEqual(inspect("--symbol", "findBook").map(row => row.overload), [1, 2]);
     const [isbn] = inspect("--symbol", "findBook", "--overload", "2");
     assert.match(isbn.signature, /isbn: string/);
-    assert.match(env.run(["inspect", fragments, "-s", "findBook", "--overload", "3"], 1).stderr, /--overload 2/);
+    assert.match(env.run(["inspect", model, "-s", "findBook", "--overload", "3"], 1).stderr, /--overload 2/);
   },
   "typescript-bundled-reexports": env => {
     const app = "typescript-reexports";

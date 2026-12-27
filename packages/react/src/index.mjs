@@ -21,16 +21,6 @@ export function useApiPackage(...args) {
   return use(client.openPackage(id));
 }
 
-export function useApiRoute(...args) {
-  const [client, id, path] = useReader(args);
-  return use(client.openRoute(id, path));
-}
-
-export function useApiOverview(...args) {
-  const [client, id] = useReader(args);
-  return use(client.openOverview(id));
-}
-
 export function useApiNavigation(...args) {
   const [client, id, { path = rootPath, entryPoint, minimumRelease } = {}] = useReader(args);
   const pkg = use(client.openPackage(id));
@@ -79,8 +69,6 @@ export function createApiHooks(catalog, client) {
   const id = name => catalogPackage(catalog, name);
   return {
     useApiPackage: name => useApiPackage(...prefix, id(name)),
-    useApiOverview: name => useApiOverview(...prefix, id(name)),
-    useApiRoute: (name, path) => useApiRoute(...prefix, id(name), catalogPath(path)),
     useApiNavigation: (name, options) => useApiNavigation(...prefix, id(name), {
       ...options, path: options?.path === undefined ? undefined : catalogPath(options.path),
     }),

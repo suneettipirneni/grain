@@ -1,4 +1,4 @@
-import type { FragmentPackage } from "@graindoc/crawler";
+import type { PackageView } from "@graindoc/crawler";
 import type { EntryPoint, Symbol, SymbolSummary } from "@graindoc/model";
 import type { HrefFor, PreviewMember } from "./types.ts";
 import { highlightedParts } from "./highlighting.ts";
@@ -25,9 +25,9 @@ const excluded = new Set(["implementation", "type-parameter", "const-parameter",
 const pageSize = 48;
 
 // Resolve only one page of declarations per hover. Large namespaces can span
-// hundreds of chunks, and implementation lists belong on the full type page.
+// thousands of entries, and implementation lists belong on the full type page.
 export async function previewMembers(
-  view: FragmentPackage,
+  view: PackageView,
   owner: Symbol,
   entryPoint: EntryPoint | undefined,
   hrefFor: HrefFor,

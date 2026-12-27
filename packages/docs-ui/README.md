@@ -51,7 +51,7 @@ Unless shown otherwise, pass the corresponding model field as `value`.
 
 | Exports | Input and behavior |
 | --- | --- |
-| `DocsProvider`, `useDocs` | Provide or read a crawler or fragment `view` implementing `Resolver`, a `language` (default TypeScript), a URL builder of type `HrefFor`, or custom `Link` and `TypeLink` components. The default handles embedded spans and safe external URLs. Return undefined from `hrefFor` for unresolved references. |
+| `DocsProvider`, `useDocs` | Provide or read a crawler or package `view` implementing `Resolver`, a `language` (default TypeScript), a URL builder of type `HrefFor`, or custom `Link` and `TypeLink` components. The default handles embedded spans and safe external URLs. Return undefined from `hrefFor` for unresolved references. |
 | `PackageId`, `EntryPoint` | Package identity and version, or entry path and conditions. |
 | `SymbolSummary`, `SymbolHeader`, `SymbolName`, `SymbolKind` | A summary with optional `href`, a symbol identity for the header or name, or a kind string for the badge. |
 | `Release`, `Visibility`, `Overload` | Badges for the corresponding symbol fields. |

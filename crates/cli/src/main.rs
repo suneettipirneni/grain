@@ -182,9 +182,6 @@ fn main() -> Result<()> {
             let model = grain_core::trim(&model, minimum.into(), include_referenced);
             write_json(output.as_deref(), &model)?;
         }
-        Command::Fragment { model, output } => {
-            grain_core::write_fragments(&outputs::read_model(&model)?, &output)?;
-        }
         Command::Markdown {
             input,
             output,

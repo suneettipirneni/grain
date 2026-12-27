@@ -32,7 +32,7 @@ printf '%s\n' '{"revision":"build-100"}' > .grain/origin/current.json
 python3 -m http.server 4100 --bind 127.0.0.1 --directory .grain/origin
 ```
 
-Use a fresh revision name each time. The names identify a whole site snapshot, independently of the package versions inside it. `current.json` is a convention used by these examples. Graindoc itself expects the base URL that contains `manifest.json`.
+Use a fresh revision name for every site snapshot. The example uses `current.json` to point to that revision.
 
 <Checkpoint question="If current.json changes halfway through a page load, which folder should the next request use?">
 Use the folder chosen at the start of the page. The older package index can refer to files that only exist in that folder. Read the pointer once, then keep the selected name for the whole page.
@@ -40,7 +40,7 @@ Use the folder chosen at the start of the page. The older package index can refe
 
 ## Resolve a release once per request
 
-Suppose a request starts while release A is current. The team publishes B between the manifest read and the first chunk read. If you ask for “current” twice, you can combine A’s file list with B’s directory. Keep A’s resolved base URL for the rest of that request.
+Resolve the revision once per request. Otherwise a promotion between reading the search index and opening a declaration can mix two versions.
 
 Install `@graindoc/client` in the application. Put this module in `lib/catalog.ts` for Next.js or `src/lib/catalog.server.ts` for Start. Use `GRAIN_ORIGIN=http://127.0.0.1:4100` locally and a trusted HTTPS origin in production. Keep the origin in server configuration.
 
@@ -66,10 +66,10 @@ export async function readCatalog(origin: string, pinned?: string) {
   const id = (await client.packages()).find(p => p.name === "@shop/catalog");
   if (!id) throw new Error("Catalog missing from snapshot");
 
-  const route = await client.openRoute(id, ["Book"]);
-  const book = route?.package.lookup(["Book"])[0]?.symbol;
+  const route = await client.openPackage(id);
+  const book = route?.lookup(["Book"])[0]?.symbol;
   if (!route || !book) throw new Error("Book export missing");
-  const record = await route.package.symbol(book.id);
+  const record = await route.symbol(book.id);
   if (!record) throw new Error("Declaration unavailable");
   return {
     revision,
@@ -87,9 +87,9 @@ The five-second budget is an example. Set it below your host’s request timeout
 1. Upload the contents of `api/` under a new `releases/build-…/` prefix. Preserve relative filenames. For example, use an R2 bucket with a [custom domain](https://developers.cloudflare.com/r2/buckets/public-buckets/) for public data.
 2. Set JSON content types. Public release files can use `public, max-age=31536000, immutable` if the entire prefix is write-once. Give `current.json` a revalidating policy and bypass any CDN rule that would cache it unconditionally.
 3. Verify the new manifest, a package index, and a declaration through the actual reader origin. Include the search index and version-specific guide URLs in the same check if you publish them separately.
-4. Replace the pointer conditionally against its previous ETag or use one serialized writer with a fresh inventory check. Keep the old directory. Do not redirect every fragment request through a moving `latest` path.
+4. Replace the pointer conditionally against its previous ETag. Keep the old directory for open sessions.
 
-A [Graindoc Worker](/releases#publish-only-changed-fragments) offers a different publication strategy. It atomically switches a manifest at a stable base and reuses immutable artifacts. Choose it when the primary goal is incremental transfer. The pointer layout here favors explicit, separately addressable releases.
+A [Graindoc Worker](/releases#publish-a-model) can also replace a single model conditionally at a stable URL.
 
 ## Test a version change
 
@@ -101,7 +101,7 @@ In another shell, update the bookshop catalog to `1.1.0` as described in [the re
 set -e
 snapshot=$(node examples/polyglot/release.mts)
 cp -R "$snapshot/api" .grain/origin/releases/build-110
-curl -fsS http://127.0.0.1:4100/releases/build-110/manifest.json
+curl -fsS http://127.0.0.1:4100/releases/build-110/model.json
 printf '%s\n' '{"revision":"build-110"}' > .grain/origin/next.json
 mv .grain/origin/next.json .grain/origin/current.json
 ```

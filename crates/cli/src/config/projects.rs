@@ -225,7 +225,7 @@ fn validate(projects: &[Project]) -> Result<()> {
             }
         }
     }
-    // Directory outputs (Markdown, YAML, fragments) own generated files below them.
+    // Directory outputs (Markdown and YAML) own generated files below them.
     for (path, project) in &outputs {
         for ancestor in path.ancestors().skip(1) {
             if let Some(other) = outputs.get(ancestor)
@@ -278,7 +278,6 @@ impl Outputs {
     fn paths(&self) -> impl Iterator<Item = &PathBuf> {
         self.model
             .iter()
-            .chain(&self.fragments)
             .map(|o| &o.path)
             .chain(&self.types)
             .chain(&self.graph)

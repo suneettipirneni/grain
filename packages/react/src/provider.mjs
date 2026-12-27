@@ -33,23 +33,23 @@ export function GrainProvider({ client, baseUrl, fetch, initialState, fallback, 
 }
 
 class ReaderErrorBoundary extends Component {
-  state = { client: this.props.client, failed: false };
+  state = { client: this.props.client, status: "ready" };
 
   static getDerivedStateFromProps({ client }, state) {
-    return client === state.client ? null : { client, failed: false, error: undefined };
+    return client === state.client ? null : { client, status: "ready", error: undefined };
   }
 
   static getDerivedStateFromError(error) {
-    return { failed: true, error };
+    return { status: "failed", error };
   }
 
   retry = () => {
     this.props.client.refresh();
-    this.setState({ failed: false, error: undefined });
+    this.setState({ status: "ready", error: undefined });
   };
 
   render() {
-    return this.state.failed
+    return this.state.status === "failed"
       ? this.props.errorFallback({ error: this.state.error, retry: this.retry })
       : this.props.children;
   }

@@ -30,18 +30,20 @@ export async function saveNpmPackages(db: SQLite, packages: readonly NpmPackage[
         alias TEXT PRIMARY KEY NOT NULL, name TEXT NOT NULL, version TEXT NOT NULL,
         metadata TEXT NOT NULL, navigation TEXT NOT NULL
       );
-      CREATE TABLE IF NOT EXISTS grain_npm_chunks (
-        alias TEXT REFERENCES grain_npm_packages(alias), position INTEGER NOT NULL,
-        body TEXT NOT NULL, PRIMARY KEY(alias, position)
+      CREATE TABLE IF NOT EXISTS grain_npm_declarations (
+        alias TEXT REFERENCES grain_npm_packages(alias), id TEXT NOT NULL,
+        body TEXT NOT NULL, PRIMARY KEY(alias, id)
       );
     `);
     const insert = db.prepare(
       "INSERT INTO grain_npm_packages(alias,name,version,metadata,navigation) VALUES(?,?,?,?,?)",
     );
-    const chunk = db.prepare("INSERT INTO grain_npm_chunks(alias,position,body) VALUES(?,?,?)");
-    for (const { alias, meta, metadata, chunks } of snapshots) {
-      insert.run(alias, meta.id.name, meta.id.version, JSON.stringify(metadata), JSON.stringify(meta));
-      chunks.forEach((body, index) => chunk.run(alias, index, body));
+    const declaration = db.prepare("INSERT INTO grain_npm_declarations(alias,id,body) VALUES(?,?,?)");
+    for (const { alias, pkg, metadata } of snapshots) {
+      const symbols = pkg.symbols.map(({ id, name, kind, path, parent, visibility, release, hidden, overload }) =>
+        ({ id, name, kind, path, parent, visibility, release, hidden, overload }));
+      insert.run(alias, pkg.id.name, pkg.id.version, JSON.stringify(metadata), JSON.stringify({ ...pkg, symbols }));
+      for (const row of pkg.symbols) declaration.run(alias, row.id, JSON.stringify(row));
     }
     db.exec("RELEASE grain_npm_import");
   } catch (error) {
@@ -58,7 +60,7 @@ export function openNpmDatabase(db: SQLite): Database {
     version: string;
   }[];
   const pkg = db.prepare("SELECT metadata,navigation FROM grain_npm_packages WHERE alias=?");
-  const chunk = db.prepare("SELECT body FROM grain_npm_chunks WHERE alias=? AND position=?");
+  const declaration = db.prepare("SELECT body FROM grain_npm_declarations WHERE alias=? AND id=?");
   const views = new Map<string, ReturnType<typeof createPackageView>>();
   return createDatabase({
     ecosystem: "npm",
@@ -73,7 +75,7 @@ export function openNpmDatabase(db: SQLite): Database {
       const { metadata, navigation } = pkg.get(alias) as { metadata: string; navigation: string };
       const view = createPackageView(
         navigation,
-        (index) => (chunk.get(alias, index) as { body: string }).body,
+        id => JSON.parse((declaration.get(alias, id) as { body: string }).body),
       );
       const source = { ...view, metadata: JSON.parse(metadata) };
       views.set(alias, source);

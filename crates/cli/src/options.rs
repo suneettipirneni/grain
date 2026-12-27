@@ -153,12 +153,6 @@ pub enum Command {
         #[arg(short, long)]
         output: Option<PathBuf>,
     },
-    /// Split a linked model into an index and declaration chunks.
-    Fragment {
-        model: PathBuf,
-        #[arg(short, long)]
-        output: PathBuf,
-    },
     /// Render a directory of linked Markdown package pages.
     Markdown {
         input: PathBuf,

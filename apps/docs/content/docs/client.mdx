@@ -10,7 +10,7 @@ If docs are part of the same release as your app, [import the model at build tim
 
 A client starts with a URL. It asks for the list of packages, then loads the declaration you choose. Try the selector before looking at the code.
 
-This example calls <ApiLink package="@graindoc/client" symbol="createGrainClient" /> against [the sample dataset](/sample/manifest.json) on this site. Select the ISBN overload or switch to the Python function. Watch the manifest, package index, and declaration responses in your browser’s Network panel.
+This example calls <ApiLink package="@graindoc/client" symbol="createGrainClient" /> against [the sample dataset](/sample/model.json) on this site. Select the ISBN overload or switch to the Python function. Watch the manifest, package index, and declaration responses in your browser’s Network panel.
 
 <Example />
 
@@ -37,7 +37,7 @@ console.log(isbn?.symbol.signature.text);
 
 You should see `findBook(isbn: string)` in the output. This shortcut requires the workspace client. It returns the owning package and symbol. For older clients, use the [step-by-step lookup](#handle-absence-and-a-failed-request). If you’re building a UI, you can now [share that client in React](/react-client).
 
-Use a relative base URL in the browser and an absolute URL on the server. For a different host, point the client at the [artifact directory](/artifacts), without `manifest.json`. Call `await client.packages()` to discover available versions.
+Use a relative base URL in the browser and an absolute URL on the server. For a different host, point the client at the [artifact directory](/artifacts), without `model.json`. Call `await client.packages()` to discover available versions.
 
 ## Complete package names and paths
 
@@ -88,14 +88,12 @@ A failed request rejects the promise. The four statuses describe successful read
 | --- | --- |
 | `openDeclaration(id, ["Book", "title"])` | One unambiguous declaration by public path |
 | `lookupDeclaration(id, ["findBook"])` | A declaration, the available candidates, or the reason a lookup missed |
-| `openOverview(id)` | A compact root sidebar |
-| `openRoute(id, ["Book"])` | A known declaration and its related types |
 | `openPackage(id)` | Complete navigation or package diagnostics |
 | `resolveSummaries(id, reference)` | Follow re-exports and list overloads before loading bodies |
 | `symbol(id, symbolId)` | Full parameters, prose, and source location |
 | `refresh()` | Discard the current snapshot before retrying or reading a new release |
 
-A route or overview returns `{ package, scoped }` when the package exists. A scoped result can omit unrelated declarations and diagnostics. Missing optional indexes fall back to the full package. An invalid response or a server error still needs error handling.
+For a server loader with a database, [query the current article](/articles).
 
 ## Server rendering
 
@@ -148,4 +146,4 @@ if (result.status === "ok") console.log(result.body.signature.text);
 
 Reopen the package after refreshing. An object retained from the previous snapshot still describes the old data. Refreshing also cannot update HTML generated during an earlier static build. When a reader switches between pinned releases, use a client per revision and bound the number you retain.
 
-For a small site, compare these steps against [the actual JSON files](/fragments). For a larger site, [trace a route read](/performance) before loading every package on entry.
+For a small site, compare these steps against [the actual JSON files](/articles). For a larger site, [trace a route read](/performance) before loading every package on entry.

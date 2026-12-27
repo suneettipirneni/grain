@@ -5,13 +5,13 @@ import { execFileSync } from "node:child_process";
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { select, symbols as s, membersOf, eq, asc, Visibility, Kind } from "@graindoc/crawler/aql";
-import { openReference } from "../../reference/dist/packages/reference/src/server.js";
+import { indexPackage } from "../src/index.mjs";
 import { createConnection } from "../src/connection.mjs";
 import { createExecutor } from "./wasm.mjs";
 import { execute } from "../src/execute.mjs";
 
 const target = "wasm32-unknown-unknown";
-assert.equal(process.argv.length, 4, "Pass the discord.js and discord-api-types packs in order");
+assert.equal(process.argv.length, 4, "Pass the discord.js and discord-api-types models in order");
 const out = resolve(process.env.CARGO_TARGET_DIR ?? "../../target", target, "release");
 const lib = resolve(out, "libgrain_aql.rlib");
 const probeFile = resolve(out, "aql_probe.wasm");
@@ -220,7 +220,9 @@ async function measure(view, label, q, iterations) {
 console.log(process.version, process.platform, process.arch, "median microseconds: selection, db.all");
 ffiCost();
 for (const [i, path] of process.argv.slice(2).entries()) {
-  const view = openReference(readFileSync(path));
+  const [pkg] = JSON.parse(readFileSync(path, "utf8")).packages;
+  const rows = new Map(pkg.symbols.map(row => [row.id, row]));
+  const view = indexPackage(pkg, id => rows.get(id));
   const name = i ? "APIUser" : "Client";
   const kind = i ? Kind.Property : Kind.Method;
   console.log(view.meta.id);

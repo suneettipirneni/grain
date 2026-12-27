@@ -10,28 +10,18 @@ type Declaration = {
   signature: { references?: { target?: string }[] };
 };
 type Model = { packages: { id: PackageId; symbols: Declaration[] }[] };
-type Manifest = { packages: { id: PackageId }[] };
-
 const read = <T,>(path: string): T => JSON.parse(readFileSync(path, "utf8"));
 export function verify(dir: string) {
-  const { packages } = read<Model>(join(dir, "shop.json"));
-  const manifest = read<Manifest>(join(dir, "api/manifest.json"));
+  const { packages } = read<Model>(join(dir, "api/model.json"));
   const catalog = read<Pick<PackageId, "name" | "version">>(
     join(import.meta.dirname, "packages/catalog/package.json"),
   );
-  const coordinate = ({ ecosystem, name, version }: PackageId) =>
-    ecosystem + ":" + name + "@" + version;
-
   assert.deepEqual(packages.map((p) => p.id.name).sort(), [
     "@shop/catalog",
     "@shop/web",
     "shop-core",
     "shop-tools",
   ]);
-  assert.deepEqual(
-    manifest.packages.map((p) => coordinate(p.id)).sort(),
-    packages.map((p) => coordinate(p.id)).sort(),
-  );
   assert.equal(
     packages.find((p) => p.id.name === catalog.name)?.id.version,
     catalog.version,

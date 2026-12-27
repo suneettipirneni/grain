@@ -2,7 +2,7 @@ import { implementationTitle } from "../lib/implementations.ts";
 import { TypeViews } from "./type-views";
 import { PendingSelection } from "./docs-controls";
 import { DocsLink } from "./docs-link";
-import type { FragmentExport } from "@graindoc/crawler";
+import type { PackageExport } from "@graindoc/crawler";
 import type { Symbol } from "@graindoc/model";
 import type { ReferenceProps, RouteHref } from "../lib/types.ts";
 import { kindInfo } from "../lib/exports";
@@ -25,7 +25,7 @@ export function Declaration({
   hrefFor,
   variants,
   href,
-}: ReferenceProps & { symbol: Symbol; variants: FragmentExport[]; href: RouteHref }) {
+}: ReferenceProps & { symbol: Symbol; variants: PackageExport[]; href: RouteHref }) {
   const { signature } = symbol;
   const { showKind, MemberList } = useContext(ReferenceOptions);
 

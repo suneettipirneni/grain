@@ -4,7 +4,6 @@
     { "language": "python", "source": "input/catalog.py", "name": "catalog-tools", "version": "1.0.0" }
   ],
   "outputs": {
-    "model": { "path": "catalog.api.json" },
-    "fragments": { "path": ".grain/catalog" }
+    "model": { "path": "catalog.api.json" }
   }
 }

@@ -1,5 +1,30 @@
 # @graindoc/server
 
+## Read one npm article
+
+Install `@graindoc/npm` on the server. Create the reader once in a server-only module. With Node 24 and a writable working directory, the default store lives in `.grain/npm`.
+
+```ts
+import { npmPackage } from "@graindoc/npm/store";
+
+const docs = npmPackage("discord.js@14.29.0");
+
+export async function loadArticle(symbol: string) {
+  return docs.getArticle(symbol);
+}
+
+const result = await loadArticle("Client.login");
+if (result?.status === "found") {
+  console.log(result.declaration.signature.text);
+}
+```
+
+The first read resolves and imports the release. Concurrent reads share that work. A failed import can retry on the next read. Pass `{ entryPoint: "./v10" }` for a subpath such as `discord-api-types@0.38.62`. Keep package names and versions in trusted server configuration.
+
+A route loader can return the result directly. Map `undefined` to the framework’s missing-page response. For `status === "ambiguous"`, show `choices` and pass the chosen ID with the path on the next request. A found article contains the declaration, projected member signatures and summaries, and public link targets. The application owns its URLs.
+
+
+
 Serve generated Graindoc artifacts through a Web Fetch handler, with adapters for Next.js, TanStack Start, Hono, and Cloudflare Workers. Mount the handler at a base URL and connect a Graindoc client to that same URL.
 
 This package serves existing artifacts in JavaScript. It needs no Rust runtime or CLI. Use [@graindoc/cli](../cli/README.md) to generate artifacts or [grain-server](../../crates/server/README.md) to serve them from Axum.
@@ -18,7 +43,7 @@ For Next.js route handlers, import `createNextHandlers` from `@graindoc/server/n
 
 On Cloudflare Workers, export `createCloudflareWorker()` from `@graindoc/server/cloudflare` as the default Worker and bind the R2 bucket as `GRAIN_DOCS`.
 
-A directory can contain the output of `graindoc fragment`, a single `model.json`, or both. You can also supply a source backed by object storage. [Hosting guide](../../docs/hosting.md)
+A directory can contain a single `model.json`. You can also supply a source backed by object storage. [Hosting guide](../../docs/hosting.md)
 
 ## Hosted npm documentation
 
@@ -41,9 +66,8 @@ const site = createReferenceCatalog({ home, catalog: [home], pins: [home] });
 export const db = openDatabase(site);
 ```
 
-Use `referencePins(site.pins)` from `@graindoc/server/build` in Vite and bind
-the built assets as `ASSETS`. Pinned versions use those assets. Latest resolves
-at runtime. Run AQL through the database from trusted server functions only.
+Run `site.open(db, href).getArticle()` in the server loader. Opening a route validates the package against the catalog. A route reader resolves its release once and keeps the same snapshot across declaration, member and navigation reads. Open a new reader on the next request to refresh a latest alias. Only accept trusted AQL plans on the server.
+
 The Worker entry point uses Cloudflare loopback exports and needs the
 `nodejs_compat` compatibility flag. Other hosts can use `connectDatabase`
 and `PackageDatabase` from `@graindoc/server/sqlite` with their own storage.

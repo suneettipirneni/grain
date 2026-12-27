@@ -34,7 +34,7 @@ test("bound reads preserve root, member and literal segment identities and share
     assert.equal((await pending).symbol.id, symbol);
   }
   assert.equal(api.openPackage(id.name), client.openPackage(id));
-  assert.equal(api.openRoute(id.name, "A.b"), client.openRoute(id, ["A", "b"]));
+  assert.equal(api.openPackage(id.name), client.openPackage(id));
   assert.throws(() => api.openPackage("__proto__"), /Unknown or ambiguous/);
 });
 
@@ -43,8 +43,7 @@ test("a catalog never silently redirects to another version after refresh", asyn
   latest.packages[0].id = { ...id, version: "2" };
   const client = createGrainClient("https://example.org", {
     initialState: { version: 1, artifacts: { "model.json": model() } },
-    fetch: url => url.pathname.endsWith("manifest.json")
-      ? new Response(null, { status: 404 }) : Response.json(latest),
+    fetch: () => Response.json(latest),
   });
   const api = bindCatalog(client, catalog);
   assert.equal((await api.lookupDeclaration(id.name, "A.b")).status, "found");

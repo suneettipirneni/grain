@@ -1,7 +1,7 @@
 "use client";
 import { DocSection } from "../../../packages/docs-ui/src/index";
 import { DocsLink } from "./docs-link";
-import type { FragmentExport } from "@graindoc/crawler";
+import type { PackageExport } from "@graindoc/crawler";
 import type {
   Release,
   Selection,
@@ -118,7 +118,7 @@ function usePageModel({
   const overview = packageHref(id, { entryPoint });
   const path = publicPath(activePath, summary?.name);
   const onOverview = !activePath.length && !selected.id;
-  function href(entry: FragmentExport) {
+  function href(entry: PackageExport) {
     return entry.symbol
       ? packageHref(id, {
           entryPoint: entry.export.entry_point,
@@ -137,7 +137,7 @@ function usePageModel({
     if (seen.has(name)) ambiguous.add(name);
     seen.add(name);
   }
-  function railHref(item: FragmentExport) {
+  function railHref(item: PackageExport) {
     const parts = item.export.path;
     const name = parts.at(-1);
     if (
@@ -627,9 +627,9 @@ function DeclarationContent({
   variants,
 }: ReferenceProps & {
   declaration: PendingSymbol;
-  members: FragmentExport[];
+  members: PackageExport[];
   href: RouteHref;
-  variants: FragmentExport[];
+  variants: PackageExport[];
 }) {
   const { MemberList, Declaration: RenderDeclaration = Declaration } =
     useContext(ReferenceOptions);
@@ -673,7 +673,7 @@ function DeclarationList({
   href,
   showPath,
 }: {
-  entries: FragmentExport[];
+  entries: PackageExport[];
   href: RouteHref;
   showPath?: boolean;
 }) {

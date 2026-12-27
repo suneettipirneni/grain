@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { sqlite } from "@graindoc/client/sqlite";
-import { packageReader } from "@graindoc/client/helpers";
+import { packageReader, packageView } from "@graindoc/client/helpers";
 import { remote, serveQueries } from "@graindoc/client/remote";
 
 const id = { ecosystem: "cargo", name: "demo", version: "1.0.0" };
@@ -167,4 +167,57 @@ test("a helper issues the same registered AQL plan and cannot widen a remote rea
   const pkg = packageReader(client, spec, { entryPoint });
   assert.deepEqual(await pkg.getDeclarations(["Root"], { select }), await db.all(query));
   await assert.rejects(pkg.getDeclaration("Root"), /Unregistered/);
+});
+
+test("article reads project members and agree with local navigation", async t => {
+  const db = await sqlite(":memory:");
+  t.after(() => db.close());
+  const data = model();
+  const pkg = data.packages[0];
+  pkg.symbols.push({ ...pkg.symbols[0], id: "Other", name: "Other", path: ["Other"], kind: "enum" });
+  pkg.exports.push({ entry_point: entryPoint, path: ["Alias"], target: { target: "Other" } });
+  await db.save(data);
+  const reader = packageReader(db, spec, { entryPoint, minimumRelease: "public" });
+  const article = await reader.getArticle("Root");
+  assert.equal(article.status, "found");
+  assert.deepEqual(article.members.map(row => row.id), ["method"]);
+  assert.deepEqual(article.members[0].documentation, { summary: "method" });
+  assert.equal(await reader.getArticle("Missing"), undefined);
+  const ambiguous = await reader.getArticle("Alias");
+  assert.equal(ambiguous.status, "ambiguous");
+  const view = packageView(await reader.getPackageIndex(), { article });
+  assert.deepEqual(view.find("Alias"), ambiguous);
+  assert.equal(await view.symbol("Root"), article.declaration);
+  assert.equal((await reader.getArticle({ path: ["Alias"], id: "Root" })).declaration.id, "Root");
+  assert.deepEqual((await reader.getPreviews(["Root", "secret", "missing", "Root"])).map(x => x?.id),
+    ["Root", undefined, undefined, "Root"]);
+  assert.throws(() => reader.getPreviews(Array(49).fill("Root")), /48/);
+  await assert.rejects(reader.getArticle({ id: "Root", overload: 0 }), /positive/);
+});
+
+test("ancestry and overrides share projected reads and terminate cycles", async t => {
+  const db = await sqlite(":memory:");
+  t.after(() => db.close());
+  const data = model();
+  const pkg = data.packages[0];
+  const [root, method] = pkg.symbols;
+  function heritage(target) {
+    return [{ kind: "extends", type: { text: target, references: [
+      { span: [0, target.length], spelling: target, reference: { target } },
+    ] } }];
+  }
+  root.kind = "class";
+  root.signature.heritage = heritage("Base");
+  pkg.symbols.push(
+    { ...root, name: "Base", id: "Base", path: ["Base"], signature: { text: "Base", heritage: heritage("Root") } },
+    { ...method, id: "original", parent: "Base" },
+  );
+  await db.save(data);
+  const reader = packageReader(db, spec, { entryPoint });
+  const reads = t.mock.method(reader, "getDeclarations");
+  const article = await reader.getArticle("Root");
+  assert.equal(article.members[0].overrides, "Base");
+  assert.equal(article.ancestry[0].reference.target, "Base");
+  assert.deepEqual(article.ancestry[0].children, []);
+  assert.equal(reads.mock.calls.filter(call => call.arguments[0].includes("Base")).length, 1);
 });

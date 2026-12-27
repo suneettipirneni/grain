@@ -19,7 +19,6 @@ use axum::{
 use tokio::{fs::File, io::AsyncReadExt, task};
 use tokio_util::io::ReaderStream;
 
-const CACHE_IMMUTABLE: &str = "public, max-age=31536000, immutable";
 const CACHE_MUTABLE: &str = "public, max-age=0, must-revalidate";
 
 #[derive(Clone, Debug)]
@@ -57,8 +56,7 @@ async fn serve(
     request_headers: HeaderMap,
 ) -> Response {
     let path = uri.path().strip_prefix('/').unwrap_or_default();
-    let digest = fragment_digest(path);
-    let result = if digest.is_none() && !matches!(path, "manifest.json" | "model.json") {
+    let result = if path != "model.json" {
         failure(&method, StatusCode::NOT_FOUND, r#"{"error":"Not found"}"#)
     } else if method != Method::GET && method != Method::HEAD {
         let mut response = failure(
@@ -72,7 +70,7 @@ async fn serve(
         response
     } else {
         match open_file(&artifacts.directory, path).await {
-            Ok((file, meta)) => artifact_response(&method, &request_headers, file, &meta, digest),
+            Ok((file, meta)) => artifact_response(&method, &request_headers, file, &meta),
             Err(error)
                 if matches!(error.kind(), ErrorKind::NotFound | ErrorKind::NotADirectory) =>
             {
@@ -105,22 +103,6 @@ async fn serve(
     response
 }
 
-fn fragment_digest(path: &str) -> Option<&str> {
-    let (group, filename) = path.split_once('/')?;
-    if !matches!(group, "packages" | "chunks") {
-        return None;
-    }
-    let stem = filename.strip_suffix(".json")?;
-    let (hash, length) = stem.split_once('-')?;
-    (hash.len() == 16
-        && hash
-            .bytes()
-            .all(|c| c.is_ascii_digit() || (b'a'..=b'f').contains(&c))
-        && !length.is_empty()
-        && length.bytes().all(|c| c.is_ascii_digit()))
-    .then_some(stem)
-}
-
 async fn open_file(directory: &Path, path: &str) -> io::Result<(File, std::fs::Metadata)> {
     // Resolve both paths on every request so a replaced directory or symlink
     // is observed. Run the four filesystem operations on one blocking worker.
@@ -147,12 +129,11 @@ fn artifact_response(
     request_headers: &HeaderMap,
     file: File,
     meta: &std::fs::Metadata,
-    digest: Option<&str>,
 ) -> Response {
-    let etag = digest.map(|digest| format!("\"{digest}\"")).or_else(|| {
+    let etag = (|| {
         let modified = meta.modified().ok()?.duration_since(UNIX_EPOCH).ok()?;
         Some(format!("W/\"{}-{}\"", modified.as_nanos(), meta.len()))
-    });
+    })();
     let is_not_modified = request_headers
         .get_all(header::IF_NONE_MATCH)
         .iter()
@@ -170,7 +151,7 @@ fn artifact_response(
     } else if method == Method::HEAD || meta.len() == 0 {
         Body::empty().into_response()
     } else {
-        // Each file read crosses the blocking pool. Fit most chunks in one
+        // Each file read crosses the blocking pool. Fit small models in one
         // read and keep a fixed upper bound per stream for large indexes.
         let capacity = meta.len().min(128 * 1024) as usize;
         Body::from_stream(ReaderStream::with_capacity(file.take(meta.len()), capacity))
@@ -179,11 +160,7 @@ fn artifact_response(
     let headers = response.headers_mut();
     headers.insert(
         header::CACHE_CONTROL,
-        HeaderValue::from_static(if digest.is_some() {
-            CACHE_IMMUTABLE
-        } else {
-            CACHE_MUTABLE
-        }),
+        HeaderValue::from_static(CACHE_MUTABLE),
     );
     if let Some(etag) = etag.and_then(|etag| HeaderValue::from_str(&etag).ok()) {
         headers.insert(header::ETAG, etag);

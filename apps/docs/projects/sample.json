@@ -1,7 +1,7 @@
 {
   "models": ["../../../examples/fumadocs/catalog.api.json"],
   "outputs": {
-    "fragments": { "path": "../public/sample" },
+    "model": { "path": "../public/sample/model.json" },
     "types": "../lib/grain.gen.ts"
   }
 }

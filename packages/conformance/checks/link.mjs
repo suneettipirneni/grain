@@ -50,7 +50,7 @@ export const checks = {
       input: { language: "typescript", manifest: "links.package.json", entry: "links.d.ts", typescript: env.compiler() },
       models: ["rust.json"],
       symbol_links: rules,
-      outputs: { model: { path: "link-rules.json" }, fragments: { path: "link-fragments" }, markdown: { path: "link-markdown" } },
+      outputs: { model: { path: "link-rules.json" }, markdown: { path: "link-markdown" } },
     };
     env.write("links.grain.json", config);
     env.run(["run", "--config", env.path("links.grain.json")]);
@@ -74,7 +74,7 @@ export const checks = {
     assert.ok(md.includes(`<a href="${resultUrl}">Result</a>`));
 
     const site = createDiscordDocsClient("https://grain.test/", {
-      fetch: async url => new Response(env.read(`link-fragments/${url.pathname.slice(1)}`)),
+      fetch: async url => new Response(env.read("link-rules.json")),
     });
     const page = await site.read("link-rules", "1.0.0.parse.function.api.json");
     assert.deepEqual(page.sourceExcerptLinks.map(link => link.href), [resultUrl, stringUrl, resultUrl, stringUrl]);

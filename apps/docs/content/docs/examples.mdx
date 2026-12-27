@@ -31,7 +31,7 @@ cd catalog-site
 pnpm install
 pnpm run docs
 pnpm start
-pnpm exec graindoc inspect examples/vite-hono/.grain/catalog --symbol findBook
+pnpm exec graindoc inspect examples/vite-hono/.grain/catalog/model.json --symbol findBook
 ```
 
 The demo prints the same title twice. The following exercises each start from this state. Undo your edits between exercises.
@@ -57,7 +57,7 @@ const book = findBook(42);
 console.log(book.title + " by " + book.author);
 ```
 
-Run `pnpm run docs`, then `pnpm start`. Verify the comment with `pnpm exec graindoc inspect examples/vite-hono/.grain/catalog --symbol Book.author`. If compilation failed, check that both the interface and object contain the field.
+Run `pnpm run docs`, then `pnpm start`. Verify the comment with `pnpm exec graindoc inspect examples/vite-hono/.grain/catalog/model.json --symbol Book.author`. If compilation failed, check that both the interface and object contain the field.
 </Checkpoint>
 
 ### Spot a stale example
@@ -70,7 +70,7 @@ The declarations still compile. The build only checks `src/`. The demo fails bec
 
 ### Follow a change through the build
 
-Change the sentence above the string overload in `src/index.ts`. Run `pnpm exec graindoc inspect examples/vite-hono/.grain/catalog --symbol findBook --overload 2` immediately. Predict which text you’ll see.
+Change the sentence above the string overload in `src/index.ts`. Run `pnpm exec graindoc inspect examples/vite-hono/.grain/catalog/model.json --symbol findBook --overload 2` immediately. Predict which text you’ll see.
 
 <Checkpoint question="How do I get the new sentence onto the site?">
 The old summary remains in the generated data. Run `pnpm run docs`, check `dist/index.d.ts` and repeat the inspection. Reload the [running Hono reader](/reader) to see the new text. [The deployment check](/publish#test-a-deep-link) verifies the signature independently.

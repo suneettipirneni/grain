@@ -55,7 +55,7 @@ function objectType(members) {
   return join(["{\n  ", join(members, ";\n  "), ";\n}"]);
 }
 
-// resolve() is supplied by the host. It can read a single fragment, follow
+// resolve() is supplied by the host. It can read a single declaration, follow
 // a pinned dependency, or serve symbols directly from a linked in-memory model.
 export async function typescriptSignature(ts, symbol, mode, resolve, members, maxDepth = 6) {
   if (mode !== "expand" && mode !== "simplify") throw new TypeError("Unknown TypeScript view");

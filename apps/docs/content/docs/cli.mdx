@@ -37,7 +37,7 @@ The remaining commands are a reference. Choose the one that matches what you wan
 
 ## Start with a package
 
-With the workspace CLI, use `graindoc init --print` to preview a configuration. Run `graindoc init` to create `graindoc.json` in the current directory. Existing files are preserved. The starter writes public fragments to `dist/api` when you run `graindoc`.
+Run `graindoc init --print` to preview the configuration or `graindoc init` to create it. The starter writes `dist/api/model.json`. Existing configuration files are preserved.
 
 | Starting point | Command |
 | --- | --- |
@@ -62,11 +62,11 @@ graindoc inspect catalog.api.json --symbol findBook --overload 2 --json
 
 The first command lists coordinates. Use a full coordinate such as `npm:@example/catalog@1.0.0` if several versions share a name. The second lists linked exports and their kinds. The third shows a member signature. The last prints an array with one record for the ISBN overload. Its `package`, `path` and `overload` are the values you need for [a client lookup](/client).
 
-For a project created by `graindoc init`, run `graindoc inspect` without an input to read `dist/api`. Pass a different fragment directory when needed. Package discovery reads only the manifest. Listing exports reads indexes, and requesting a signature loads the matching declaration chunk. Only declarations present in the input can appear. Use `--minimum beta` to include beta APIs. Omit `--overload` to see all matching signatures.
+By default `graindoc inspect` reads `dist/api/model.json`. Pass another model file to inspect a different build.
 
 ## Generate TypeScript completions
 
-Try the [autocomplete walkthrough](/autocomplete) for a working React example. The workspace CLI can generate a typed catalog from either a model file or a fragment directory. Use the same input you serve to your application.
+Try the [autocomplete walkthrough](/autocomplete) for a working React example. The workspace CLI can generate a typed catalog from a model file. Use the same input you serve to your application.
 
 ```bash
 graindoc typegen catalog.api.json -o src/grain.gen.ts
@@ -104,7 +104,7 @@ Use a unique directory name for `graindoc.json` or the filename without `.json` 
 | `graindoc resolve pnpm . -o deps.json` | Resolve the locked graph. Other managers include npm, Cargo, and uv |
 | `graindoc link a.json b.json --graph deps.json -o site.json` | Link models and optionally fail on warnings with `--deny-warnings` |
 
-Use `-o` or `--output` to save extraction results. A directory path is expected by fragment, Markdown, and YAML writers.
+Use `-o` or `--output` to save extraction results. A directory path is expected by Markdown, and YAML writers.
 
 ## Render and review
 
@@ -112,11 +112,11 @@ Use `-o` or `--output` to save extraction results. A directory path is expected 
 graindoc trim site.json --minimum public -o public.json
 graindoc markdown public.json -o dist/markdown
 graindoc yaml public.json -o dist/docfx
-graindoc fragment public.json -o dist/api
+mkdir -p dist/api && cp public.json dist/api/model.json
 graindoc report site.json --minimum public -o current.api.md
 ```
 
-Markdown and DocFX output include navigation. `fragment` produces JSON for [hosted clients](/client). `report` can also compare a [review baseline](/review).
+Markdown and DocFX output include navigation. Use `report` to compare a [review baseline](/review).
 
 ## Bundle declarations
 

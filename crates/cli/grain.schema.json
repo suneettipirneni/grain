@@ -45,7 +45,6 @@
       "type": "object", "additionalProperties": false,
       "properties": {
         "model": { "$ref": "#/definitions/model" },
-        "fragments": { "$ref": "#/definitions/model" },
         "types": { "type": ["string", "null"], "description": "Generated .ts catalog of public package names and export paths." },
         "graph": { "type": ["string", "null"] },
         "metadata": { "type": ["string", "null"] },
@@ -83,7 +82,7 @@
     "properties": {
       "input": { "$ref": "#/definitions/completeInput" },
       "outputs": { "properties": {
-        "model": { "required": ["path"] }, "fragments": { "required": ["path"] },
+        "model": { "required": ["path"] },
         "markdown": { "required": ["path"] }, "yaml": { "required": ["path"] }
       } }
     }
@@ -109,7 +108,7 @@
     "model": {
       "type": ["object", "null"], "additionalProperties": false,
       "properties": {
-        "path": { "type": "string", "description": "A JSON file for model or a directory for fragments." },
+        "path": { "type": "string", "description": "The JSON model file." },
         "minimum": { "enum": ["public", "beta", "alpha", "internal", null] },
         "include_referenced": { "type": "boolean", "description": "Keep dependencies referenced by retained signatures." }
       }

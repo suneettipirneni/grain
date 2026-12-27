@@ -97,8 +97,8 @@ function catalog(sql, snapshot) {
     async load({ alias }) {
       const { id } = releases.find((r) => r.alias === alias);
       const { navigation } = sql.prepare("SELECT navigation FROM grain_v1_packages WHERE id=?").get(id);
-      const body = sql.prepare("SELECT body FROM grain_v1_declarations WHERE package=? AND pos=?");
-      const view = indexPackage(navigation, (i) => [JSON.parse(body.get(id, i).body)]);
+      const body = sql.prepare("SELECT body FROM grain_v1_declarations WHERE package=? AND id=?");
+      const view = indexPackage(navigation, key => JSON.parse(body.get(id, key).body));
       return { ...view, metadata: view.meta.extensions?.["grain.npm"] };
     },
   });

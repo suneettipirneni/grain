@@ -1,11 +1,11 @@
 // Parent IDs model containment. Export aliases and extends edges are separate.
 export function symbolTree(source) {
-  const fragment = typeof source.summary === "function";
-  const read = fragment ? source.declaration : id => source.symbol(id);
-  const summaries = () => fragment ? source.meta.symbols : [...source.packages()].flatMap(pkg => pkg.symbols);
+  const indexed = typeof source.summary === "function";
+  const read = indexed ? source.declaration : id => source.symbol(id);
+  const summaries = () => indexed ? source.meta.symbols : [...source.packages()].flatMap(pkg => pkg.symbols);
   let children;
   function members(id) {
-    if (fragment) return source.membersOf(id);
+    if (indexed) return source.membersOf(id);
     if (!children) {
       children = new Map();
       for (const item of summaries()) {
@@ -18,7 +18,7 @@ export function symbolTree(source) {
 
   function get(id) {
     if (id == null) return;
-    const summary = fragment ? source.summary(id) : source.symbol(id);
+    const summary = indexed ? source.summary(id) : source.symbol(id);
     return summary && node(summary);
   }
 

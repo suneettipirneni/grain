@@ -46,12 +46,6 @@ export function useApiPackages(client?: GrainClient): readonly PackageId[];
 /** Open the complete package index without loading declaration bodies. */
 export function useApiPackage(id: PackageCoordinate): HostedPackage | undefined;
 export function useApiPackage(client: GrainClient, id: PackageCoordinate): HostedPackage | undefined;
-/** Scoped navigation is limited to this declaration family and its reference targets. */
-export function useApiRoute(id: PackageCoordinate, path: readonly string[]): Awaited<ReturnType<GrainClient["openRoute"]>>;
-export function useApiRoute(client: GrainClient, id: PackageCoordinate, path: readonly string[]): Awaited<ReturnType<GrainClient["openRoute"]>>;
-/** Load the root sidebar, using the compact overview when available. */
-export function useApiOverview(id: PackageCoordinate): Awaited<ReturnType<GrainClient["openOverview"]>>;
-export function useApiOverview(client: GrainClient, id: PackageCoordinate): Awaited<ReturnType<GrainClient["openOverview"]>>;
 /** Read children, entry points and all matching overloads. */
 export function useApiNavigation(id: PackageCoordinate, options?: ApiNavigationOptions): ApiNavigation;
 export function useApiNavigation(client: GrainClient, id: PackageCoordinate, options?: ApiNavigationOptions): ApiNavigation;
@@ -70,7 +64,7 @@ export function useApiSymbol(client: GrainClient, pkgId: PackageCoordinate, id?:
 /** Follow a reference to one unambiguous symbol, including across packages. */
 export function useApiReference(origin: PackageCoordinate, reference?: Reference): Symbol | undefined;
 export function useApiReference(client: GrainClient, origin: PackageCoordinate, reference?: Reference): Symbol | undefined;
-/** Resolve candidate owners and overloads without downloading declaration chunks. */
+/** Resolve candidate owners and overloads from the package index. */
 export function useApiReferenceSummaries(origin: PackageCoordinate, reference: Reference, options?: Pick<CrawlOptions, "minimumRelease">): readonly ResolvedSymbolSummary[];
 export function useApiReferenceSummaries(client: GrainClient, origin: PackageCoordinate, reference: Reference, options?: Pick<CrawlOptions, "minimumRelease">): readonly ResolvedSymbolSummary[];
 
@@ -127,8 +121,6 @@ export type { CatalogClient, GrainCatalog, PackageName, SymbolPath } from "@grai
 
 export interface CatalogHooks<C extends GrainCatalog> {
   useApiPackage(name: PackageName<C>): HostedPackage | undefined;
-  useApiOverview(name: PackageName<C>): Awaited<ReturnType<GrainClient["openOverview"]>>;
-  useApiRoute<N extends PackageName<C>>(name: N, path: PathInput<C, N>): Awaited<ReturnType<GrainClient["openRoute"]>>;
   useApiNavigation<N extends PackageName<C>>(name: N, options?: CrawlOptions & { path?: PathInput<C, N> }): ApiNavigation;
   useApiDeclaration: DeclarationReader<C, ApiSymbolView | undefined, { hrefFor?: HrefFor }>;
   useApiLookup: DeclarationReader<C, ApiLookup, { hrefFor?: HrefFor }>;

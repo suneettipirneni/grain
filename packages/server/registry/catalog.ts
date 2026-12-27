@@ -1,3 +1,6 @@
+import { packageReader, previewPageSize } from "@graindoc/client/helpers";
+import type { Reader } from "@graindoc/client/database";
+import { packageCoordinate, type Release } from "@graindoc/model";
 import type { Pin } from "./paths";
 import { npmTarget } from "../../../apps/registry-docs/client/npm/target";
 
@@ -58,12 +61,33 @@ export function createReferenceCatalog({
   }
 
   function requireRelease(href: string) {
-    const route = target(href);
+    const route = target(validateReferenceHref(href));
     if (!route.pkg) throw Error("Unknown release");
     return { ...route, pkg: route.pkg };
   }
 
-  return { catalog, pins, homeReference, latestPackage, pinnedPackage, target, requireRelease };
+  // Validate the catalog boundary before a lookup can trigger extraction.
+  function open(
+    db: Reader & { forRelease?: (coordinate: string) => Parameters<typeof packageReader>[0] },
+    href: string,
+    { minimumRelease }: { minimumRelease?: Release } = {},
+  ) {
+    const { pkg, selected, latest } = requireRelease(href);
+    const id = { ecosystem: "npm", name: pkg.name, version: latest ? "latest" : pkg.version };
+    const source = db.forRelease?.(packageCoordinate(id)) ?? db;
+    const reader = packageReader(source, id, {
+      entryPoint: selected.entryPoint ?? { path: pkg.entry },
+      minimumRelease,
+    });
+    return {
+      latest,
+      getArticle: () => reader.getArticle(selected),
+      getDeclaration: reader.getDeclaration,
+      getPreviews: reader.getPreviews,
+      getPackageIndex: packageReader(source, id, { minimumRelease }).getPackageIndex,
+    };
+  }
+  return { catalog, pins, homeReference, latestPackage, pinnedPackage, target, requireRelease, open };
 }
 
 export type ReferenceCatalog = ReturnType<typeof createReferenceCatalog>;
@@ -71,4 +95,18 @@ export type ReferenceCatalog = ReturnType<typeof createReferenceCatalog>;
 export function validateReferenceHref(href: unknown) {
   if (typeof href !== "string" || href.length > 8192) throw Error("Invalid declaration");
   return href;
+}
+
+function declarationId(id: string) {
+  if (typeof id !== "string" || !id || id.length > 2048) throw Error("Invalid declaration ID");
+  return id;
+}
+
+export function validateDeclarationId({ href, id }: { href: string; id: string }) {
+  return { href: validateReferenceHref(href), id: declarationId(id) };
+}
+
+export function validatePreview({ href, ids }: { href: string; ids: string[] }) {
+  if (!Array.isArray(ids) || !ids.length || ids.length > previewPageSize) throw Error("Invalid preview size");
+  return { href: validateReferenceHref(href), ids: ids.map(declarationId) };
 }

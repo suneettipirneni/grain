@@ -60,7 +60,7 @@ export async function sqlite(name, SQL) {
   const store = await files();
   let file;
   let db;
-  let closed = false;
+  let state = { status: "open" };
   try {
     const bytes = await transfer(store, name);
     file = new SQL.Database(bytes);
@@ -75,9 +75,9 @@ export async function sqlite(name, SQL) {
   const lock = (job) =>
     globalThis.navigator?.locks ? navigator.locks.request("graindoc:" + name, job) : job();
   function write(method, args) {
+    if (state.status !== "open") return Promise.reject(Error("Database closed"));
     const result = tail.then(() =>
       lock(async () => {
-        if (closed) throw Error("Database closed");
         // Read the latest image under the lock. Keep serving the current one until commit.
         const temp = new SQL.Database(await transfer(store, name));
         try {
@@ -116,14 +116,18 @@ export async function sqlite(name, SQL) {
       };
     },
     export: () => file.export(),
-    async close() {
-      await tail;
-      if (!closed) {
-        closed = true;
+    close() {
+      if (state.status !== "open") return state.done;
+      // Seal the queue before awaiting it. Previously accepted writes can
+      // still commit, and all callers observe the same shutdown.
+      const done = tail.then(() => {
         db.close();
         file.close();
         store.close();
-      }
+        state = { status: "closed", done };
+      });
+      state = { status: "closing", done };
+      return done;
     },
   };
 }

@@ -1,5 +1,5 @@
 import type { PackageMetadata, SelectionPlan, PackageRow } from "@graindoc/aql";
-import type { FragmentPackage, PackageIndex } from "@graindoc/crawler";
+import type { PackageView, PackageIndex } from "@graindoc/crawler";
 import type { Database } from "@graindoc/crawler/aql";
 
 type Value = string | number | ArrayBuffer | null;
@@ -21,7 +21,7 @@ export interface Storage {
 export function openStorage(
   storage: Storage,
   key: string,
-  view: () => (FragmentPackage | PackageIndex) & { metadata?: PackageMetadata },
+  view: () => (PackageView | PackageIndex) & { metadata?: PackageMetadata },
 ): {
   identity: Omit<PackageRow, "alias">;
   metadata?: PackageMetadata;

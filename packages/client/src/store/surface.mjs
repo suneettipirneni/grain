@@ -70,9 +70,9 @@ export function saveSurface(sql, id, { routes, bindings }) {
 // from their saved model only when a query actually needs those fields.
 async function priorSurface(sql, id) {
   const { navigation } = sql.prepare("SELECT navigation FROM grain_v1_packages WHERE id=?").get(id);
-  const statement = sql.prepare("SELECT body FROM grain_v1_declarations WHERE package=? AND pos=?");
+  const statement = sql.prepare("SELECT body FROM grain_v1_declarations WHERE package=? AND id=?");
   const { bindings, routes } = await surface(
-    indexPackage(navigation, (pos) => [JSON.parse(statement.get(id, pos).body)]),
+    indexPackage(navigation, key => JSON.parse(statement.get(id, key).body)),
   );
   // Old public rows have dense positions. Place supplemental rows before
   // the next public position, keeping their original order as a tie-breaker.

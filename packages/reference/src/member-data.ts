@@ -69,7 +69,7 @@ export function useMembers(
 /** The caller owns filtering, ordering and pagination. */
 export function useMemberRows(source: MemberSource, visible: readonly MemberEntry[]) {
   const { view } = source;
-  // Start every visible chunk before reading any suspending resource.
+  // Start every visible declaration before reading any suspending resource.
   const pending = visible.map((entry) => entry.symbol && querySymbol(view, entry.symbol.id));
   const methods = useBaseMethods(source, visible);
   const rows = [];

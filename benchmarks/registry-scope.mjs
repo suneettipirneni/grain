@@ -4,7 +4,7 @@ import { createHash } from "node:crypto";
 import { mkdtemp, realpath, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { releaseCrawlerCache } from "../apps/registry-docs/lib/release-crawler.ts";
+import { releaseCrawlerCache, saveRelease } from "../apps/registry-docs/lib/release-crawler.ts";
 
 const id = { ecosystem: "npm", name: "discord-api-types", version: "0.38.62" };
 const options = { entryPoint: { path: "./v10" } };
@@ -18,7 +18,7 @@ async function sample(dir, mode, round) {
   const args = [
     "registry", "npm", id.name + "@" + id.version,
     "--registry", "https://registry.npmjs.org/", "--typescript", compiler,
-    "--format", "registry-cache", "--output", dir, "--graph", join(dir, "dependencies.json"),
+    "--format", "json", "--output", join(dir, "model.json"), "--graph", join(dir, "dependencies.json"),
     "--minimum", "public", "--include-referenced", "--public-tarball",
   ];
   if (mode === "scoped") args.push("--subpath", options.entryPoint.path);
@@ -27,7 +27,7 @@ async function sample(dir, mode, round) {
     env: { ...process.env, GRAIN_PROFILE: "1", HOME: dir, TMPDIR: dir, npm_config_cache: join(dir, "npm") },
     encoding: "utf8", stdio: ["ignore", "ignore", "pipe"], maxBuffer: 4 << 20,
   });
-  const total = performance.now() - start;
+
   if (run.error) throw run.error;
   assert.equal(run.status, 0, run.stderr);
   const stages = new Map();
@@ -36,7 +36,9 @@ async function sample(dir, mode, round) {
     const stage = JSON.parse(line.slice("GRAIN_PROFILE ".length));
     stages.set(stage.stage, stage);
   }
-  const view = await (await releaseCrawlerCache(0)(dir)).openPackage(id);
+  await saveRelease(dir);
+  const { view } = await releaseCrawlerCache(0)(dir, id);
+  const total = performance.now() - start;
   const entry = view.lookup([name], options)[0];
   assert((await view.symbol(entry.symbol.id)).signature.text.includes(name));
   const routes = Array.from(view.walk(options), ({ export: item, symbol }) =>
@@ -44,7 +46,7 @@ async function sample(dir, mode, round) {
   const coverage = {
     exports: routes.length,
     route_sha256: createHash("sha256").update(JSON.stringify(routes)).digest("hex"),
-    points: (view.meta.extensions.registry.entry_points ?? view.entryPoints()).length,
+    points: (view.meta.extensions?.registry?.entry_points ?? view.entryPoints()).length,
   };
   expected ??= coverage;
   assert.deepEqual(coverage, expected);

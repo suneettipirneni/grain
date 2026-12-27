@@ -22,7 +22,7 @@ async function seed(directory, keyOf) {
 }
 
 await Promise.all([
-  seed(config.grainFragments, path => "grain/" + path),
+  seed(config.grainModelDirectory, path => "grain/" + path),
   seed(join(config.upstreamPackage, "docs/discord.js/split"), path =>
     "upstream/discord.js/" + path.replace(/^main\./, config.version + ".")),
 ]);

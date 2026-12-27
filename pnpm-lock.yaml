@@ -151,12 +151,18 @@ importers:
       '@grain/ui':
         specifier: workspace:*
         version: link:../../packages/ui
+      '@graindoc/client':
+        specifier: workspace:^
+        version: link:../../packages/client
       '@graindoc/crawler':
         specifier: workspace:*
         version: link:../../packages/crawler
       '@graindoc/model':
         specifier: workspace:*
         version: link:../../packages/model
+      '@graindoc/npm':
+        specifier: workspace:^
+        version: link:../../packages/npm
       '@graindoc/react':
         specifier: workspace:*
         version: link:../../packages/react
@@ -493,6 +499,9 @@ importers:
       '@graindoc/model':
         specifier: workspace:^
         version: link:../model
+      '@graindoc/npm':
+        specifier: workspace:^
+        version: link:../npm
       '@graindoc/react':
         specifier: workspace:^
         version: link:../react

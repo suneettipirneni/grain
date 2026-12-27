@@ -1,7 +1,6 @@
 export { parseExcerpt, resolveExcerptReferences } from "./excerpt.mjs";
-import { apiExport, diagnostic, packageId, symbol } from "./validate.mjs";
+import { apiExport, diagnostic, packageId, symbol, symbolSummary } from "./validate.mjs";
 
-export { isFragmentPath, parseFragmentManifest, parsePackageMeta, parseSymbolChunk } from "./fragments.mjs";
 export { createSymbolLinkResolver, safeSymbolLink } from "./symbol-links.mjs";
 export const formatVersion = 1;
 
@@ -52,4 +51,17 @@ export function parseApiModel(input) {
 
 function assert(condition, message) {
   if (!condition) throw new TypeError(message);
+}
+
+export function parsePackageMeta(input) {
+  const meta = typeof input === "string" ? JSON.parse(input) : input;
+  if (!packageId(meta?.id) || typeof meta.language !== "string"
+    || !Array.isArray(meta.exports) || !Array.isArray(meta.symbols)
+    || (meta.diagnostics !== undefined && (!Array.isArray(meta.diagnostics) || !meta.diagnostics.every(diagnostic)))) {
+    throw new TypeError("Invalid Grain package metadata");
+  }
+  if (!meta.exports.every(apiExport) || !meta.symbols.every(symbolSummary)) {
+    throw new TypeError("Invalid Grain package metadata");
+  }
+  return meta;
 }

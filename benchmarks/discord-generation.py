@@ -1,4 +1,4 @@
-"""Full fresh-process HTTP fragment generation from installed Discord, date-fns and Prisma sources."""
+"""Full fresh-process model generation from installed Discord, date-fns and Prisma sources."""
 import argparse
 import hashlib
 import json
@@ -68,13 +68,13 @@ def config(directory, dest, native):
         minimum = "beta"
     else:
         raise ValueError(f"Unexpected package {package['name']}")
-    settings["outputs"] = {"fragments": {"path": str(dest), "minimum": minimum, "include_referenced": True}}
+    settings["outputs"] = {"model": {"path": str(dest / "model.json"), "minimum": minimum, "include_referenced": True}}
     return settings
 
 
 def sample(binary, directory, native):
     with tempfile.TemporaryDirectory(dir=ROOT / "target") as temp:
-        dest = Path(temp) / "fragments"
+        dest = Path(temp) / "api"
         settings = Path(temp) / "grain.json"
         settings.write_text(json.dumps(config(directory, dest, native)))
         command = [str(binary), "run", "--config", str(settings)]
@@ -98,18 +98,16 @@ def sample(binary, directory, native):
                 row["rss_mib"] = round(int(line.split()[0]) / 1048576, 1)
         # Hash every published file outside the timer. Report diagnostics separately
         # so variations in compiler diagnostics cannot hide declaration differences.
-        manifest = load(dest / "manifest.json")["packages"][0]
-        meta = load(dest / manifest["meta"])
+        meta = load(dest / "model.json")["packages"][0]
         if meta["id"]["name"] == "prisma":
             # A module-only result is not a successful Prisma extraction.
             target = next(e["target"]["target"] for e in meta["exports"]
                           if e["path"] == ["definePrismaConfig"] and e["entry_point"]["path"] == "./config")
             symbol = next(s for s in meta["symbols"] if s["id"] == target)
-            chunk = load(dest / meta["chunks"][symbol["chunk"]])
-            declaration = next(s for s in chunk if s["id"] == target)
+            declaration = symbol
             if "ServiceConfig" not in declaration["signature"]["text"]:
                 raise ValueError("Incomplete prisma/config signature")
-        diagnostics = meta.pop("diagnostics")
+        diagnostics = meta.pop("diagnostics", [])
         row["diagnostics"] = len(diagnostics)
         unique = sorted({json.dumps(d, sort_keys=True) for d in diagnostics})
         row["distinct_diagnostics"] = len(unique)
@@ -117,10 +115,6 @@ def sample(binary, directory, native):
         row["symbols"] = len(meta["symbols"])
         row["exports"] = len(meta["exports"])
         digest = hashlib.sha256(json.dumps(meta, sort_keys=True).encode())
-        digest.update(json.dumps(manifest.get("prefetch"), sort_keys=True).encode())
-        for file in [*meta["chunks"], *manifest.get("routes", {}).values(), manifest.get("overview")]:
-            if file:
-                digest.update((dest / file).read_bytes())
         row["content"] = digest.hexdigest()
         digest = hashlib.sha256()
         for file in sorted(dest.rglob("*.json")):

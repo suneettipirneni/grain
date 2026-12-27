@@ -1,4 +1,4 @@
-import type { FragmentPackage, FragmentExport } from "@graindoc/crawler";
+import type { PackageView, PackageExport } from "@graindoc/crawler";
 import type { PackageId, Reference, SymbolSummary, Symbol } from "@graindoc/model";
 import type { selection } from "./address.ts";
 
@@ -25,14 +25,14 @@ export interface Dependency {
   alias: string;
 }
 export interface Release {
-  view: FragmentPackage;
+  view: PackageView;
   graph: { dependencies?: Dependency[] };
   id: PackageId;
 }
 export type HrefFor = (reference?: Reference, summary?: SymbolSummary) => string | undefined;
-export type RouteHref = (entry: FragmentExport) => string | undefined;
+export type RouteHref = (entry: PackageExport) => string | undefined;
 export type PendingSymbol = Promise<Symbol | undefined>;
-export type ReferenceProps = { view: FragmentPackage; hrefFor: HrefFor };
+export type ReferenceProps = { view: PackageView; hrefFor: HrefFor };
 export type NavigationRow = { label: string; href: string; kind?: string; active?: "page" | "location" };
 export interface Token {
   text: string;

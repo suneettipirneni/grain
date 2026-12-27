@@ -1,5 +1,30 @@
 # @graindoc/npm
 
+## Read one npm article
+
+Install `@graindoc/npm` on the server. Create the reader once in a server-only module. With Node 24 and a writable working directory, the default store lives in `.grain/npm`.
+
+```ts
+import { npmPackage } from "@graindoc/npm/store";
+
+const docs = npmPackage("discord.js@14.29.0");
+
+export async function loadArticle(symbol: string) {
+  return docs.getArticle(symbol);
+}
+
+const result = await loadArticle("Client.login");
+if (result?.status === "found") {
+  console.log(result.declaration.signature.text);
+}
+```
+
+The first read resolves and imports the release. Concurrent reads share that work. A failed import can retry on the next read. Pass `{ entryPoint: "./v10" }` for a subpath such as `discord-api-types@0.38.62`. Keep package names and versions in trusted server configuration.
+
+A route loader can return the result directly. Map `undefined` to the framework’s missing-page response. For `status === "ambiguous"`, show `choices` and pass the chosen ID with the path on the next request. A found article contains the declaration, projected member signatures and summaries, and public link targets. The application owns its URLs.
+
+
+
 Query public npm releases with [Grain AQL](../aql). You control which packages the database can access. Grain downloads and parses declarations without installing the packages or executing their JavaScript.
 
 ```sh
@@ -109,7 +134,7 @@ try {
 }
 ```
 
-Save once, then call `openNpmDatabase` on later runs, including on a read-only connection. It discovers saved aliases when opened and loads declaration chunks on demand. AQL evaluates queries in JavaScript. SQLite stores the index and declaration bodies in `grain_npm_packages` and `grain_npm_chunks`.
+Save once, then call `openNpmDatabase` on later runs, including on a read-only connection. It discovers saved aliases when opened and loads declarations on demand. AQL evaluates queries in JavaScript. SQLite stores the index and declaration bodies in `grain_npm_packages` and `grain_npm_declarations`.
 
 Imports fetch the requested releases before opening a savepoint. An unavailable declaration entry or a duplicate alias fails the whole import. Existing snapshots stay intact. Use a new alias for a newer release. The importer preserves the application's schema version and any enclosing transaction.
 
@@ -119,4 +144,4 @@ Imports fetch the requested releases before opening a savepoint. An unavailable 
 
 The npm importer skips TypeScript compiler diagnostics to avoid exhausting the browser stack on large packages. If the compiler cannot read a package, check `model.packages[0].extensions?.["grain.npm"]?.simplified` before saving. A simplified result can lack overloads and reference spans. Keep any complete snapshot until a new extraction succeeds.
 
-After a WASM trap, run the next import in a fresh worker. The trapped compiler instance cannot safely be reused. For workspace development, build `@graindoc/wasm` before running the npm package tests.
+The worker replaces a trapped compiler on the next import. Call `worker.store({ name: "docs" }).retryImport(source)` to retry a simplified release in a fresh worker while earlier reads finish. For workspace development, build `@graindoc/wasm` before running the npm package tests.

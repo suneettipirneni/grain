@@ -2,7 +2,7 @@ import { read } from "./store/read.mjs";
 import { withTables } from "./store/surface.mjs";
 
 // Map the registry's immutable AQL tables onto the same reader as local
-// saves. Never deserialize the pack, copy bodies or persist a second index.
+// saves. Never copy bodies or persist a second index.
 export function hostedReader({ sql }) {
   // The host keys immutable releases. Keep only the last snapshot's entry
   // list, so following links doesn't rescan all exports for every ID.

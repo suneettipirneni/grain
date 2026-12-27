@@ -76,7 +76,7 @@ const deprecation = record({ since: nullable(string), note: nullable(string) });
 export const symbolSummary = record({
   id: string, name: string, kind: string, path: names, parent: optional(string),
   visibility: anyOf(visibility), release: anyOf(releases), hidden: optional(boolean),
-  overload: optional(number), chunk: number,
+  overload: optional(number),
 });
 
 export const symbol = record({

@@ -8,7 +8,7 @@ import { createDirectorySource } from "@graindoc/server/node";
 export function reader(root = ".grain") {
   const app = new Hono();
   const releases = ["catalog", "build-100", "build-110"].filter((key) =>
-    existsSync(`${root}/${key}/manifest.json`),
+    existsSync(`${root}/${key}/model.json`),
   );
   app.get("/api/releases", (c) =>
     c.json(releases, 200, { "Cache-Control": "no-store" }),

@@ -41,7 +41,7 @@ test("baseClasses walks nearest first and stops before cycles or missing parents
   assert.deepEqual(chain(), ["base"]);
 });
 
-test("parent, children and preorder traversal are lazy for fragments and full models", async () => {
+test("parent, children and preorder traversal are lazy for indexes and full models", async () => {
   const symbols = [
     { id: "a" },
     { id: "b", parent: "a" },
@@ -51,7 +51,7 @@ test("parent, children and preorder traversal are lazy for fragments and full mo
   const symbol = (id) => symbols.find((item) => item.id === id);
   let loads = 0;
   const full = { packages: () => [{ symbols }], symbol };
-  const fragments = {
+  const indexes = {
     meta: { symbols },
     summary: symbol,
     membersOf: (id) => symbols.filter((item) => item.parent === id),
@@ -60,7 +60,7 @@ test("parent, children and preorder traversal are lazy for fragments and full mo
       return symbol(id);
     },
   };
-  for (const reader of [full, fragments]) {
+  for (const reader of [full, indexes]) {
     const tree = symbolTree(reader);
     const ids = (nodes) => Array.from(nodes, (n) => n.summary.id);
     assert.deepEqual(ids(tree.roots), ["a"]);
@@ -75,6 +75,6 @@ test("parent, children and preorder traversal are lazy for fragments and full mo
   }
   assert.equal(loads, 1);
   symbols[0].parent = "d";
-  assert.equal([...symbolTree(fragments).get("a").walk()].length, 4);
-  assert.equal([...symbolTree(fragments).get("a").ancestors()].length, 2);
+  assert.equal([...symbolTree(indexes).get("a").walk()].length, 4);
+  assert.equal([...symbolTree(indexes).get("a").ancestors()].length, 2);
 });

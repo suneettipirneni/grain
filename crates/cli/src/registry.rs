@@ -19,7 +19,7 @@ pub struct RegistryArgs {
     source: Source,
     #[arg(long, value_enum, default_value = "json", global = true)]
     format: Format,
-    /// Output file for JSON or report. Output directory for fragments, Markdown, or YAML.
+    /// Output file for JSON or report. Output directory for Markdown or YAML.
     #[arg(short, long, global = true)]
     output: Option<PathBuf>,
     /// Optional output file with the package's resolved dependencies.
@@ -91,11 +91,6 @@ enum Source {
 #[derive(Clone, Copy, ValueEnum)]
 enum Format {
     Json,
-    Fragments,
-    /// Complete package metadata and declaration chunks for local server reads.
-    LocalFragments,
-    /// Private on-disk cache for the matching Graindoc registry server.
-    RegistryCache,
     Markdown,
     Yaml,
     Report,
@@ -164,14 +159,7 @@ pub fn run(args: RegistryArgs) -> Result<()> {
             })
         }
     };
-    if matches!(
-        args.format,
-        Format::Fragments
-            | Format::LocalFragments
-            | Format::RegistryCache
-            | Format::Markdown
-            | Format::Yaml
-    ) {
+    if matches!(args.format, Format::Markdown | Format::Yaml) {
         ensure!(
             args.output.is_some(),
             "--output is required for directory formats"
@@ -190,24 +178,12 @@ pub fn run(args: RegistryArgs) -> Result<()> {
     link(&mut model, &extraction.dependencies, &Default::default())?;
     let minimum = args.minimum.map(Into::into);
     match args.format {
-        Format::Json | Format::Fragments | Format::LocalFragments | Format::RegistryCache => {
+        Format::Json => {
             if let Some(minimum) = minimum {
                 let _phase = grain_core::profile::phase("registry.trim");
                 model = trim_owned(model, minimum, args.include_referenced);
             }
-            if matches!(args.format, Format::Json) {
-                write_json(args.output.as_deref(), &model)?;
-            } else {
-                let directory = args
-                    .output
-                    .as_deref()
-                    .context("fragments require --output")?;
-                match args.format {
-                    Format::LocalFragments => grain_core::write_local_fragments(&model, directory)?,
-                    Format::RegistryCache => grain_core::write_registry_cache(&model, directory)?,
-                    _ => grain_core::write_fragments(&model, directory)?,
-                }
-            }
+            write_json(args.output.as_deref(), &model)?;
         }
         Format::Report => {
             let report = render_report(

@@ -56,7 +56,7 @@ test("every guide and generated API page has a title, a search entry and valid l
     assert.ok(links.has(url), "Unreachable page " + url);
 });
 
-test("the live reader loads each declaration from the exported fragments", async () => {
+test("the live reader loads each declaration from the exported model", async () => {
   const client = createGrainClient("https://example.org/sample", {
     fetch: async (url) => new Response(read(url.pathname)),
   });

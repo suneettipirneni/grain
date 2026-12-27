@@ -1,7 +1,6 @@
 import { open, realpath } from "node:fs/promises";
 import { isAbsolute, relative, resolve, sep } from "node:path";
 import { Readable } from "node:stream";
-import { isFragmentPath } from "@graindoc/model";
 
 const blockSize = 128 * 1024;
 
@@ -18,7 +17,7 @@ function streamFile(handle, size) {
 export function createDirectorySource(directory) {
   const rootPath = resolve(directory);
   return async key => {
-    if (!isFragmentPath(key) && key !== "manifest.json" && key !== "model.json") return undefined;
+    if (key !== "model.json") return undefined;
     let handle;
     try {
       const root = await realpath(rootPath);

@@ -21,7 +21,7 @@ pnpm graindoc inspect apps/docs/public/sample --symbol findBook
 
 The last command prints both signatures and their overload numbers. Use `--overload 2` to pick the ISBN version in the React example below.
 
-The dataset starts at `apps/docs/public/sample/manifest.json`. Run `pnpm dev:docs` and open `/react-client` to try the picker. The script builds the Fumadocs adapter first. For other surfaces, use `pnpm dev:registry` or `pnpm dev:ui`.
+The dataset starts at `apps/docs/public/sample/model.json`. Run `pnpm dev:docs` and open `/react-client` to try the picker. The script builds the Fumadocs adapter first. For other surfaces, use `pnpm dev:registry` or `pnpm dev:ui`.
 
 ### Read an export in React 19
 
@@ -48,7 +48,7 @@ For a route loader or server, call [`await client.openDeclaration(id, path, opti
 
 ### Get autocomplete for packages and symbols
 
-Run `pnpm graindoc typegen apps/docs/public/sample -o grain.gen.ts` from this checkout. In an app, use `graindoc typegen dist/api -o src/grain.gen.ts` or set [outputs.types](docs/configuration.md#package-and-symbol-autocomplete).
+Run `pnpm graindoc typegen apps/docs/public/sample -o grain.gen.ts` from this checkout. In an app, use `graindoc typegen dist/api/model.json -o src/grain.gen.ts` or set [outputs.types](docs/configuration.md#package-and-symbol-autocomplete).
 
 ```tsx
 import { createApiHooks } from "@graindoc/react";
@@ -77,7 +77,7 @@ pnpm conformance
 
 ## Run a project
 
-Run `graindoc init` in a package to create `graindoc.json` with public fragments under `dist/api`. Use `graindoc init --print` to preview or `graindoc --show-config` to inspect the merged settings. See [project setup](docs/configuration.md) for language selection and editor completions.
+Run `graindoc init` in a package to create `graindoc.json` with a public model at `dist/api/model.json`. Use `graindoc init --print` to preview or `graindoc --show-config` to inspect the merged settings. See [project setup](docs/configuration.md) for language selection and editor completions.
 
 After generation, run `graindoc inspect` to list package coordinates, then `graindoc inspect --package NAME` to list export paths. Add `--json` for use in scripts.
 
@@ -168,8 +168,8 @@ The [format guide](docs/format.md) describes the JSON contract. Consumers can im
 - [@graindoc/fumadocs](packages/fumadocs/README.md) adds searchable API pages to a Fumadocs site and provides links, signatures, and summaries for hand-written MDX guides.
 - [@graindoc/react](packages/react/README.md) connects your documentation components to a Graindoc server and supplies Suspense-ready hooks for navigation, linked signatures, and structured documentation.
 - `graindoc trim` produces a release-filtered model for distribution. `--include-referenced` includes otherwise unexported dependencies of retained signatures.
-- [Fragmented output](docs/fragments.md) provides a package index for navigation and declaration chunks for on-demand loading.
-- [Hosted output](docs/hosting.md) includes adapters for Next.js, TanStack Start, Hono, and Axum, plus clients that discover fragments automatically.
+- [AQL article loaders](docs/articles.md) select one declaration with member summaries and link targets.
+- [Hosted output](docs/hosting.md) includes adapters for Next.js, TanStack Start, Hono, and Axum, plus clients that read model.json.
 - The [Next.js package explorer](apps/registry-docs/README.md) generates versioned API pages for npm, crates.io, and PyPI as readers open packages and follow dependency links.
 - `graindoc markdown` generates linked Markdown pages from one model or a directory of models. It includes an index and filters exports by release tier.
 - `graindoc yaml` generates DocFX Universal Reference files and a navigation file.

@@ -11,19 +11,12 @@ import { createTanStackStartHandlers } from "@graindoc/server/tanstack-start";
 import { createNextHandlers } from "@graindoc/server/next";
 import { createDirectorySource } from "@graindoc/server/node";
 
-const metadata = "packages/deadbeefdeadbeef-19.json";
-const chunk = "chunks/0123456789abcdef-20.json";
 const id = { ecosystem: "npm", name: "widget", version: "1.0.0" };
 const symbol = {
   id: "widget", name: "Widget", kind: "interface", path: ["Widget"], visibility: "public", release: "public",
   signature: { text: "interface Widget" }, documentation: { markdown: "A widget.", summary: "A widget." },
 };
 const exported = { path: ["Widget"], target: { target: symbol.id } };
-const manifest = { fragment_version: 1, format_version: 1, packages: [{ id, meta: metadata }] };
-const pkg = {
-  id, language: "typescript", chunks: [chunk], exports: [exported],
-  symbols: [{ ...symbol, chunk: 0 }],
-};
 const model = { format_version: 1, packages: [{ id, language: "typescript", exports: [exported], symbols: [symbol] }] };
 const url = "http://grain.test/grain";
 const request = (key, init) => new Request(`${url}/${key}`, init);
@@ -43,43 +36,41 @@ async function store(root, files) {
 test("Next route handlers serve JSON and revalidate without opening the body on HEAD or 304", async () => {
   let opens = 0;
   let closes = 0;
-  const content = JSON.stringify(manifest);
+  const content = JSON.stringify(model);
   const { GET, HEAD } = createNextHandlers({
     basePath: "/grain",
     allowOrigin: "https://docs.test",
-    source: key => key === "manifest.json" ? {
+    source: key => key === "model.json" ? {
       size: Buffer.byteLength(content),
       etag: 'W/"version-1"',
       body: () => { opens++; return content; },
       close: () => { closes++; },
     } : undefined,
   });
-  const first = await GET(request("manifest.json"));
+  const first = await GET(request("model.json"));
   assert.equal(first.status, 200);
   assert.equal(first.headers.get("cache-control"), "public, max-age=0, must-revalidate");
   assert.equal(first.headers.get("access-control-allow-origin"), "https://docs.test");
-  assert.deepEqual(await first.json(), manifest);
-  const head = await HEAD(request("manifest.json", { method: "HEAD" }));
+  assert.deepEqual(await first.json(), model);
+  const head = await HEAD(request("model.json", { method: "HEAD" }));
   assert.equal(head.status, 200);
   assert.equal(head.headers.get("content-length"), String(content.length));
   assert.equal(await head.text(), "");
-  const cached = await GET(request("manifest.json", { headers: { "If-None-Match": '"other", "version-1"' } }));
+  const cached = await GET(request("model.json", { headers: { "If-None-Match": '"other", "version-1"' } }));
   assert.equal(cached.status, 304);
   assert.equal(await cached.text(), "");
   assert.equal(opens, 1);
   assert.equal(closes, 2);
   const missing = await GET(request("%2Fetc/passwd"));
   assert.equal(missing.status, 404);
-  const unsupported = await GET(request("manifest.json", { method: "POST" }));
+  const unsupported = await GET(request("model.json", { method: "POST" }));
   assert.equal(unsupported.status, 405);
   assert.equal(unsupported.headers.get("allow"), "GET, HEAD");
 });
 
-test("Hono and the standard client discover fragments and only fetch opened symbols", async t => {
+test("Hono and the standard client share a single model request", async t => {
   const root = await directory(t);
-  await mkdir(join(root, "packages"));
-  await mkdir(join(root, "chunks"));
-  await store(root, { "manifest.json": manifest, [metadata]: pkg, [chunk]: [symbol] });
+  await store(root, { "model.json": model });
   const files = createDirectorySource(root);
   const served = [];
   const app = new Hono();
@@ -91,18 +82,18 @@ test("Hono and the standard client discover fragments and only fetch opened symb
   assert.deepEqual(await look.packages(), [id]);
   const opened = await look.openPackage(id);
   assert.equal(opened.lookup(["Widget"])[0].symbol.name, "Widget");
-  assert.deepEqual(served, ["manifest.json", metadata]);
+  assert.deepEqual(served, ["model.json"]);
   const pending = look.symbol(id, symbol.id);
   assert.equal(pending, look.symbol(id, symbol.id));
   assert.deepEqual(await pending, symbol);
-  assert.deepEqual(served, ["manifest.json", metadata, chunk]);
-  const cached = await app.request(request(chunk));
-  assert.equal(cached.headers.get("cache-control"), "public, max-age=31536000, immutable");
-  assert.equal(cached.headers.get("etag"), '"0123456789abcdef-20"');
+  assert.deepEqual(served, ["model.json"]);
+  const cached = await app.request(request("model.json"));
+  assert.equal(cached.headers.get("cache-control"), "public, max-age=0, must-revalidate");
+  assert.ok(cached.headers.get("etag"));
   await cached.body.cancel();
 });
 
-test("the client opens a single model with the same API when a manifest is absent", async t => {
+test("the client opens a single model with the same API", async t => {
   const root = await directory(t);
   await store(root, { "model.json": model });
   const { GET } = createNextHandlers({ basePath: "/grain", source: createDirectorySource(root) });
@@ -119,11 +110,7 @@ test("the client opens a single model with the same API when a manifest is absen
 test("a Cloudflare Worker streams R2 artifacts to the standard client", async () => {
   const requested = [];
   let cancelled = 0;
-  const files = new Map([
-    ["docs/manifest.json", manifest],
-    [`docs/${metadata}`, pkg],
-    [`docs/${chunk}`, [symbol]],
-  ]);
+  const files = new Map([["docs/model.json", model]]);
   const env = { API_DOCS: {
     async get(key) {
       requested.push(key);
@@ -145,17 +132,17 @@ test("a Cloudflare Worker streams R2 artifacts to the standard client", async ()
   const client = createGrainClient(url, { fetch: (input, init) => worker.fetch(new Request(input, init), env) });
   assert.deepEqual(await client.packages(), [id]);
   assert.equal((await client.openPackage(id)).lookup(["Widget"])[0].symbol.id, symbol.id);
-  assert.deepEqual(requested, ["docs/manifest.json", `docs/${metadata}`]);
+  assert.deepEqual(requested, ["docs/model.json"]);
   assert.deepEqual(await client.symbol(id, symbol.id), symbol);
-  assert.equal(requested.at(-1), `docs/${chunk}`);
-  const head = await worker.fetch(request("manifest.json", { method: "HEAD" }), env);
+  assert.deepEqual(requested, ["docs/model.json"]);
+  const head = await worker.fetch(request("model.json", { method: "HEAD" }), env);
   assert.equal(head.headers.get("etag"), '"artifact"');
   assert.equal(head.headers.get("access-control-allow-origin"), "*");
   assert.equal(head.body, null);
-  const revalidated = await worker.fetch(request("manifest.json", { headers: { "If-None-Match": '"artifact"' } }), env);
+  const revalidated = await worker.fetch(request("model.json", { headers: { "If-None-Match": '"artifact"' } }), env);
   assert.equal(revalidated.status, 304);
   assert.equal(cancelled, 2);
-  assert.equal((await worker.fetch(request("model.json"), env)).status, 404);
+  assert.equal((await worker.fetch(request("retired.json"), env)).status, 404);
   assert.equal((await worker.fetch(request("other.json"), env)).status, 404);
   assert.equal(requested.at(-1), "docs/model.json");
 });
@@ -165,26 +152,24 @@ test("directory hosting keeps unrelated files and external symlinks out of artif
   const outside = await directory(t);
   await store(outside, { "private.json": "private" });
   await store(root, { "unrelated.json": "private" });
-  await symlink(join(outside, "private.json"), join(root, "manifest.json"));
+  await symlink(join(outside, "private.json"), join(root, "model.json"));
   const { GET } = createNextHandlers({ basePath: "/grain", source: createDirectorySource(root) });
-  assert.equal((await GET(request("manifest.json"))).status, 404);
+  assert.equal((await GET(request("model.json"))).status, 404);
   assert.equal((await GET(request("unrelated.json"))).status, 404);
-  assert.equal((await GET(new Request("http://grain.test/grain-copy/manifest.json"))).status, 404);
+  assert.equal((await GET(new Request("http://grain.test/grain-copy/model.json"))).status, 404);
 });
 
-test("TanStack Start routes forward request context, nested fragments, and cache validators", async t => {
+test("TanStack Start routes forward request context, and cache validators", async t => {
   const root = await directory(t);
-  await mkdir(join(root, "packages"));
-  await mkdir(join(root, "chunks"));
-  await store(root, { "manifest.json": manifest, [metadata]: pkg, [chunk]: [symbol] });
+  await store(root, { "model.json": model });
   const { GET, HEAD } = createTanStackStartHandlers({ basePath: "/grain", source: createDirectorySource(root) });
   const client = createGrainClient(url, { fetch: (input, init) => GET({ request: new Request(input, init) }) });
   assert.deepEqual(await client.symbol(id, symbol.id), symbol);
-  const head = await HEAD({ request: request(chunk, { method: "HEAD" }) });
+  const head = await HEAD({ request: request("model.json", { method: "HEAD" }) });
   assert.equal(head.status, 200);
   assert.equal(head.body, null);
-  assert.equal(head.headers.get("cache-control"), "public, max-age=31536000, immutable");
-  const cached = await GET({ request: request(chunk, { headers: { "If-None-Match": head.headers.get("etag") } }) });
+  assert.equal(head.headers.get("cache-control"), "public, max-age=0, must-revalidate");
+  const cached = await GET({ request: request("model.json", { headers: { "If-None-Match": head.headers.get("etag") } }) });
   assert.equal(cached.status, 304);
   assert.equal((await GET({ request: request("private.json") })).status, 404);
 });

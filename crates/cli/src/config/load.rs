@@ -134,7 +134,7 @@ fn resolve_paths(input: &mut Value, base: Base<'_>) {
                 resolve(path, base);
             }
         }
-        for key in ["model", "fragments", "markdown", "yaml"] {
+        for key in ["model", "markdown", "yaml"] {
             if let Some(path) = outputs
                 .get_mut(key)
                 .and_then(|output| output.get_mut("path"))

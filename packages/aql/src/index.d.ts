@@ -60,7 +60,7 @@ type Column<K extends keyof ModelSymbol> = {
   readonly [column]: "symbol";
   readonly package?: false;
 };
-type Scalar = Exclude<keyof SymbolSummary, "chunk" | "path">;
+type Scalar = Exclude<keyof SymbolSummary, "path">;
 type Value<K extends Scalar> = K extends "kind"
   ? Kind
   : K extends "visibility"

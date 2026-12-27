@@ -41,8 +41,7 @@ def settings(folder, out):
     package = json.loads((folder / 'package.json').read_text())
     cfg = dict(input=inputs(folder), messages={k: dict(default=dict(severity='warning'))
                for k in ['compiler', 'extractor', 'documentation']},
-               outputs=dict(model=dict(path=str(out / 'model.json')),
-                            fragments=dict(path=str(out / 'fragments'))))
+               outputs=dict(model=dict(path=str(out / 'model.json'))))
     if package['name'] == 'discord.js':
         cfg['doc_parsers'] = [dict(builtin='jsdoc', root=str(folder), options=dict(
             package='npm:discord.js@' + package['version'], source='src'))]
@@ -178,8 +177,6 @@ def run(args):
                     work = out / p.parent.name
                     if tool == 'grain':
                         (work / 'model.json').unlink(missing_ok=True)
-                        if (work / 'fragments').exists():
-                            shutil.rmtree(work / 'fragments')
                     else:
                         (p.parent / 'docs/docs.api.json').unlink(missing_ok=True)
                         for split in p.parent.glob('docs/*/split'):
@@ -198,7 +195,7 @@ def run(args):
                     work = out / folder.name
                     current[folder.name] = files_digest(folder)
                     if tool == 'grain':
-                        if not (work / 'model.json').is_file() or not (work / 'fragments/manifest.json').is_file():
+                        if not (work / 'model.json').is_file():
                             raise RuntimeError(f'Missing Grain publication for {folder.name}')
                     else:
                         if not (folder / 'docs/docs.api.json').is_file() or not any(folder.glob('docs/*/split/*.json')):

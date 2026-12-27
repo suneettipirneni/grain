@@ -1,12 +1,6 @@
 # Host Graindoc API outputs
 
-Generate a fragmented model into a directory, then mount a read-only Graindoc handler at a URL such as `/grain/`. The same handler also serves a single-file model placed at `model.json` in that directory.
-
-```sh
-graindoc fragment site.api.json --output dist/api
-```
-
-The public routes are `manifest.json`, its package indexes, their declaration chunks, and `model.json` when present. The manifest and the single-file model revalidate. Content-addressed indexes and chunks are immutable. The adapters support GET, HEAD, and conditional requests with ETags. Clients use compact indexes when the manifest lists them. Regenerate and republish fragments to enable this for an existing dataset. Upgrade write-enabled Workers before publishing the new format through `grain-push`.
+For large packages use [AQL in your route loader](articles.md). For a fully public snapshot set `outputs.model.path` to `dist/api/model.json`. Mount a handler at a base URL such as `/grain/`. It serves `model.json` with GET, HEAD and conditional ETag support.
 
 ## Next.js
 
@@ -25,7 +19,7 @@ export const { GET, HEAD } = createNextHandlers({
 
 ## TanStack Start
 
-Use a splat route so the same handlers serve the manifest and nested packages and chunks. Keep the filesystem source in server code, and ship the fragment directory with your Node process. [Server routes](https://tanstack.com/start/latest/docs/framework/react/guide/server-routes)
+Use a splat route so the same handlers serve the model. Keep the filesystem source in server code, and ship the model directory with your Node process. [Server routes](https://tanstack.com/start/latest/docs/framework/react/guide/server-routes)
 
 ```ts
 // src/routes/api/grain/$.ts
@@ -81,7 +75,7 @@ cargo run -p grain-server --features example-server --example serve -- dist/api
 
 ## Cloudflare Workers with R2
 
-Upload the generated files to an R2 bucket, retaining the relative paths. For a new release, upload the package indexes and chunks first, then replace the manifest. [Cloudflare R2 bindings](https://developers.cloudflare.com/r2/api/workers/workers-api-reference/)
+Upload the generated files to an R2 bucket, retaining the relative paths. Replace model.json atomically. [Cloudflare R2 bindings](https://developers.cloudflare.com/r2/api/workers/workers-api-reference/)
 
 ```js
 import { createCloudflareWorker } from "@graindoc/server/cloudflare";
@@ -102,9 +96,7 @@ Bind the bucket as `GRAIN_DOCS` in `wrangler.jsonc`.
 
 The adapter streams the objects from R2 and uses the standard Graindoc URLs and cache headers. Set `binding` for a different R2 binding, `prefix` for a directory inside the bucket, or `basePath` to mount the Worker below the URL root.
 
-For public documentation, set `cacheImmutable: true` to serve package indexes and declaration chunks up to 4 MiB from Cloudflare's Cache API after the first read in each data center. Manifest requests still read R2, so an incremental publish is visible as soon as its manifest changes. If you wrap the adapter in another Worker handler, pass the Cloudflare execution context as the third argument to `fetch` so it can populate the cache in the background. [Cloudflare Cache API](https://developers.cloudflare.com/workers/runtime-apis/cache/)
-
-## Push incremental API changes
+## Publish a model
 
 Enable publishing explicitly in your Worker and add a secret with the same name in Wrangler.
 
@@ -114,13 +106,13 @@ import { createCloudflareWorker } from "@graindoc/server/cloudflare";
 export default createCloudflareWorker({ publishTokenBinding: "GRAIN_PUBLISH_TOKEN" });
 ```
 
-Generate a fresh fragment directory, then run `grain-push dist/api https://docs.example.com/` with `GRAIN_PUBLISH_TOKEN` in the publisher’s environment. The command is included in `@graindoc/client`. An application can call `publishApiChanges` from `@graindoc/client/publish` with its own local artifact reader.
+Generate a fresh model, then run `grain-push dist/api https://docs.example.com/` with `GRAIN_PUBLISH_TOKEN` in the publisher’s environment. The command is included in `@graindoc/client`. An application can call `publishApiChanges` from `@graindoc/client/publish` with its own local artifact reader.
 
-The publisher compares the new manifest with the current server revision. It sends changed package indexes and chunks. A Worker that advertises index patch support can rebuild an index from its previous revision and an updated chunk table, saving the full index upload. The server checks the resulting digests and references, writes the new immutable files, and switches the manifest with an ETag precondition. A conflicting publish returns HTTP 409. Rerun the upload to reconcile against the new revision. Removing packages from the new manifest removes them from discovery. Previously published chunks remain available to readers with an older manifest.
+Identical models skip the upload. A changed model is validated and published with the previous revision’s ETag. A conflicting publish returns HTTP 409. Check the current release before trying again.
 
 ## Connect a client
 
-`@graindoc/client` discovers a fragment manifest and fetches package metadata as you navigate. It reads `model.json` if the manifest returns 404. It uses the same package and symbol methods for either format.
+The client reads `model.json` relative to the base URL.
 
 ```ts
 import { createGrainClient } from "@graindoc/client";

@@ -33,7 +33,7 @@ const flows = {
       [[Braces, "API model", "packages · exports · symbols", "/model"]],
       [
         [BookOpen, "Static site", "HTML", "/markdown-site"],
-        [Files, "Fragments", "JSON", "/fragments"],
+        [Files, "Articles", "AQL", "/articles"],
         [FileCode2, "API report", "Markdown", "/review"],
       ],
     ],
@@ -69,34 +69,13 @@ const flows = {
     caption:
       "Promotion changes the destination of the latest link. The old bookmark still reads the previous snapshot.",
   },
-  fragments: {
+  articles: {
     rows: [
-      [[FileJson, "Manifest", "manifest.json", "/sample/manifest.json"]],
-      [
-        [
-          FolderTree,
-          "Package metadata",
-          "exports · symbols",
-          "/fragments#locate-the-package",
-        ],
-        [
-          Library,
-          "Compact index",
-          "lookup tables",
-          "/fragments#compare-the-index",
-        ],
-      ],
-      [
-        [
-          Files,
-          "Declaration chunk",
-          "signature · documentation",
-          "/fragments#read-the-chunk",
-        ],
-      ],
+      [[FileJson, "Model", "model.json", "/sample/model.json"]],
+      [[Library, "AQL", "package reader", "/local-database"]],
+      [[Files, "Article", "findBook · overload 2", "/articles"]],
     ],
-    caption:
-      "Two ways to find the same chunk. Follow the metadata by hand or let the client use the compact index.",
+    caption: "Import the model once. Each route selects its declaration and member summaries.",
   },
   chain: {
     rows: [

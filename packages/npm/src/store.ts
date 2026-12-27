@@ -1,3 +1,4 @@
+import { once } from "./once.js";
 import type { sqlite, BrowserDatabase } from "@graindoc/client/browser";
 import type { Database } from "@graindoc/client/database";
 import { packageReader, type PackageReader } from "@graindoc/client/helpers";
@@ -5,7 +6,8 @@ import type { EntryPoint, PackageId, Release } from "@graindoc/model";
 import { exactVersion, npmAddress, validEntry } from "./address.js";
 import type { NpmMetadata } from "./database.js";
 
-export { resolveNpmRelease } from "./registry.js";
+import { resolveNpmRelease } from "./registry.js";
+export { resolveNpmRelease };
 
 export interface NpmSource {
   id: PackageId;
@@ -73,17 +75,13 @@ export function createNpmStore({
   minimumRelease?: Release;
 }) {
   if (!name) throw TypeError("Expected a store name");
-  let engine: Promise<SQL> | undefined;
+  const engine = loadSQL && once(loadSQL);
   async function open(slot: string, write: boolean) {
-    if (!loadSQL) {
+    if (!engine) {
       const backend = await import("#store-backend");
       return backend.open(name, slot, write);
     }
-    engine ??= loadSQL().catch((error) => {
-      engine = undefined;
-      throw error;
-    });
-    const sql = await engine;
+    const sql = await engine();
     const browser = await import("./store-browser.js");
     return browser.open(name, slot, write, sql);
   }
@@ -171,4 +169,33 @@ export function createNpmStore({
   }
 
   return { find, import: importRelease, read, typeView };
+}
+
+/** Open one configured npm package. The first read resolves and imports it.
+ * Each operation closes its own connection, including on failure. */
+export function npmPackage(
+  spec: string,
+  { entryPoint = ".", storage = ".grain/npm", minimumRelease }: {
+    entryPoint?: string | EntryPoint;
+    storage?: string;
+    minimumRelease?: Release;
+  } = {},
+) {
+  const name = spec.startsWith("npm:") ? spec.slice(4) : spec;
+  const split = name.lastIndexOf("@");
+  const id = split > 0 ? npmAddress(name.slice(0, split), name.slice(split + 1)) : npmAddress(name, "latest");
+  if (!id) throw new TypeError("Invalid npm package");
+  const point = typeof entryPoint === "string" ? { path: entryPoint } : structuredClone(entryPoint);
+  const store = createNpmStore({ name: storage, minimumRelease });
+  const load = once(async () => store.import({ id: await resolveNpmRelease(id), entryPoint: point }));
+  async function read<T>(run: (reader: PackageReader) => Promise<T>) {
+    return store.read(await load(), run);
+  }
+  return {
+    getArticle: (input: Parameters<PackageReader["getArticle"]>[0]) => read(reader => reader.getArticle(input)),
+    getPackageIndex: () => read(reader => reader.getPackageIndex()),
+    getDeclaration: (id: string) => read(reader => reader.getDeclaration(id)),
+    getPreviews: (ids: readonly string[]) => read(reader => reader.getPreviews(ids)),
+    read,
+  };
 }

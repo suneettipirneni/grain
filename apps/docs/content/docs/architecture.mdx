@@ -62,7 +62,7 @@ A team can keep a complete model for [API review](/review), then publish only th
 | Output | What travels together | Who reads it |
 | --- | --- | --- |
 | Linked model | All selected packages, declarations and references | A local crawler, a static build or another link step |
-| Fragment directory | Manifest, package files and declaration chunks | A client fetching one part at a time |
+| AQL database | Declarations and their export paths | A route selecting only the fields it renders |
 | Markdown or DocFX YAML | Rendered files and navigation | An existing publishing pipeline |
 | Static HTML | Guides, reference pages and search assets | A browser on a static host |
 
@@ -70,7 +70,7 @@ A team can keep a complete model for [API review](/review), then publish only th
 
 ## What happens when a reader arrives
 
-<Tabs items={["Static pages", "Hosted fragments", "Server rendering"]}>
+<Tabs items={["Static pages", "Hosted models", "Server rendering"]}>
 <Tab>
 
 This handbook generates its [API reference](/api) at build time. Its [project list](/configuration#build-separate-projects) separates the linked SDK model, the sample catalog and two bookshop snapshots. In `apps/docs`, run `graindoc --filter sdk` to refresh the SDK model alone. <ApiLink package="@graindoc/fumadocs" symbol="createGrainSource" /> turns the linked model into virtual pages. The Fumadocs loader combines those pages with authored MDX, and the static export writes the routes and search index.
@@ -79,11 +79,11 @@ A reader can load a declaration without contacting an extractor. Editing the dec
 </Tab>
 <Tab>
 
-The picker below takes a different route. <ApiLink package="@graindoc/client" symbol="createGrainClient" /> opens [the sample manifest](/sample/manifest.json). A package file identifies the chunk holding the overload. A chunk may supply several declarations at once.
+The picker below uses <ApiLink package="@graindoc/client" symbol="createGrainClient" /> to load [the sample model](/sample/model.json). Subsequent selections reuse it.
 
 <Example />
 
-Choose **findBook · string** and then **Book.title**. Both come from the catalog. Choosing **normalize_title** crosses into a different package. [Inspect those exact files](/fragments).
+Choose **findBook · string** and then **Book.title**. Choosing **normalize_title** crosses into the Python package. For larger libraries, [query a single article](/articles).
 </Tab>
 <Tab>
 

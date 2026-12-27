@@ -711,18 +711,6 @@ dependencies = [
 ]
 
 [[package]]
-name = "grain-crawler-node"
-version = "0.1.0"
-dependencies = [
- "grain-model",
- "napi",
- "napi-build",
- "napi-derive",
- "serde",
- "serde_json",
-]
-
-[[package]]
 name = "grain-extension"
 version = "0.2.0"
 dependencies = [

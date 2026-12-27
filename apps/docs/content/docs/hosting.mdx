@@ -41,7 +41,7 @@ Replace the `graindoc.json` created by `init`. Keep this file beside `package.js
 {
   "input": { "language": "typescript", "manifest": "package.json" },
   "outputs": {
-    "fragments": { "minimum": "public", "path": "dist/api" },
+
     "model": { "minimum": "public", "path": ".graindoc/catalog.api.json" }
   },
   "site": {
@@ -73,7 +73,7 @@ pnpm exec graindoc build
 pnpm exec graindoc dev --port 4173
 ```
 
-The first command compiles the package and refreshes both JSON outputs. The next two validate the guide and write the static site. The last starts a separate local preview. The site generator is in developer preview.
+The first command compiles the package and refreshes the JSON model. The next two validate the guide and write the static site. The last starts a separate local preview. The site generator is in developer preview.
 
 1. Open [the bookshop](http://127.0.0.1:4173/). Follow **Book** in the final sentence. Look for the `title` property.
 2. Search for `findBook`. Open overload 2. You should see `isbn: string` and the note about the leading zero.

@@ -28,7 +28,7 @@ export function Reader() {
 }
 ```
 
-Point `baseUrl` at the directory containing `manifest.json` or `model.json`. A URL-based provider creates a client above a Suspense boundary. Relative URLs render the fallback until hydration. For server rendering use an absolute URL and pass `initialState` from a request-scoped client. Keep custom `fetch` and `initialState` references stable.
+Point `baseUrl` at the directory containing `model.json`. A URL-based provider creates a client above a Suspense boundary. Relative URLs render the fallback until hydration. For server rendering use an absolute URL and pass `initialState` from a request-scoped client. Keep custom `fetch` and `initialState` references stable.
 
 When a request fails, the optional browser error boundary receives `{ error, retry }`. Retry calls `client.refresh()` and remounts the failed subtree. Omit `errorFallback` to use the host application's boundary. Mounted hosted hooks subscribe to refreshes. Recreate preloaded queries after refreshing.
 
@@ -47,7 +47,7 @@ These hooks read the nearest provider. Each also accepts an explicit client as i
 
 ## Typed hooks
 
-Run `graindoc typegen dist/api -o src/grain.gen.ts` after generating the fragments. Put this component in `src` and render it under your existing provider.
+Run `graindoc typegen dist/api/model.json -o src/grain.gen.ts` after generating the model. Put this component in `src` and render it under your existing provider.
 
 ```tsx
 "use client";
@@ -83,7 +83,7 @@ The client still fetches the actual declarations. Use the original hooks for pat
 
 ## Connect to a Graindoc server
 
-With React 19, import from `@graindoc/react` and pass the URL where the server serves its artifacts. The hooks discover fragments and suspend while fetching the data required by the current view.
+With React 19, import from `@graindoc/react` and pass the URL where the server serves its artifacts. The hooks suspend while fetching the data required by the current view.
 
 ```tsx
 "use client";
@@ -123,12 +123,6 @@ export function ApiDocs({ id }: { id: PackageId }) {
 ```
 
 If a route loader creates the client, pass it once with `<GrainProvider client={client}>`. Descendants can call `useGrainClient()` for imperative operations like refreshing the cache. See the [Vite and Hono tutorial](https://handbook.graindoc.dev/react-reader#share-the-client-once). Use `useApiPackages` for the package list and `useApiReference` to open a referenced declaration. See the [hosting guide](../../docs/hosting.md) for a compatible backend. Use an absolute base URL when server rendering, and keep the client instance stable across renders.
-
-## Open a page index
-
-`useApiRoute(packageId, ["Client"])` suspends on the client's page index and returns `{ package, scoped }`. Use this for a known public declaration path. The package view exposes `lookup`, `members`, `symbol`, and type/signature resolution. A scoped view contains the declaration family and its reference targets. Use `useApiOverview(packageId)` for a compact root sidebar, and `useApiNavigation` for the complete nested table of contents.
-
-Preload it on the server with `await client.openRoute(packageId, path)`, then hydrate the browser client with `client.dehydrate()`. Both sides share the standard fragment protocol and fallback behavior. See [page indexes](../../docs/fragments.md#page-indexes).
 
 ## Preload a route and define component views
 

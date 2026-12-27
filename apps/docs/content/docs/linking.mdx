@@ -141,7 +141,7 @@ console.log(fn.id, "→", book.id);
 
 ```bash
 snapshot=$(node examples/polyglot/release.mts)
-node check-link.mts "$snapshot/shop.json" 1.0.0
+node check-link.mts "$snapshot/api/model.json" 1.0.0
 ```
 
 Repeat after [the catalog upgrade](/polyglot#try-a-release) with the new snapshot and `1.1.0`. The left side should remain unchanged. If the catalog is missing, check the input inventory. If the catalog is present but the target is old, inspect the origin package, its companion scope and the graph. If the target is correct here but the browser opens the old page, debug the [route builder](/vite-hono#add-links-to-the-signature).

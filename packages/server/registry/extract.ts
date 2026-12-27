@@ -1,6 +1,6 @@
 import { exactVersion } from "../../../apps/registry-docs/lib/address";
 import { fetchManifest, releaseManifest } from "./manifest";
-import { gzipSync } from "node:zlib";
+import { parseApiModel } from "@graindoc/model";
 import { download } from "../../../apps/registry-docs/client/npm/archive";
 import { choose, entries, type Manifest } from "../../../apps/registry-docs/client/npm/entries";
 import type { Pin } from "./paths";
@@ -35,17 +35,7 @@ function compile(wasm: WebAssembly.Module, input: unknown) {
       throw Error("Extractor stopped");
     },
   };
-  const blocks: Uint8Array[] = [];
-  let length = 0;
   binding = new WebAssembly.Instance(wasm, {
-    grain: {
-      append_block(ptr: number, size: number) {
-        const block = gzipSync(new Uint8Array(binding.memory.buffer, ptr, size), { level: 1 });
-        blocks.push(block);
-        length += block.byteLength;
-        return length;
-      },
-    },
     wasi_snapshot_preview1: new Proxy(wasi, { get: (obj, k) => Reflect.get(obj, k) ?? (() => 52) }),
   }).exports as unknown as Binding;
   const bytes = new TextEncoder().encode(JSON.stringify(input));
@@ -53,17 +43,11 @@ function compile(wasm: WebAssembly.Module, input: unknown) {
   new Uint8Array(binding.memory.buffer, ptr, bytes.length).set(bytes);
   const size = binding.generate();
   const output = binding.reserve(size);
-  // Copy the compact result so asynchronous I/O never retains WASM memory.
-  const result = new Uint8Array(size + length);
-  result.set(new Uint8Array(binding.memory.buffer, output, size));
-  let offset = size;
-  for (const block of blocks) {
-    result.set(block, offset);
-    offset += block.length;
-  }
-  return result;
+  const result = JSON.parse(new TextDecoder().decode(new Uint8Array(binding.memory.buffer, output, size)));
+  if (result.error) throw Error(result.error);
+  return parseApiModel(result);
 }
-export async function buildPack(
+export async function extractPackage(
   wasm: WebAssembly.Module,
   pkg: Pin,
   input?: Manifest,
@@ -86,13 +70,18 @@ export async function buildPack(
   const points = entries(manifest, files);
   const entry = choose(points, { path: pkg.entry });
   if (!entry) throw Error("No declaration entry");
-  return compile(wasm, {
+  const model = compile(wasm, {
     name,
     version: pkg.version,
     entry: entry.file,
     files,
     sources: useDocs ? sources : undefined,
-    registry: {
+  });
+  const [api] = model.packages;
+  for (const item of api.exports) item.entry_point ??= { path: pkg.entry };
+  api.extensions = {
+    ...api.extensions,
+    "grain.npm": {
       entry: pkg.entry,
       points: points.map((p) => p.point),
       dependencies: manifest.dependencies ?? {},
@@ -108,5 +97,6 @@ export async function buildPack(
           .replace(/\.git$/, ""),
       },
     },
-  });
+  };
+  return model;
 }
