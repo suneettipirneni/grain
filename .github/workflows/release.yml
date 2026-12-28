@@ -55,7 +55,12 @@ jobs:
           echo "pending=$previous" >> "$GITHUB_OUTPUT"
           cargo tree --locked --workspace --depth 0
           pnpm release:version
-          if [[ -n "$previous" ]] || [[ -n "$(git status --porcelain -- crates)" ]]; then
+          # A published CLI already has checksummed binaries for npm retries.
+          if [[ -n "$previous" ]] && ! git diff --quiet "$previous^" "$previous" -- crates/cli/CHANGELOG.md &&
+            [[ -z "$(git tag --points-at "$previous" --list 'grain-cli@*')" ]]; then
+            echo "native=true" >> "$GITHUB_OUTPUT"
+          fi
+          if [[ -n "$(git status --porcelain -- crates)" ]]; then
             echo "native=true" >> "$GITHUB_OUTPUT"
             # Build the same manifest versions on each native host before publishing.
             patch=$(git diff -- Cargo.toml Cargo.lock 'crates/*/Cargo.toml' packages/cli/package.json | base64 -w0)
@@ -176,6 +181,8 @@ jobs:
           current=$(git rev-parse HEAD)
           git switch --detach "$PREVIOUS"
           pnpm install --frozen-lockfile --ignore-scripts
+          # The reference package imports the npm workspace's generated declarations.
+          pnpm --filter @graindoc/npm run build
           node scripts/release/publish.mjs publish
           git switch --detach "$current"
       - name: Commit versions and changelogs
@@ -185,6 +192,7 @@ jobs:
           HAS_NPM_AUTH: ${{ secrets.NPM_TOKEN != '' || vars.NPM_TRUSTED_PUBLISHING == 'true' }}
         run: |
           pnpm install --frozen-lockfile --ignore-scripts
+          pnpm --filter @graindoc/npm run build
           cargo tree --locked --workspace --depth 0
           pnpm release:version
           shopt -s nullglob
