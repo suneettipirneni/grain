@@ -25,6 +25,24 @@ The first read resolves and imports the release. Concurrent reads share that wor
 
 A route loader can return the result directly. Map `undefined` to the framework’s missing-page response. For `status === "ambiguous"`, show `choices` and pass the chosen ID with the path on the next request. A found article contains the declaration, projected member signatures and summaries, and public link targets. The application owns its URLs.
 
+### Migrating from `@graindoc/reference/release`
+
+Use `packageReader` and `packageView` from `@graindoc/reference/server` in place of `fromRows`, `bindDeclarations` and `stableReference`. Navigation, aliases and declaration promises now use the same reader as the SDK.
+
+```ts
+import { packageView } from "@graindoc/reference/server";
+
+const index = await docs.getPackageIndex();
+if (index) {
+  const view = packageView(index, { getDeclaration: id => docs.getDeclaration(id) });
+  const matches = view.lookup(["Client"]);
+}
+```
+
+For `@graindoc/reference/client/npm/release`, check `page.status` after awaiting `npmPage(id)`. A `ready` page has `release` and `details`. A `failed` page has `message`. Hosts can supply an existing release with `provideRelease({ release, details })` and call the returned cleanup when it unmounts.
+
+The npm archive reader skips nested dependencies and unsafe paths. It reads optional JavaScript and declaration maps for comments up to 2 MiB per file and 8 MiB total.
+
 ## Query a saved model
 
 If your build already produced a model, import it once. This example reads the public [catalog](https://handbook.graindoc.dev/catalog.api.json) saved as `catalog.api.json`. Run it with Node 24 and `@graindoc/client`.

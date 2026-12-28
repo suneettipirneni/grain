@@ -99,6 +99,6 @@ test("Rust CLI, npm launcher and dependency-triggered CLI bumps stay in sync", (
     assert.equal(batch[0].next, batch[1].next);
   }
   assert.deepEqual(plan(modules, [note("grain-server", "patch")]).map(pkg => pkg.name), ["grain-server"]);
-  const batch = plan(modules, [note("grain-content", "patch")]);
+  const batch = plan(modules, [note("grain-registry", "patch")]);
   assert.deepEqual(batch.filter(pkg => names.includes(pkg.name)).map(pkg => pkg.name), names);
 });

@@ -142,62 +142,6 @@ cargo run --release --locked -p grain-cli --example serialization -- /path/to/mo
 
 The counting sink reports logical writes and bytes, not system calls or elapsed time. It compares serde_json's default indentation with the block-indentation formatter. See [the serialization report](../docs/json-serialization.md), [raw timings](results/json-serialization.json), and [write counts](results/serialization-writes.json).
 
-# Standalone generator benchmark
-
-Build a release binary, then run the dependency-free Python harness:
-
-```sh
-cargo build --release -p grain-cli
-python3 benchmarks/generator.py --pages 1000 10000 --runs 3
-```
-
-Results go to `.grain/generator-benchmark.json`. The harness records wall time, stage timings, peak process RSS, artifact bytes/count, work counters, hashes, and raw OS timing output. Each cold run starts with a fresh output directory; it does **not** flush OS file caches. No-change output must match the previous output exactly. A separate edit measurement records the full-rebuild behavior of M1 without calling it incremental caching.
-
-The corpus contains 25-page sections, roughly 1.2 KB of Markdown per page, local links, a shared include, a table on each page, and unique Rust code on 20% of pages. The bounded section navigation links to a complete page directory. Search data and all bundled assets are included. There is no source-language extraction, installation, network access, or browser timing in this workload.
-
-The script uses `/usr/bin/time -l` on macOS and `-v` on Linux. Run it without concurrent compilation or other performance tests. Results are synthetic publishing measurements, not a competitor comparison or production latency estimate. Browser search indexing happens lazily in a worker and must be measured separately for large corpora.
-
-## M3 incremental publication
-
-```sh
-cargo build --release --locked -p grain-cli
-python3 benchmarks/generator-incremental.py --pages 1000 10000 --runs 3
-```
-
-The M3 harness separates uncached computation, empty Graindoc caches, warm caches, and repeated prose edits. It records work counters, stages, wall time, RSS, clean-output parity, and a separate Node experiment comparing full MiniSearch indexing with replacement of changed records. It also measures imported and live TypeScript/Rust sites. OS/compiler caches are retained, and browser latency is measured separately. On macOS, `/usr/bin/time -l` needs permission to query process resource counters. The original `generator.py` now explicitly uses `--no-cache` so its fresh-build measurements remain comparable.
-
-## TypeScript incremental extraction
-
-Build the public session API's JSON-lines example harness:
-
-```sh
-cargo build --locked --release -p grain-extractor-typescript --example session
-python3 benchmarks/typescript-incremental.py \
-  --workloads /path/to/workloads.json --runs 5 \
-  --directory .grain/ts-incremental/performance \
-  --output benchmarks/results/typescript-incremental-performance.json
-```
-
-It compares isolated fresh extraction, first session extraction, unchanged-result reuse, and forced extraction using the retained compiler. `ms` measures the extraction API only, excluding package output writing and linking. Every unlinked package must have the same SHA-256. The example also serves as a small embedding reference: stdin accepts `{"output":"package.json"}`, `{"fresh":true}`, or `{"close":true}`. `{"isolated":true}` exercises the original fresh extractor for comparison.
-
-Measure real edits without modifying source checkouts:
-
-```sh
-PYTHONDONTWRITEBYTECODE=1 python3 benchmarks/typescript-incremental-edits.py \
-  --package /path/to/typescript-5-package --workspace /path/to/discord.js \
-  --compiler /path/to/native-typescript --runs 5 \
-  --directory .grain/ts-incremental/edits \
-  --output benchmarks/results/typescript-incremental-edits.json
-```
-
-Each iteration adds a uniquely named member to an isolated TypeScript `Node` declaration or a shared Collection dependency. It checks that the package changed, that the next call reuses it, and that a separate fresh compiler produces exactly the same bytes. Add `--memory` in a **separate diagnostic run** to execute 66 distinct edits per workload, cross two worker-recycling boundaries, and sample Rust/Node/Go RSS with `ps`. Sampling can miss brief peaks. Use `typescript-incremental.py --memory` for repeated forced extractions without edits. Run measurements without concurrent builds, tests, or other benchmarks.
-
-See [session design and limitations](../docs/typescript-incremental.md).
-
-To compare fixed-width prose edits with the experimental export reuse path, add `--prose` to the edit harness and run it with `GRAIN_EXPERIMENTAL_PROSE_REUSE=0` and `GRAIN_EXPERIMENTAL_PROSE_REUSE=1`. The harness changes the text of one leading JSDoc comment in an isolated TypeScript declaration package. The shared dependency case still changes a type declaration. `GRAIN_PROFILE=1` records stage timings and the `ts.prose_edits` counter in the session's stderr log.
-
-For a separate memory comparison, add `--memory --memory-runs 40 --local-only`. The harness samples the Rust, Node, and Go process tree during each request and at the request boundary. It verifies output against a fresh extractor in a separate process and checks that worker processes exit.
-
 # Cold registry visits
 
 Build each revision's release CLI and production `apps/registry-docs` site before timing. With workspace dependencies, Chromium for Playwright, and a supported Python installed, run from the repository root:

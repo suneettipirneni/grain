@@ -60,6 +60,17 @@ try {
   assert.deepEqual(requests, [registry + "/sample/1.0.0", tarball]);
   assert.equal(await page.evaluate(() => libraryState.packages.length), 0);
   await page.context().setOffline(true);
+  // A failed write restores the review with its original model, even offline.
+  await page.evaluate(() => {
+    const save = db.save;
+    db.save = () => {
+      db.save = save;
+      throw Error("Quota exceeded");
+    };
+  });
+  await page.click("#saveModel");
+  await page.locator("#status", { hasText: "Quota exceeded" }).waitFor();
+  assert.equal(await page.evaluate(() => libraryState.packages.length), 0);
   await page.click("#saveModel");
   await page.waitForSelector(".hit");
   await page.click("[data-view=pins]");
@@ -110,6 +121,13 @@ try {
   await page.click("#remove");
   await page.waitForFunction(() => libraryState.packages.length === 0);
   assert.equal(requests.length, 2);
+  const stopped = await page.evaluate(async () => {
+    const reads = [send({ op: "status" }), send({ op: "status" })];
+    stopWorker("Worker interrupted");
+    return Promise.all(reads.map(read => read.catch(error => error.message)));
+  });
+  assert.deepEqual(stopped, ["Worker interrupted", "Worker interrupted"]);
+  await page.evaluate(() => send({ op: "status" }));
   assert.deepEqual(errors, []);
   console.log("Explicit extraction, offline save, reload, WASM views, pins, export and eviction passed.");
 } finally {

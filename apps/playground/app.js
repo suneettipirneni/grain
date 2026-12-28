@@ -71,7 +71,6 @@ const queryText = (path, alias = "djs", mode = "detail") => {
   );
 };
 let libraryState = null;
-const requests = new Map();
 const samples = {};
 for (const name of ["login", "on", "fetchStickerPacks", "isReady", "destroy", "signIn"])
   samples["Client." + name] = queryText(["Client", name]);
@@ -91,13 +90,9 @@ let stage = 2,
   file = "",
   draft = samples["Client.login"],
   base = draft,
-  last = "",
-  info = null,
   choice = -1,
-  active = 1,
-  counter = 0,
-  worker,
-  timeout;
+  active = 1;
+let queryState = { status: "idle" };
 const sym = new Set(
   "const function return if else import export from await async try finally type new true false typeof string void number boolean public static this undefined interface as null extends".split(
     " ",
@@ -220,7 +215,7 @@ code.oninput = () => {
   examples.value = Object.keys(samples).find((k) => samples[k] === draft) || "Custom query";
   cursor();
   size();
-  if (info) render();
+  render();
 };
 code.onclick = code.onkeyup = cursor;
 code.onkeydown = (e) => {
@@ -232,57 +227,39 @@ code.onkeydown = (e) => {
 };
 window.addEventListener("resize", size);
 document.fonts.ready.then(size);
-function setup(filename = "grain.sqlite") {
-  if (worker) worker.terminate();
-  const decode = (v) => Uint8Array.from(atob(v), (c) => c.charCodeAt(0));
-  const url = URL.createObjectURL(new Blob([decode(workerCode)], { type: "text/javascript" }));
-  worker = new Worker(url);
-  URL.revokeObjectURL(url);
-  worker.onmessage = ({ data }) => {
-    if (data.library) libraryState = data.library;
-    if (requests.has(data.id)) {
-      const req = requests.get(data.id);
-      requests.delete(data.id);
-      if (data.error) req.reject(Error(data.error));
-      else req.resolve(data.result ?? data.reply);
-      return;
-    }
-    if (data.id !== counter) return;
-    clearTimeout(timeout);
-    info = data;
-    render();
-    $("#live").textContent = data.error || data.result.rows.length + " results";
-  };
-  worker.onerror = () => {
-    clearTimeout(timeout);
-    info = { error: "Unable to start the local query worker. Open this file in a modern browser." };
-    render();
-  };
-
-  const wasm = decode(sqlWasm);
-  worker.postMessage({ filename, wasm }, [wasm.buffer]);
+function clearQuery() {
+  if (queryState.status === "running") clearTimeout(queryState.timer);
+  queryState = { status: "idle" };
 }
-function run(jump = false, cold = false) {
+
+async function run(jump = false) {
   if (!libraryState?.packages.length) {
     welcome();
     if (jump) openLibrary("npm");
     return;
   }
   for (const key of ["preview", "rows", "cost"]) $("#" + key).disabled = false;
-  if (!worker) setup();
-  last = draft;
+  clearQuery();
   choice = -1;
-  info = null;
-  clearTimeout(timeout);
   output.innerHTML = '<p class="subtle">Running locally…</p>';
-  worker.postMessage({ id: ++counter, code: draft, cold });
-  timeout = setTimeout(() => {
-    worker.terminate();
-    worker = null;
-    info = { error: "Query timed out. Narrow your filters and try again." };
-    render();
-  }, 30000);
   if (jump && innerWidth <= 870) $(".right").scrollIntoView();
+  const code = draft;
+  const timer = setTimeout(() => stopWorker("Query timed out. Narrow your filters and try again."), 30000);
+  const running = { status: "running", timer };
+  queryState = running;
+  try {
+    const { result, stats, ms } = await requestWorker({ code });
+    if (queryState !== running) return;
+    queryState = { status: "ready", code, result, stats, ms };
+    $("#live").textContent = result.rows.length + " results";
+  } catch (error) {
+    if (queryState !== running) return;
+    queryState = { status: "failed", code, error: error.message };
+    $("#live").textContent = error.message;
+  } finally {
+    clearTimeout(timer);
+  }
+  render();
 }
 $("#run").onclick = () => run(true);
 function table(labels, rows) {
@@ -434,11 +411,11 @@ function readView(r, s, ms) {
 }
 function render() {
   for (const k of ["preview", "rows", "cost"]) $("#" + k).setAttribute("aria-pressed", k === tab);
-  if (!info) return;
-  const { error, result: r, stats, ms } = info;
+  if (queryState.status === "idle" || queryState.status === "running") return;
+  const { error, result: r, stats, ms } = queryState;
   if (r?.name) $("#pkgLabel").textContent = r.name;
-  let body = draft !== last ? '<p class="dirty">Showing the last run. Run again to see edits.</p>' : "";
-  if (error)
+  let body = draft !== queryState.code ? '<p class="dirty">Showing the last run. Run again to see edits.</p>' : "";
+  if (queryState.status === "failed")
     body +=
       '<h3 class="error">Query error</h3><pre class="raw">' +
       esc(error) +
@@ -528,14 +505,14 @@ document.addEventListener("click", (e) => {
     render();
   }
   if (d.parent !== undefined) {
-    draft = queryText(info.result.path.slice(0, +d.parent + 1), info.result.alias);
+    draft = queryText(queryState.result.path.slice(0, +d.parent + 1), queryState.result.alias);
     examples.value = "Custom query";
     step(2);
     run();
   }
 
   if (b.id === "warm") run();
-  if (b.id === "json") copy(JSON.stringify(info.result.rows, null, 2), b);
+  if (b.id === "json") copy(JSON.stringify(queryState.result.rows, null, 2), b);
 });
 step(2);
 
@@ -548,7 +525,7 @@ output.addEventListener("click", async (event) => {
   }
   const mode = btn.dataset.viewMode;
   if (!mode) return;
-  const { alias, path } = info.result;
+  const { alias, path } = queryState.result;
   const bar = btn.parentElement,
     target = bar.nextElementSibling,
     status = bar.querySelector("small");

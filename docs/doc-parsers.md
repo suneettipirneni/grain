@@ -101,3 +101,9 @@ With the `tsrs` Cargo feature, the built-in parser can fill missing documentatio
 The source directory is relative to the parser root, which defaults to the configuration directory. Graindoc parses `.js`, `.cjs` and `.mjs` files without executing them. It matches classes, members and `@typedef` declarations by name. Explicit `@event Class#event` tags supplement typed events and carry through simple named class inheritance. Checker payloads take precedence. Events added from comments include source locations and summaries in `extensions.jsdoc_events`. Existing summaries take precedence. Matched comments include parameter, return and example sections and a source location in `extensions.jsdoc`.
 
 For a single TypeScript input in `graindoc run`, placing this parser first allows Graindoc to read comments while the compiler checks declarations. Applying the comments still happens in configuration order. Use a custom parser for other naming conventions or additional tags.
+
+## Validate a pipeline
+
+Run `graindoc --list` to validate parser choices without starting commands or writing outputs. Each entry selects one module, one command, or the built-in JSDoc parser. Only commands accept arguments or `documentation_only: true`.
+
+With the native TypeScript feature enabled, an entry such as `{ "builtin": "jsdoc", "options": { "source": "src", "package": "npm:widget@1.0.0" } }` reads source comments for that exact package. Parsers run in order after extraction.

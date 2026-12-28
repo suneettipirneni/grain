@@ -1,5 +1,5 @@
-import type { Manifest } from "../../../apps/registry-docs/client/npm/entries";
-import { exactVersion } from "../../../apps/registry-docs/lib/address";
+import type { Manifest } from "../../npm/src/entries";
+import { exactVersion } from "../../npm/src/address";
 export type ReleaseManifest = Manifest & { integrity: string };
 export function releaseManifest(name: string, manifest: Manifest): ReleaseManifest {
   if (manifest.name !== name || !exactVersion(manifest.version)) throw Error("Unexpected npm release");

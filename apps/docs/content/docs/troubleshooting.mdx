@@ -26,7 +26,7 @@ For the [TypeScript project](/start), run these checks in order from the directo
 
 After [connecting Vite and Hono](/reader), the model moves to `examples/vite-hono/.grain/catalog/model.json`. Check `http://127.0.0.1:4101/api/releases` for `catalog`. If it’s missing, regenerate the data and restart Hono. Pass `examples/vite-hono/.grain/catalog` after `inspect` to read that dataset. If port 4101 works but port 5173 fails, check the Vite proxy and the port Hono is listening on. [Run the deployment check](/publish#test-a-deep-link) against the service origin.
 
-For the [static site alternative](/hosting), run `pnpm exec graindoc check`. For `grain-site-link` compare the Markdown package ID with the ID printed by `inspect`.
+For [Markdown exports](/hosting), check that you copied the whole output directory and preserved its relative links.
 
 ## An export is missing
 

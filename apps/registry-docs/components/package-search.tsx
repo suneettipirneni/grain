@@ -31,7 +31,7 @@ export function PackageSearch({ recent, registry }: { recent: PackageItem[]; reg
           <Dialog.Title className="visually-hidden">Search packages</Dialog.Title>
           <SearchResults
             close={() => setOpen(false)}
-            initialRegistry={registry}
+            registry={registry}
             recent={recent}
             field={field}
           />
@@ -44,24 +44,23 @@ export function PackageSearch({ recent, registry }: { recent: PackageItem[]; reg
 function SearchResults({
   close,
   recent,
-  initialRegistry,
+  registry,
   field,
 }: {
   close: () => void;
   recent: PackageItem[];
-  initialRegistry: Registry;
+  registry: Registry;
   field: React.RefObject<HTMLInputElement | null>;
 }) {
   const { navigate: push } = useDocs();
-  const registry = initialRegistry;
   const label = registries[registry];
   const [value, setValue] = useState("");
   const query = value.trim();
   const target = specifier(query, registry);
   const explicit = target && (query.lastIndexOf("@") > 0 || query.includes("=="));
   const lookup = explicit ? "" : query;
-  const result = usePackageSearch(lookup, registry, !!query);
-  const waiting = result.loading;
+  const result = usePackageSearch(lookup, registry);
+  const waiting = result.status === "loading";
   const items: PackageKey[] = !query
     ? recent.filter((p) => (p.ecosystem ?? "npm") === registry).slice(0, 5)
     : explicit
@@ -86,9 +85,9 @@ function SearchResults({
         action={() => {
           if (!query) return;
           close();
-          if (target && (explicit || registry !== "npm" || match || (!waiting && result.failed))) {
+          if (target && (explicit || registry !== "npm" || match || result.status === "failed")) {
             void push(packageHref(explicit ? target : (match ?? target)));
-          } else void push("/explore?" + new URLSearchParams({ registry, q: query }));
+          } else void push("/?" + new URLSearchParams({ registry, q: query }));
         }}
       >
         {registry !== "npm" && <input type="hidden" name="registry" value={registry} />}
@@ -121,7 +120,7 @@ function SearchResults({
         <div role="status">
           {waiting
             ? "Searching " + label + "…"
-            : lookup && result.failed
+            : result.status === "failed"
               ? "Registry search unavailable."
               : lookup && !items.length
                 ? "No matches found."

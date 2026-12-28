@@ -83,3 +83,14 @@ test("declarations respect ambiguity, entry points, release policy, aliases and 
   assert.deepEqual(resolved.symbol, symbols[1]);
   assert.deepEqual(resolved.package.meta.id, other);
 });
+
+test("the root export is a valid lookup even though an empty reference has no target", async () => {
+  const model = { format_version: 1, packages: [{
+    id, language: "test", symbols, exports: [{ path: [], target: { target: "First" } }],
+  }] };
+  const client = createGrainClient("https://test.invalid/", {
+    initialState: { version: 1, artifacts: { "model.json": model } },
+  });
+  assert.equal((await client.openDeclaration(id, [])).symbol.id, "First");
+  assert.equal(await client.resolve(id, {}), undefined);
+});

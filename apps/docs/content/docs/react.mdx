@@ -10,7 +10,7 @@ Start in a React 18 or 19 app that can import JSON, such as a Vite or Next.js pr
 
 ## Get the sample data
 
-Coming from the [TypeScript site](/hosting)? Copy `.graindoc/catalog.api.json` beside the component after running `pnpm run docs`. The example only needs the catalog package and the two `findBook` signatures. Refresh this copy each time you build the library.
+Coming from the [Markdown export example](/hosting)? Copy `.graindoc/catalog.api.json` beside the component after running `pnpm run docs`. The example only needs the catalog package and the two `findBook` signatures. Refresh this copy each time you build the library.
 
 Alternatively, save [catalog.api.json](/catalog.api.json) next to the component you’re about to write. This file contains two packages. The first is a TypeScript library called `@example/catalog`. It has a function named `findBook`.
 
@@ -121,4 +121,4 @@ Click **ISBN**, then **Catalog number**. You should see the string parameter and
 
 ## When to load data separately
 
-Importing the file works well when it’s small and you publish the app and the documentation together. If you want to update docs without rebuilding the app, [read from a URL and share the client](/react-client). If your goal is a complete site with search, [build a static reference](/hosting).
+Importing the file works well when it’s small and you publish the app and the documentation together. If you want to update docs without rebuilding the app, [read from a URL and share the client](/react-client). If your goal is a complete site with search, [build a reader](/reader).

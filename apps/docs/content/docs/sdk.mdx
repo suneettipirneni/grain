@@ -4,7 +4,7 @@ description: Find the Graindoc package that fits your application and follow a c
 icon: Package
 ---
 
-For our [recommended reader](/reader), the starter already declares the React and Hono dependencies. A site made with [the CLI](/hosting) needs no extra packages. In a React app, start with just `@graindoc/react` and [a JSON file](/react).
+For our [recommended reader](/reader), the starter already declares the React and Hono dependencies. A [Markdown export](/hosting) needs no extra packages. In a React app, start with just `@graindoc/react` and [a JSON file](/react).
 
 ## Pick an entry point
 
@@ -71,7 +71,7 @@ Ask who should be able to publish a correction. If a typo fix can wait for the n
 
 For a build-time script that reads one local JSON file, the crawler can follow references without HTTP. For a Fumadocs project, the [adapter](/fumadocs) already turns that model into pages. A browser receiving only an artifact URL needs the hosted client. Install the server package in the application that answers those requests if you need a custom route.
 
-A frontend that renders already generated HTML can skip all of these runtime packages. For example, a [native Markdown site](/markdown-site) can link to the same declaration as a React app while shipping different files. See [Architecture](/architecture) for the full flow.
+If you [export Markdown](/hosting), your site can render it without any Graindoc runtime packages. See [Architecture](/architecture) for the full flow.
 
 ## Install from npm
 

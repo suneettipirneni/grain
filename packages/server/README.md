@@ -85,3 +85,5 @@ const members = await db.all(
 ```
 
 Omitted conditions match all variants of the path. Pass `conditions: []` for the unconditional variant. Only execute trusted plans in the worker. Expose named, registered queries over HTTP.
+
+The registry importer uses the same archive checks as the browser. It skips nested dependencies and unsafe paths. Optional JavaScript and declaration maps for comments are limited to 2 MiB per file and 8 MiB total.

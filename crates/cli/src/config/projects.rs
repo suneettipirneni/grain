@@ -6,7 +6,7 @@ use std::{
 
 use anyhow::{Context, Result, bail, ensure};
 
-use super::{Config, Outputs, load, run_project};
+use super::{Config, OutputMode, Outputs, load, run_project};
 use crate::options::ProjectArgs;
 
 #[derive(serde::Serialize)]
@@ -39,6 +39,13 @@ pub(crate) fn run(mut args: ProjectArgs) -> Result<()> {
     if args.show_config {
         return crate::files::write_json(None, &projects);
     }
+    let mode = if args.print_model {
+        OutputMode::PrintModel
+    } else if args.update {
+        OutputMode::UpdateBaselines
+    } else {
+        OutputMode::Write
+    };
     let multiple = projects.len() > 1;
     for project in projects {
         let label = project
@@ -53,8 +60,7 @@ pub(crate) fn run(mut args: ProjectArgs) -> Result<()> {
         if multiple {
             eprintln!("Running {label}");
         }
-        run_project(&project.path, project.config, args.update, args.print_model)
-            .with_context(|| format!("run {label}"))?;
+        run_project(&project.path, project.config, mode).with_context(|| format!("run {label}"))?;
     }
     Ok(())
 }
@@ -207,6 +213,25 @@ fn expand(base: &Path, entry: &Path) -> Result<Vec<PathBuf>> {
     Ok(paths)
 }
 
+// Normalize new paths too, so two projects can't claim the same output
+// through a symlink or a parent directory that hasn't been created yet.
+fn output_path(path: &Path) -> Result<PathBuf> {
+    let mut output = PathBuf::new();
+    for part in std::path::absolute(path)?.components() {
+        if part == std::path::Component::ParentDir {
+            output.pop();
+        } else {
+            output.push(part);
+        }
+    }
+    for parent in output.ancestors() {
+        if parent.try_exists()? {
+            return Ok(parent.canonicalize()?.join(output.strip_prefix(parent)?));
+        }
+    }
+    bail!("output has no existing parent: {}", path.display())
+}
+
 fn validate(projects: &[Project]) -> Result<()> {
     let mut outputs = BTreeMap::new();
     for project in projects {
@@ -214,7 +239,7 @@ fn validate(projects: &[Project]) -> Result<()> {
             .validate()
             .with_context(|| format!("validate {}", project.path.display()))?;
         for path in project.config.outputs.paths() {
-            let path = grain_build::absolute(path)?;
+            let path = output_path(path)?;
             if let Some(other) = outputs.insert(path.clone(), &project.path) {
                 bail!(
                     "output conflict at {} between {} and {}",
@@ -262,12 +287,6 @@ impl Project {
             "configure input or inputs, not both"
         );
         if config.input.is_none() && config.inputs.is_empty() && config.models.is_empty() {
-            if config.site.is_some() {
-                bail!(
-                    "site without API inputs. Use `graindoc build --config {}` to publish it",
-                    self.path.display()
-                );
-            }
             bail!("configure input, a nonempty inputs array, or existing models");
         }
         Ok(())

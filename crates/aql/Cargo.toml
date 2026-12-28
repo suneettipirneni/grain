@@ -1,8 +1,0 @@
-[package]
-name = "grain-aql"
-version = "0.1.0"
-edition.workspace = true
-publish = false
-
-[lib]
-crate-type = ["cdylib", "rlib"]

@@ -133,6 +133,16 @@ export const checks = {
     const result = env.run(["run", "--config", env.path("doc-parser-failed.json")], 1);
     assert.match(result.stderr, /documentation parser .*must preserve the input package identities/);
     assert.equal(env.read("doc-parser-failed.api.json"), "existing artifact");
+    for (const [parser, error] of [
+      [{ command: "node", module: "./parser.mjs" }, /either a module or a command/],
+      [{ module: "./parser.mjs", documentation_only: true }, /requires a parser command/],
+      [{ builtin: "jsdoc", command: "node" }, /standalone jsdoc parser/],
+      [{ builtin: "jsdoc", options: { source: "." } }, /requires a package coordinate/],
+    ]) {
+      env.write("doc-parser-invalid.json", { models: ["typescript.json"], doc_parsers: [parser] });
+      const failed = env.run(["run", "--list", "--config", env.path("doc-parser-invalid.json")], 1);
+      assert.match(failed.stderr, error);
+    }
     for (const [count, message] of [[1, /unknown documentation edit target/], [2, /duplicate documentation edit/]]) {
       const edit = { id: "unknown", documentation: { markdown: "", summary: "" } };
       const response = { protocol_version: 1, edits: Array(count).fill(edit) };

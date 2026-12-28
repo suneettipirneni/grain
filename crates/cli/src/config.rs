@@ -3,16 +3,14 @@ mod input;
 mod load;
 pub(crate) use load::project_file;
 mod projects;
-mod site;
 pub(super) use projects::run;
-pub(super) use site::{site_api_cached, site_cached_watch_inputs, site_watch_inputs};
 
 use std::{
     collections::BTreeMap,
     path::{Path, PathBuf},
 };
 
-use anyhow::{Context, Result, bail};
+use anyhow::{Result, bail};
 use grain_core::{
     LinkOptions, MessageSettings, ReportOptions, SymbolLink, link, render_report, review_report,
 };
@@ -36,7 +34,6 @@ struct Config {
     #[serde(rename = "$schema")]
     _schema: Option<String>,
     projects: Option<Vec<PathBuf>>,
-    site: Option<grain_site::Settings>,
     input: Option<Input>,
     #[serde(default)]
     inputs: Vec<Input>,
@@ -58,48 +55,6 @@ struct Config {
     messages: MessageSettings,
     #[serde(default)]
     outputs: Outputs,
-}
-
-pub(super) fn site_settings(path: &Path) -> Result<grain_site::Settings> {
-    let value: serde_json::Value = load::read_config(path)?;
-    let _: Config = serde_json::from_value(value.clone())?;
-    let mut settings: grain_site::Settings = serde_json::from_value(
-        value
-            .get("site")
-            .cloned()
-            .context("configuration requires a site object")?,
-    )?;
-    let parent = path.canonicalize()?.parent().unwrap().to_path_buf();
-    if settings.content.is_relative() {
-        settings.content = parent.join(settings.content);
-    }
-    if settings.output.is_relative() {
-        settings.output = parent.join(settings.output);
-    }
-    Ok(settings)
-}
-
-pub(super) fn site_config_inputs(path: &Path) -> Result<Vec<PathBuf>> {
-    let mut inputs = Vec::new();
-    let mut current = path.canonicalize()?;
-    loop {
-        anyhow::ensure!(
-            !inputs.contains(&current),
-            "configuration inheritance cycle"
-        );
-        let value: serde_json::Value = read(&current)?;
-        inputs.push(current.clone());
-        if let Some(parent) = value.get("extends") {
-            current = current
-                .parent()
-                .unwrap()
-                .join(parent.as_str().context("extends must be a path")?)
-                .canonicalize()?;
-        } else {
-            break;
-        }
-    }
-    Ok(inputs)
 }
 
 #[derive(Default, Deserialize)]
@@ -161,15 +116,20 @@ fn untrimmed() -> Release {
     Release::Internal
 }
 
-fn run_project(path: &Path, config: Config, update: bool, print_model: bool) -> Result<()> {
+#[derive(Clone, Copy, PartialEq)]
+enum OutputMode {
+    PrintModel,
+    Write,
+    UpdateBaselines,
+}
+
+fn run_project(path: &Path, config: Config, mode: OutputMode) -> Result<()> {
     let inputs = config.input.into_iter().chain(config.inputs).collect();
-    let mut parsers = config.doc_parsers;
     let Batch {
         mut model,
         mut graph,
         typescript,
-        ..
-    } = doc_parsers::extract(&mut parsers, inputs, path)?;
+    } = Batch::extract(inputs, path)?;
     for path in config.graphs {
         graph
             .dependencies
@@ -178,7 +138,7 @@ fn run_project(path: &Path, config: Config, update: bool, print_model: bool) -> 
     for path in config.models {
         model.packages.append(&mut read_model(&path)?.packages);
     }
-    let mut model = doc_parsers::apply(parsers, model, &mut graph)?;
+    let mut model = doc_parsers::apply(config.doc_parsers, model, &mut graph)?;
     graph.dependencies.sort();
     graph.dependencies.dedup();
     let mut options = LinkOptions {
@@ -198,7 +158,7 @@ fn run_project(path: &Path, config: Config, update: bool, print_model: bool) -> 
     config.messages.apply(&mut model);
 
     let diagnostic_result = crate::check_diagnostics(&model, config.deny_warnings);
-    if print_model {
+    if mode == OutputMode::PrintModel {
         diagnostic_result?;
         if let Some(output) = config.outputs.model
             && let Some(minimum) = output.minimum
@@ -253,7 +213,8 @@ fn run_project(path: &Path, config: Config, update: bool, print_model: bool) -> 
         );
         write(Some(&output.path), report.as_bytes())?;
         if let Some(baseline) = output.baseline
-            && let Err(error) = review_report(&baseline, &report, update)
+            && let Err(error) =
+                review_report(&baseline, &report, mode == OutputMode::UpdateBaselines)
         {
             report_changes.push(error.to_string());
         }

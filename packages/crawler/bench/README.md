@@ -1,8 +1,8 @@
 # AQL execution and bridge costs
 
-The crawler runs AQL directly in JavaScript. This benchmark retains the earlier Rust/Wasm executor for comparison. All variants use the same in-memory model data, AQL plans, connection code and projections. The benchmark files stay outside the npm archive.
+The crawler runs AQL directly in JavaScript. These measurements compare that implementation with the retired Rust/Wasm executor and two experimental SQL transports. All variants used the same in-memory models, plans, connection code and projections.
 
-From `packages/crawler`, with Node 24 and Rust installed, run
+To reproduce the comparison, use the [benchmark revision](https://github.com/suneettipirneni/grain/tree/9f7314da90ea9c5857b255e05b68b9569a3704b8/packages/crawler/bench) with Node 24 and Rust. From `packages/crawler` run
 
 ```sh
 rustup target add wasm32-unknown-unknown

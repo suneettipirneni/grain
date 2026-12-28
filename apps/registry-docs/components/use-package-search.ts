@@ -5,59 +5,50 @@ import { searchRegistry } from "../lib/search.ts";
 import type { Registry } from "../lib/address.ts";
 import type { PackageItem } from "../lib/types.ts";
 
-type Results = {
-  registry: Registry;
-  query: string;
-  items: PackageItem[];
-  next: number;
-  failed?: boolean;
-};
+type Page = { registry: Registry; query: string; items: PackageItem[] } & (
+  | { status: "done" }
+  | { status: "more"; offset: number }
+  | { status: "failed"; offset: number }
+);
+
+type Search =
+  | { status: "idle" | "done"; items: PackageItem[] }
+  | { status: "loading"; items: PackageItem[]; previous: PackageItem[] }
+  | { status: "more"; items: PackageItem[]; loadMore: () => void }
+  | { status: "failed"; items: PackageItem[]; retry: () => void };
 
 async function search(
   registry: Registry,
   query: string,
   signal: AbortSignal,
-  previous?: Results,
-): Promise<Results> {
-  const from = previous?.next ?? 0;
-  const items = from && previous ? previous.items : [];
+  offset: number,
+  items: PackageItem[],
+): Promise<Page> {
   try {
-    const page = await searchRegistry(query, from, (url, init) =>
-      fetch(url, {
-        ...init,
-        signal: AbortSignal.any([signal, AbortSignal.timeout(8000)]),
-      }),
-    );
-    const end = from + page.received;
-    return {
-      registry,
-      query,
-      items: [...new Map([...items, ...page.items].map((item) => [item.name, item])).values()],
-      next: page.received && end < page.total ? end : 0,
-    };
+    const page = await searchRegistry(query, offset, registry, signal);
+    const end = offset + page.received;
+    const combined = new Map([...items, ...page.items].map(item => [item.name, item]));
+    const result = { registry, query, items: [...combined.values()] };
+    return page.received && end < page.total
+      ? { ...result, status: "more", offset: end }
+      : { ...result, status: "done" };
   } catch {
-    return { registry, query, items, next: from, failed: !signal.aborted };
+    return { registry, query, items, status: "failed", offset };
   }
 }
 
-// Own the promise outside render. A deferred read keeps the input and the last
-// completed page interactive while a new request suspends in the background.
-export function usePackageSearch(query: string, registry: Registry, searching = Boolean(query)) {
+// Keep the input interactive while React waits for the next page.
+export function usePackageSearch(query: string, registry: Registry): Search {
   const controller = useRef<AbortController | null>(null);
-  const [request, setRequest] = useState<Promise<Results> | null>(null);
+  const [request, setRequest] = useState<Promise<Page> | null>(null);
   const deferred = useDeferredValue(request);
   const page = deferred && use(deferred);
-  const current = page?.registry === registry && page.query === query;
-  const loading = !!query && (!current || request !== deferred);
 
-  const load = useCallback(
-    (previous?: Results) => {
-      controller.current?.abort();
-      controller.current = new AbortController();
-      setRequest(search(registry, query, controller.current.signal, previous));
-    },
-    [registry, query],
-  );
+  const load = useCallback((offset = 0, items: PackageItem[] = []) => {
+    controller.current?.abort();
+    controller.current = new AbortController();
+    setRequest(search(registry, query, controller.current.signal, offset, items));
+  }, [registry, query]);
 
   useEffect(() => {
     if (!query) {
@@ -71,16 +62,14 @@ export function usePackageSearch(query: string, registry: Registry, searching = 
     };
   }, [load, query]);
 
-  const loadMore = useCallback(() => {
-    if (current && !loading) load(page);
-  }, [current, loading, load, page]);
-
-  return {
-    items: current ? page.items : [],
-    previous: query && !current && page?.registry === registry ? page.items : [],
-    next: current ? page.next : 0,
-    failed: current && page.failed,
-    loading,
-    loadMore,
-  };
+  if (!query) return { status: "idle", items: [] };
+  if (page?.registry !== registry || page.query !== query)
+    return { status: "loading", items: [], previous: page?.registry === registry ? page.items : [] };
+  const { items } = page;
+  if (request !== deferred) return { status: "loading", items, previous: [] };
+  switch (page.status) {
+    case "done": return { status: "done", items };
+    case "more": return { status: "more", items, loadMore: () => load(page.offset, items) };
+    case "failed": return { status: "failed", items, retry: () => load(page.offset, items) };
+  }
 }

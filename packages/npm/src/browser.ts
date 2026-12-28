@@ -73,32 +73,34 @@ function launch(worker: Worker, onStop: () => void) {
 export function createNpmWorker(start: () => Worker) {
   const workers = new Set<ReturnType<typeof launch>>();
   let current: ReturnType<typeof launch> | undefined;
-  function connect(fresh = false, catalog?: readonly NpmPackage[]) {
-    if (fresh || !current?.accepts(catalog)) {
+  function send<T>(request: Request): Promise<T> {
+    const catalog = "packages" in request ? request.packages : undefined;
+    const retry = "store" in request && request.request.method === "retryImport";
+    if (retry || !current?.accepts(catalog)) {
       current?.drain();
       const next = launch(start(), () => workers.delete(next));
       workers.add(next);
       current = next;
     }
-    return current;
+    return current.send<T>(request);
   }
   function database(packages: readonly NpmPackage[]): Database {
     return {
-      all: <Row>(q: Statement<Row>) => connect(false, packages).send<Row[]>({ packages, method: "all", plans: [q.plan] }),
-      get: <Row>(q: Statement<Row>) => connect(false, packages).send<Row | undefined>({ packages, method: "get", plans: [q.plan] }),
+      all: <Row>(q: Statement<Row>) => send<Row[]>({ packages, method: "all", plans: [q.plan] }),
+      get: <Row>(q: Statement<Row>) => send<Row | undefined>({ packages, method: "get", plans: [q.plan] }),
       batch: <Row>(qs: readonly Statement<Row>[]) =>
-        connect(false, packages).send<(Row | undefined)[]>({ packages, method: "batch", plans: qs.map(q => q.plan) }),
+        send<(Row | undefined)[]>({ packages, method: "batch", plans: qs.map(q => q.plan) }),
     };
   }
   function store(store: StoreOptions): Store {
     return {
-      importRelease: (...args) => connect().send({ store, request: { method: "importRelease", args } }),
-      retryImport: (...args) => connect(true).send({ store, request: { method: "retryImport", args } }),
-      navigation: (...args) => connect().send({ store, request: { method: "navigation", args } }),
-      getArticle: (...args) => connect().send({ store, request: { method: "getArticle", args } }),
-      getDeclaration: (...args) => connect().send({ store, request: { method: "getDeclaration", args } }),
-      getPreviews: (...args) => connect().send({ store, request: { method: "getPreviews", args } }),
-      typeView: (...args) => connect().send({ store, request: { method: "typeView", args } }),
+      importRelease: (...args) => send({ store, request: { method: "importRelease", args } }),
+      retryImport: (...args) => send({ store, request: { method: "retryImport", args } }),
+      navigation: (...args) => send({ store, request: { method: "navigation", args } }),
+      getArticle: (...args) => send({ store, request: { method: "getArticle", args } }),
+      getDeclaration: (...args) => send({ store, request: { method: "getDeclaration", args } }),
+      getPreviews: (...args) => send({ store, request: { method: "getPreviews", args } }),
+      typeView: (...args) => send({ store, request: { method: "typeView", args } }),
     };
   }
   function stop() {

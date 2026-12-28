@@ -39,11 +39,6 @@ pub(super) fn discover(start: &Path) -> Result<PathBuf> {
     )
 }
 
-pub(super) fn read_config<T: DeserializeOwned>(path: &Path) -> Result<T> {
-    let input = resolved(path)?;
-    validate(path, &input)
-}
-
 pub(super) fn resolved(path: &Path) -> Result<Value> {
     load(path, &mut BTreeSet::new(), None)
 }
@@ -68,6 +63,11 @@ fn load(path: &Path, active: &mut BTreeSet<PathBuf>, project: Option<&Path>) -> 
     let object = input
         .as_object_mut()
         .context("configuration must be a JSON object")?;
+    ensure!(
+        !object.contains_key("site"),
+        "{}: remove the retired site setting and use outputs.markdown to export reference pages",
+        path.display()
+    );
     let extends = object.remove("extends");
     // Inheriting workspace settings must never schedule sibling projects.
     if project.is_some() {
@@ -101,13 +101,6 @@ struct Base<'a> {
 }
 
 fn resolve_paths(input: &mut Value, base: Base<'_>) {
-    if let Some(site) = input.get_mut("site") {
-        for key in ["content", "output"] {
-            if let Some(path) = site.get_mut(key) {
-                resolve(path, base);
-            }
-        }
-    }
     if let Some(object) = input.get_mut("input") {
         resolve_input(object, base);
     }

@@ -133,7 +133,7 @@ Use text rendering for a plain preview. If you render Markdown as HTML, sanitize
 - Emit declarations before opening a source project. Use the [TypeScript CLI workflow](/typescript) for custom tsconfig settings, package installation, declaration maps, multiple entry points and declaration rollups. This worker never starts a Node bridge.
 - The first request downloads the compiler. Serve the emitted asset as `application/wasm` and check that the response contains binary data if a deployment returns your HTML fallback. This single-threaded build works without shared memory or cross-origin isolation.
 - Repeated calls reuse the loaded module. Reloading a tab or terminating the worker starts over. Cache the worker, its imported chunks and the WASM asset together if the app must also **start** offline.
-- For a [hosted reader](/hosting) or [API model](/model), import the saved model into a Graindoc build. The browser API returns data in memory and does not write a site or start a server.
+- For a [hosted reader](/host-reader) or [API model](/model), import the saved model into a Graindoc build. The browser API returns data in memory and does not write a site or start a server.
 
 ## Generate several packages together
 

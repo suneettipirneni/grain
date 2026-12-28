@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { exampleCopyText } from "./example-copy.ts";
+import { exampleCopyText } from "../../../packages/docs-ui/src/lib/example-copy.ts";
 
 test("copies NumPy console input and preserves continuation indentation", () => {
   const transcript = [

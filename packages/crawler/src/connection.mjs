@@ -1,3 +1,4 @@
+import { execute } from "./execute.mjs";
 import { tableRows } from "./relations.mjs";
 import { hashJoin, joinInput } from "./join.mjs";
 
@@ -49,7 +50,7 @@ function materialize(source, row, plan, pkg, details) {
   return source.symbol(row.id).then(finish);
 }
 
-export function createConnection(execute) {
+export function connect() {
   const sources = new Map();
   let closed = false;
   function check() {

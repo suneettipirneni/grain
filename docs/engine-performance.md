@@ -1,6 +1,6 @@
 # Extraction engine performance
 
-Graindoc's active focus is a headless documentation engine: compiler-backed extraction, dependency resolution, a language-neutral model, and reliable cross-package links. Consumers choose their own framework, routes, styling, and static generation. The existing site generator remains an optional experimental consumer.
+Graindoc's active focus is a headless documentation engine: compiler-backed extraction, dependency resolution, a language-neutral model, and reliable cross-package links. Consumers choose their own framework, routes, styling, and static generation.
 
 ## Rust compiler reuse
 
@@ -41,4 +41,4 @@ The [TypeScript incremental extraction follow-up](typescript-incremental.md) add
 3. Extend linker scaling measurements beyond the current three-package, roughly 17,000-symbol corpus; preserve ambiguity, version selection, and cross-language fidelity.
 4. Extend verified result reuse to other extractors only with complete input evidence. Include toolchain/configuration/lockfile changes; treat extensions and undeclared build inputs conservatively. A cache hit must not conceal a stale model.
 
-These are proposed experiments, not implemented performance claims. Each optimization must preserve fresh-output parity and benefit engine consumers independently of the site generator.
+These are proposed experiments, not implemented performance claims. Each optimization must preserve fresh-output parity and benefit engine consumers across renderers.

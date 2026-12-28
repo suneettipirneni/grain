@@ -15,10 +15,9 @@ Existing projects can keep using the `grain` command and `grain.json`. Starting 
 | I want to | What I need |
 | --- | --- |
 | [Build the recommended Vite and Hono reader](/reader) | Node 24.2+ in the 24.x line, pnpm and the TypeScript starter |
-| [Build from a saved model](/hosting#start-with-a-saved-model) | Just the CLI |
+| [Export Markdown from a saved model](/hosting#start-with-a-saved-model) | Just the CLI |
 | [Try a package in the browser](/#try-the-catalog) | A browser |
 | [Write Markdown from one Python file](/first-reference) | Graindoc and Python 3.9+ |
-| [Publish guides and API pages](/markdown-site) from a saved model | The Graindoc executable and the model |
 | [Build a React reader](/quickstart) | Node 24, pnpm and the starter. You can use its saved model first |
 | [Use an existing Fumadocs site](/fumadocs) | The adapter and a linked model at build time |
 
@@ -72,7 +71,7 @@ Look for `--list` and `--filter` in the first command’s output. The project tu
 
 If the command is missing, try `command -v graindoc` and compare its path with the selected installation. The npm launcher uses an optional native package for macOS, Linux or Windows on ARM64 or x64. Install dependencies on the target machine with optional packages enabled. Copying `node_modules` between CPU architectures can leave the launcher without a matching binary.
 
-If you see the help text, you can [build from a saved model](/hosting#start-with-a-saved-model). Come back for the next step when you want to read your own code.
+If you see the help text, you can [export Markdown from a saved model](/hosting#start-with-a-saved-model). Come back for the next step when you want to read your own code.
 
 ## Add the tool for your input
 

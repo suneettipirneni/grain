@@ -33,7 +33,9 @@ function stage(path) {
   text = text.replace(
     /((?:from\s+|import\(|@import\s+|new URL\()["'])(\.\.?\/[^"']+)(["'])/g,
     (_, before, spec, after) => {
-      const base = join(dirname(path), spec);
+      // NodeNext sources spell relative TypeScript imports with a .js extension.
+      const source = spec.replace(/\.js$/, "");
+      const base = join(dirname(path), source);
       const suffix = ["", ".ts", ".tsx", "/index.ts", "/index.tsx"].find(
         (ext) =>
           existsSync(join("../..", base + ext)) &&
@@ -41,7 +43,7 @@ function stage(path) {
       );
       if (suffix == null) throw Error("Unresolved " + spec + " in " + path);
       stage(base + suffix);
-      return before + (spec + suffix).replace(/\.tsx?$/, ".js") + after;
+      return before + (source + suffix).replace(/\.tsx?$/, ".js") + after;
     },
   );
   writeFileSync(file, text);

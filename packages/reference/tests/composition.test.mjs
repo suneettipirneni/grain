@@ -2,8 +2,9 @@ import assert from "node:assert/strict";
 import { execFileSync } from "node:child_process";
 import test from "node:test";
 import { createElement as h } from "react";
-import { renderToStaticMarkup } from "react-dom/server";
+import { renderToReadableStream, renderToStaticMarkup } from "react-dom/server";
 import { DocsLink, DocsProvider } from "@graindoc/reference";
+import { useMemberRows } from "@graindoc/reference/member-data";
 import { MemberRow, MemberLink } from "@graindoc/reference/members";
 
 test("server and presentation imports stand alone without a framework", () => {
@@ -84,4 +85,21 @@ test("ancestry reads only referenced local declaration signatures", async () => 
   const tree = prepareAncestry(view, { id: "Child", signature: { heritage: [edge] } });
   await tree.promise;
   assert.deepEqual(reads, ["Base"]);
+});
+
+test("streaming member rows reads just the visible declarations from the supplied view", async () => {
+  const symbol = { id: "title", name: "title", kind: "property" };
+  const declaration = Promise.resolve({
+    ...symbol, signature: { text: "title: string;" }, documentation: { summary: "A book title." },
+  });
+  const view = { symbol(id) {
+    assert.equal(id, symbol.id);
+    return declaration;
+  } };
+  function Rows() {
+    const [row] = useMemberRows({ view, owner: { id: "Book" } }, [{ name: "title", symbol }]);
+    return h("span", null, row.signature + " — " + row.summary);
+  }
+  const stream = await renderToReadableStream(h(Rows));
+  assert.equal(await new Response(stream).text(), "<span>title: string — A book title.</span>");
 });

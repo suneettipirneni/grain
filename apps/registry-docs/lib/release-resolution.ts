@@ -4,6 +4,11 @@ import { registryHeaders } from "./registry-search.ts";
 
 export class RegistryError extends Error {}
 
+// Next caches exact releases longer than moving tags. Browsers ignore "next".
+function requestOptions(revalidate: number) {
+  return { next: { revalidate }, signal: AbortSignal.timeout(10_000) };
+}
+
 export async function releaseFor(id: PackageId) {
   if (exactVersion(id.version, id.ecosystem)) return id;
   if (id.ecosystem !== "npm") {
@@ -25,9 +30,7 @@ export async function releaseFor(id: PackageId) {
   const url = `https://registry.npmjs.org/${encodeURIComponent(id.name)}/${encodeURIComponent(id.version)}`;
   let response;
   try {
-    response = await fetch(url, {
-      signal: AbortSignal.timeout(10_000),
-    });
+    response = await fetch(url, requestOptions(300));
   } catch {
     throw new RegistryError(
       "The npm registry could not be reached. Try an exact version or retry shortly.",
@@ -49,8 +52,8 @@ export async function metadata(id: PackageId): Promise<any> {
       ? "https://crates.io/api/v1/crates/" + id.name + suffix
       : "https://pypi.org/pypi/" + id.name + suffix + "/json";
   const response = await fetch(url, {
+    ...requestOptions(suffix ? 2_592_000 : 300),
     headers: registryHeaders,
-    signal: AbortSignal.timeout(10000),
   });
   if (!response.ok) throw new RegistryError("Registry metadata unavailable");
   return response.json();

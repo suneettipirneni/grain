@@ -31,7 +31,7 @@ export default function Layout({ children }: { children: ReactNode }) {
             options: { type: "static", api: "/search.json" },
             links: [
               ["Installation", "/installation"],
-              ["Host API docs", "/hosting"],
+              ["Export Markdown", "/hosting"],
               ["Render in React", "/react"],
               ["Architecture", "/architecture"],
               ["Bookshop tutorial", "/quickstart"],

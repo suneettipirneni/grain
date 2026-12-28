@@ -2,7 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { DatabaseSync } from "node:sqlite";
 import { connectDatabase, PackageDatabase } from "@graindoc/reference/sqlite";
-import { bindDeclarations, fromRows } from "@graindoc/reference/release";
+import { packageView } from "@graindoc/reference/server";
 import { select, eq, on, inArray, Package, Export, Declaration, Symbol } from "@graindoc/crawler/aql";
 
 function fixture(version) {
@@ -122,29 +122,23 @@ test("hosted AQL joins aliases, scopes releases and reads only the requested pro
     }).from(Package),
   );
   assert.equal(pkg.metadata.entry, ".");
-  const data = fromRows({
-    pkg,
+  const reads = [];
+  const view = packageView({
+    pkg, language: "typescript", entries: [],
     exports: await db.all(select(Export)),
     declarations: await db.all(select(Declaration)),
-  });
-  assert.deepEqual(
-    data.release.view.lookup(["post"]).map((x) => x.symbol.id),
-    ["send1", "send2"],
-  );
-  const reads = [];
-  const ref = bindDeclarations(
-    data,
-    async (ids) => {
-      reads.push(ids);
-      return db.all(select(Declaration).where(inArray(Declaration.id, ids)));
+  }, {
+    async getDeclaration(id) {
+      if (id === right.id) return right;
+      reads.push(id);
+      return db.get(select(Declaration).where(eq(Declaration.id, id)));
     },
-    { initial: right },
-  );
-  const view = ref.release.view;
+  });
+  assert.deepEqual(view.lookup(["post"]).map((x) => x.symbol.id), ["send1", "send2"]);
+  assert.equal(view.symbol("send1"), view.symbol("send1"));
   assert.equal((await view.symbol("send2")).name, "send");
-  assert.deepEqual(reads, []);
   assert.equal((await view.symbol("send1")).name, "send");
-  assert.deepEqual(reads, [["send1"]]);
+  assert.deepEqual(reads, ["send1"]);
 });
 
 test("one database scopes queries by package URI and joins releases", async (t) => {

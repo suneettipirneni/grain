@@ -15,10 +15,7 @@ import { checks as signatureTypes } from "./checks/types.mjs";
 import { checks as reporting } from "./checks/report.mjs";
 import { checks as react } from "./checks/react.mjs";
 import { checks as workspace } from "./checks/workspace.mjs";
-import { checks as generator } from "./checks/generator.mjs";
 import { checks as engine } from "./checks/engine.mjs";
-import { checks as incremental } from "./checks/generator-incremental.mjs";
-import { checks as generatorApi } from "./checks/generator-api.mjs";
 
 const { values } = parseArgs({
   options: {
@@ -34,7 +31,7 @@ const usage = `Usage: pnpm conformance -- [options]
 
   --list                 List matching feature IDs without running checks
   --feature ID           Run one feature. Repeat to select several
-  --profile NAME         Select all, grain, generator or api-extractor
+  --profile NAME         Select all, grain or api-extractor
   --minimum PERCENT      Require this percentage of selected checks to pass
   --json                 Print machine-readable results
   -h, --help             Show this help`;
@@ -70,7 +67,7 @@ if (values.list) {
 }
 
 const checks = new Map();
-for (const domain of [wasm, apiSurface, artifacts, consumer, extraction, extensions, fidelity, queries, generator, generatorApi, incremental, engine, linking, react, relinking, reporting, signatureTypes, workspace]) {
+for (const domain of [wasm, apiSurface, artifacts, consumer, extraction, extensions, fidelity, queries, engine, linking, react, relinking, reporting, signatureTypes, workspace]) {
   for (const [id, assertion] of Object.entries(domain)) {
     if (checks.has(id) || !features.some(([known]) => known === id)) {
       throw new Error(`Duplicate or unknown check ${id}`);

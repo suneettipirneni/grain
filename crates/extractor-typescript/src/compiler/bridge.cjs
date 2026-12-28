@@ -19,7 +19,6 @@ const { emitterEvents } = require("./events.cjs");
 const { inheritedMembers } = require("./inherited.cjs");
 const { semanticType, typeFormat } = require("./semantic-types.cjs");
 const { writeOutput, writeRecords } = require("./output.cjs");
-const { captureProse, matchProse } = require("./prose-edits.cjs");
 const { declarationKind, docs, packageDocs, signatures, visibility } = require("./declarations.cjs");
 const { resolveNode, stableMemberName, symbolDeclarations } = require("./bindings.cjs");
 
@@ -32,7 +31,7 @@ if (require.main === module) {
   finally { ts.native?.close(); profile.finish(); }
 }
 
-function extract(args, ts, retained = true, prose) {
+function extract(args, ts, retained = true) {
   // Everything derived from compiler handles belongs to this request only.
   require("./bindings.cjs").reset();
   const [localEntry, manifest, config, , bundleJson, hostedJson, additionalJson, primaryJson, rollup] = args;
@@ -61,20 +60,6 @@ function extract(args, ts, retained = true, prose) {
       ? source.span(diagnostic.file, diagnostic.start, diagnostic.start + (diagnostic.length ?? 0))
       : undefined,
   }));
-  if (prose?.previous && file?.fileName === entry) {
-    const verify = profile.phase("ts.prose_proof");
-    const edits = matchProse(prose.previous, file, program.getSourceFileNames());
-    // Pair the compiler's bytes with the filesystem observation carried into
-    // the session stamp. Do not combine a snapshot and a later disk version.
-    const verified = edits && fs.readFileSync(entry, "utf8") === file.text;
-    verify();
-    if (verified) {
-      const patch = { documentation_edits: edits, diagnostics: diagnosticOutput() };
-      ts.native.releaseProgram();
-      profile.count("ts.prose_edits", edits.length);
-      return patch;
-    }
-  }
   const traversal = profile.phase("ts.traversal");
   const checker = profile.wrap(program.getTypeChecker());
   const packageDocumentation = packageDocs(ts, file);
@@ -409,9 +394,6 @@ function extract(args, ts, retained = true, prose) {
   const inputsTiming = profile.phase("ts.input_discovery");
   const documentationConfig = hosted ? {} : docConfig(ts, root);
   const sourceFiles = program.getSourceFileNames?.() ?? program.getSourceFiles().map(file => file.fileName);
-  if (prose && file?.fileName === entry && fs.readFileSync(entry, "utf8") === file.text) {
-    prose.captured = captureProse(file, byNode, nodes, sourceFiles);
-  }
   const sourceRoots = sourceFiles.map(file => {
     const directory = path.dirname(file);
     return packageForDirectory(directory)?.root ?? directory;

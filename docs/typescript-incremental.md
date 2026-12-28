@@ -1,6 +1,6 @@
 # TypeScript extraction sessions
 
-`grain-extractor-typescript` now exposes a caller-owned `TypeScriptSession`. It is independent of the linker, renderer, site generator, and watch service. One-shot extraction still constructs a fresh program.
+`grain-extractor-typescript` exposes a caller-owned `TypeScriptSession`. It is independent of the linker, renderer and watch service. One-shot extraction still constructs a fresh program.
 
 ```rust,ignore
 use grain_extractor_typescript::{TypeScriptOptions, TypeScriptSession};
@@ -25,7 +25,7 @@ session.close();
 
 The default build uses tsrs in process when `typescript` is `None`. Set `GRAIN_TYPESCRIPT_BACKEND=tsrs` to select the native compiler explicitly even if an existing configuration includes a compiler path.
 
-A native session retains one immutable result plus the observed filesystem values, including SHA-256 digests of file contents. It rechecks the reads, directory listings, file kinds, symlink resolutions, and unsuccessful probes before returning the same allocation. The compiler's bundled libraries are part of the executable. Changing a declaration, configuration, dependency, map or resolution input triggers a fresh extraction. `refresh()` forces this rebuild and `close()` discards the observations and result. Compiler handles never outlive an extraction, so `compiler_reused` stays false even when `reused` is true. Native sessions do not perform per-symbol updates or experimental prose patching.
+A native session retains one immutable result plus the observed filesystem values, including SHA-256 digests of file contents. It rechecks the reads, directory listings, file kinds, symlink resolutions, and unsuccessful probes before returning the same allocation. The compiler's bundled libraries are part of the executable. Changing a declaration, configuration, dependency, map or resolution input triggers a fresh extraction. `refresh()` forces this rebuild and `close()` discards the observations and result. Compiler handles never outlive an extraction, so `compiler_reused` stays false even when `reused` is true. A changed input rebuilds the entire package.
 
 ## Bridge sessions
 
@@ -110,14 +110,6 @@ lifetimes](../benchmarks/results/typescript-incremental-memory.json).
 
 The [validation manifest](../benchmarks/results/typescript-incremental-validation.json) records final binary hashes and check counts.
 
-## Experimental reuse after prose edits
+## Documentation edits
 
-Set `GRAIN_EXPERIMENTAL_PROSE_REUSE=1` before creating a session to try this path with the native compiler and a single declaration entry point. It covers fixed-width edits to plain, single-line JSDoc attached to top-level declarations. A digest verifies all other source text and the compiler's source-file list. The session also verifies the inputs observed by the original traversal. The compiler rebuilds the program and diagnostics, then sends the changed documentation to Rust. Rust applies the patch to the previous compiler response and runs the same model conversion used by full extraction.
-
-Type changes, source shifts, configuration or dependency changes, and ambiguous comments fall back to full traversal. The prototype keeps at most 256 comment ranges and uses the session's existing response buffer for the baseline. A worker restart or a response exceeding the buffer retention limit requires a new full extraction.
-
-Three live session profiles per structural edit showed median export traversal of 663 ms for the TypeScript declaration edit and 789 ms for the shared Collection dependency edit. Program creation and diagnostics took 132 ms and 350 ms, respectively. With prose reuse enabled, profiling confirmed that supported edits skip traversal and continue to run the compiler and Rust conversion.
-
-Over five uninstrumented edits per mode, changing one leading JSDoc comment in an isolated TypeScript declaration fixture took 343 ms with prose reuse enabled and 983 ms with it disabled. The shared dependency edit continued to traverse the package and took about 1.4 s in both modes. Every model matched fresh extraction byte for byte.
-
-In a separate 40-edit run per mode, the median per-edit sampled peak RSS across Rust, Node, and Go fell from 805 to 740 MiB. The highest sampled value fell from 1,071 to 855 MiB. The measurement samples the process tree roughly every 50 ms and at request completion, so short spikes may escape sampling. Both runs crossed a worker recycle and all observed workers exited. [Profiles, parity hashes, and memory samples](../benchmarks/results/typescript-prose-reuse.json)
+A change to JSDoc follows the same verified extraction path as any source edit. Remove `GRAIN_EXPERIMENTAL_PROSE_REUSE` from benchmark scripts. The [archived experiment](../benchmarks/results/typescript-prose-reuse.json) measured a faster path for fixed-width, single-line comments that required retaining a second compiler response and verifying a separate patch protocol.

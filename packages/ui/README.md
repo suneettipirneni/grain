@@ -1,6 +1,6 @@
 # Graindoc UI
 
-The registry explorer and the local component preview share this source package. It contains the shadcn Base Nova catalog, Base UI primitives, Lucide icons, and a Tailwind CSS 4 theme. Each component has a separate entry point so importing a button does not import the charts or highlighter.
+This private package contains the controls and theme used by the handbook, registry explorer, reference views and local preview. Add a component when a screen needs it. Each component has its own entry point.
 
 ## Try the system
 
@@ -116,14 +116,14 @@ The switch previews the requested value immediately. It queues edits in order an
 
 | Interaction | Props |
 | --- | --- |
-| Button, menu item or toast action | `action={() => save()}` |
+| Button or menu item | `action={() => save()}` |
 | React form | `<form action={saveForm}><Button type="submit">Save</Button></form>` |
-| Command item or OTP completion | `action={(value) => submit(value)}` |
-| Switch, checkbox or menu checkbox | `checked` and `changeAction` |
+| Command item | `action={(value) => submit(value)}` |
+| Switch or menu checkbox | `checked` and `changeAction` |
 | Toggle | `pressed` and `changeAction` |
-| Tabs, toggle groups, radio groups, selects, comboboxes, sliders, navigation menus and accordions | `value` and `changeAction` |
-| Dialogs, sheets, drawers, popovers, menus, tooltips, hover cards, sidebars and collapsibles | `open` and `changeAction` |
+| Toggle groups, dropdown radio groups and navigation menus | `value` and `changeAction` |
+| Dialogs, dropdown menus and tooltips | `open` and `changeAction` |
 
-Buttons disable while their Action or parent form submission is pending. Controls with a DOM root expose `aria-busy` and `data-pending` while saving. Select and combobox triggers expose the same state. Existing events run synchronously first. Call `event.preventDefault()` for a click or `details.cancel()` for a Base UI change to veto the Action. Keep controlled text input updates synchronous and defer expensive results with `useDeferredValue`.
+Buttons disable while their Action or parent form submission is pending. Controls with a DOM root expose `aria-busy` and `data-pending` while saving. Existing events run synchronously first. Call `event.preventDefault()` for a click or `details.cancel()` for a Base UI change to veto the Action. Keep controlled text input updates synchronous and defer expensive results with `useDeferredValue`.
 
 Run `node packages/conformance/browser-ui-actions.mjs` against the local Vite dev server to verify queued writes, rollback, cancellation and form state. Set `GRAIN_UI_URL` if the server uses a different port.

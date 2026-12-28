@@ -51,7 +51,6 @@ pub(super) struct Batch {
     pub model: ApiModel,
     pub graph: DependencyGraph,
     pub typescript: Vec<(PackageId, TypeScriptOptions)>,
-    pub cache_inputs: grain_core::ExtractionInputs,
 }
 
 impl Batch {
@@ -64,7 +63,6 @@ impl Batch {
             model: model(Vec::new()),
             graph: DependencyGraph::default(),
             typescript: Vec::new(),
-            cache_inputs: Default::default(),
         };
         for input in inputs {
             batch.add(input, root)?;
@@ -116,8 +114,6 @@ impl Batch {
                 root,
                 options,
             } => {
-                self.cache_inputs.uncacheable =
-                    Some("protocol-1 external extractor has undeclared inputs".into());
                 let response = grain_extension::extract(
                     &command,
                     &args,
@@ -135,10 +131,6 @@ impl Batch {
         if let Some(options) = typescript {
             self.typescript
                 .push((extraction.package.id.clone(), options));
-        }
-        self.cache_inputs.paths.extend(extraction.inputs.paths);
-        if extraction.inputs.uncacheable.is_some() {
-            self.cache_inputs.uncacheable = extraction.inputs.uncacheable;
         }
         self.model.packages.push(extraction.package);
         self.graph

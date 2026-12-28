@@ -8,7 +8,6 @@ mod inspect;
 mod options;
 mod outputs;
 mod registry;
-mod site;
 
 use anyhow::{Context, Result, bail};
 use clap::Parser;
@@ -16,6 +15,7 @@ use grain_core::{
     Extractor, PackageResolver, ResolverProject, link, model, render_report, review_report,
 };
 use grain_extractor_rust::RustExtractor;
+use grain_extractor_typescript::{TypeScriptExtractor, declaration_rollup};
 use grain_model::{ApiModel, DependencyGraph, Severity};
 
 use files::{read, write, write_json};
@@ -28,9 +28,6 @@ fn main() -> Result<()> {
         Command::Init(args) => init::run(args)?,
         Command::Typegen(args) => inspect::typegen::run(args)?,
         Command::Inspect(args) => inspect::run(args)?,
-        Command::Build(args) => site::build(&args, false)?,
-        Command::Check(args) => site::build(&args, true)?,
-        Command::Dev { site, port } => site::dev(site, port)?,
         Command::Run(args) => config::run(args)?,
         Command::Registry(args) => registry::run(args)?,
         Command::Extract {
@@ -42,9 +39,7 @@ fn main() -> Result<()> {
             if let Some(graph) = graph {
                 write_json(Some(&graph), &extraction.dependencies)?;
             }
-            let mut model = model(vec![extraction.package]);
-            link(&mut model, &extraction.dependencies, &Default::default())?;
-            write_json(output.as_deref(), &model)?;
+            write_extraction(extraction, output.as_deref())?;
         }
         Command::ExtractPython {
             source,
@@ -60,31 +55,11 @@ fn main() -> Result<()> {
                     sha256: None,
                 },
             )?;
-            let mut model = model(vec![extraction.package]);
-            link(&mut model, &extraction.dependencies, &Default::default())?;
-            write_json(output.as_deref(), &model)?;
+            write_extraction(extraction, output.as_deref())?;
         }
-        Command::ExtractTypescript {
-            bundle,
-            manifest,
-            entry,
-            tsconfig,
-            typescript,
-            output,
-        } => {
-            let extraction = grain_extractor_typescript::TypeScriptExtractor.extract(
-                &grain_extractor_typescript::TypeScriptOptions {
-                    manifest,
-                    entry,
-                    tsconfig,
-                    typescript,
-                    bundle,
-                    entry_points: Vec::new(),
-                },
-            )?;
-            let mut model = model(vec![extraction.package]);
-            link(&mut model, &extraction.dependencies, &Default::default())?;
-            write_json(output.as_deref(), &model)?;
+        Command::ExtractTypescript { input, output } => {
+            let extraction = TypeScriptExtractor.extract(&input.into_options())?;
+            write_extraction(extraction, output.as_deref())?;
         }
         Command::Resolve {
             manager,
@@ -149,24 +124,13 @@ fn main() -> Result<()> {
             check_diagnostics(&linked, deny_warnings)?;
         }
         Command::Rollup {
-            manifest,
-            entry,
-            tsconfig,
-            typescript,
+            input,
             minimum,
-            bundle,
             omit_trimming_comments,
             output,
         } => {
-            let declaration = grain_extractor_typescript::declaration_rollup(
-                &grain_extractor_typescript::TypeScriptOptions {
-                    manifest,
-                    entry,
-                    tsconfig,
-                    typescript,
-                    bundle,
-                    entry_points: Vec::new(),
-                },
+            let declaration = declaration_rollup(
+                &input.into_options(),
                 minimum.into(),
                 omit_trimming_comments,
             )?;
@@ -273,4 +237,13 @@ fn check_diagnostics(model: &ApiModel, deny_warnings: bool) -> Result<()> {
         bail!("Graindoc diagnostics above the allowed severity: {count}");
     }
     Ok(())
+}
+
+fn write_extraction(
+    extraction: grain_core::Extraction,
+    output: Option<&std::path::Path>,
+) -> Result<()> {
+    let mut model = model(vec![extraction.package]);
+    link(&mut model, &extraction.dependencies, &Default::default())?;
+    write_json(output, &model)
 }

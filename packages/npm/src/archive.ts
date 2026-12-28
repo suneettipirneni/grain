@@ -22,11 +22,16 @@ export async function bounded(stream: ReadableStream<Uint8Array>, limit: number)
   return buffer;
 }
 
-export function declarations(bytes: Uint8Array) {
+// Registry references can opt into reading source text for JSDoc. The
+// browser compiler only needs declarations and never runs package code.
+type SourceReader = (path: string, source: string) => void;
+
+export function declarations(bytes: Uint8Array, readSource?: SourceReader) {
   const field = (start: number, n: number) => decoder.decode(bytes.subarray(start, start + n)).split("\0")[0];
   const files: Record<string, string> = Object.create(null);
   let longName = "";
   let total = 0;
+  let sourceBytes = 0;
 
   for (let i = 0; i + 512 <= bytes.length;) {
     const name = field(i, 100);
@@ -51,8 +56,14 @@ export function declarations(bytes: Uint8Array) {
     if (!root || root === ".." || root === "." || (kind && kind !== "0")) continue;
     const path = parts.join("/");
     if (/[\\:\0]/.test(path) || parts.some((s) => !s || s === "." || s === "..")) continue;
-    // Read inert declarations only. Never install or run package code.
-    if (!/\.d\.[cm]?ts$/.test(path) || parts.includes("node_modules")) continue;
+    if (parts.includes("node_modules")) continue;
+    if (!/\.d\.[cm]?ts$/.test(path)) {
+      if (!readSource || !/(?:\.[cm]?js|\.d\.[cm]?ts\.map)$/.test(path)) continue;
+      if (size > 2 * 1024 * 1024 || sourceBytes + size > 8 * 1024 * 1024) continue;
+      sourceBytes += size;
+      readSource(path, decoder.decode(bytes.subarray(start, start + size)));
+      continue;
+    }
     total += size;
     if (total > 24 * 1024 * 1024) throw Error("The declarations are too large for browser extraction.");
     files[path] = decoder.decode(bytes.subarray(start, start + size));
@@ -60,7 +71,7 @@ export function declarations(bytes: Uint8Array) {
   return files;
 }
 
-export async function download(dist: { tarball: string; integrity?: string }) {
+export async function download(dist: { tarball: string; integrity?: string }, readSource?: SourceReader) {
   const url = new URL(dist.tarball);
   if (url.origin !== "https://registry.npmjs.org") throw Error("Unsupported npm archive host.");
   const response = await fetch(url, {
@@ -79,5 +90,5 @@ export async function download(dist: { tarball: string; integrity?: string }) {
       throw Error("npm archive integrity mismatch.");
   }
   const raw = new Blob([data]).stream().pipeThrough(new DecompressionStream("gzip"));
-  return declarations(await bounded(raw, 96 * 1024 * 1024));
+  return declarations(await bounded(raw, 96 * 1024 * 1024), readSource);
 }

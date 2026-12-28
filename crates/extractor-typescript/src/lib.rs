@@ -87,15 +87,18 @@ pub fn extract_hosted(options: &TypeScriptOptions, entry: &HostedEntry<'_>) -> R
         "hosted extraction requires a separately chosen TypeScript compiler"
     );
     let (coordinate, declarations) = compile(options, Some(entry), &options.entry_points, false)?;
-    let inputs = grain_core::ExtractionInputs {
-        paths: declarations.input_paths.clone(),
-        uncacheable: declarations.input_discovery_error.clone(),
-    };
-    Ok(Extraction {
-        inputs,
-        package: convert::convert(coordinate, declarations),
+    Ok(extraction(coordinate, declarations))
+}
+
+fn extraction(coordinate: PackageId, mut output: convert::CompilerOutput) -> Extraction {
+    Extraction {
+        inputs: grain_core::ExtractionInputs {
+            paths: std::mem::take(&mut output.input_paths),
+            uncacheable: output.input_discovery_error.take(),
+        },
+        package: convert::convert(coordinate, output),
         dependencies: DependencyGraph::default(),
-    })
+    }
 }
 
 impl Extractor for TypeScriptExtractor {
@@ -103,16 +106,7 @@ impl Extractor for TypeScriptExtractor {
 
     fn extract(&self, options: &Self::Options) -> Result<Extraction> {
         let (coordinate, declarations) = compile(options, None, &options.entry_points, false)?;
-        let inputs = grain_core::ExtractionInputs {
-            paths: declarations.input_paths.clone(),
-            uncacheable: declarations.input_discovery_error.clone(),
-        };
-        let package = convert::convert(coordinate, declarations);
-        Ok(Extraction {
-            inputs,
-            package,
-            dependencies: DependencyGraph::default(),
-        })
+        Ok(extraction(coordinate, declarations))
     }
 }
 
@@ -311,7 +305,6 @@ fn compiler_directory() -> Result<tempfile::TempDir> {
         ("bridge.cjs", include_str!("compiler/bridge.cjs")),
         ("worker.cjs", include_str!("compiler/worker.cjs")),
         ("inputs.cjs", include_str!("compiler/inputs.cjs")),
-        ("prose-edits.cjs", include_str!("compiler/prose-edits.cjs")),
         ("profile.cjs", include_str!("compiler/profile.cjs")),
         ("output.cjs", include_str!("compiler/output.cjs")),
         ("bindings.cjs", include_str!("compiler/bindings.cjs")),

@@ -132,42 +132,19 @@ function inputs() {
     } catch { unstable = true; }
   }
   return {
-    begin(seed) { active = new Map(seed); guards = new Map(); unstable = false; },
+    begin() { active = new Map(); guards = new Map(); unstable = false; },
     end() { const result = { observations: active, guards, stable: !unstable }; active = undefined; return result; },
     record, tree,
+    invalidate() { unstable = true; },
     protect(action) { protecting = true; try { action(); } finally { protecting = false; } },
-    matches(observations, proseFile) {
-      if (!observations) return false;
+    matches(observations) {
       try {
         for (const [key, expected] of observations) {
           const [kind, file] = JSON.parse(key);
-          const actual = fingerprint(kind, file);
-          if (actual === expected) continue;
-          if (file === proseFile) {
-            if (kind === 'content' && !actual.startsWith('error:') && !expected.startsWith('error:')) continue;
-            if (/^[l]?stat(?:Optional)?$/.test(kind) && actual.startsWith('[') && expected.startsWith('[')) {
-              const [mode, size] = JSON.parse(actual);
-              const [oldMode, oldSize] = JSON.parse(expected);
-              if (mode === oldMode && size === oldSize) continue;
-            }
-          }
-          return false;
+          if (fingerprint(kind, file) !== expected) return false;
         }
         return true;
-      }
-      catch { return false; }
-    },
-    carryForward(observations, capture, proseFile) {
-      for (const [key, value] of observations) {
-        const [kind, file] = JSON.parse(key);
-        const current = capture.observations.get(key);
-        if (file === proseFile && (kind === 'content' || /^[l]?stat(?:Optional)?$/.test(kind))) continue;
-        if (current !== undefined && current !== value) return false;
-        if (current === undefined) {
-          capture.observations.set(key, value);
-        }
-      }
-      return true;
+      } catch { return false; }
     },
     callbacks(serverFS) {
       const kinds = { readFile: 'content', fileExists: 'file', directoryExists: 'directory', getAccessibleEntries: 'entries', realpath: 'realpath', stat: 'stat' };

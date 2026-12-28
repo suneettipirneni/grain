@@ -51,7 +51,15 @@ Graindoc checks the working directory first, then each parent through the neares
 
 Use `graindoc --show-config --filter ui` to trace inherited paths or inspect which settings survived an override. Each item has `path` and `config`. The JSON includes configured parser and extension options, so check it before sharing logs. This view shows declared settings after resolution. It does not insert every default or check compiler availability.
 
-Project flags also work after `graindoc run`. Paths inside a config resolve relative to the file that declares them, including inherited paths. For example, running `graindoc` in `packages/ui/src` with only a root config writes `./dist/api.json` under the project root. Use [`graindoc build`](generator.md) to publish a Markdown site from the separate `site` settings.
+Project flags also work after `graindoc run`. Paths inside a config resolve relative to the file that declares them, including inherited paths. For example, running `graindoc` in `packages/ui/src` with only a root config writes `./dist/api.json` under the project root.
+
+## Move an existing site
+
+Remove `site` from your project and any inherited configs. Replace `graindoc build` with `graindoc markdown api.json -o reference` for a saved model. For a project, add `"markdown": { "path": "reference", "minimum": "public" }` to `outputs` and run `graindoc`.
+
+The export writes `reference/index.md` and one page per package. Keep your guides in the host project, replace Graindoc directives with links to those pages, and use your framework for HTML, search, preview and link checks. The preview commands `dev` and `check` have been retired. For a React reader, see [Vite and Hono](../examples/vite-hono/README.md).
+
+Rust hosts that depend on `grain-site`, `grain-build` or `grain-content` should pin their current versions while migrating. These crates have left the workspace. For a custom renderer, read the [API model](format.md) directly.
 
 ## Multiple projects
 

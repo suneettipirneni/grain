@@ -20,7 +20,7 @@ The explorer uses [Graindoc UI](../../packages/ui/README.md) for theme tokens, s
 
 ## Data and hosting
 
-Search queries go through `/api/search`. npm and crates.io supply live search results. PyPI search matches normalized project name prefixes in a sorted copy of the [Simple Index](https://docs.pypi.org/api/index-api/). The first query fetches the name list, which each server process caches for one hour. The featured Python and Rust lists are curated in `lib/featured.ts`. Refresh the popular npm snapshot and its download trends with `node scripts/catalog.ts` from this directory. Package marks in `public/marks` are from SVGL and Simple Icons.
+The explorer searches npm directly. Choose **Load more** for another page, or **Retry** to repeat a failed page without clearing earlier results. The package dialog uses `/api/search` on Cargo and Python pages. PyPI search matches normalized project name prefixes in a sorted copy of the [Simple Index](https://docs.pypi.org/api/index-api/). The first query fetches the name list, which each server process caches for one hour. The featured Python and Rust lists are curated in `lib/featured.ts`. Refresh the popular npm snapshot and its download trends with `node scripts/catalog.ts` from this directory. Package marks in `public/marks` are from SVGL and Simple Icons.
 
 The Node server calls [Graindoc's registry adapters](../../docs/registries.md) and stores [AQL databases](../../docs/articles.md) under `.grain/registry-docs-v1`. It uses npm declarations, compatible hosted rustdoc JSON from docs.rs, or Python source and stubs from verified PyPI wheels. The site never enables Cargo source builds or imports Python packages. Python dependency links open the latest releases of declared packages. They do not describe a locked environment.
 
@@ -61,7 +61,7 @@ Other releases use instance-local temporary storage and may need regeneration af
 
 When testing a release, check that a symbol page contains a signature and a hover preview works. A package can return HTTP 200 with only registry metadata if generation failed. Test a package from each ecosystem on the preview and repeat on the production domain after merging.
 
-Run `node packages/conformance/browser-registry-actions.mjs` against the running explorer with React 19.3.1 available. It holds search responses and a signature request to verify that newer queries win, failed pagination can retry, and the original signature remains readable during expansion. Set `GRAIN_REGISTRY_URL` to override the local origin.
+Run `node packages/conformance/browser-registry-actions.mjs` against the running explorer with React 19.3.1 available. It checks stale searches, pagination retries, type ancestry, hover previews, signature expansion, and failed bookmark and clipboard writes. Set `GRAIN_REGISTRY_URL` to override the local origin.
 
 ### Versioned page caching
 

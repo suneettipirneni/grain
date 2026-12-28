@@ -1,14 +1,15 @@
 const library = $("#library");
 let db,
-  pending,
   activeAlias = "",
   seq = 0,
-  busy = false,
   notice = "";
+// Only the review step offers a model to save or discard.
+let importing = { status: "idle" };
+const working = () => importing.status === "extracting" || importing.status === "saving";
 const label = (p) => p.name + "@" + p.version + (p.entry === "." ? "" : " · " + p.entry);
 const keyOf = (p) => p.name + "@" + p.version;
 function welcome() {
-  info = null;
+  clearQuery();
   for (const key of ["preview", "rows", "cost"]) $("#" + key).disabled = true;
   output.innerHTML =
     '<div class="intro"><div class="eyebrow">Local SQLite · grain.sqlite</div><h2>Choose your first package</h2><p>Extract an npm package in your browser, then save it to query its declarations offline.</p><button class="primary" id="start">Explore npm ' +
@@ -254,7 +255,7 @@ function addPackage(body) {
     ));
   const refresh = () => {
     snippet();
-    if (busy) return;
+    if (working()) return;
     const match = libraryState.packages.find(
       (p) => keyOf(p) === spec.value.trim() && p.entry === (entry.value.trim() || "."),
     );
@@ -271,39 +272,39 @@ function addPackage(body) {
       }),
   );
   refresh();
-  if (pending) review();
-  if (busy) {
+  if (importing.status === "review") review(importing.model);
+  if (working()) {
     $("#status").textContent = "Working locally…";
     $("#extract").disabled = true;
   }
   $("#addForm").onsubmit = async (e) => {
     e.preventDefault();
-    if (busy) return;
+    if (working()) return;
     if ($("#extract").dataset.match) {
       openLibrary("local", $("#extract").dataset.match);
       return;
     }
     const name = spec.value.trim();
     if (!name) return;
-    busy = true;
-    pending = null;
+    importing = { status: "extracting" };
     $("#extract").disabled = true;
     $("#status").textContent = "Downloading declarations and extracting in the browser…";
     try {
-      pending = await extract(name, entry.value.trim() || undefined);
-      if ($("#spec")) review();
+      const model = await extract(name, entry.value.trim() || undefined);
+      importing = { status: "review", model };
+      if ($("#spec")) review(model);
       else notice = "Extraction ready. Open Add from npm to review.";
     } catch (error) {
+      importing = { status: "idle" };
       if ($("#spec")) $("#status").textContent = error.message + " Check the package, version and network.";
     } finally {
-      busy = false;
       if ($("#extract")) $("#extract").disabled = false;
     }
   };
   spec.focus();
 }
-function review() {
-  const meta = pending.packages[0];
+function review(model) {
+  const meta = model.packages[0];
   const pkg = {
     ...meta.id,
     metadata: meta.extensions?.["grain.npm"] ?? {},
@@ -321,24 +322,27 @@ function review() {
     highlight('const db = await sqlite("grain.sqlite")\nawait db.save(model)') +
     '</pre><div class="links"><button class="primary" id="saveModel">Save to SQLite</button><button id="discard">Discard</button></div></div>';
   $("#discard").onclick = () => {
-    pending = null;
+    importing = { status: "idle" };
     status.textContent = "Discarded. SQLite unchanged.";
   };
   $("#saveModel").onclick = async () => {
-    if (busy) return;
-    busy = true;
+    if (importing.status !== "review" || importing.model !== model) return;
+    importing = { status: "saving" };
     $("#saveModel").disabled = true;
     $("#discard").disabled = true;
     $("#extract").disabled = true;
     try {
-      const [alias] = await db.save(pending);
-      pending = null;
+      const [alias] = await db.save(model);
+      importing = { status: "idle" };
       openLibrary("local", alias);
-      if (!info) pick("Packages");
+      if (queryState.status === "idle") pick("Packages");
     } catch (e) {
-      status.textContent = e.message;
+      importing = { status: "review", model };
+      if ($("#spec")) {
+        review(model);
+        $("#status").prepend(e.message + " ");
+      }
     } finally {
-      busy = false;
       if ($("#extract")) $("#extract").disabled = false;
     }
   };

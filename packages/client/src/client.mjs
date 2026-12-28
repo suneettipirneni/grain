@@ -1,7 +1,5 @@
 import { packageCoordinate } from "@graindoc/model";
 import { modelReader } from "./package.mjs";
-import { createReferenceResolver } from "./references.mjs";
-import { readState } from "./state.mjs";
 
 const coordinate = id => typeof id === "string" ? id : packageCoordinate(id);
 
@@ -24,7 +22,7 @@ export function createClient(fetchArtifact, { initialState, collect = false } = 
       return () => { subscribers.delete(listener); };
     },
     refresh() {
-      snapshot = createSnapshot(fetchArtifact, new Map(), collect);
+      snapshot = createSnapshot(fetchArtifact, {}, collect);
       revision++;
       for (const listener of subscribers) listener();
     },
@@ -33,78 +31,77 @@ export function createClient(fetchArtifact, { initialState, collect = false } = 
   return client;
 }
 
-function createSnapshot(fetchArtifact, artifacts, collect) {
-  const data = new Map();
-  const packages = new Map();
-  const declarations = new Map();
-  const lookups = new Map();
-  const exportsByPath = new Map();
-  const references = new Map();
-  const summaries = new Map();
+function readState(state) {
+  if (state === undefined) return {};
+  const artifacts = state?.artifacts;
+  if (state?.version !== 1 || !artifacts || typeof artifacts !== "object" || Array.isArray(artifacts)) {
+    throw new TypeError("Invalid Grain client state");
+  }
+  if (Object.keys(artifacts).some(path => path !== "model.json")) {
+    throw new TypeError("Invalid Grain artifact path in client state");
+  }
+  return { ...artifacts };
+}
 
-  async function read(path) {
-    if (artifacts.has(path)) return artifacts.get(path);
-    const response = await fetchArtifact(path);
-    if (!response.ok) throw new Error(`Grain artifact ${path} returned HTTP ${response.status}`);
-    const value = await response.json();
-    if (collect) artifacts.set(path, value);
-    return value;
+function createSnapshot(fetchArtifact, artifacts, collect) {
+  async function load() {
+    if (Object.hasOwn(artifacts, "model.json")) return modelReader(artifacts["model.json"]);
+    const response = await fetchArtifact("model.json");
+    if (!response.ok) throw new Error("Grain artifact model.json returned HTTP " + response.status);
+    const model = await response.json();
+    const reader = modelReader(model);
+    if (collect) artifacts["model.json"] = model;
+    return reader;
   }
 
-  const load = () => remember(data, "dataset", async () => modelReader(await read("model.json")));
-  const list = () => remember(data, "packages", async () => (await load()).ids);
-  const open = id => remember(packages, id, async () => (await load()).open(id));
-  const symbol = (id, target) => remember(declarations, JSON.stringify([id, target]), async () =>
-    (await open(id))?.symbol(target));
-  const find = createReferenceResolver(list, open);
-  const resolveSummaries = (origin, reference, options) =>
-    remember(summaries, JSON.stringify([origin, reference, options?.minimumRelease]), () => find(origin, reference, options));
+  // One model promise per snapshot. A refresh replaces the whole closure, so
+  // even a late response can only populate its original snapshot.
+  let model;
+  const reads = new Map();
+  function read(key, select) {
+    const name = JSON.stringify(key);
+    if (!reads.has(name)) {
+      model ??= load();
+      reads.set(name, model.then(select));
+    }
+    return reads.get(name);
+  }
 
-  // Cache the whole lookup, including missing and ambiguous results. React can
-  // retry a suspended render with freshly allocated paths and options.
   function lookupDeclaration(id, path, { entryPoint, minimumRelease, kind, overload } = {}) {
     if (overload !== undefined && !Number.isSafeInteger(overload)) {
       throw new TypeError("Expected an integer overload number");
     }
-    const key = JSON.stringify([id, path, entryPoint?.path, entryPoint?.conditions, minimumRelease, kind, overload]);
-    return remember(lookups, key, async () => {
-      path = path.slice();
-      if (entryPoint) entryPoint = { ...entryPoint, conditions: entryPoint.conditions?.slice() };
-      const view = await open(id);
-      if (!view) return { status: "missing-package" };
-      const matches = await find(id, { path, entry_point: entryPoint, kind, overload }, { minimumRelease }, view);
+    const point = entryPoint && { path: entryPoint.path, conditions: entryPoint.conditions?.slice() };
+    const ref = { path: path.slice(), entry_point: point, kind, overload };
+    return read(["lookup", id, ref, minimumRelease], async reader => {
+      const origin = reader.open(id);
+      if (!origin) return { status: "missing-package" };
+      const matches = reader.find(id, { ...ref, package: origin.meta.id }, minimumRelease);
       if (!matches.length) return { status: "missing-export" };
       if (matches.length > 1) return { status: "ambiguous", matches };
       const [match] = matches;
-      const owner = coordinate(match.package);
-      const pkg = owner === id && view.summary(match.symbol.id)
-        ? view
-        : await open(owner);
-      const declaration = await pkg.symbol(match.symbol.id);
-      if (!declaration) return { status: "missing-export" };
-      return { status: "found", declaration: { package: pkg, symbol: declaration } };
+      const pkg = reader.open(coordinate(match.package));
+      const symbol = await pkg.symbol(match.symbol.id);
+      return { status: "found", declaration: { package: pkg, symbol } };
     });
   }
 
   return {
-    packages: list,
+    packages: () => read(["packages"], reader => reader.ids),
+    openPackage: id => read(["package", id], reader => reader.open(id)),
+    symbol: (id, target) => read(["symbol", id, target], reader => reader.open(id)?.symbol(target)),
     lookupDeclaration,
     openDeclaration(id, path, options) {
       const lookup = lookupDeclaration(id, path, options);
-      return remember(exportsByPath, lookup, () => lookup.then(result => result.declaration));
+      if (!reads.has(lookup)) reads.set(lookup, lookup.then(result => result.declaration));
+      return reads.get(lookup);
     },
-    openPackage: open,
-    symbol,
-    resolveSummaries,
-    resolve: (origin, reference) => remember(references, JSON.stringify([origin, reference]), async () => {
-      const matches = await resolveSummaries(origin, reference);
-      if (matches.length === 1) return symbol(coordinate(matches[0].package), matches[0].symbol.id);
+    resolveSummaries: (origin, ref, { minimumRelease } = {}) =>
+      read(["summaries", origin, ref, minimumRelease], reader => reader.find(origin, ref, minimumRelease)),
+    resolve: (origin, ref) => read(["resolve", origin, ref], reader => {
+      const matches = reader.find(origin, ref);
+      if (matches.length === 1) return reader.open(coordinate(matches[0].package)).symbol(matches[0].symbol.id);
     }),
-    dehydrate: () => ({ version: 1, artifacts: Object.fromEntries(artifacts) }),
+    dehydrate: () => ({ version: 1, artifacts: { ...artifacts } }),
   };
-}
-
-function remember(cache, key, load) {
-  if (!cache.has(key)) cache.set(key, load());
-  return cache.get(key);
 }

@@ -1,13 +1,50 @@
 // RPC boundaries are private to the playground. Queries and extraction use distinct workers.
 let requestNumber = 0;
-function send(payload) {
-  if (!worker) setup();
-  return new Promise((resolve, reject) => {
-    const id = "local-" + ++requestNumber;
-    requests.set(id, { resolve, reject });
-    worker.postMessage({ id, ...payload });
-  });
+let worker;
+const requests = new Map();
+
+function stopWorker(message) {
+  worker?.terminate();
+  worker = undefined;
+  for (const request of requests.values()) request.reject(Error(message));
+  requests.clear();
 }
+
+function setup(filename = "grain.sqlite") {
+  const decode = (v) => Uint8Array.from(atob(v), (c) => c.charCodeAt(0));
+  const url = URL.createObjectURL(new Blob([decode(workerCode)], { type: "text/javascript" }));
+  const current = new Worker(url);
+  URL.revokeObjectURL(url);
+  worker = current;
+  current.onmessage = ({ data }) => {
+    const request = requests.get(data.id);
+    if (!request) return;
+    requests.delete(data.id);
+    if (data.library) libraryState = data.library;
+    if (data.error) request.reject(Error(data.error));
+    else request.resolve(data);
+  };
+  current.onerror = () => {
+    if (worker === current) stopWorker("Unable to run the local query worker. Open this file in a modern browser.");
+  };
+  const wasm = decode(sqlWasm);
+  current.postMessage({ filename, wasm }, [wasm.buffer]);
+}
+
+function requestWorker(payload) {
+  if (!worker) setup();
+  const id = ++requestNumber;
+  const request = Promise.withResolvers();
+  worker.postMessage({ id, ...payload });
+  requests.set(id, request);
+  return request.promise;
+}
+
+async function send(payload) {
+  const { result, reply } = await requestWorker(payload);
+  return result ?? reply;
+}
+
 async function sqlite(filename) {
   if (!worker) setup(filename);
   await send({ op: "status" });
