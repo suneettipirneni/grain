@@ -1,5 +1,12 @@
 # @graindoc/reference
 
+## 4.0.0
+
+- Apply the same npm archive checks to browser and server extraction. Skip nested dependencies and invalid paths, keep optional source reads bounded, and reject malformed integrity strings.
+- Use one declaration reader for SDK navigation and React rendering. Replace `@graindoc/reference/release` and its `fromRows`, `bindDeclarations` and `stableReference` helpers with `packageView(index, { getDeclaration })` from `@graindoc/reference/server`. Supply the index from `reader.getPackageIndex()` and use `reader.getDeclaration(id)` for reads. The shared reader caches each declaration promise. Hosts that need cross-ID batching can batch their own reads.
+  
+  When using `client/npm/release`, branch on `page.status` before reading `release` and `details` on success (`ready`) or `message` on failure (`failed`). Pass a loaded release and details to `provideRelease`. The explorer now offers explicit pagination and retry.
+
 ## 3.0.0
 
 - Load declaration articles, linked targets and member previews through AQL. Server loaders can call `npmPackage(spec).getArticle(path)` or use `packageReader(db, spec)` from `@graindoc/client/helpers`. Use `packageView(index)` for local navigation. Browser imports, retries and worker shutdown are managed by `createNpmWorker`. Use `session.retry(query)` to retry a failed selection.

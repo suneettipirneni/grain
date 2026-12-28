@@ -1,5 +1,9 @@
 # @graindoc/server
 
+## 1.0.1
+
+- Apply the same npm archive checks to browser and server extraction. Skip nested dependencies and invalid paths, keep optional source reads bounded, and reject malformed integrity strings.
+
 ## 1.0.0
 
 - Load declaration articles, linked targets and member previews through AQL. Server loaders can call `npmPackage(spec).getArticle(path)` or use `packageReader(db, spec)` from `@graindoc/client/helpers`. Use `packageView(index)` for local navigation. Browser imports, retries and worker shutdown are managed by `createNpmWorker`. Use `session.retry(query)` to retry a failed selection.
