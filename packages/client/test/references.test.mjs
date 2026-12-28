@@ -64,3 +64,22 @@ test("a model server error is surfaced without a fallback", async () => {
   await assert.rejects(client.packages(), /model\.json returned HTTP 503/);
   assert.deepEqual(requests, ["/api/model.json"]);
 });
+
+test("cyclic aliases terminate without hiding an opaque ID on a sibling route", async () => {
+  const path = ["Alias"];
+  const model = { format_version: 1, packages: [
+    { id: app, language: "typescript", symbols: [], exports: [
+      { path, target: { path: ["Cycle"] } },
+      { path: ["Cycle"], target: { path } },
+      { path, target: { target: symbol.id } },
+    ] },
+    { id: library, language: "typescript", symbols: [symbol], exports: [] },
+  ] };
+  const client = createGrainClient("https://grain.test/api", {
+    initialState: { version: 1, artifacts: { "model.json": model } },
+  });
+  assert.equal((await client.openDeclaration(app, path)).symbol.id, symbol.id);
+  assert.equal(await client.symbol(app, symbol.id), undefined);
+  assert.equal(await client.resolve(app, { target: symbol.id, package: app }), undefined);
+  assert.deepEqual(await client.resolveSummaries(app, {}), []);
+});

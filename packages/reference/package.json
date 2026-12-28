@@ -17,8 +17,8 @@
   ],
   "exports": {
     ".": "./dist/packages/reference/src/index.js",
-    "./client/npm/archive": "./dist/apps/registry-docs/client/npm/archive.js",
-    "./client/npm/entries": "./dist/apps/registry-docs/client/npm/entries.js",
+    "./client/npm/archive": "./dist/packages/npm/src/archive.js",
+    "./client/npm/entries": "./dist/packages/npm/src/entries.js",
     "./client/npm/page": "./dist/apps/registry-docs/client/npm/page.js",
     "./client/npm/release": "./dist/apps/registry-docs/client/npm/release.js",
     "./client/npm/target": "./dist/apps/registry-docs/client/npm/target.js",
@@ -50,14 +50,13 @@
     "./package": "./dist/apps/registry-docs/components/package-tools.js",
     "./member-data": "./dist/packages/reference/src/member-data.js",
     "./signature-layout": "./dist/packages/reference/src/signature-layout.js",
-    "./paths": "./dist/packages/reference/src/paths.js",
-    "./build": "./dist/packages/reference/src/build.js",
-    "./extract": "./dist/packages/reference/src/extract.js",
-    "./sqlite": "./dist/packages/reference/src/sqlite.js",
+    "./paths": "./dist/packages/server/registry/paths.js",
+    "./build": "./dist/packages/server/registry/build.js",
+    "./extract": "./dist/packages/server/registry/extract.js",
+    "./sqlite": "./dist/packages/server/registry/sqlite.js",
     "./server": "./dist/packages/reference/src/server.js",
-    "./release": "./dist/packages/reference/src/release.js",
-    "./manifest": "./dist/packages/reference/src/manifest.js",
-    "./catalog": "./dist/packages/reference/src/catalog.js"
+    "./manifest": "./dist/packages/server/registry/manifest.js",
+    "./catalog": "./dist/packages/server/registry/catalog.js"
   },
   "scripts": {
     "prepack": "pnpm run build",
@@ -71,16 +70,13 @@
     "@graindoc/crawler": "workspace:^",
     "@graindoc/model": "workspace:^",
     "@graindoc/react": "workspace:^",
-    "@graindoc/wasm": "0.1.0",
     "@shikijs/langs": "4.6.1",
     "@shikijs/themes": "4.6.1",
     "@vscode/codicons": "0.0.46-24",
     "class-variance-authority": "0.7.1",
     "cmdk": "1.1.1",
-    "dataloader": "2.2.3",
     "cn": "0.5.2",
     "lucide-react": "1.94.0",
-    "semver": "7.7.4",
     "shadcn": "4.24.1",
     "shiki": "4.6.1",
     "tw-animate-css": "1.4.0",
@@ -97,7 +93,6 @@
     "tailwindcss": "4.3.5",
     "@types/node": "24.19.5",
     "@types/react": "19.3.4",
-    "@types/react-dom": "19.3.0",
-    "@types/semver": "7.7.1"
+    "@types/react-dom": "19.3.0"
   }
 }

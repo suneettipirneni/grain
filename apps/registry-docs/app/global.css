@@ -40,17 +40,6 @@
   .browse-bar {
     gap: 6px;
   }
-  .registry-picker button {
-    padding-inline: 8px;
-  }
-}
-@media (max-width: 640px) {
-  .lookup-bar .registry-picker {
-    width: 100%;
-  }
-  .lookup-bar .registry-picker button {
-    flex: 1 1 0;
-  }
 }
 
 @source "../components";

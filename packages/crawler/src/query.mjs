@@ -1,8 +1,3 @@
 export * from "@graindoc/aql";
-import { createConnection } from "./connection.mjs";
-import { execute } from "./execute.mjs";
-
-export function connect() {
-  return createConnection(execute);
-}
+export { connect } from "./connection.mjs";
 export { createDatabase } from "./database.mjs";

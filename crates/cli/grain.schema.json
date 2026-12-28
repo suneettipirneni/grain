@@ -18,9 +18,20 @@
     "scopes": { "$ref": "#/definitions/strings" },
     "doc_parsers": { "type": "array", "items": {
       "type": "object", "additionalProperties": false,
-      "oneOf": [{ "required": ["module"] }, { "required": ["command"] }],
+      "oneOf": [
+        { "required": ["module"] },
+        { "required": ["command"] },
+        { "required": ["builtin", "options"], "properties": {
+          "options": { "type": "object", "required": ["package", "source"], "properties": {
+            "package": { "type": "string" }, "source": { "type": "string" }
+          } }
+        } }
+      ],
+      "if": { "not": { "required": ["command"] } },
+      "then": { "properties": { "args": { "maxItems": 0 }, "documentation_only": { "const": false } } },
       "properties": {
-        "module": { "type": "string" }, "command": { "type": "string" },
+        "builtin": { "const": "jsdoc" }, "documentation_only": { "type": "boolean" },
+        "module": { "type": "string", "minLength": 1 }, "command": { "type": "string" },
         "root": { "type": "string" }, "args": { "$ref": "#/definitions/strings" }, "options": {}
       }
     } },
@@ -67,15 +78,7 @@
           }
         } }
       }
-    },
-    "site": { "type": ["object", "null"], "additionalProperties": false, "properties": {
-      "title": { "type": "string" }, "content": { "type": "string" }, "output": { "type": "string" },
-      "base": { "type": "string" }, "url": { "type": ["string", "null"] },
-      "api": { "type": "object", "additionalProperties": false, "properties": {
-        "minimum": { "$ref": "#/definitions/release" }, "package": { "type": ["string", "null"] },
-        "source_urls": { "type": "object", "additionalProperties": { "type": "string" } }
-      } }
-    } }
+    }
   },
   "if": { "not": { "required": ["extends"] } },
   "then": {

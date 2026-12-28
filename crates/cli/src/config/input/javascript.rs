@@ -1,13 +1,13 @@
 use std::{
     collections::BTreeSet,
     path::{Path, PathBuf},
-    thread,
 };
 
 use anyhow::{Result, bail, ensure};
 use grain_core::ResolverProject;
 use grain_extractor_typescript::{TypeScriptManifest, TypeScriptOptions};
 use grain_resolver::{JavascriptWorkspace, WorkspaceManager};
+use rayon::prelude::*;
 use serde::Deserialize;
 
 use super::{Batch, extract_typescript};
@@ -42,18 +42,12 @@ impl Workspace {
             self.manager,
         )?;
         let jobs = self.jobs(workspace.manifests)?;
-        let workers = thread::available_parallelism().map_or(1, |count| count.get().min(4));
-        for chunk in jobs.chunks(workers) {
-            let results = thread::scope(|scope| {
-                let tasks: Vec<_> = chunk
-                    .iter()
-                    .map(|options| scope.spawn(|| extract_typescript(options)))
-                    .collect();
-                tasks
-                    .into_iter()
-                    .map(|task| task.join().expect("TypeScript extraction worker"))
-                    .collect::<Result<Vec<_>>>()
-            })?;
+        // Bound concurrent compiler memory and keep the manifest order.
+        for chunk in jobs.chunks(4) {
+            let results = chunk
+                .par_iter()
+                .map(extract_typescript)
+                .collect::<Result<Vec<_>>>()?;
             for (extracted, options) in results.into_iter().zip(chunk) {
                 batch.push(extracted, Some(options.clone()));
             }

@@ -176,9 +176,7 @@ The [format guide](docs/format.md) describes the JSON contract. Consumers can im
 - `graindoc report` writes a package API report. Supply `--baseline` to check an approved file or add `--update` to replace it. Use `--output` to retain a separate candidate when a check fails.
 - `graindoc rollup` flattens TypeScript declarations. Use `--minimum public`, `beta`, `alpha`, or `internal` to select the release surface, `--bundle @scope/*` to include selected dependency declarations, and `--omit-trimming-comments` to omit release exclusion comments.
 
-## Experimental site consumer
-
-The optional [Markdown generator](docs/generator.md) consumes the same engine. It supports [mixed-language API pages](docs/generator-api.md) and [incremental publication](docs/generator-incremental.md). Its existing implementation is retained as an experiment; further static-site features are outside the current engine focus.
+Use `graindoc markdown api.json -o reference` to export pages for your existing docs site. See [migrating from the preview site commands](docs/configuration.md#move-an-existing-site).
 
 ## Package releases
 

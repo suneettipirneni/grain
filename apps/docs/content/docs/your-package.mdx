@@ -75,6 +75,6 @@ Run `pnpm run docs` after changing a comment in source. Repeat the inspection an
 ## Pick a destination
 
 - **Vite and Hono (recommended).** [Add the reader](/reader#add-the-reader), then change just `outputs.model.path` to `examples/vite-hono/.grain/catalog`. Keep `catalog` as the dataset name. In `examples/vite-hono/main.tsx` change the `home` function’s catalog URL to your first export. For `@example/sdk` and a class named `Client`, use `/docs/catalog/@example~sdk/Client`. Adjust the deep link in `test.ts` and the [deployment check](/publish#test-a-deep-link) to match your package, symbol and signature. Run [the build and tests](/reader#build-and-run), substituting your export in the inspection command and omitting `--overload` for a class.
-- **Static HTML.** Add the [site settings](/hosting#connect-the-package-and-guide) alongside your existing outputs. Use the package ID from your inspection, link your own export and run `pnpm exec graindoc check`.
+- **Markdown.** Add [Markdown pages](/hosting#export-as-part-of-a-project) to your existing outputs and follow the package link from `reference/index.md`.
 - **An existing site.** Generate [a single model](/configuration#save-one-command) as part of the build. Use it in [Next.js](/nextjs), [TanStack Start](/tanstack-start), [Fumadocs](/fumadocs) or [React](/react).
 - **A workspace.** Decide whether readers need [separate projects or a linked reference](/configuration) before wiring up CI.

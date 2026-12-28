@@ -21,7 +21,8 @@ import { tmpdir } from "node:os";
 import { promisify } from "node:util";
 import { setTimeout as delay } from "node:timers/promises";
 import { releaseCrawlerCache, saveRelease } from "./release-crawler.ts";
-import { registryHeaders } from "./registry-search.ts";
+import { metadata, RegistryError } from "./release-resolution.ts";
+export { RegistryError, releaseFor } from "./release-resolution.ts";
 import { address, exactVersion, validEntry } from "./address.ts";
 
 const run = promisify(execFile);
@@ -31,10 +32,13 @@ const cacheKey = Symbol.for("grain.registry.releaseCrawler.v1");
 const host = globalThis as typeof globalThis & {
   [cacheKey]?: ReturnType<typeof releaseCrawlerCache>;
 };
-const releaseCrawler = process.env.NODE_ENV === "production"
+const readRelease = process.env.NODE_ENV === "production"
   ? (host[cacheKey] ??= releaseCrawlerCache())
   : releaseCrawlerCache();
-const running = new Map<string, Promise<void>>();
+type Job =
+  | { status: "restoring"; result: Promise<Release | undefined> }
+  | { status: "generating"; result: Promise<Release> };
+const running = new Map<string, Job>();
 const maxConcurrent = 2;
 const runtime =
   process.env.VERCEL === "1"
@@ -92,46 +96,6 @@ function bundledReference(id: PackageId) {
   if (!runtime || process.env.GRAIN_CACHE_DIR || id.ecosystem !== "npm") return;
   if (bundledReleases.some(({ name, version }) => id.name === name && id.version === version))
     return join(/*turbopackIgnore: true*/ runtime, "references", `${id.name}@${id.version}`);
-}
-
-export class RegistryError extends Error {}
-
-export async function releaseFor(id: PackageId) {
-  if (exactVersion(id.version, id.ecosystem)) return id;
-  if (id.ecosystem !== "npm") {
-    const data = await metadata(id).catch(() => null);
-    const result =
-      id.ecosystem === "cargo"
-        ? address(
-            data?.crate?.name,
-            data?.crate?.max_stable_version ?? data?.crate?.max_version,
-            "cargo",
-          )
-        : address(data?.info?.name, data?.info?.version, "pypi");
-    if (!result || !exactVersion(result.version, id.ecosystem))
-      throw new RegistryError(
-        "Could not find that package or resolve its latest release.",
-      );
-    return result;
-  }
-  const url = `https://registry.npmjs.org/${encodeURIComponent(id.name)}/${encodeURIComponent(id.version)}`;
-  let response;
-  try {
-    response = await fetch(url, {
-      next: { revalidate: 300 },
-      signal: AbortSignal.timeout(10_000),
-    });
-  } catch {
-    throw new RegistryError(
-      "The npm registry could not be reached. Try an exact version or retry shortly.",
-    );
-  }
-  if (!response.ok)
-    throw new RegistryError(`npm did not find ${id.name}@${id.version}.`);
-  const published = await response.json();
-  if (published.name !== id.name || !exactVersion(published.version))
-    throw new RegistryError("npm returned an invalid package release.");
-  return { ...id, version: published.version };
 }
 
 type Background = (work: () => Promise<void>) => void;
@@ -224,47 +188,52 @@ function releaseSource(id: PackageId, npmInfo: NpmInfo, subpath?: string) {
   const store = artifactStore(key);
   const local = () => readRelease(directory, id);
 
-  async function once(work: () => Promise<void>) {
-    if (!running.has(directory)) {
-      if (running.size >= maxConcurrent)
-        throw new RegistryError("The server is generating other packages. Try again shortly.");
-      running.set(directory, work().finally(() => running.delete(directory)));
-    }
-    await running.get(directory);
-    return readRelease(directory, id);
+  function checkCapacity() {
+    if (running.size >= maxConcurrent)
+      throw new RegistryError("The server is generating other packages. Try again shortly.");
   }
-  const restore = async () => {
-    if (!store && !running.has(directory)) return;
-    return once(async () => {
-      if (store) await store.restore(root, directory);
-    });
-  };
-  async function build(onGenerate?: () => void, background?: Background) {
-    // A concurrent caller may be finishing a restore while we resolve npm metadata.
-    if (running.has(directory)) await running.get(directory);
-    const payload = await once(async () => {
-      if (await local()) return;
-      await generate(root, directory, id, npmInfo, subpath, onGenerate);
-      if (store) {
-        if (background) {
-          background(() => store.publish(directory).catch(() => {
-            console.warn("[grain] shared artifact upload failed");
-          }));
-        } else {
-          await store.publish(directory).catch(error => {
-            if (process.env.GRAIN_REQUIRE_PUBLISH === "1") throw error;
-            console.warn("[grain] shared artifact upload failed");
-          });
-        }
-      }
-    });
+
+  function restore() {
+    const current = running.get(directory);
+    if (current) return current.result;
+    if (!store) return;
+    checkCapacity();
+    const result = store.restore(root, directory).then(local).finally(() => running.delete(directory));
+    running.set(directory, { status: "restoring", result });
+    return result;
+  }
+
+  async function build(onGenerate?: () => void, background?: Background): Promise<Release> {
+    const current = running.get(directory);
+    if (current?.status === "generating") return current.result;
+    if (current) {
+      // Several callers can wake after the same miss. Recheck ownership.
+      return (await current.result) ?? build(onGenerate, background);
+    }
+    checkCapacity();
+    const result = buildRelease(onGenerate, background).finally(() => running.delete(directory));
+    running.set(directory, { status: "generating", result });
+    return result;
+  }
+
+  async function buildRelease(onGenerate?: () => void, background?: Background) {
+    const cached = await local();
+    if (cached) return cached;
+    await generate(root, directory, id, npmInfo, subpath, onGenerate);
+    if (store) {
+      const publish = () => store.publish(directory).catch(error => {
+        if (!background && process.env.GRAIN_REQUIRE_PUBLISH === "1") throw error;
+        console.warn("[grain] shared artifact upload failed");
+      });
+      if (background) background(publish);
+      else await publish();
+    }
+    const payload = await local();
     if (!payload) throw new RegistryError("Graindoc did not produce a usable package index.");
     return payload;
   }
   return { local, restore, build };
 }
-
-const readRelease = releaseCrawler;
 
 async function generate(
   root: string,
@@ -370,22 +339,6 @@ async function generate(
   } finally {
     await rm(stage, { recursive: true, force: true });
   }
-}
-
-async function metadata(id: PackageId) {
-  const suffix =
-    id.version === "latest" ? "" : "/" + encodeURIComponent(id.version);
-  const url =
-    id.ecosystem === "cargo"
-      ? "https://crates.io/api/v1/crates/" + id.name + suffix
-      : "https://pypi.org/pypi/" + id.name + suffix + "/json";
-  const response = await fetch(url, {
-    headers: registryHeaders,
-    next: { revalidate: suffix ? 2_592_000 : 300 },
-    signal: AbortSignal.timeout(10000),
-  });
-  if (!response.ok) throw new RegistryError("Registry metadata unavailable");
-  return response.json();
 }
 
 function site(value: unknown) {

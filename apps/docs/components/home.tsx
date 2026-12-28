@@ -21,8 +21,8 @@ export function Hero() {
 const links = [
   [
     Cloud,
-    "Build a static site",
-    "Combine Markdown and a saved model to generate HTML.",
+    "Export Markdown",
+    "Turn a saved model into linked reference pages for your docs site.",
     "/hosting",
   ],
   [

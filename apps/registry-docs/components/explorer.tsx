@@ -23,7 +23,7 @@ import { useDocs } from "../../../packages/docs-ui/src/provider";
 import { DocsLink } from "./docs-link";
 import type { LibrarySection, PackageItem } from "../lib/types.ts";
 
-import { useTransition, useEffect, useLayoutEffect, useRef, useState } from "react";
+import { useTransition, useLayoutEffect, useRef, useState } from "react";
 import {
   ArrowRight,
   Bookmark,
@@ -212,14 +212,13 @@ export function Explorer({
   const [value, setValue] = useState(initial);
   const [layout, setLayout] = useState("grid");
   const [category, setCategory] = useState(categories[0]);
-  const nextPage = useRef<HTMLDivElement>(null);
   const input = useRef<HTMLInputElement>(null);
   const text = value.trim();
   const id = specifier(text, registry);
   const explicit = !!id && (text.lastIndexOf("@") > 0 || text.includes("=="));
   const query = id && explicit ? id.name : text;
-  const results = usePackageSearch(section || explicit ? "" : query, registry, !section && !!query);
-  const { loading, loadMore } = results;
+  const results = usePackageSearch(section || explicit ? "" : query, registry);
+  const loading = results.status === "loading";
   useLayoutEffect(() => {
     try {
       if (localStorage.getItem("grain.view") === "list") setLayout("list");
@@ -231,7 +230,7 @@ export function Explorer({
     setValue(next);
     if (!section) {
       const query = next.trim();
-      void push("/explore" + (query ? "?" + new URLSearchParams({ q: query }) : ""), {
+      void push(location.pathname + (query ? "?" + new URLSearchParams({ q: query }) : ""), {
         replace: true,
         scroll: false,
         viewTransition: false,
@@ -246,7 +245,7 @@ export function Explorer({
       (explicit ||
         catalog.some((item) => item.name === text) ||
         items.some((item) => item.name === text) ||
-        (!loading && (results.failed || !items.length)))
+        (results.status === "failed" || (!loading && !items.length)))
     ) {
       const target = explicit ? id : (items.find((item) => item.name === id.name) ?? id);
       navigate(() => push(packageHref(target)));
@@ -262,7 +261,7 @@ export function Explorer({
       )
     : !text
       ? catalog.filter((p) => category === categories[0] || category === p.category)
-      : results.failed && !results.next
+      : results.status === "failed" && !results.items.length
         ? catalog.filter((p) => (p.name + " " + p.description).toLowerCase().includes(query.toLowerCase()))
         : results.items;
   if (!section && explicit && id)
@@ -284,21 +283,6 @@ export function Explorer({
       localStorage.setItem("grain.view", mode);
     } catch {}
   }
-  const more = results.next && !results.failed;
-  useEffect(() => {
-    const element = nextPage.current;
-    if (!element || loading || !more) return;
-    const observer = new IntersectionObserver(
-      ([entry]) => {
-        if (!entry.isIntersecting) return;
-        observer.disconnect();
-        loadMore();
-      },
-      { rootMargin: "250px 0px" },
-    );
-    observer.observe(element);
-    return () => observer.disconnect();
-  }, [more, loading, loadMore]);
   const popularHeading =
     category === categories[0] ? "Popular packages" : category === "UI" ? "UI packages" : category;
   const PendingIcon = section === "saved" ? Bookmark : section ? Clock3 : Search;
@@ -430,11 +414,11 @@ export function Explorer({
         <div role="status" className="visually-hidden">
           {loading ? "Searching " + label : items.length + " packages shown"}
         </div>
-        {text && !explicit && results.failed && !loading && (
+        {results.status === "failed" && (
           <p className="notice">
             {label} search is unavailable.{" "}
-            {results.next ? "Your results are still here." : "Showing matching featured packages."}{" "}
-            <button onClick={loadMore}>Retry</button>
+            {results.items.length ? "Your results are still here." : "Showing matching featured packages."}{" "}
+            <button onClick={results.retry}>Retry</button>
           </p>
         )}
         {text && !section && !loading && id && !items.some((p) => p.name === id.name) && (
@@ -489,7 +473,9 @@ export function Explorer({
             )}
           </Empty>
         )}
-        {Boolean(more) && <div ref={nextPage} aria-hidden="true" />}
+        {results.status === "more" && (
+          <Button variant="outline" onClick={results.loadMore}>Load more</Button>
+        )}
       </section>
     </main>
   );

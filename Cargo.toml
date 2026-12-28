@@ -25,9 +25,6 @@ grain-extractor-python = { version = "0.1.3", path = "crates/extractor-python" }
 grain-extractor-rust = { version = "0.1.3", path = "crates/extractor-rust" }
 grain-extractor-typescript = { version = "0.4.2", default-features = false, path = "crates/extractor-typescript" }
 grain-registry = { version = "1.3.3", default-features = false, path = "crates/registry" }
-grain-content = { version = "0.1.0", path = "crates/content" }
-grain-build = { version = "0.1.0", path = "crates/build" }
-grain-site = { version = "0.1.3", path = "crates/site" }
 
 # For latency-sensitive CLI installations. Keep normal release builds fast.
 [profile.throughput]

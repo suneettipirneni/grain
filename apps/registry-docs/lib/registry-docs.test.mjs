@@ -7,7 +7,7 @@ import { previewDocs } from "./preview-docs.ts";
 import { publicDocs } from "./documentation.ts";
 import { packageLinks } from "./links.ts";
 import { navigationItems } from "./exports.ts";
-import { specifier, searchPage } from "./search.ts";
+import { specifier, searchPage, searchRegistry } from "./search.ts";
 
 const text = (value) => ({ kind: "text", text: value });
 const paragraph = (...children) => ({ kind: "paragraph", children });
@@ -323,4 +323,18 @@ test("the deferred entry picker keeps every condition set in source order", asyn
   assert.equal(packed.paths.length, 3);
   assert.equal(packed.variants.length, 2);
   assert.deepEqual(unpackEntries(packed), points);
+});
+
+test("package search never sends a Cargo or Python query to npm", async t => {
+  const urls = [];
+  t.mock.method(globalThis, "fetch", async url => {
+    urls.push(String(url));
+    return Response.json({ items: [], total: 0, received: 0 });
+  });
+  await searchRegistry("tokio", 18, "cargo");
+  await searchRegistry("requests", 0, "pypi");
+  assert.deepEqual(urls, [
+    "/api/search?registry=cargo&q=tokio&from=18",
+    "/api/search?registry=pypi&q=requests&from=0",
+  ]);
 });

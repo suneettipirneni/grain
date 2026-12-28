@@ -25,7 +25,7 @@ test("select and list specific feature IDs without changing JSON results", () =>
 });
 
 test("reject unknown features and conflicting profiles before starting checks", () => {
-  for (const args of [["--feature", "missing"], ["--feature", "cli-inspect", "--profile", "generator"]]) {
+  for (const args of [["--feature", "missing"], ["--feature", "cli-inspect", "--profile", "api-extractor"]]) {
     const result = suite(...args);
     assert.equal(result.status, 1);
     assert.match(result.stderr, /Unknown feature.*--list/);

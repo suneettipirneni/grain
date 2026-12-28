@@ -32,7 +32,7 @@ const flows = {
       [[Network, "Extract & link", "Graindoc core", "/linking"]],
       [[Braces, "API model", "packages · exports · symbols", "/model"]],
       [
-        [BookOpen, "Static site", "HTML", "/markdown-site"],
+        [BookOpen, "Reference", "Markdown", "/hosting"],
         [Files, "Articles", "AQL", "/articles"],
         [FileCode2, "API report", "Markdown", "/review"],
       ],

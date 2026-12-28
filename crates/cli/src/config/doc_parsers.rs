@@ -7,12 +7,9 @@ use serde_json::Value;
 
 #[derive(Deserialize)]
 #[serde(deny_unknown_fields)]
-pub(super) struct DocParser {
+struct ParserConfig {
     #[cfg(feature = "tsrs")]
     builtin: Option<String>,
-    #[cfg(feature = "tsrs")]
-    #[serde(skip)]
-    prepared: Option<grain_extractor_typescript::jsdoc::SourceDocs>,
     module: Option<String>,
     command: Option<PathBuf>,
     #[serde(default)]
@@ -28,41 +25,62 @@ fn default_options() -> Value {
     Value::Object(Default::default())
 }
 
-pub(super) fn apply(
-    parsers: Vec<DocParser>,
-    mut model: ApiModel,
-    graph: &mut DependencyGraph,
-) -> Result<ApiModel> {
-    if parsers.is_empty() {
-        return Ok(model);
-    }
-    let _phase = grain_core::profile::phase("doc_parsers");
-    let mut packages: Vec<_> = model.packages.iter().map(|pkg| pkg.id.clone()).collect();
-    packages.sort();
-    for parser in parsers {
+// Normalize the JSON forms before any extraction or subprocess starts.
+#[derive(Deserialize)]
+#[serde(try_from = "ParserConfig")]
+pub(super) enum DocParser {
+    #[cfg(feature = "tsrs")]
+    JsDoc {
+        source: PathBuf,
+        package: String,
+    },
+    Model(Program),
+    Edits(Program),
+}
+
+pub(super) struct Program {
+    command: PathBuf,
+    args: Vec<String>,
+    label: String,
+    root: PathBuf,
+    options: Value,
+}
+
+impl TryFrom<ParserConfig> for DocParser {
+    type Error = anyhow::Error;
+
+    fn try_from(parser: ParserConfig) -> Result<Self> {
         ensure!(
             !parser.documentation_only || parser.command.is_some(),
             "documentation_only requires a parser command"
         );
         #[cfg(feature = "tsrs")]
-        if let Some(source) = parser.jsdoc_source()? {
-            let coordinate = parser.options["package"]
+        if let Some(name) = parser.builtin {
+            ensure!(
+                name == "jsdoc"
+                    && parser.command.is_none()
+                    && parser.module.is_none()
+                    && parser.args.is_empty(),
+                "expected standalone jsdoc parser"
+            );
+            let source = parser.options["source"]
+                .as_str()
+                .context("JSDoc requires a source directory")?;
+            let package = parser.options["package"]
                 .as_str()
                 .context("JSDoc requires a package coordinate")?;
-            let docs = match parser.prepared {
-                Some(docs) => docs,
-                None => grain_extractor_typescript::jsdoc::SourceDocs::read(&source)?,
-            };
-            docs.apply(&mut model, coordinate)?;
-            continue;
+            return Ok(Self::JsDoc {
+                source: parser.root.join(source),
+                package: package.into(),
+            });
         }
-        let (program, args, label) = match (parser.module, parser.command) {
+        let (command, args, label) = match (parser.module, parser.command) {
             (Some(module), None) if !module.is_empty() && parser.args.is_empty() => {
                 let args = vec![
-                    "--input-type=module".to_owned(),
-                    "-e".to_owned(),
-                    include_str!("doc_parser.mjs").to_owned(),
-                    "--".to_owned(),
+                    "--input-type=module".into(),
+                    "-e".into(),
+                    include_str!("doc_parser.mjs").into(),
+                    "--".into(),
                     module.clone(),
                 ];
                 (PathBuf::from("node"), args, module)
@@ -75,85 +93,64 @@ pub(super) fn apply(
                 "each documentation parser needs either a module or a command with optional args"
             ),
         };
-        if parser.documentation_only {
-            model = grain_extension::parse_doc_edits(
-                &program,
-                &args,
-                &parser.root,
-                parser.options,
-                model,
-            )
-            .with_context(|| format!("run documentation parser {label}"))?;
-            continue;
+        let program = Program {
+            command,
+            args,
+            label,
+            root: parser.root,
+            options: parser.options,
+        };
+        Ok(if parser.documentation_only {
+            Self::Edits(program)
+        } else {
+            Self::Model(program)
+        })
+    }
+}
+
+fn identities(model: &ApiModel) -> Vec<grain_model::PackageId> {
+    let mut ids: Vec<_> = model.packages.iter().map(|pkg| pkg.id.clone()).collect();
+    ids.sort();
+    ids
+}
+
+pub(super) fn apply(
+    parsers: Vec<DocParser>,
+    mut model: ApiModel,
+    graph: &mut DependencyGraph,
+) -> Result<ApiModel> {
+    if parsers.is_empty() {
+        return Ok(model);
+    }
+    let _phase = grain_core::profile::phase("doc_parsers");
+    // Parsers run in order. A command may change files read by a later parser.
+    for parser in parsers {
+        match parser {
+            #[cfg(feature = "tsrs")]
+            DocParser::JsDoc { source, package } => {
+                grain_extractor_typescript::jsdoc::SourceDocs::read(&source)?
+                    .apply(&mut model, &package)?;
+            }
+            DocParser::Edits(p) => {
+                model = grain_extension::parse_doc_edits(
+                    &p.command, &p.args, &p.root, p.options, model,
+                )
+                .with_context(|| format!("run documentation parser {}", p.label))?;
+            }
+            DocParser::Model(p) => {
+                let packages = identities(&model);
+                let response =
+                    grain_extension::parse_docs(&p.command, &p.args, &p.root, p.options, model)
+                        .with_context(|| format!("run documentation parser {}", p.label))?;
+                ensure!(
+                    identities(&response.model) == packages,
+                    "documentation parser {} must preserve the input package identities",
+                    p.label
+                );
+                graph.dependencies.extend(response.graph.dependencies);
+                model = response.model;
+            }
         }
-        let response =
-            grain_extension::parse_docs(&program, &args, &parser.root, parser.options, model)
-                .with_context(|| format!("run documentation parser {label}"))?;
-        let mut parsed: Vec<_> = response
-            .model
-            .packages
-            .iter()
-            .map(|pkg| pkg.id.clone())
-            .collect();
-        parsed.sort();
-        ensure!(
-            packages == parsed,
-            "documentation parser {label} must preserve the input package identities"
-        );
-        graph.dependencies.extend(response.graph.dependencies);
-        model = response.model;
     }
     Ok(model)
-}
-
-#[cfg(feature = "tsrs")]
-impl DocParser {
-    fn jsdoc_source(&self) -> Result<Option<PathBuf>> {
-        let Some(name) = &self.builtin else {
-            return Ok(None);
-        };
-        ensure!(
-            name == "jsdoc"
-                && self.command.is_none()
-                && self.module.is_none()
-                && self.args.is_empty(),
-            "expected standalone jsdoc parser"
-        );
-        Ok(Some(
-            self.root.join(
-                self.options["source"]
-                    .as_str()
-                    .context("JSDoc requires a source directory")?,
-            ),
-        ))
-    }
-}
-
-// Only the first parser can be prepared before extraction. Later commands
-// may depend on filesystem changes made by an earlier parser.
-pub(super) fn extract(
-    parsers: &mut [DocParser],
-    inputs: Vec<super::Input>,
-    path: &std::path::Path,
-) -> Result<super::Batch> {
-    #[cfg(feature = "tsrs")]
-    if let Some(first) = parsers.first_mut()
-        && let Some(source) = first.jsdoc_source()?
-        && matches!(inputs.as_slice(), [super::Input::Typescript { .. }])
-    {
-        return std::thread::scope(|scope| {
-            let worker = std::thread::Builder::new().spawn_scoped(scope, move || {
-                grain_extractor_typescript::jsdoc::SourceDocs::read(&source)
-            })?;
-            let batch = super::Batch::extract(inputs, path);
-            first.prepared = Some(
-                worker
-                    .join()
-                    .map_err(|_| anyhow::anyhow!("source parser panicked"))??,
-            );
-            batch
-        });
-    }
-    let _ = parsers;
-    super::Batch::extract(inputs, path)
 }

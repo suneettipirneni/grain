@@ -16,6 +16,10 @@ Run these commands after installing the CLI locally and building your package. I
 
 Use `graindoc init --source catalog.py` for one Python file or `graindoc init --model catalog.api.json` for a saved model. Run `graindoc init --help` for language overrides and `graindoc init --print` to preview without writing. See the [configuration guide](https://github.com/suneettipirneni/grain/blob/main/docs/configuration.md).
 
+## Export Markdown
+
+Run `graindoc markdown api.json -o reference` to write a linked index and one Markdown file per package. To migrate from the preview site commands, remove `site`, add `"markdown": { "path": "reference" }` under `outputs`, and run `graindoc`. Use your docs framework for the HTML build, preview server and link checks.
+
 ## Read a project from Node
 
 Build the inputs for your `graindoc.json` project first. Run this script from the project directory with Node 24.

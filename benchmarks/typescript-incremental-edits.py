@@ -118,7 +118,6 @@ def main():
     original_dep = args.workspace / 'packages/collection/dist/index.d.ts'
     fingerprints = [sessions.sha(original_ts), sessions.sha(original_dep)]
     result = {'binary_sha256': sessions.sha(binary), 'diagnostic_memory': args.memory, 'prose_workload': args.prose,
-              'prose_reuse_enabled': os.environ.get('GRAIN_EXPERIMENTAL_PROSE_REUSE') == '1',
               'method': 'Unique edits in isolated copies; every result byte-matched to fresh extraction; timings exclude linking and writing. Memory is sampled at 50 ms intervals and request boundaries without forced GC. Memory runs use a separate Rust client for fresh-reference extraction so its allocations are excluded from the measured session tree.'}
     with tempfile.TemporaryDirectory(prefix='inputs-', dir=args.directory) as temporary:
         root = Path(temporary)

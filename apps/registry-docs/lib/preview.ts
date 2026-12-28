@@ -2,13 +2,11 @@ import { previewDocs } from "./preview-docs.ts";
 import { previewMembers } from "./preview-members.ts";
 import { packageLinks } from "./links.ts";
 import type { PreviewData, Release, Selection } from "./types.ts";
-
 import { highlightedParts } from "./highlighting.ts";
 import { resolveDeclaration } from "./declarations.ts";
 
 export async function preview(release: Release, selected: Selection, offset: number) {
-  const { id } = release;
-  const { view } = release;
+  const { id, view } = release;
   const { summary, matches, entryPoint } = resolveDeclaration(view, selected);
   const selectedSymbol = summary ?? matches[0]?.symbol;
   const symbol = selectedSymbol && (await view.symbol(selectedSymbol.id));

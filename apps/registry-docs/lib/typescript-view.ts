@@ -1,18 +1,21 @@
-import type { EntryPoint, Symbol } from "@graindoc/model";
-import { typescriptSignature, type TypeView } from "@graindoc/model/typescript";
+import type { EntryPoint, PackageId, Symbol } from "@graindoc/model";
+import { typescriptSignature } from "@graindoc/model/typescript";
 import type { Release } from "./types.ts";
 import { packageLinks } from "./links.ts";
 import { previewRequest, resolveDeclaration } from "./declarations.ts";
-import { openRelease } from "../client/npm/release.ts";
 
-export async function displaySignature(
-  release: Release,
-  owner: Symbol,
-  mode: TypeView,
-  point?: EntryPoint,
-  depth = 6,
+export async function loadSignature(
+  href: string,
+  level: number,
+  openRelease: (id: PackageId, point?: EntryPoint) => Promise<Release>,
 ) {
-  if (release.view.meta.language !== "typescript") return;
+  if (typeof href !== "string" || !Number.isInteger(level) || !level || level < -1 || level > 6) return;
+  const target = previewRequest(href);
+  if (!target || target.id.ecosystem !== "npm") return;
+  const release = await openRelease(target.id, target.selected.entryPoint);
+  const { summary, entryPoint: point } = resolveDeclaration(release.view, target.selected);
+  const owner = summary && await release.view.symbol(summary.id);
+  if (!owner || release.view.meta.language !== "typescript") return;
   const { default: ts } = await import("typescript");
   const packages = new Map<string, Promise<Release>>();
   const origins = new Map<string, [Release, EntryPoint | undefined]>();
@@ -28,7 +31,7 @@ export async function displaySignature(
   const result = await typescriptSignature(
     ts,
     owner,
-    mode,
+    level < 0 ? "simplify" : "expand",
     async (ref, current) => {
       const [pkg, entry] = context(current);
       if (ref.target && pkg.view.summary(ref.target)) return load(pkg, ref.target, entry);
@@ -64,7 +67,7 @@ export async function displaySignature(
         (s): s is Symbol => !!s,
       );
     },
-    depth,
+    level < 0 ? 6 : level,
   );
   // Retarget surviving names from a foreign alias to its own package.
   for (const link of result.references ?? []) {

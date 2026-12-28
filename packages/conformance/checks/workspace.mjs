@@ -76,6 +76,16 @@ export const checks = {
     assert.ok(!existsSync(join(cwd, "core/api.json")));
     run();
     assert.deepEqual(env.json("projects/packages/core/api.json"), env.json("projects/packages/ui/api.json"));
+    for (const [name, prefix] of [["core", "missing/../"], ["ui", ""]]) {
+      env.write(`projects/packages/${name}/grain.json`, {
+        extends: "../../grain.json",
+        outputs: { model: { path: "../../" + prefix + "collision/api.json" } },
+      });
+    }
+    assert.throws(() => run(), /output conflict/);
+    assert.ok(!existsSync(join(cwd, "../collision")));
+    env.write("projects/packages/core/grain.json", { site: {} });
+    assert.throws(() => run(), /remove the retired site setting.*outputs.markdown/);
   },
   "npm-workspace-discovery": env => discovered(env, "npm"),
   "pnpm-workspace-discovery": env => discovered(env, "pnpm"),

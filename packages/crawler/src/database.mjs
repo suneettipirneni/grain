@@ -1,5 +1,5 @@
 import { packages } from "@graindoc/aql";
-import { createConnection } from "./connection.mjs";
+import { connect } from "./connection.mjs";
 import { execute } from "./execute.mjs";
 
 // A catalog has no default attachment. Unqualified symbol queries cover all releases.
@@ -12,12 +12,32 @@ function planFor({ plan }) {
   return { ...plan, left: scoped(plan.left), right: scoped(plan.right) };
 }
 
+// Both local catalogs and hosted partitions open only the sources used by
+// this batch. A join shares one connection across the two sides.
+export function catalogDatabase(openSources) {
+  async function run(statements, method) {
+    const plans = statements.map(planFor);
+    const sides = plans.flatMap(plan => plan.join ? [plan.left, plan.right] : [plan]);
+    const db = connect();
+    try {
+      for (const [alias, source] of await openSources(sides)) db.attach(source, alias);
+      return await Promise.all(plans.map(plan => db[method]({ plan })));
+    } finally {
+      db.close();
+    }
+  }
+
+  return {
+    all: async statement => (await run([statement], "all"))[0],
+    get: async statement => (await run([statement], "get"))[0],
+    batch: statements => run(statements, "get"),
+  };
+}
+
 export function createDatabase(catalog) {
   const names = [...new Set(catalog.packages)].map((name) => ({ name }));
 
-  async function run(statements, method) {
-    const plans = statements.map(planFor);
-    const sides = plans.flatMap((p) => (p.join ? [p.left, p.right] : [p]));
+  return catalogDatabase(async sides => {
     const scopes = new Set(sides.map((side) => (side.packages ? side : side.scope)));
 
     // Apply only name predicates before discovery. Ordering and limits need real versions.
@@ -37,29 +57,17 @@ export function createDatabase(catalog) {
 
     // Metadata queries need no indexes. Both sides of a join share each opened source.
     const needed = new Set();
-    for (const scope of new Set(
-      sides.map((side) =>
-        side.packages && side.projection?.some(([, col]) => col.key === "metadata") ? side : side.scope,
-      ),
-    )) {
-      if (!scope) continue;
+    const reads = new Set();
+    for (const side of sides) {
+      if (!side.packages) reads.add(side.scope);
+      else if (side.projection?.some(([, col]) => col.key === "metadata")) reads.add(side);
+    }
+    for (const scope of reads) {
       for (const row of execute(releases, scope, scope.count ?? Infinity)) needed.add(row);
     }
-    const sources = await Promise.all(
-      releases.map((row) => (needed.has(row) ? catalog.load(row) : { identity: row })),
-    );
-    const db = createConnection(execute);
-    try {
-      releases.forEach(({ alias }, i) => db.attach(sources[i], alias));
-      return await Promise.all(plans.map((plan) => db[method]({ plan })));
-    } finally {
-      db.close();
-    }
-  }
-
-  return {
-    all: async (statement) => (await run([statement], "all"))[0],
-    get: async (statement) => (await run([statement], "get"))[0],
-    batch: (statements) => run(statements, "get"),
-  };
+    return Promise.all(releases.map(async row => [
+      row.alias,
+      needed.has(row) ? await catalog.load(row) : { identity: row },
+    ]));
+  });
 }

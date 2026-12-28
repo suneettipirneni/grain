@@ -29,18 +29,17 @@ export function NpmPage({ href }: { href?: string }) {
 }
 function PackageView({ id, selected }: { id: PackageId; selected: Selection }) {
   const showReexports = useReexports(false);
-  const { release, details, message } = use(npmPage(id, selected.entryPoint));
-  if (!release)
+  const page = use(npmPage(id, selected.entryPoint));
+  if (page.status === "failed")
     return (
       <main id="main" className="reference">
-        <PackageHeading id={id} details={details} />
+        <PackageHeading id={id} details={{}} />
         <section className="registry-only">
           <h2>Package overview</h2>
-          <p>{details.description}</p>
-          <p role="status">{message}</p>
+          <p role="status">{page.message}</p>
           <button onClick={() => location.reload()}>Retry</button>
         </section>
       </main>
     );
-  return <ReferencePage {...{ release, details, selected, showReexports }} />;
+  return <ReferencePage release={page.release} details={page.details} selected={selected} showReexports={showReexports} />;
 }

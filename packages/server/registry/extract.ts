@@ -1,8 +1,8 @@
-import { exactVersion } from "../../../apps/registry-docs/lib/address";
+import { exactVersion } from "../../npm/src/address";
 import { fetchManifest, releaseManifest } from "./manifest";
 import { parseApiModel } from "@graindoc/model";
-import { download } from "../../../apps/registry-docs/client/npm/archive";
-import { choose, entries, type Manifest } from "../../../apps/registry-docs/client/npm/entries";
+import { download } from "../../npm/src/archive";
+import { choose, entries, type Manifest } from "../../npm/src/entries";
 import type { Pin } from "./paths";
 
 type Binding = { memory: WebAssembly.Memory; reserve(size: number): number; generate(): number };

@@ -1,3 +1,5 @@
+import { resolveDeclaration } from "../../../lib/declarations.ts";
+import { loadAncestry } from "../../../lib/ancestry.ts";
 import { after } from "next/server";
 import { DocsLink } from "../../../components/docs-link";
 import type { PackageId } from "@graindoc/model";
@@ -71,7 +73,13 @@ async function renderRelease(requested: PackageId, selected: Selection, cached: 
     const prepare =
       id.ecosystem === "npm" && (selected.id || selected.path.length) ? prepareTypeScript : undefined;
     const [release, details] = await Promise.all([openRelease(id, selected.entryPoint, prepare, after), info]);
-    return <RegistryPage release={release} selected={selected} details={details} />;
+    // Only the index and the selected article cross the server boundary.
+    const { view, graph } = release;
+    const { summary } = resolveDeclaration(view, selected);
+    const declaration = summary && await view.symbol(summary.id);
+    const ancestry = declaration?.signature.heritage?.length ? await loadAncestry(view, declaration) : undefined;
+    const article = declaration && { declaration, ancestry };
+    return <RegistryPage meta={view.meta} {...{ graph, article, selected, details }} />;
   } catch (error) {
     if (!(error instanceof RegistryError)) throw error;
     if (cached) cacheLife({ stale: 0, revalidate: 0, expire: 0 });

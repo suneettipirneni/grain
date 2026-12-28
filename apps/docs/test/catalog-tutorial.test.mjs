@@ -169,23 +169,12 @@ test("a reader can build, change and publish the TypeScript example", (t) => {
   apply("src/index.ts");
   run("pnpm", "run", "docs");
   run(cli, ...compare);
-  // The static alternative uses a separate config and Markdown guide.
-  const staticSite = readFileSync("content/docs/hosting.mdx", "utf8");
-  mkdirSync(join(cwd, "docs"));
-  writeFileSync(
-    join(cwd, "graindoc.json"),
-    staticSite.split('```json title="graindoc.json"\n')[1].split("\n```")[0],
-  );
-  const guide = staticSite
-    .split('````markdown title="docs/index.md"\n')[1]
-    .split("\n````")[0];
-  writeFileSync(
-    join(cwd, "docs/index.md"),
-    guide.replace("@link Book", "@link Books"),
-  );
-  assert.throws(() => run(cli, "check"), /grain-site-link/);
-  writeFileSync(join(cwd, "docs/index.md"), guide);
-  run(cli, "check");
-  run(cli, "build", "--base", "/manual/");
-  assert.match(read("site/index.html"), /href="\/manual\/api\/[^"]+\/book-/);
+  const guide = readFileSync("content/docs/hosting.mdx", "utf8");
+  const config = guide.split('```json title="graindoc.json"\n')[1].split("\n```")[0];
+  writeFileSync(join(cwd, "graindoc.json"), config);
+  run("pnpm", "run", "docs");
+  const page = read("reference/index.md").match(/\]\(([^)]+\.md)\)/)[1];
+  assert.match(read("reference/" + page), /findBook[\s\S]*isbn/);
+  run(cli, "markdown", ".graindoc/catalog.api.json", "-o", "saved");
+  assert.equal(read("saved/" + page), read("reference/" + page));
 });

@@ -1,24 +1,17 @@
-import { connect, Declaration, eq, select } from "@graindoc/crawler/aql";
-import { use } from "react";
+import { use, useContext } from "react";
+import { ReferenceOptions } from "./reference-options";
+import { baseReference, loadAncestry, type Ancestry, type Branch } from "../lib/ancestry.ts";
 import { DocSection } from "../../../packages/docs-ui/src/index";
-import type { Heritage, Symbol } from "@graindoc/model";
+import type { Symbol } from "@graindoc/model";
 import type { ReferenceProps } from "../lib/types.ts";
 import { KindIcon } from "./docs-controls";
 import { TypeText } from "./signature-tables";
 
-function baseReference({ type }: Heritage) {
-  // A type argument in Base<T> must never become the next ancestor.
-  const prefix = type.text.match(/^for<[^>]+>\s+/)?.[0] ?? "";
-  const start = new TextEncoder().encode(prefix).length;
-  return type.references?.find(({ span }) => span?.[0] === start)?.reference;
-}
-
-type Branch = { edge: Heritage; children?: Branch[] };
-type Ancestry = { negative?: boolean; receiver?: Heritage; parents: Branch[] };
 type View = ReferenceProps["view"];
 // AQL rows and the renderer can wrap the same declaration in different objects.
 // The ID is stable within one package view.
-const trees = new WeakMap<View, Map<string, { promise: Promise<Ancestry>; value?: Ancestry }>>();
+type Tree = { promise: Promise<Ancestry>; value?: Ancestry };
+const trees = new WeakMap<View, Map<string, Tree>>();
 export function prepareAncestry(view: View, symbol: Symbol) {
   let bySymbol = trees.get(view);
   if (!bySymbol) {
@@ -27,7 +20,7 @@ export function prepareAncestry(view: View, symbol: Symbol) {
   }
   const cached = bySymbol.get(symbol.id);
   if (cached) return cached;
-  const tree: { promise: Promise<Ancestry>; value?: Ancestry } = { promise: loadAncestry(view, symbol) };
+  const tree: Tree = { promise: loadAncestry(view, symbol) };
   bySymbol.set(symbol.id, tree);
   tree.promise.then(
     (value) => {
@@ -37,53 +30,19 @@ export function prepareAncestry(view: View, symbol: Symbol) {
   );
   return tree;
 }
-async function loadAncestry(view: View, symbol: Symbol): Promise<Ancestry> {
-  const rust = view.meta.language === "rust";
-  const heritage = symbol.signature.heritage ?? [];
-  const receiver =
-    rust && symbol.kind === "implementation"
-      ? heritage.find((edge) => edge.kind === "implementation-of")
-      : undefined;
-  const parents = heritage.filter((edge) => edge !== receiver);
 
-  const negative = (symbol.extensions?.rust as { is_negative?: boolean } | undefined)?.is_negative;
-  // Expand local declarations only. Always show direct edges, but keep
-  // diamonds and cycles from recursively fetching the same symbol.
-  const expanded = new Set([symbol.id]);
-  const db = connect();
-  db.attach(view);
-  const signatures = select({ signature: Declaration.signature }).from(Declaration);
-  async function branches(edges: Heritage[], depth: number): Promise<Branch[]> {
-    return Promise.all(
-      edges.map(async (edge) => {
-        const reference = baseReference(edge);
-        const id = reference?.target;
-        let children;
-        if (!negative && id && depth < 3 && !expanded.has(id) && expanded.size < 16) {
-          expanded.add(id);
-          const parent = await db.get(signatures.where(eq(Declaration.id, id)));
-          const next = parent?.signature.heritage?.filter((item) => {
-            const target = baseReference(item)?.target;
-            return !target || !expanded.has(target);
-          });
-          if (next?.length) children = await branches(next, depth + 1);
-        }
-        return { edge, children };
-      }),
-    );
-  }
-  try {
-    return { negative, receiver, parents: await branches(parents, 1) };
-  } finally {
-    db.close();
-  }
+function useAncestry(view: View, symbol: Symbol) {
+  const { registry } = useContext(ReferenceOptions);
+  if (registry) return registry.ancestry;
+  if (!symbol.signature.heritage?.length) return;
+  const tree = prepareAncestry(view, symbol);
+  return tree.value ?? use(tree.promise);
 }
 
 export function TypeAncestry({ symbol, view, hrefFor }: ReferenceProps & { symbol: Symbol }) {
-  if (!symbol.signature.heritage?.length) return null;
-  const tree = prepareAncestry(view, symbol);
-  const { negative, receiver, parents } = tree.value ?? use(tree.promise);
-  if (!parents.length) return null;
+  const ancestry = useAncestry(view, symbol);
+  if (!ancestry?.parents.length) return null;
+  const { negative, receiver, parents } = ancestry;
   const rust = view.meta.language === "rust";
   function label(kind: string) {
     if (rust && kind === "extends") return "requires";

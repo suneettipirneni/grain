@@ -1,4 +1,5 @@
 "use client";
+import { ReferenceOptions } from "./reference-options";
 import { DocsLink } from "./docs-link";
 import type { PreviewData, PreviewInline, Token } from "../lib/types.ts";
 
@@ -107,36 +108,39 @@ function Tokens({ tokens }: { tokens: Token[] }) {
   ));
 }
 
-async function previewPage(href: string, offset: number, signal: AbortSignal): Promise<PreviewData | null> {
-  try {
-    if(href.startsWith("/npm/")){
-      const target=previewRequest(href);
-      if(!target || signal.aborted)return null;
-      const {preview,openRelease}=await import("../lib/preview-browser");
-      const release=await openRelease(target.id,target.selected.entryPoint);
-      return signal.aborted?null:await preview(release,target.selected,offset);
-    }
-    return null;
-  } catch {
-    return null;
-  }
-}
-
-type PreviewRequest = { first: Promise<PreviewData | null>; signal: AbortSignal };
+type LoadPreview = (offset: number) => Promise<PreviewData | null>;
+type PreviewRequest = { first: ReturnType<LoadPreview>; load: LoadPreview };
 
 function PreviewBody({ href }: { href: string }) {
+  const hosted = !!useContext(ReferenceOptions).registry;
   const [request, setRequest] = useState<PreviewRequest>();
   useEffect(() => {
     const controller = new AbortController();
     const { signal } = controller;
-    setRequest({ first: previewPage(href, 0, signal), signal });
+    const load: LoadPreview = async (offset) => {
+      try {
+        if (hosted) {
+          const query = new URLSearchParams({ href, offset: String(offset) });
+          const response = await fetch("/api/preview?" + query, { signal });
+          return response.ok ? await response.json() : null;
+        }
+        const target = previewRequest(href);
+        if (target?.id.ecosystem !== "npm" || signal.aborted) return null;
+        const { preview, openRelease } = await import("../lib/preview-browser");
+        const release = await openRelease(target.id, target.selected.entryPoint);
+        return signal.aborted ? null : await preview(release, target.selected, offset);
+      } catch {
+        return null;
+      }
+    };
+    setRequest({ first: load(0), load });
     return () => controller.abort();
-  }, [href]);
+  }, [href, hosted]);
   const loading = <p role="status">Loading definition…</p>;
   return (
     <div aria-live="polite">
       <Suspense fallback={loading}>
-        {request ? <PreviewContent href={href} request={request} /> : loading}
+        {request ? <PreviewContent request={request} /> : loading}
       </Suspense>
       <div className="preview-footer">
         <Suspense fallback={null}>{request && <PreviewPackage request={request} />}</Suspense>
@@ -160,13 +164,18 @@ function PreviewPackage({ request }: { request: PreviewRequest }) {
   );
 }
 
-function PreviewContent({ href, request }: { href: string; request: PreviewRequest }) {
+function PreviewContent({ request }: { request: PreviewRequest }) {
   const initial = use(request.first);
-  type Page = { data: PreviewData | null; status: "ready" | "failed" };
+  if (!initial) return <p role="status">Preview unavailable</p>;
+  return <PreviewMembers initial={initial} load={request.load} />;
+}
+
+function PreviewMembers({ initial, load }: { initial: PreviewData; load: LoadPreview }) {
+  type Page = { data: PreviewData; status: "ready" | "failed" };
   const [{ data, status }, append, pending] = useActionState<Page, number>(
     async (previous, offset): Promise<Page> => {
-      if (!previous.data || offset !== previous.data.members.length) return previous;
-      const page = await previewPage(href, offset, request.signal);
+      if (offset !== previous.data.members.length) return previous;
+      const page = await load(offset);
       if (!page?.members.length) return { ...previous, status: "failed" };
       return {
         data: { ...previous.data, members: [...previous.data.members, ...page.members] },
@@ -175,7 +184,6 @@ function PreviewContent({ href, request }: { href: string; request: PreviewReque
     },
     { data: initial, status: "ready" },
   );
-  if (!data) return <p role="status">Preview unavailable</p>;
   const loadMore = () => startTransition(() => append(data.members.length));
   const label =
     data.kind === "enum"

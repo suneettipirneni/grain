@@ -6,18 +6,15 @@ import type { PackageExport } from "@graindoc/crawler";
 import type { Symbol } from "@graindoc/model";
 import type { ReferenceProps, RouteHref } from "../lib/types.ts";
 import { kindInfo } from "../lib/exports";
-import {ReferenceOptions} from "./reference-options";
+import { ReferenceOptions } from "./reference-options";
 import { Suspense, ViewTransition, useContext } from "react";
 import { Tag } from "lucide-react";
-import { signatureDocs } from "../lib/signature-docs.ts";
-import { SymbolName, Source, Signature, Documentation, DocumentContent } from "../../../packages/docs-ui/src/index";
+import { SymbolName, Source, Signature, Documentation, DocumentContent, Identifier, signatureDocs } from "../../../packages/docs-ui/src/index";
 
 import { RustParameters } from "./rust-parameters";
 import { TypeAncestry } from "./type-ancestry";
 import { SignatureTables } from "./signature-tables";
 import { EventsTable, InheritedTable } from "./member-tables";
-import { Identifier } from "../../../packages/docs-ui/src/index";
-
 
 export function Declaration({
   symbol,

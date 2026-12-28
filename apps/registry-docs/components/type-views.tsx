@@ -1,22 +1,28 @@
 "use client";
 
-import { startTransition, useActionState, useOptimistic, type ReactNode } from "react";
+import { startTransition, useActionState, useContext, useOptimistic, type ReactNode } from "react";
 import { Minus, Plus } from "lucide-react";
-import { DocSection } from "../../../packages/docs-ui/src/index";
-import { CopyCode } from "../../../packages/docs-ui/src/index";
+import { CodeBlock, CopyCode, DocSection, useDocs } from "../../../packages/docs-ui/src/index";
+import { ReferenceOptions } from "./reference-options";
+import type { loadSignature } from "../lib/typescript-view.ts";
 
+type Display = NonNullable<Awaited<ReturnType<typeof loadSignature>>> & { level: number };
 
-type Display = { text: string; code: ReactNode; canExpand: boolean };
+async function browserSignature(href: string, level: number) {
+  const { openRelease } = await import("../client/npm/release.ts");
+  const { loadSignature } = await import("../lib/typescript-view.ts");
+  return loadSignature(href, level, openRelease);
+}
 
 type ViewState = {
-  level: number;
-  cache: Record<number, Display>;
+  active?: Display;
+  cache: Partial<Record<number, Display>>;
   ceiling: number;
-  simplified: boolean;
+  minimum: number;
   notice: string;
 };
 
-const original: ViewState = { level: 0, cache: {}, ceiling: 6, simplified: false, notice: "" };
+const original: ViewState = { cache: {}, ceiling: 6, minimum: -1, notice: "" };
 
 export function TypeViews({
   href,
@@ -31,17 +37,20 @@ export function TypeViews({
   tools: ReactNode;
   source?: ReactNode;
 }) {
+  const { view: resolver, hrefFor } = useDocs();
+  const { registry } = useContext(ReferenceOptions);
+  const signature = registry?.signature ?? browserSignature;
   const [state, resolve, pending] = useActionState(async (previous: ViewState, next: number) => {
-    const { level, cache } = previous;
-    if (!next || cache[next]) return { ...previous, level: next, notice: "" };
+    const { cache, active } = previous;
+    const cached = cache[next];
+    if (!next || cached) return { ...previous, active: cached, notice: "" };
     try {
-      const {loadSignature}=await import("./load-signature");
-      const view=await loadSignature(href,next);
+      const view = await signature(href, next);
       if (!view) throw new Error();
-      if (view.limited || view.text === (cache[level]?.text ?? text)) {
+      if (view.limited || view.text === (active?.text ?? text)) {
         return {
           ...previous,
-          ...(next < 0 ? { simplified: true } : { ceiling: level }),
+          ...(next < 0 ? { minimum: 0 } : { ceiling: active?.level ?? 0 }),
           notice: view.limited
             ? "Expansion limit reached"
             : next < 0
@@ -49,21 +58,21 @@ export function TypeViews({
               : "Fully expanded",
         };
       }
+      const display = { ...view, level: next };
       return {
         ...previous,
-        cache: { ...cache, [next]: view },
+        active: display,
+        cache: { ...cache, [next]: display },
         ceiling: next > 0 && !view.canExpand ? next : previous.ceiling,
-        level: next,
         notice: "",
       };
     } catch {
       return { ...previous, notice: "Couldn’t resolve types. Try again." };
     }
   }, original);
-  const [level, showLevel] = useOptimistic(state.level);
-  const { ceiling, simplified } = state;
   // Only the control previews the requested depth. Copy always uses the visible code.
-  const active = state.cache[state.level];
+  const { active, minimum, ceiling } = state;
+  const [level, showLevel] = useOptimistic(active?.level ?? 0);
   const notice = pending ? "" : state.notice;
   function select(next: number) {
     startTransition(() => {
@@ -86,7 +95,7 @@ export function TypeViews({
                 type="button"
                 title={down}
                 aria-label={down}
-                disabled={pending || level <= (simplified ? 0 : -1)}
+                disabled={pending || level <= minimum}
                 onClick={() => select(level - 1)}
               >
                 <Minus size={14} />
@@ -132,7 +141,15 @@ export function TypeViews({
                   : `Expanded to level ${level}`)}
         </span>
       )}
-      {active?.code ?? children}
+      {active ? (
+        <CodeBlock
+          signature
+          text={active.text}
+          expression={resolver.resolveType(active)}
+          hrefFor={hrefFor}
+          language="typescript"
+        />
+      ) : children}
     </DocSection>
   );
 }

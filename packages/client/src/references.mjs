@@ -1,71 +1,53 @@
 import { packageCoordinate } from "@graindoc/model";
 
-export function createReferenceResolver(list, open) {
-  let catalog;
-  const owners = new Map();
-
-  async function byId(origin, target, explicit, packages) {
-    const separator = target.indexOf("#");
-    const prefix = separator === -1 ? undefined : target.slice(0, separator);
-    const hint = packages.has(prefix) ? prefix : undefined;
-    const preferred = new Set([explicit, hint, origin].filter(Boolean));
-    const candidates = explicit || hint
-      ? preferred
-      : new Set([...preferred, owners.get(target), ...packages.keys()].filter(Boolean));
-    for (const candidate of candidates) {
-      const pkg = await open(candidate);
-      const symbol = pkg?.summary(target);
-      if (symbol) {
-        owners.set(target, candidate);
-        return [{ package: pkg.meta.id, symbol }];
-      }
-    }
-    return [];
-  }
-
-  async function find(origin, reference, options, visited, route) {
-    if (!route && !reference.target && !reference.package && !reference.path?.length) return [];
-    catalog ??= list().then(ids => new Map(ids.map(id => [packageCoordinate(id), id])));
-    const packages = await catalog;
-    const originPackage = packages.get(origin);
-    const selector = reference.package;
-    const ecosystem = selector?.ecosystem ?? originPackage?.ecosystem;
-    const explicit = selector?.version && ecosystem
+export function resolveReference(packages, owners, origin, reference, minimumRelease) {
+  const visiting = new Set();
+  function find(origin, reference) {
+    const { package: selector, target, path = [], entry_point: entryPoint, kind, overload } = reference;
+    if (!target && !selector && !path.length) return [];
+    const source = packages.get(origin)?.meta.id;
+    const ecosystem = selector?.ecosystem ?? source?.ecosystem;
+    const exact = selector?.version && ecosystem
       ? packageCoordinate({ ecosystem, name: selector.name, version: selector.version })
       : undefined;
-    if (reference.target) return byId(origin, reference.target, explicit, packages);
-
-    let target = explicit;
-    if (!selector || (!selector.version && selector.name === originPackage?.name && ecosystem === originPackage?.ecosystem)) {
-      target = origin;
-    } else if (!target) {
-      const matches = [...packages].filter(([, id]) => id.name === selector.name
-        && (!ecosystem || id.ecosystem === ecosystem)
-        && (!selector.version || id.version === selector.version));
-      if (matches.length === 1) target = matches[0][0];
+    if (target) {
+      const owner = owners.get(target);
+      if (!owner) return [];
+      const prefix = target.split("#", 1)[0];
+      const hint = target.includes("#") && packages.has(prefix) ? prefix : undefined;
+      if ((exact || hint) && owner !== exact && owner !== hint && owner !== origin) return [];
+      const view = packages.get(owner);
+      return [{ package: view.meta.id, symbol: view.summary(target) }];
     }
-    if (!target) return [];
-    const { path = [], entry_point: entryPoint, kind, overload } = reference;
-    const key = JSON.stringify([target, path, entryPoint, kind, overload]);
-    if (visited.has(key)) return [];
-    visited.add(key);
 
-    const pkg = route ?? await open(target);
+    let key = exact;
+    if (!selector || (!selector.version && selector.name === source?.name && ecosystem === source?.ecosystem)) {
+      key = origin;
+    } else if (!key) {
+      for (const [candidate, view] of packages) {
+        const id = view.meta.id;
+        if (id.name !== selector.name || (ecosystem && id.ecosystem !== ecosystem)) continue;
+        if (selector.version && id.version !== selector.version) continue;
+        if (key) return []; // Ambiguous across releases.
+        key = candidate;
+      }
+    }
+    const pkg = packages.get(key);
+    if (!pkg) return [];
+    const route = JSON.stringify([key, path, entryPoint, kind, overload]);
+    if (visiting.has(route)) return [];
+    visiting.add(route);
     const matches = new Map();
-    for (const entry of pkg?.lookup(path, { minimumRelease: options?.minimumRelease, entryPoint }) ?? []) {
-      const ref = entry.export.target;
-      const local = ref.target && pkg.summary(ref.target);
-      const found = local ? [{ package: pkg.meta.id, symbol: local }] : await find(target, ref, options, visited);
-      for (const result of found) {
+    for (const entry of pkg.lookup(path, { minimumRelease, entryPoint })) {
+      for (const result of find(key, entry.export.target)) {
         const { symbol } = result;
         if ((!kind || kind === symbol.kind) && (overload === undefined || overload === symbol.overload)) {
-          matches.set(JSON.stringify([packageCoordinate(result.package), symbol.id]), result);
+          matches.set(symbol.id, result);
         }
       }
     }
-    visited.delete(key);
+    visiting.delete(route);
     return [...matches.values()];
   }
-
-  return (origin, reference, options, route) => find(origin, reference, options, new Set(), route);
+  return find(origin, reference);
 }

@@ -31,10 +31,19 @@ export function searchPage(data: {
   return { items, total: data.total, received: data.objects.length };
 }
 
-export async function searchRegistry(text: string, from: number, request = fetch) {
+export async function searchRegistry(text: string, from: number, registry: Registry = "npm", signal?: AbortSignal) {
+  const timeout = AbortSignal.timeout(8000);
+  const request = { signal: signal ? AbortSignal.any([signal, timeout]) : timeout };
+  // npm works directly in a standalone reader. Other registries use the host's search handler.
+  if (registry !== "npm") {
+    const params = new URLSearchParams({ registry, q: text, from: String(from) });
+    const response = await fetch("/api/search?" + params, request);
+    if (!response.ok) throw new Error("Registry search unavailable");
+    return await response.json() as { items: PackageItem[]; received: number; total: number };
+  }
   const query = new URLSearchParams({ text, from: String(from), size: String(pageSize) });
-  const response = await request("https://registry.npmjs.org/-/v1/search?" + query, {
-    signal: AbortSignal.timeout(8000),
+  const response = await fetch("https://registry.npmjs.org/-/v1/search?" + query, {
+    ...request,
     cache: "no-store",
   });
   if (!response.ok) throw new Error("Registry search unavailable");

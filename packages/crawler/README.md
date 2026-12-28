@@ -33,7 +33,7 @@ try {
 - **Ordering** uses one `asc` or `desc` expression. Ties retain source order. A nonnegative integer `limit` applies after sorting. Without ordering the scan stops once the limit is reached.
 - **Results** use the keys you choose. For example, `select({ title: s.name }).from(s)` infers rows with a string `title`. Index fields alone need no declaration reads. Details such as signatures and documentation are fetched only for matching rows. Both `db.all` and `db.get` return promises. The latter returns the first row or `undefined`.
 
-The [executor benchmark](bench/README.md) compares JS, the original Rust/Wasm bridge and two SQL transport experiments. The published crawler requires no Wasm compilation.
+The [archived benchmark results](bench/README.md) compare JS, the original Rust/Wasm bridge and two SQL transport experiments. The published crawler requires no Wasm compilation.
 
 ### Join declarations
 

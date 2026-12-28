@@ -59,3 +59,19 @@ test("a single-file render can be restored without probing for a manifest", asyn
   });
   assert.deepEqual(await client.symbol(id, second.id), second);
 });
+
+test("a late response after refresh cannot replace the model being hydrated", async () => {
+  const slow = Promise.withResolvers();
+  const response = symbol => Response.json({ format_version: 1, packages: [{ ...meta, symbols: [symbol] }] });
+  let calls = 0;
+  const client = createGrainServerClient(() => (++calls === 1 ? slow.promise : response(second)));
+  const old = client.openPackage(id);
+  client.refresh();
+  const current = client.openPackage(id);
+  assert.equal((await current).summary(second.id).name, "Second");
+  slow.resolve(response(first));
+  assert.equal((await old).summary(first.id).name, "First");
+  assert.equal(client.openPackage(id), current);
+  assert.equal(client.dehydrate().artifacts["model.json"].packages[0].symbols[0].name, "Second");
+  assert.equal(calls, 2);
+});

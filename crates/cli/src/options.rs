@@ -44,6 +44,35 @@ pub struct ProjectArgs {
     pub update: bool,
 }
 
+#[derive(Args)]
+pub struct TypeScriptArgs {
+    /// Include an external package in the model. Repeat for multiple packages.
+    #[arg(long)]
+    bundle: Vec<String>,
+    #[arg(long, default_value = "package.json")]
+    manifest: PathBuf,
+    #[arg(long)]
+    entry: Option<PathBuf>,
+    #[arg(long)]
+    tsconfig: Option<PathBuf>,
+    /// Path to an alternate installation of the TypeScript compiler.
+    #[arg(long)]
+    typescript: Option<PathBuf>,
+}
+
+impl TypeScriptArgs {
+    pub fn into_options(self) -> grain_extractor_typescript::TypeScriptOptions {
+        grain_extractor_typescript::TypeScriptOptions {
+            manifest: self.manifest,
+            entry: self.entry,
+            tsconfig: self.tsconfig,
+            typescript: self.typescript,
+            bundle: self.bundle,
+            entry_points: Vec::new(),
+        }
+    }
+}
+
 #[derive(Subcommand)]
 pub enum Command {
     /// Create a graindoc.json for a package, workspace or existing API model.
@@ -54,17 +83,6 @@ pub enum Command {
     Typegen(crate::inspect::typegen::TypegenArgs),
     /// Print the graindoc.json editor schema to standard output.
     Schema,
-    /// Build a standalone Markdown documentation site.
-    Build(SiteArgs),
-    /// Preview Markdown documentation and rebuild when content changes.
-    Dev {
-        #[command(flatten)]
-        site: SiteArgs,
-        #[arg(long, default_value = "4173")]
-        port: u16,
-    },
-    /// Validate Markdown pages, routes, includes, and local links without publishing.
-    Check(SiteArgs),
     /// Run the nearest graindoc.json project (the default command).
     Run(ProjectArgs),
     /// Generate documentation for a package published on a registry.
@@ -93,18 +111,8 @@ pub enum Command {
     /// Extract the API of a TypeScript declaration entry point.
     #[command(name = "extract-typescript")]
     ExtractTypescript {
-        /// Include an external package in the model. Repeat for multiple packages.
-        #[arg(long)]
-        bundle: Vec<String>,
-        #[arg(long, default_value = "package.json")]
-        manifest: PathBuf,
-        #[arg(long)]
-        entry: Option<PathBuf>,
-        #[arg(long)]
-        tsconfig: Option<PathBuf>,
-        /// Path to an alternate installation of the TypeScript compiler.
-        #[arg(long)]
-        typescript: Option<PathBuf>,
+        #[command(flatten)]
+        input: TypeScriptArgs,
         #[arg(short, long)]
         output: Option<PathBuf>,
     },
@@ -125,19 +133,10 @@ pub enum Command {
     Link(LinkArgs),
     /// Roll up a TypeScript declaration entry point into a single declaration file.
     Rollup {
-        #[arg(long, default_value = "package.json")]
-        manifest: PathBuf,
-        #[arg(long)]
-        entry: Option<PathBuf>,
-        #[arg(long)]
-        tsconfig: Option<PathBuf>,
-        #[arg(long)]
-        typescript: Option<PathBuf>,
+        #[command(flatten)]
+        input: TypeScriptArgs,
         #[arg(long, value_enum, default_value = "internal")]
         minimum: ReleaseArg,
-        /// Inline a package or an npm scope pattern such as @scope/*.
-        #[arg(long)]
-        bundle: Vec<String>,
         #[arg(long)]
         omit_trimming_comments: bool,
         #[arg(short, long)]
@@ -196,41 +195,6 @@ pub enum Command {
         #[arg(long)]
         messages: Option<PathBuf>,
     },
-}
-
-#[derive(Args, Clone)]
-pub struct SiteArgs {
-    /// Markdown directory. Defaults to docs, or site.content in the configuration.
-    pub directory: Option<PathBuf>,
-    #[arg(short, long)]
-    pub config: Option<PathBuf>,
-    #[arg(short, long)]
-    pub output: Option<PathBuf>,
-    #[arg(long)]
-    pub title: Option<String>,
-    #[arg(long)]
-    pub base: Option<String>,
-    /// Canonical origin for sitemap and canonical links (for example https://docs.example.com).
-    #[arg(long)]
-    pub url: Option<String>,
-    /// Include draft pages in a production build. Preview always includes drafts.
-    #[arg(long)]
-    pub drafts: bool,
-    /// Print task inputs and why each page was rebuilt.
-    #[arg(long)]
-    pub explain: bool,
-    /// Print the build report as JSON.
-    #[arg(long)]
-    pub json: bool,
-    /// Recompute all tasks without reading or writing persistent results.
-    #[arg(long)]
-    pub no_cache: bool,
-    /// Disposable task cache location (defaults to .grain/cache/<project>).
-    #[arg(long)]
-    pub cache_dir: Option<PathBuf>,
-    /// Maximum parallel page-render workers, from 1 to 32.
-    #[arg(long, value_parser = clap::value_parser!(u8).range(1..=32))]
-    pub jobs: Option<u8>,
 }
 
 #[derive(Args, serde::Deserialize)]

@@ -1,5 +1,7 @@
+import { exactVersion as exactNpmVersion, npmAddress, validEntry } from "../../../packages/npm/src/address.ts";
 import type { EntryPoint, PackageId } from "@graindoc/model";
 import type { Query, PackageKey, Selection } from "./types.ts";
+export { validEntry };
 export const registries = { npm: "npm", cargo: "Cargo", pypi: "pip" } as const;
 export type Registry = keyof typeof registries;
 export function registryOf(key: unknown): Registry | undefined {
@@ -14,24 +16,10 @@ export function normalizePyPI(name: string) {
 }
 const pythonVersion =
   /^(?:[0-9]+!)?[0-9]+(?:\.[0-9]+)*(?:(?:a|b|rc)[0-9]+)?(?:\.post[0-9]+)?(?:\.dev[0-9]+)?(?:\+[a-z0-9]+(?:\.[a-z0-9]+)*)?$/i;
-const npmName = /^(?:@[a-z0-9][a-z0-9._-]*\/)?[a-z0-9][a-z0-9._-]*$/i;
-const npmTag = /^[a-z][a-z0-9._-]{0,63}$/i;
-const npmVersion =
-  /^(?:0|[1-9]\d*)\.(?:0|[1-9]\d*)\.(?:0|[1-9]\d*)(?:-[a-z0-9-]+(?:\.[a-z0-9-]+)*)?(?:\+[a-z0-9-]+(?:\.[a-z0-9-]+)*)?$/i;
-
 export const exactVersion = (value: unknown, registry = "npm"): value is string =>
-  typeof value === "string" &&
-  value.length <= 128 &&
-  (registry === "pypi" ? pythonVersion : npmVersion).test(value);
-export const validEntry = (value: unknown): value is string =>
-  value === "." ||
-  (typeof value === "string" &&
-    value.length <= 256 &&
-    value.startsWith("./") &&
-    value
-      .slice(2)
-      .split("/")
-      .every((part) => /^[a-z0-9_~-][a-z0-9._~-]*$/i.test(part) && part !== "node_modules"));
+  registry === "pypi"
+    ? typeof value === "string" && value.length <= 128 && pythonVersion.test(value)
+    : exactNpmVersion(value);
 
 export function address(name: unknown, version: unknown, ecosystem: string = "npm"): PackageId | undefined {
   if (typeof name !== "string" || name.length > 214) return;
@@ -41,11 +29,7 @@ export function address(name: unknown, version: unknown, ecosystem: string = "np
     if (!pattern.test(name) || !(version === "latest" || exactVersion(version, ecosystem))) return;
     return { ecosystem, name: ecosystem === "pypi" ? normalizePyPI(name) : name, version };
   }
-  if (ecosystem !== "npm") return;
-  return npmName.test(name) &&
-    (exactVersion(version) || (typeof version === "string" && npmTag.test(version)))
-    ? { ecosystem: "npm", name, version }
-    : undefined;
+  return npmAddress(name, version, ecosystem);
 }
 
 export function fromSegments(parts: string[], registry: string = "npm") {

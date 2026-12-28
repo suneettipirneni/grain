@@ -1,4 +1,4 @@
-import { createConnection } from "./connection.mjs";
+import { catalogDatabase } from "./database.mjs";
 import { execute } from "./execute.mjs";
 import { relations, exportRows } from "./relations.mjs";
 import { storageQuery } from "./sqlite-query.mjs";
@@ -71,41 +71,18 @@ export function openStorage(storage, key, view) {
 // Discover only partitions allowed by package name and alias. Version and
 // ordering use the resolved identity, including for moving tags.
 export function connectStorage(partitions, open) {
-  async function run(statements, method) {
-    const scoped = (side) =>
-      side.packages || side.scope ? side : { ...side, scope: { packages: true, filters: [] } };
-    const plans = statements.map(({ plan }) =>
-      plan.join ? { ...plan, left: scoped(plan.left), right: scoped(plan.right) } : scoped(plan),
-    );
-    const selects = plans.flatMap((plan) => (plan.join ? [plan.left, plan.right] : [plan]));
+  return catalogDatabase(async sides => {
     const wanted = new Set();
-    for (const side of selects) {
+    for (const side of sides) {
       const scope = side.packages ? side : side.scope;
-      const filters = (scope?.filters ?? []).filter(
-        ({ column }) => column.key === "name" || column.key === "alias",
-      );
+      const filters = scope.filters.filter(({ column }) => column.key === "name" || column.key === "alias");
       for (const source of execute(partitions, { filters }, Infinity)) wanted.add(source);
     }
-    const sources = await Promise.all(
-      [...wanted].map(async (partition) => {
-        const { identity, metadata, query } = await open(partition);
-        return { identity, metadata, query, readRow: decodeBody };
-      }),
-    );
-    const db = createConnection(execute);
-    let i = 0;
-    for (const { alias } of wanted) db.attach(sources[i++], alias);
-    try {
-      return await Promise.all(plans.map((plan) => db[method]({ plan })));
-    } finally {
-      db.close();
-    }
-  }
-  return {
-    get: async (q) => (await run([q], "get"))[0],
-    all: async (q) => (await run([q], "all"))[0],
-    batch: (qs) => run(qs, "get"),
-  };
+    return Promise.all([...wanted].map(async partition => {
+      const { identity, metadata, query } = await open(partition);
+      return [partition.alias, { identity, metadata, query, readRow: decodeBody }];
+    }));
+  });
 }
 
 function decodeBody(row) {
